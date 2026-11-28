@@ -131,28 +131,55 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
 }
 
 /**
- * The plain note after a start that can't win. Pinned to the screen's bottom middle, between the buttons
- * at the sides and below the islets, and clear of the Hint line at the top. Its words grow with the player's
- * text size setting, as the shell's do, and the gap it sits in leaves room for the Hint button, which grows too.
+ * The plain note after a start that can't win. Pinned to the screen's bottom middle, clear of the shell's buttons
+ * (NOTE_ROW_CSS) and below the islets. Its words grow with the player's text size setting, as the shell's do, and
+ * the gap it sits in leaves room for the Hint button, which grows too.
  */
 /** Where drei's full-screen Html layer goes: the middle of the canvas, wherever the camera looks. */
 const screenMiddle = (_el: THREE.Object3D, _camera: THREE.Camera, size: { width: number; height: number }) => [size.width / 2, size.height / 2];
 
+/**
+ * Held sideways on a phone (500 points high or less) the shell's buttons sit in the two bottom corners, so the note
+ * takes the gap between them: clear of the Undo and Restart column on the left and of the Hint button on the right
+ * (wider at larger text). On a taller screen (a phone held upright, an iPad) the buttons are one bar across the
+ * bottom middle, so the note stands just above that bar, where the hint's words go.
+ */
+const NOTE_ROW_CSS = `
+.bb-note-row{bottom:max(10px,env(safe-area-inset-bottom));padding-left:calc(max(12px,env(safe-area-inset-left)) + 66px);padding-right:calc(max(12px,env(safe-area-inset-right)) + 78px + 30px * var(--text-grow,1))}
+@media (min-height:501px){
+  .bb-note-row{bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 2.75rem + 1.5rem * var(--text-grow,1));padding-left:12px;padding-right:12px}
+}`;
+
+/**
+ * True while the shell's hint words are up. At a start that can't win, the hint says what the note says (undo or
+ * restart), and the two stood one over the other, so the note steps out while the hint speaks.
+ */
+function useHintShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const look = () => setShown(!!document.querySelector('[data-testid="hint-toast"]'));
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return shown;
+}
+
 function BadStartNote({ first }: { first: boolean }) {
+  const hidden = useHintShown();
   return (
     // Pinned to the screen itself: without calculatePosition the full-screen layer follows where the scene's
     // origin is drawn, which put the note about 30 points right of the middle.
     <Html fullscreen calculatePosition={screenMiddle} zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+      <style>{NOTE_ROW_CSS}</style>
       <div
+        className="bb-note-row"
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          bottom: 'max(10px, env(safe-area-inset-bottom))',
-          // Clear of the Undo and Restart column on the left and of the Hint button on the right (wider at larger text).
-          paddingLeft: 'calc(max(12px, env(safe-area-inset-left)) + 66px)',
-          paddingRight: 'calc(max(12px, env(safe-area-inset-right)) + 78px + 30px * var(--text-grow, 1))',
-          display: 'flex',
+          display: hidden ? 'none' : 'flex',
           justifyContent: 'center',
           pointerEvents: 'none',
         }}

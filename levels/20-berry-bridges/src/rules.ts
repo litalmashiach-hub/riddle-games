@@ -66,7 +66,8 @@ export const rules: RiddleRules<State, Move> = {
     if (s.used === ALL_USED) return { kind: 'won' };
     if (reachable(s).length === 0) {
       const left = berriesLeft(s);
-      return { kind: 'lost', reason: `Bramble is stranded on the ${ISLAND_NAMES[s.at]} islet with ${left} ${left === 1 ? 'berry' : 'berries'} still out of reach!` };
+      // The islets carry no names on screen, so the card speaks of the one he stands on.
+      return { kind: 'lost', reason: `Bramble is stranded on this islet with ${left} ${left === 1 ? 'berry' : 'berries'} still out of reach!` };
     }
     return { kind: 'playing' };
   },

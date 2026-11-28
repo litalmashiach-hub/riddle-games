@@ -17,6 +17,8 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap an islet to start there. Then tap a ringed islet next door to cross the bridge to it.'],
   rules,
   bestMoves: BRIDGES.length + 1,
+  // Every win takes the same 13 moves (a start, then each bridge once), so "Solve it in 13 moves" could not be missed.
+  starLine: 'Win without a hint for three stars.',
   moveNoun: 'moves',
   restartWhenStuck: true,
   moveDurationMs: MOVE_MS,

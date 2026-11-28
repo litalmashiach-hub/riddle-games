@@ -53,6 +53,30 @@ describe('Berry Bridges', () => {
     const st = rules.status(s);
     expect(st.kind).toBe('lost');
     expect(st.kind === 'lost' && st.reason).toContain('9 berries');
+    // The islets carry no names on screen: the card speaks of "this islet", not of the shell islet.
+    expect(st.kind === 'lost' && st.reason).toBe('Bramble is stranded on this islet with 9 berries still out of reach!');
+  });
+
+  it('promises three stars for a win without a hint, since every win takes the same number of moves', () => {
+    // Any walk that wins crosses each bridge once after one start, so a win can't take more or fewer moves.
+    let seed = 11;
+    const rand = (n: number) => ((seed = (seed * 16807) % 2147483647), seed % n);
+    let wins = 0;
+    for (let run = 0; run < 2000; run++) {
+      let s = rules.initialState;
+      let moves = 0;
+      while (rules.status(s).kind === 'playing') {
+        const legal = rules.legalMoves(s);
+        s = rules.apply(s, legal[rand(legal.length)]);
+        moves++;
+      }
+      if (rules.status(s).kind === 'won') {
+        wins++;
+        expect(moves).toBe(level.bestMoves);
+      }
+    }
+    expect(wins).toBeGreaterThan(0);
+    expect(level.starLine).toBe('Win without a hint for three stars.');
   });
 
   it('gives a hint a player can follow', () => {
