@@ -55,11 +55,17 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // True when the scene's first drawing has taken longer than its wait: the guard then says so, over the curtain.
   const [sceneStuck, setSceneStuck] = useState(false);
   const [hintText, setHintText] = useState<string | null>(null);
+  // How many times Hint was asked: each ask is a new hint, even with the same words and the toast still up.
+  const [hintAsks, setHintAsks] = useState(0);
+  const showHint = (line: string | null) => {
+    setHintText(line);
+    setHintAsks((n) => n + 1);
+  };
   // The hint toast steps up over any scene button it would cover (hintPlace.ts): grown words make it taller.
   const playRoot = useRef<HTMLDivElement>(null);
   const topBar = useRef<HTMLDivElement>(null);
   const hintPill = useRef<HTMLDivElement>(null);
-  useLiftClear(!!hintText, hintPill, playRoot, topBar);
+  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar);
   const { quality, sound, toggleSound, setQuality } = useSettings();
   const look = WORLDS[level.world];
   const stars = s.status.kind === 'won' ? starsFor(moveCount, level.bestMoves, s.hintsUsed) : 0;
@@ -104,7 +110,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
     if (!hintText) return;
     const t = setTimeout(() => setHintText(null), 5000);
     return () => clearTimeout(t);
-  }, [hintText]);
+  }, [hintText, hintAsks]);
   // The hint leaves with the position it spoke of, and when a win or loss card comes.
   useEffect(() => session.subscribe((now, before) => { if (hintOutlived(before, now)) setHintText(null); }), [session]);
 
@@ -115,7 +121,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
       if (k === 'z') session.getState().undo();
       else if (k === 'y') session.getState().redo();
       else if (k === 'r') session.getState().restart();
-      else if (k === 'h') setHintText(hintLine(session.getState()));
+      else if (k === 'h') showHint(hintLine(session.getState()));
       else if (k === 'escape') setShowRules(false);
     };
     window.addEventListener('keydown', onKey);
@@ -261,10 +267,10 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           <Button onClick={s.undo} disabled={moveCount === 0} tone="readout" aria-label="Undo" className="short:!px-3"><UndoIcon /><span className="hidden sm:inline short:hidden">Undo</span></Button>
           <Button onClick={s.redo} disabled={s.future.length === 0} tone="readout" aria-label="Redo" className="short:!px-3"><RedoIcon /></Button>
           <Button onClick={s.restart} disabled={moveCount === 0 && s.future.length === 0} tone="readout" aria-label="Restart" className="short:!px-3"><RestartIcon /><span className="hidden sm:inline short:hidden">Restart</span></Button>
-          <Button tone="gold" className="touch-44 short:hidden" onClick={() => setHintText(hintLine(s))} disabled={s.status.kind !== 'playing' || s.busy} aria-label="Hint"><BulbIcon /><span className="hidden sm:inline">Hint</span></Button>
+          <Button tone="gold" className="touch-44 short:hidden" onClick={() => showHint(hintLine(s))} disabled={s.status.kind !== 'playing' || s.busy} aria-label="Hint"><BulbIcon /><span className="hidden sm:inline">Hint</span></Button>
         </div>
         <div className="pointer-events-auto hidden short:block">
-          <Button tone="gold" className="!rounded-3xl !px-4 !py-3.5" onClick={() => setHintText(hintLine(s))} disabled={s.status.kind !== 'playing' || s.busy} aria-label="Hint"><BulbIcon />Hint</Button>
+          <Button tone="gold" className="!rounded-3xl !px-4 !py-3.5" onClick={() => showHint(hintLine(s))} disabled={s.status.kind !== 'playing' || s.busy} aria-label="Hint"><BulbIcon />Hint</Button>
         </div>
       </div>
 

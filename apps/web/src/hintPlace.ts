@@ -139,19 +139,33 @@ function laidOut(el: HTMLElement): Box {
  * once a frame while it is up, since a scene button can follow the camera and the window. Where no lift clears
  * them all, it steps the holder aside (its left and right), and writes that to `data-hint-shift`. Where no place
  * clears them all at the toast's size of words, the words shrink until one does, never below the standard size
- * (`fitClear`): the pill's font size is set, and `data-hint-fit` on the holder holds it in pixels. While the toast is
- * up the words only ever shrink, so it does not flicker between two sizes as the camera moves; each new hint starts
- * at full size. The margin is set here, not through React, so each check sees the place the last one gave. The
- * toast rises no higher than just under `topBar`.
+ * (`fitClear`): the pill's font size is set, and `data-hint-fit` on the holder holds it in pixels. While one hint is
+ * up the words only ever shrink, so it does not flicker between two sizes as the camera moves. Each new hint starts
+ * at full size (`asks` counts them: a second ask brings a new hint while the toast is still up), and so does a
+ * change of the text size setting while it is up. The margin is set here, not through React, so each check sees
+ * the place the last one gave. The toast rises no higher than just under `topBar`.
  */
-export function useLiftClear(shown: boolean, pill: RefObject<HTMLElement | null>, root: RefObject<HTMLElement | null>, topBar: RefObject<HTMLElement | null>) {
+export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLElement | null>, root: RefObject<HTMLElement | null>, topBar: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     if (!shown) return;
     let frame = 0;
+    // Back to full size: the words as the page lays them out, and their full size measured afresh.
+    const fresh = (el: HTMLElement, holder: HTMLElement) => {
+      el.style.fontSize = '';
+      delete holder.dataset.hintFull;
+      delete holder.dataset.hintFit;
+    };
+    if (pill.current?.parentElement) fresh(pill.current, pill.current.parentElement);
     const check = () => {
       const el = pill.current;
       const holder = el?.parentElement;
       const scene = root.current?.querySelector('canvas')?.parentElement?.parentElement;
+      if (el && holder) {
+        // The text size setting changed while the hint is up: its full size is not the one remembered.
+        const growNow = document.documentElement.dataset.textGrow ?? '1';
+        if (holder.dataset.hintGrow !== undefined && holder.dataset.hintGrow !== growNow) fresh(el, holder);
+        holder.dataset.hintGrow = growNow;
+      }
       if (el && holder && scene) {
         const now = Number(holder.dataset.hintLift) || 0;
         const nowShift = Number(holder.dataset.hintShift) || 0;
@@ -197,5 +211,5 @@ export function useLiftClear(shown: boolean, pill: RefObject<HTMLElement | null>
     };
     check();
     return () => cancelAnimationFrame(frame);
-  }, [shown, pill, root, topBar]);
+  }, [shown, asks, pill, root, topBar]);
 }
