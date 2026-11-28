@@ -198,7 +198,8 @@ export function LabelButton<K extends string>({
   live: boolean;
   children: ReactNode;
 }) {
-  const down = useRef<{ x: number; y: number; at: number } | null>(null);
+  // Where the finger came down on this label, and when it lifted (none yet while it is held).
+  const down = useRef<{ x: number; y: number; up: number | null } | null>(null);
   return (
     <button
       type="button"
@@ -210,16 +211,23 @@ export function LabelButton<K extends string>({
         ev.stopPropagation();
         // Where the finger came down. The browser may move a tap's click towards the middle of the nearest
         // button ("touch adjustment"), so the click's own place is not where the finger was.
-        down.current = { x: ev.clientX, y: ev.clientY, at: performance.now() };
+        down.current = { x: ev.clientX, y: ev.clientY, up: null };
       }}
-      onPointerUp={(ev) => ev.stopPropagation()}
+      onPointerUp={(ev) => {
+        ev.stopPropagation();
+        if (down.current) down.current.up = performance.now();
+      }}
+      // A touch that the browser took over (a scroll, a slide off): no click will follow, so it is forgotten.
+      onPointerCancel={() => (down.current = null)}
       onClick={(ev) => {
         ev.stopPropagation();
         const d = down.current;
         down.current = null;
-        // A click with no pointer before it (VoiceOver, a switch, a key) is a press of this label.
-        if (ev.detail === 0 && !d) taps.press(id);
-        else if (d && performance.now() - d.at < 2000) taps.tap(id, d.x, d.y);
+        // A tap: its click comes right after the finger lifts, however long it was held. A touch that lifted long
+        // ago and brought no click is stale, and its place is not used.
+        if (d && d.up != null && performance.now() - d.up < 1000) taps.tap(id, d.x, d.y);
+        // A click with no fresh touch before it (VoiceOver, a switch, a key) is a press of this label.
+        else if (ev.detail === 0) taps.press(id);
         // A tap's click with no finger down on this label: the browser moved a touch on the scene nearby onto
         // this label ("touch adjustment"). The scene has that touch already, so the label lets it be.
 

@@ -114,6 +114,18 @@ test.describe('level 9: the time labels', () => {
     expectClean(faults);
   });
 
+  test('a label held down for a while still picks its traveller when the finger lifts', async ({ page, faults }) => {
+    await open(page, level9.id, level9.number, LABELS9);
+    // A newcomer who rests a finger on a label: it once did nothing after two seconds.
+    const pill = (await settledPills(page, LABELS9, LABELS9.ids)).zip;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 }] });
+    await page.waitForTimeout(2600);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => pickedNow(page, LABELS9), { message: 'a held label picks Zip' }).toEqual(['zip']);
+    expectClean(faults);
+  });
+
   test('a tap on each label picks that traveller on the far bank', async ({ page, faults }) => {
     await open(page, level9.id, level9.number, LABELS9);
     await playMove(page, { walkers: ['zip', 'mira'] } satisfies Move9, 1);
