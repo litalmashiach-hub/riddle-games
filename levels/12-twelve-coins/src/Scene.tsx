@@ -939,6 +939,7 @@ const CONTROLS_CSS = `
 .tc-buttons{display:flex;flex-wrap:wrap;gap:11px 8px;justify-content:center}
 .tc-buttons button{position:relative}
 .tc-buttons button::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}
+.tc-short{display:none}
 @media (min-width:760px){
   .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
@@ -956,10 +957,24 @@ const CONTROLS_CSS = `
 }
 @media (max-height:500px) and (max-width:759px){
   .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:60px;width:172px;padding:0}
+  .tc-long{display:none}
+  .tc-short{display:inline}
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
 }`;
+
+/**
+ * A status line with a shorter form for the narrow column of a small phone held sideways (667 by 375). There the
+ * pans line already names every coin on each pan, and the long form took two more lines, which pushed "Clues"
+ * down under the shell's Hint button. Only one of the two is shown, and only that one is read out.
+ */
+const withShort = (long: string, short: string) => (
+  <>
+    <span className="tc-long">{long}</span>
+    <span className="tc-short">{short}</span>
+  </>
+);
 
 /** "1, 2, 5" in the order of the numbers, or "none". */
 const panList = (coins: number[]) => (coins.length ? [...coins].sort((a, b) => a - b).map(coinName).join(', ') : 'none');
@@ -990,7 +1005,7 @@ function Controls(p: ControlsProps) {
   const nL = p.left.length;
   const nR = p.right.length;
   let pans: string | null = null;
-  let message: string;
+  let message: ReactNode;
   let buttons: ReactNode;
   if (p.accusing) {
     message = p.picked == null ? 'Tap the coin you think is fake.' : `Coin ${coinName(p.picked)} is the fake, and it is…`;
@@ -1012,8 +1027,8 @@ function Controls(p: ControlsProps) {
         : nL + nR === 0
           ? 'Tap coins to load the pans.'
           : nL !== nR
-            ? `${nL} against ${nR}: the pans need the same number.`
-            : `${nL} against ${nR}: ready to weigh.`;
+            ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
+            : withShort(`${nL} against ${nR}: ready to weigh.`, 'Ready to weigh.');
     // Which coins lie on each pan: on the pans they lie flat in a pile, and their numbers can't be read there.
     if (left > 0 && nL + nR > 0) pans = `Left: ${panList(p.left)} · Right: ${panList(p.right)}`;
     buttons = (
