@@ -103,6 +103,12 @@ interface Seen {
   /** Points of Hint's marks under the note, on a 2-point grid, and how many marks were shown then. */
   ringPoints: number;
   marksShown: number;
+  /**
+   * Points of the level's own marks of where a move can go (`PLAY_MARK`, such as the rings on the toadstools the
+   * picked cricket can leap to) under the note, on the same grid, and how many such marks were shown then.
+   */
+  playPoints: number;
+  playShown: number;
   /** The words' size, in pixels, and the growth then in force on <html>. */
   fontSize: number;
   growth: number;
@@ -149,12 +155,17 @@ const WATCH_REFUSALS = () => {
               [...el.childNodes].map((c) => (c.nodeType === 3 ? c.textContent : c instanceof Element && c.getAttribute('aria-hidden') !== 'true' ? spokenText(c) : '')).join('');
             let ringPoints = 0;
             let marksShown = 0;
+            let playPoints = 0;
+            let playShown = 0;
             if (w.__taps?.marksAt)
               for (let y = b.top; y <= b.bottom; y += 2)
                 for (let x = b.left; x <= b.right; x += 2) {
                   const m = w.__taps.marksAt(x, y);
                   marksShown = m.shown;
                   if (m.crossed) ringPoints++;
+                  const p = w.__taps.marksAt(x, y, 'play-mark');
+                  playShown = p.shown;
+                  if (p.crossed) playPoints++;
                 }
             const covered: { name: string; px: number }[] = [];
             for (const el of document.querySelectorAll<HTMLElement>('button, [role="button"], a[href], input, select')) {
@@ -224,6 +235,8 @@ const WATCH_REFUSALS = () => {
               crossHidden: pill.firstElementChild?.getAttribute('aria-hidden') ?? null,
               ringPoints,
               marksShown,
+              playPoints,
+              playShown,
             };
           })(),
           at: performance.now(),
@@ -397,7 +410,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
 
 /**
  * Level 29 (and 21, which shares its scene): with Hint's rings up, an "Out of reach" note never covers
- * a gold ring. Every empty toadstool the picked cricket can't reach is tapped in turn, and the note's box
+ * a gold ring, nor a leap ring of the picked cricket. Every empty toadstool the picked cricket can't reach is tapped in turn, and the note's box
  * is searched on a 2-point grid for any point where a ray meets one of Hint's marks.
  */
 for (const motion of ['no-preference', 'reduce'] as const) {
@@ -446,6 +459,8 @@ for (const motion of ['no-preference', 'reduce'] as const) {
           expect(look.inView, `the note lies in the screen (${JSON.stringify(look.rect)})`).toBe(true);
           expect(look.marksShown, "Hint's rings are up while the note shows").toBeGreaterThan(0);
           expect(look.ringPoints, `points of a Hint ring under the note (cricket ${from}, toadstool ${to}, at ${JSON.stringify(look.rect)})`).toBe(0);
+          // Nor a leap ring of the picked cricket: the note must not hide which toadstool is in reach.
+          expect(look.playPoints, `points of a leap ring under the note (cricket ${from}, toadstool ${to}, at ${JSON.stringify(look.rect)})`).toBe(0);
           tried++;
           await expect(mark).toHaveCount(0, { timeout: 5_000 });
           // Put the cricket down again, so the next pick starts clean.
@@ -462,7 +477,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
 /**
  * Larger Text (docs/larger-text.md): every refused tap of every case above, at the standard text size and the
  * largest, with Hint's marks up. The note's words grow with the setting (twice at the largest), show whole, and
- * the note covers no point of a Hint mark, no button of the scene or the HUD and no HUD panel (the score card), and
+ * the note covers no point of a Hint mark or of a level's own move mark (the cricket's leap rings), no button of the scene or the HUD and no HUD panel (the score card), and
  * nothing of the page is drawn over it, on the iPhone sizes and the iPad.
  * The website build follows the setting with `?debug` (textSize.ts), as the app does.
  */
@@ -516,6 +531,9 @@ for (const text of [
         expect(look.wordsWhole, `every word shows whole (${JSON.stringify(look.rect)})`).toBe(true);
         expect(look.inView, `the note lies in the screen (${JSON.stringify(look.rect)})`).toBe(true);
         expect(look.ringPoints, `points of a Hint mark under the note (at ${JSON.stringify(look.rect)})`).toBe(0);
+        // Nor the level's own marks of where a move can go (levels 21 and 29: the picked cricket's leap rings).
+        if (c.level === 'cricket-swap' || c.level === 'cricket-crossing') expect(look.playShown, 'the picked cricket\'s leap rings are up while the note shows').toBeGreaterThan(0);
+        expect(look.playPoints, `points of a leap ring or other move mark under the note (at ${JSON.stringify(look.rect)})`).toBe(0);
         expect(look.buttonsCovered, `buttons under the note (at ${JSON.stringify(look.rect)})`).toEqual([]);
         // No HUD panel either, the score card first: the HUD is drawn over the note, so a panel there hides its words.
         expect(look.panelsCovered, `HUD panels that meet the note (at ${JSON.stringify(look.rect)})`).toEqual([]);

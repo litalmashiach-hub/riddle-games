@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useReducedMotion, type Vec3 } from '@riddle/fx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { HINT_MARK } from './HintRing';
+import { HINT_MARK, PLAY_MARK } from './HintRing';
 import { ringBands } from './hintMark';
 import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type Spot } from './refusalPlace';
 
@@ -173,11 +173,15 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     return out;
   };
 
-  /** Hint's marks now in view (every one carries the name HINT_MARK), with their screen boxes. */
+  /**
+   * The marks now in view that the note must leave free, with their screen boxes: Hint's (every one carries the
+   * name HINT_MARK) and the level's own marks of where a move can go (PLAY_MARK, such as a cricket's leap rings),
+   * so the note never hides those either.
+   */
   const hintMarks = () => {
     const out: { mesh: THREE.Mesh; box: Box }[] = [];
     scene.traverse((o) => {
-      if (o.name !== HINT_MARK || !(o as THREE.Mesh).isMesh) return;
+      if ((o.name !== HINT_MARK && o.name !== PLAY_MARK) || !(o as THREE.Mesh).isMesh) return;
       for (let n: THREE.Object3D | null = o; n; n = n.parent) if (!n.visible) return;
       const mesh = o as THREE.Mesh;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();

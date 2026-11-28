@@ -334,9 +334,10 @@ export const READ_SCENE = () => {
      * What Hint's marks make of a touch at a screen point. `crossed`: the marks whose shape a ray from
      * the point passes through, by three.js's own mesh test. `taken`: the marks that answer the ray in
      * the game's own picking, which asks each object's own `raycast`. A mark that takes no taps is
-     * crossed and never taken. Marks are found by their name (`HINT_MARK` in @riddle/props).
+     * crossed and never taken. Marks are found by their name (`HINT_MARK` in @riddle/props); with `name`
+     * 'play-mark' (`PLAY_MARK`), the level's own marks of where a move can go are asked instead, such as the leap rings.
      */
-    marksAt: (x: number, y: number) => {
+    marksAt: (x: number, y: number, name = 'hint-mark') => {
       const st = three();
       if (!st) return { crossed: 0, taken: 0, shown: 0 };
       const rect = st.gl.domElement.getBoundingClientRect();
@@ -348,7 +349,7 @@ export const READ_SCENE = () => {
       let taken = 0;
       let count = 0;
       st.scene.traverse((o: any) => {
-        if (o.name !== 'hint-mark' || !o.isMesh || !shown(o)) return;
+        if (o.name !== name || !o.isMesh || !shown(o)) return;
         count++;
         o.updateWorldMatrix(true, false);
         const shape: any[] = [];

@@ -3,8 +3,8 @@
  * can be tested on their own.
  *
  * The note is first tried above the piece, then beside it and below it. Where each of those covers something
- * the player must still see (a Hint mark, or a button of the scene or the HUD), it is also tried pushed just
- * clear of each thing it covers, and a little further off. The first place that covers nothing wins; if every
+ * the player must still see (a Hint mark, a level's own mark of where a move can go, a button of the scene or
+ * the HUD, or a HUD panel), it is also tried pushed just clear of each thing it covers, and a little further off. The first place that covers nothing wins; if every
  * place covers something, the wider search (`room`) looks over the whole screen for the free place nearest the
  * piece; only where the screen has none does the near place that covers least stand. Every place is kept wholly
  * on the screen.
