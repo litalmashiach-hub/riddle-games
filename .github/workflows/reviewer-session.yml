@@ -5,7 +5,7 @@ name: Reviewer session (test only)
 
 on:
   push:
-    branches: ['test/reviewer-iphone-main-6769790']
+    branches: ['test/memory-uncapped-main', 'test/memory-uncapped-126']
 
 permissions:
   contents: read
@@ -59,12 +59,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Main at 6769790 plus this branch's test-only runner. The frame cap of 6 a second is the test's,
-          # not the app's: without it a hosted Mac's simulator grew to 7.7 GB in level 1 (run 45848339700).
-          - { label: iphone-large, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'fps=6 hard=12,18,26,27,28,29,30' }
-          - { label: iphone-small, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', flags: 'fps=6 hard=12,18,26,27,28,29,30' }
-          # Evidence only: levels 26 to 30 on main with no cap at all, to tell the game from the test Mac.
-          - { label: iphone-large-nocap, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'hard-only hard=26,27,28,29,30' }
+          # TEST ONLY: levels 26 to 30 with no frame cap at all, as on 27 Nov (run 46030953595, job
+          # iphone-large-nocap), plus 45 s of rest on each win card and on the map after it, to see
+          # whether memory falls back when nothing moves. The same on main and on #126's head.
+          - { label: iphone-large-nocap, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45' }
+          - { label: iphone-small-nocap, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -88,8 +87,8 @@ jobs:
         run: e2e/app/ios-reviewer.sh "${{ matrix.label }}" "${{ matrix.sim }}" "${{ matrix.orientation }}" "${{ matrix.flags }}"
       - name: The run's log
         if: always()
-        run: cat out/*/run-log.txt || true
-      - name: Keep the results on the branch test/reviewer-iphone-out/${{ matrix.label }} (test only, overwritten each run)
+        run: cat out/*/run-log.txt || true; grep -h "PROCS\|WATCHDOG" out/*/usage.txt || true
+      - name: Keep the results on the branch test/memory-uncapped-out/${{ github.ref_name }}/${{ matrix.label }} (test only, overwritten each run)
         if: always()
         run: |
           cd out
@@ -100,10 +99,10 @@ jobs:
           echo "Run ${{ github.run_id }}, job ${{ matrix.label }}, commit ${{ github.sha }}" > RUN.txt
           git add -A
           git commit -q -m "TEST ONLY: reviewer-session results of run ${{ github.run_id }}, ${{ matrix.label }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "results:refs/heads/test/reviewer-iphone-out/${{ matrix.label }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "results:refs/heads/test/memory-uncapped-out/${{ github.ref_name }}/${{ matrix.label }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reviewer-${{ matrix.label }}
+          name: memory-${{ matrix.label }}
           path: out/
           if-no-files-found: warn
