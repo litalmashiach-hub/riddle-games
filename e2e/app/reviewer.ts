@@ -133,6 +133,17 @@ async function main() {
   };
 
   /** Opens a level from its card (scrolled into view by the page's own list if needed), closes the rules card by a touch. */
+  // TEST ONLY (memory-uncapped run): a mark in the run log that the Mac's memory samples line up with,
+  // with the frames and draw calls the page made in the last few seconds.
+  const mark = async (what: string, secs = 5) => {
+    try {
+      const a = await appium.exec<{ raf: number; draws: number }>('() => ({ ...(window.__appFrames || { raf: -1, draws: -1 }) })');
+      await sleep(secs * 1000);
+      const b = await appium.exec<{ raf: number; draws: number }>('() => ({ ...(window.__appFrames || { raf: -1, draws: -1 }) })');
+      log(`MARK ${what}: ${((b.raf - a.raf) / secs).toFixed(1)} frames/s, ${((b.draws - a.draws) / secs).toFixed(0)} draws/s (over ${secs} s)`);
+    } catch (e) { log(`MARK ${what}: frames unreadable (${String(e).slice(0, 120)})`); }
+  };
+  const idle = Number(args.idle ?? 0);
   const openLevel = async (num: number, via: 'card' | 'next' = 'card') => {
     const level = LEVELS.find((l) => l.number === num)!;
     if (via === 'next') await page.getByRole('button', { name: 'Next level' }).tap();
@@ -427,9 +438,12 @@ async function main() {
   for (const num of HARD) {
     await step(`level-${num}`, async () => {
       const r: Record<string, any> = {};
+      await mark(`L${num} before open (map)`);
       const o = await openLevel(num, 'card');
       Object.assign(r, { openSeconds: o.openSeconds, rules: o.rules, rulesText: o.rulesText, cantShow: o.cantShow });
+      await mark(`L${num} start`);
       await playMoves(o.level, o.level.moves, r, async (i) => {
+        if (i > 0 && i % 8 === 0) await mark(`L${num} after move ${i + 1}`, 3);
         if (i === 2) {
           r.inPlayShot = await shot(`L${num}-in-play`);
           if (num === HARD[0]) {
@@ -444,8 +458,11 @@ async function main() {
         }
       });
       await win(o.level, r);
+      await mark(`L${num} won (win card)`);
+      if (idle > 0) { log(`IDLE L${num} win card ${idle} s`); await sleep(idle * 1000); await mark(`L${num} win card after ${idle} s idle`); }
       await page.getByRole('button', { name: 'All levels', exact: true }).tap();
       await waitMap();
+      if (idle > 0) { log(`IDLE L${num} map ${idle} s`); await sleep(idle * 1000); await mark(`L${num} map after ${idle} s idle`); }
       return r;
     });
   }
