@@ -10,6 +10,13 @@ export const noHit = () => null;
 /** The name every hint mark's mesh carries, so a test can find the marks without asking how they pick. */
 export const HINT_MARK = 'hint-mark';
 
+/**
+ * The name a level gives a mesh of its own that shows where a move can go, such as the soft rings on the toadstools
+ * the picked cricket can leap to (levels 21 and 29). It is no hint, but the player must still see it: a refused
+ * tap's note (RefusalMark) steps aside from it as from Hint's marks, and a test can find it by this name.
+ */
+export const PLAY_MARK = 'play-mark';
+
 /** Flat bands round the middle, one colour each, as one mesh: the dark edges can never be drawn over the band. */
 function bandsGeometry(bands: { from: number; to: number; color: string }[], segments: number, thetaStart = 0) {
   const positions: number[] = [];
