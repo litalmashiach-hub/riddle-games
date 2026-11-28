@@ -40,6 +40,21 @@ export const PAGE_HOOKS = () => {
       w.__appFpsCap = fps;
     }
   } catch { /* no storage */ }
+  // TEST ONLY (memory-uncapped run): counts, never changes, the frames the page asks for (animation
+  // callbacks run) and the WebGL draw calls it makes, so a run can say how often the scene is drawn.
+  try {
+    const frames = { raf: 0, draws: 0 };
+    w.__appFrames = frames;
+    const raf0 = w.requestAnimationFrame.bind(w);
+    w.requestAnimationFrame = (cb: FrameRequestCallback) => raf0((ts: number) => { frames.raf++; cb(ts); });
+    for (const C of [w.WebGLRenderingContext, w.WebGL2RenderingContext]) {
+      if (!C) continue;
+      for (const m of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+        const f = C.prototype[m];
+        if (typeof f === 'function') C.prototype[m] = function (this: unknown, ...a: unknown[]) { frames.draws++; return f.apply(this, a); };
+      }
+    }
+  } catch { /* leave the page as it is */ }
   const faults = { pageErrors: [] as string[], consoleErrors: [] as string[], consoleWarnings: [] as string[], outsideRequests: [] as string[] };
   w.__appFaults = faults;
   const cut = (s: unknown) => String(s).slice(0, 600);
