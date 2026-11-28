@@ -173,22 +173,34 @@ test.describe('level 5: the name labels', () => {
       const toast = page.getByTestId('hint-toast');
       await expect(toast).toHaveCount(0, { timeout: 10_000 });
       const pills = await settledPills(page);
-      await page.keyboard.press('h');
-      await expect(toast).toBeVisible();
-      // Once it has sprung in and taken its place.
-      await page.waitForTimeout(1000);
-      const { covered, size } = await toast.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const covered = [...document.querySelectorAll('button')]
-          .filter((b) => {
-            const q = b.getBoundingClientRect();
-            return q.width > 1 && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top);
-          })
-          .map((b) => b.getAttribute('aria-label') || (b.textContent ?? '').trim());
-        return { covered, size: parseFloat(getComputedStyle(el).fontSize) };
-      });
+      // Measured in one look in the page, once it has sprung in and taken its place (a second on). On a busy
+      // machine the hint's five seconds can run out before that look: then it is asked again, at most three times.
+      type Look = { covered: string[]; size: number; hb: { x: number; y: number; width: number; height: number } };
+      let look: Look | null = null;
+      for (let ask = 0; ask < 3 && !look; ask++) {
+        await expect(toast).toHaveCount(0, { timeout: 10_000 });
+        await page.keyboard.press('h');
+        await expect(toast).toBeVisible();
+        look = await toast.evaluate(
+          (el) =>
+            new Promise<Look | null>((done) =>
+              setTimeout(() => {
+                if (!el.isConnected) return done(null);
+                const r = el.getBoundingClientRect();
+                const covered = [...document.querySelectorAll('button')]
+                  .filter((b) => {
+                    const q = b.getBoundingClientRect();
+                    return q.width > 1 && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top);
+                  })
+                  .map((b) => b.getAttribute('aria-label') || (b.textContent ?? '').trim());
+                done({ covered, size: parseFloat(getComputedStyle(el).fontSize), hb: { x: r.left, y: r.top, width: r.width, height: r.height } });
+              }, 1000),
+            ),
+        );
+      }
+      expect(look, `after crossing ${i + 1}, the hint stays up long enough to be measured`).not.toBeNull();
+      const { covered, size, hb } = look!;
       expect(covered, `after crossing ${i + 1}, the hint covers no button`).toEqual([]);
-      const hb = (await toast.boundingBox())!;
       for (const e of EXPLORERS) expect(overlaps(hb, pills[e]), `after crossing ${i + 1}, the hint covers ${NAMES[e]}'s label`).toBe(false);
       // It never shrinks below the standard size.
       expect(size, `after crossing ${i + 1}, the hint's words keep the standard size or more`).toBeGreaterThanOrEqual(16);
