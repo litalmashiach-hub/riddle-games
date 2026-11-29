@@ -69,4 +69,26 @@ export const rules: RiddleRules<State, Move> = {
     if (m.walkers.length === 1) return `${NAMES[m.walkers[0]]} brings the torch ${dir} (${min} min)`;
     return `Send ${joinNames(m.walkers)} ${dir} (${min} min)`;
   },
+
+  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // A button says who walks, which way, and how long it takes: "Send Bram and Grandpa Mo across, 10 minutes".
+  // Not the scene's own names ("Pip, 1 minute" on a name tag, "Cross, 2 minutes"), and "minutes" in full: VoiceOver
+  // may read "min" as "minimum".
+  moveLabel(m, s) {
+    const min = crossingMinutes(m);
+    return `Send ${joinNames(m.walkers)} ${s.torch === 'L' ? 'across' : 'back'}, ${min} ${min === 1 ? 'minute' : 'minutes'}`;
+  },
+
+  // Spoken after every crossing: who stands on each side, where the torch is, and the torch clock as the scene
+  // shows it ("Torch time: 2 / 17 min"). Once the torch is spent the loss card says how long it took: the line
+  // says only where everyone was left.
+  describeState(s) {
+    const side = (d: Side) => {
+      const who = [s.torch === d ? 'the torch' : null, ...EXPLORERS.filter((e) => s[e] === d).map((e) => NAMES[e])].filter(Boolean) as string[];
+      if (who.length === 0) return 'nobody';
+      return who.length === 1 ? who[0] : `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`;
+    };
+    const where = `Near side: ${side('L')}. Temple side: ${side('R')}.`;
+    return s.time > TORCH_MINUTES ? where : `${where} Torch time: ${s.time} of ${TORCH_MINUTES} minutes.`;
+  },
 };
