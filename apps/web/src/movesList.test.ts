@@ -43,9 +43,9 @@ describe('the moves list (level 1)', () => {
     expect(spokenState(rules, state, rules.status(state), 7, 'crossings')).toBe('Solved in 7 crossings!');
   });
 
-  it('says how a loss came about', () => {
+  it('a loss says where everyone was left, and not the loss card\'s "Oh no!"', () => {
     const s = rules.apply(rules.initialState, { passenger: 'sheepA' });
-    expect(spokenState(rules, s, rules.status(s), 1, 'crossings')).toBe('Oh no! Near bank: the wolf and a sheep. Far bank: the boat and a sheep.');
+    expect(spokenState(rules, s, rules.status(s), 1, 'crossings')).toBe('Near bank: the wolf and a sheep. Far bank: the boat and a sheep.');
   });
 
   it('every button of level 1, in every position, has words of its own', () => {
@@ -141,7 +141,7 @@ describe('the moves list, in words written out by hand', () => {
       'Near bank: the boat and the goat. Far bank: the wolf and the cabbage.',
       'Solved in 7 crossings!',
     ]);
-    expect(playByLabels(r, ['Take the wolf across'], 'crossings')).toEqual(['Oh no! Near bank: the goat and the cabbage. Far bank: the boat and the wolf.']);
+    expect(playByLabels(r, ['Take the wolf across'], 'crossings')).toEqual(['Near bank: the goat and the cabbage. Far bank: the boat and the wolf.']);
   });
 
   it('level 3: two jugs', () => {
@@ -184,7 +184,7 @@ describe('the moves list, in words written out by hand', () => {
       'Near bank: the boat, three explorers and two guardians. Far bank: one guardian.',
     ]);
     expect(playByLabels(r, ['Take two explorers across'], 'crossings')).toEqual([
-      'Oh no! Near bank: one explorer and three guardians. Far bank: the boat and two explorers.',
+      'Near bank: one explorer and three guardians. Far bank: the boat and two explorers.',
     ]);
   });
 });

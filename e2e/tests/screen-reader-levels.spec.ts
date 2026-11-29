@@ -42,7 +42,7 @@ const PLANS: Plan[] = [
       ['Cross back alone', 'Near bank: the boat and the goat. Far bank: the wolf and the cabbage.'],
       ['Take the goat across', 'Solved in 7 crossings!'],
     ],
-    loss: ['Take the wolf across', 'Oh no! Near bank: the goat and the cabbage. Far bank: the boat and the wolf.'],
+    loss: ['Take the wolf across', 'Near bank: the goat and the cabbage. Far bank: the boat and the wolf.'],
   },
   {
     number: 3,
@@ -102,7 +102,7 @@ const PLANS: Plan[] = [
       ['Bring one guardian back', 'Near bank: the boat and two guardians. Far bank: three explorers and one guardian.'],
       ['Take two guardians across', 'Solved in 11 crossings!'],
     ],
-    loss: ['Take two explorers across', 'Oh no! Near bank: one explorer and three guardians. Far bank: the boat and two explorers.'],
+    loss: ['Take two explorers across', 'Near bank: one explorer and three guardians. Far bank: the boat and two explorers.'],
   },
 ];
 

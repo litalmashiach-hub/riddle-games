@@ -38,8 +38,9 @@ export function moveChoices<S, M>(rules: RiddleRules<S, M>, state: S): MoveChoic
  * after every move: "Near bank: the wolf. Far bank: the boat and both sheep."
  */
 export function spokenState<S>(rules: RiddleRules<S, any>, state: S, status: RiddleStatus, moveCount: number, moveNoun: string): string {
-  // A loss says where everyone was left. The loss card, which takes the focus, has the reason in its own words.
-  if (status.kind === 'lost') return `Oh no! ${rules.describeState?.(state) ?? ''}`.trim();
+  // A loss says only where everyone was left. The loss card, which takes the focus, says "Oh no!" and the reason
+  // in its own words; the same opening here would have VoiceOver say it twice.
+  if (status.kind === 'lost') return rules.describeState?.(state) ?? '';
   // The win card follows at once, with the stars: the line need not say where everyone stands.
   if (status.kind === 'won') return `Solved in ${moveCount} ${moveNoun}!`;
   return rules.describeState?.(state) ?? '';
