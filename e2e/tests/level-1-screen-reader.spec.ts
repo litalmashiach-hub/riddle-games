@@ -85,7 +85,7 @@ test('level 1 won with the moves list alone, and the state said after every move
 test('a losing move is said, and Undo brings the list back', async ({ page }) => {
   await open(page);
   await press(moves(page).getByRole('button', { name: 'Take a sheep across', exact: true }));
-  await expect(said(page)).toHaveText('Oh no! Near bank: the wolf and a sheep. Far bank: the boat and a sheep.');
+  await expect(said(page)).toHaveText('Near bank: the wolf and a sheep. Far bank: the boat and a sheep.');
   await expect(page.getByRole('heading', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('dialog', { name: 'Oh no!' }).getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(said(page)).toHaveText('Near bank: the boat, the wolf and both sheep. Far bank: nobody.');

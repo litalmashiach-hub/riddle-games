@@ -65,4 +65,23 @@ export const rules: RiddleRules<State, Move> = {
     if (m.kind === 'empty') return `Empty ${NAMES[m.jug]} into the river`;
     return `Pour ${NAMES[m.jug]} into ${NAMES[otherJug(m.jug)]}`;
   },
+
+  // The moves list's button names. "Litre", not "L", which VoiceOver reads as a letter; and none starts like the
+  // scene's own buttons over a held jug ("Fill at pump", "Pour into the 5 litre jug", "Empty in river").
+  moveLabel(m) {
+    const name = (j: JugId) => `the ${CAPACITY[j]} litre jug`;
+    if (m.kind === 'fill') return `Fill ${name(m.jug)}`;
+    if (m.kind === 'empty') return `Empty ${name(m.jug)}`;
+    return `Pour ${name(m.jug)} into ${name(otherJug(m.jug))}`;
+  },
+
+  // Spoken after every move: what each jug holds.
+  describeState(s) {
+    const holds = (j: JugId) => {
+      const n = s[j];
+      if (n === 0) return 'empty';
+      return `${n} ${n === 1 ? 'litre' : 'litres'}${n === CAPACITY[j] ? ', full' : ''}`;
+    };
+    return `${CAPACITY.small} litre jug: ${holds('small')}. ${CAPACITY.big} litre jug: ${holds('big')}.`;
+  },
 };
