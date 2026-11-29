@@ -35,14 +35,19 @@ async function press(button: Locator) {
   await button.press('Enter');
 }
 
-/** The list takes no room on the screen while nothing in it has the focus: a touch player sees no change. */
+/**
+ * The list takes no room on the screen while nothing in it has the focus: a touch player sees no change, and no
+ * button of it lies under a finger. The panel, its line and every button are each a 1 by 1 box: a clipped
+ * panel alone is not enough, as a button's own box still takes touches and shows in the layout checks.
+ */
 async function expectUnseen(page: Page) {
-  const box = await page.getByTestId('moves-list').evaluate((e) => {
-    const r = e.getBoundingClientRect();
-    return { w: r.width, h: r.height, clip: getComputedStyle(e).clip };
-  });
-  expect(box.w).toBeLessThanOrEqual(1);
-  expect(box.h).toBeLessThanOrEqual(1);
+  const big = await page.getByTestId('moves-list').evaluate((panel) =>
+    [panel, ...panel.querySelectorAll('p, button')]
+      .map((e) => ({ what: e.tagName + ' ' + (e.textContent ?? '').slice(0, 30), r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 1 || r.height > 1)
+      .map(({ what, r }) => `${what}: ${Math.round(r.width)} by ${Math.round(r.height)}`),
+  );
+  expect(big, 'parts of the moves list that take room on the screen').toEqual([]);
 }
 
 async function open(page: Page) {
@@ -80,7 +85,7 @@ test('level 1 won with the moves list alone, and the state said after every move
 test('a losing move is said, and Undo brings the list back', async ({ page }) => {
   await open(page);
   await press(moves(page).getByRole('button', { name: 'Take a sheep across', exact: true }));
-  await expect(said(page)).toHaveText(/^Oh no! The wolf was left alone with one sheep\./);
+  await expect(said(page)).toHaveText('Oh no! Near bank: the wolf and a sheep. Far bank: the boat and a sheep.');
   await expect(page.getByRole('heading', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('dialog', { name: 'Oh no!' }).getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(said(page)).toHaveText('Near bank: the boat, the wolf and both sheep. Far bank: nobody.');

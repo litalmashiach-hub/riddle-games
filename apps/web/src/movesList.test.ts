@@ -40,7 +40,7 @@ describe('the moves list (level 1)', () => {
 
   it('says how a loss came about', () => {
     const s = rules.apply(rules.initialState, { passenger: 'sheepA' });
-    expect(spokenState(rules, s, rules.status(s), 1, 'crossings')).toMatch(/^Oh no! The wolf was left alone with one sheep\./);
+    expect(spokenState(rules, s, rules.status(s), 1, 'crossings')).toBe('Oh no! Near bank: the wolf and a sheep. Far bank: the boat and a sheep.');
   });
 
   it('every button of level 1, in every position, has words of its own', () => {

@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * The moves you can make now, as real buttons, and a live region that says the puzzle's state after each move
- * (movesList.ts). It is kept for VoiceOver alone (`sr-only`): a touch player sees no change. A keyboard user who
+ * (movesList.ts). It is kept for VoiceOver alone: the panel and each of its parts are `sr-only`, a 1 by 1 box each, so a touch player sees no change and no button lies under a finger. A keyboard user who
  * tabs into it sees it, as a small panel, so the focus never goes where nobody can see it.
  */
 export function MovesList({ rules, state, status, moveCount, resetCount, moveNoun, open, busy, play }: Props) {
@@ -38,20 +38,20 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
     <section
       aria-label="Moves"
       data-testid="moves-list"
-      className="sr-only left-0 top-0 focus-within:not-sr-only focus-within:!absolute focus-within:left-1/2 focus-within:top-[calc(env(safe-area-inset-top)+4rem)] focus-within:z-30 focus-within:-translate-x-1/2 focus-within:rounded-2xl focus-within:bg-slate-900/90 focus-within:p-3 focus-within:text-white focus-within:shadow-xl"
+      className="group sr-only left-0 top-0 focus-within:not-sr-only focus-within:!absolute focus-within:left-1/2 focus-within:top-[calc(env(safe-area-inset-top)+4rem)] focus-within:z-30 focus-within:-translate-x-1/2 focus-within:rounded-2xl focus-within:bg-slate-900/90 focus-within:p-3 focus-within:text-white focus-within:shadow-xl"
     >
-      <p role="status" aria-live="polite" data-testid="moves-state" className="max-w-sm text-sm">
+      <p role="status" aria-live="polite" data-testid="moves-state" className="sr-only max-w-sm text-sm group-focus-within:not-sr-only">
         {spokenState(rules, state, status, moveCount, moveNoun)}
       </p>
       {open && choices.length > 0 && (
-        <ul ref={list} aria-label="Moves you can make" className="mt-2 flex flex-wrap gap-2">
+        <ul ref={list} aria-label="Moves you can make" className="group-focus-within:mt-2 group-focus-within:flex group-focus-within:flex-wrap group-focus-within:gap-2">
           {choices.map((c, i) => (
             // Keyed by place, so the button that was pressed stays where it is (and keeps the focus) with its new words.
             <li key={i}>
               <button
                 type="button"
                 aria-disabled={busy || undefined}
-                className="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold aria-disabled:opacity-60"
+                className="sr-only text-sm font-semibold group-focus-within:not-sr-only group-focus-within:rounded-xl group-focus-within:bg-white/15 group-focus-within:px-3 group-focus-within:py-2 aria-disabled:opacity-60"
                 onClick={() => {
                   if (busy) return;
                   pressed.current = true;
