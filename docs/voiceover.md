@@ -17,7 +17,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 6 and 7 for now, and 30, which reuses level 4's rules): a level whose rules can say their state (`describeState`) gets a
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+  which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
   crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
@@ -29,6 +30,17 @@ The game's round glass buttons show icons only, so each one carries a name of it
   across", as its scene already has a "Row across" button; level 2 does the same, and level 6 says "Take two
   guardians across", not "Sail …", beside its "Sail across" button. Level 3 says "litre", not "L", which
   VoiceOver reads as a letter, and level 4 drops the hint's "from the left pillar": only a top disc can move.
+  Level 5 is the gate to the rest, as levels open in order. Its line says who stands on each side, where the
+  torch is, and the torch clock as the scene shows it ("Near side: Pip. Temple side: the torch, Juno, Bram and
+  Grandpa Mo. Torch time: 13 of 17 minutes."); its buttons say who walks, which way and for how long ("Send Bram
+  and Grandpa Mo across, 10 minutes"), with "minutes" in full and never the scene's own names ("Pip, 1 minute" on
+  a name tag, "Cross, 2 minutes"). The clock counts crossings' minutes, not real time, so a player may take as
+  long as they like over each one. Level 8 says each flask's litres, level 10 its pillars' cogs by number, level
+  13 (and 23) each pad's frog, green or orange, or empty, level 14 each row's lanterns, lit or dark, and the taps
+  left, level 19 each row of stones by its corner numbers
+  and Shelly's patience, level 20 Bramble's islet with each islet's standing bridges on its buttons, and level 22
+  the pancake sizes from the top and the flips left. A level with a limit says what is left of it, and its loss
+  line says only where things were left: the loss card, which takes the focus, gives the reason.
 - **Level 7's couples**: Three Jealous Couples says after each flight who is on each island and where the
   balloon is, a couple together named as one ("Near island: the balloon, the Teal couple, the Plum couple
   and Mr Coral. Far island: Mrs Coral."). Mr and Mrs Coral are the rules card's "Corals", a gent and his lady,
@@ -47,8 +59,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   beam, and the beam's way now. The line said after each turn is short ("Lit: 1 of 4 flowers. The beam leaves
   the pond at the back. 9 turns left."). A button names its crystal and the lean it would get, and, for a crystal
   in the beam, what the turn would do, as the scene's dots show it ("…: the beam would hit the toad"). The words
-  come from `spokenWords(layout)` beside the rules, not from the shared `makeRules`, so level 26 gets them only
-  once its own words are looked at. `apps/web/src/movesList.level-17.test.ts` checks every line in every position
+  come from `spokenWords(layout)` beside the rules, not from the shared `makeRules`, so level 26 got them only
+  once its own words were looked at (see below). `apps/web/src/movesList.level-17.test.ts` checks every line in every position
   against the puzzle, and wins the level as a listener would, from the words alone;
   `e2e/tests/level-17-screen-reader.spec.ts` wins it in the browser by the buttons, with the map's words written
   out by hand.
@@ -88,6 +100,10 @@ The game's round glass buttons show icons only, so each one carries a name of it
   that the list takes no room on the screen until it has the focus. `apps/web/src/movesList.test.ts` holds
   the words, and that the list wins level 1 by the solver's moves.
 - `e2e/tests/screen-reader-levels.spec.ts`: the same for levels 2, 3, 4 and 6, each won by its buttons alone
-  with every state line written out by hand, and a loss and Undo on the two that can be lost (2 and 6). The unit
+  with every state line written out by hand, and a loss and Undo on the two that can be lost (2 and 6).
+  `e2e/tests/level-5-screen-reader.spec.ts` does it for level 5, in 17 minutes, and loses it at 19 and undoes;
+  `levels-8-10-13-14-screen-reader.spec.ts` and `levels-19-20-22-screen-reader.spec.ts` for those levels, with a
+  loss and Undo on 13, 14, 20 and 22. Their unit tests are `apps/web/src/movesList.level-5.test.ts`,
+  `movesList.levels-8-10-13-14.test.ts` (with 23) and `movesList.levels-19-20-22.test.ts`. The unit
   tests walk every position of each of these levels: each button's words differ from its neighbours' and from
   the scene's own buttons, and each state line is short.
