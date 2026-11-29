@@ -62,8 +62,10 @@ jobs:
           # TEST ONLY: levels 26 to 30 with no frame cap at all, as on 27 Nov (run 46030953595, job
           # iphone-large-nocap), plus 45 s of rest on each win card and on the map after it, to see
           # whether memory falls back when nothing moves. The same on main and on #126's head.
-          - { label: iphone-large-nocap, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45' }
-          - { label: iphone-small-nocap, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45' }
+          # Round 2: the app is stopped once the drawing process passes 3000 MB (before the Mac freezes)
+          # and launched again before the next level, so every level of 26 to 30 gets its own start.
+          - { label: iphone-large-nocap-round2, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45 level-limit=900' }
+          - { label: iphone-small-nocap-round2, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45 level-limit=900' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -84,6 +86,8 @@ jobs:
           e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
       - name: The reviewer's session in the simulator
         timeout-minutes: 105
+        env:
+          RENDER_MB: '3000'
         run: e2e/app/ios-reviewer.sh "${{ matrix.label }}" "${{ matrix.sim }}" "${{ matrix.orientation }}" "${{ matrix.flags }}"
       - name: The run's log
         if: always()

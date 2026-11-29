@@ -118,7 +118,9 @@ async function main() {
     log(`--- ${name}`);
     const t = Date.now();
     try {
-      const v = await fn();
+      // TEST ONLY: --level-limit N gives up on a level after N seconds (a Mac frozen by swapping can hang a call).
+      const lim = Number(args['level-limit'] ?? 0);
+      const v = await (lim > 0 && name.startsWith('level-') ? Promise.race([fn(), new Promise((_, no) => setTimeout(() => no(new Error(`level time limit of ${lim} s`)), lim * 1000))]) : fn());
       result.steps[name] = { ok: true, seconds: Math.round((Date.now() - t) / 1000), ...(v && typeof v === 'object' ? v : { value: v }) };
     } catch (e: any) {
       log(`${name} FAILED: ${e?.stack ?? e}`);
@@ -438,6 +440,19 @@ async function main() {
   for (const num of HARD) {
     await step(`level-${num}`, async () => {
       const r: Record<string, any> = {};
+      // TEST ONLY: if the app is gone (the test's watchdog stops it when the Mac swaps hard), launch it
+      // again, as a player would by tapping its icon; the saved stars keep levels 1 to 29 open.
+      const alive = await appium.exec<number>('() => 1').then(() => true).catch(() => false);
+      if (!alive) {
+        log(`RELAUNCH before L${num}: the app was not answering`);
+        await d.switchContext('NATIVE_APP').catch(() => undefined);
+        await appium.activate(args['bundle-id']).catch((e: unknown) => log(`relaunch failed: ${String(e).slice(0, 200)}`));
+        await sleep(6000);
+        await appium.toWebview(600_000);
+        await waitMap();
+        await sleep(1500);
+        r.relaunched = true;
+      }
       await mark(`L${num} before open (map)`);
       const o = await openLevel(num, 'card');
       Object.assign(r, { openSeconds: o.openSeconds, rules: o.rules, rulesText: o.rulesText, cantShow: o.cantShow });
