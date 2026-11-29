@@ -62,8 +62,8 @@ describe('the moves list (level 1)', () => {
     expect(seen.size).toBeGreaterThan(3);
   });
 
-  it('is on levels 1, 2, 3, 4 and 6 for now, and 30, which is level 4 with a fifth disc', () => {
-    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1, 2, 3, 4, 6, 30]);
+  it('is on the levels that have been looked at, and no other', () => {
+    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1, 2, 3, 4, 6, 19, 20, 22, 30]);
   });
 });
 

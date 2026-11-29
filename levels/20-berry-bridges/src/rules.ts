@@ -73,7 +73,36 @@ export const rules: RiddleRules<State, Move> = {
   },
   key: (s) => `${s.at}|${s.used}`,
   describeMove: (m, s) => (s.at === ON_RAFT ? `Start on the ${ISLAND_NAMES[m.to]} islet` : `Cross the bridge to the ${ISLAND_NAMES[m.to]} islet`),
+
+  // The moves list (apps/web/src/movesList.ts), for VoiceOver. A seeing player counts each islet's bridges on the
+  // map and sees which have sunk; the buttons say the same in words: how many bridges an islet has at the start,
+  // and how many are still standing from an islet after crossing to it (none means stranded there).
+  moveLabel: (m, s) => {
+    const name = ISLAND_NAMES[m.to];
+    if (s.at === ON_RAFT) {
+      const n = bridgesFrom({ at: ON_RAFT, used: 0 }, m.to);
+      return `Start on the ${name} islet, with ${n} ${n === 1 ? 'bridge' : 'bridges'}`;
+    }
+    const after = rules.apply(s, m);
+    if (after.used === ALL_USED) return `Cross to the ${name} islet for the last berry`;
+    const n = bridgesFrom(after, m.to);
+    return `Cross to the ${name} islet, ${n === 0 ? 'no bridge' : n === 1 ? '1 bridge' : `${n} bridges`} on from there`;
+  },
+  // Spoken after every move: where Bramble is and the berries left. The note after a start that can't win is said
+  // by the scene itself, and the loss card says he is stranded with so many berries out of reach: the line repeats
+  // neither, and says only where he was left.
+  describeState: (s) => {
+    if (s.at === ON_RAFT) return `Bramble waits on his raft. ${BRIDGES.length} berries left.`;
+    const left = berriesLeft(s);
+    const here = `Bramble is on the ${ISLAND_NAMES[s.at]} islet.`;
+    return left > 0 && reachable(s).length === 0 ? here : `${here} ${left} ${left === 1 ? 'berry' : 'berries'} left.`;
+  },
 };
+
+/** Bridges that still stand from an islet. */
+function bridgesFrom(s: State, islet: number): number {
+  return BRIDGES.filter(([p, q], i) => !isUsed(s, i) && (p === islet || q === islet)).length;
+}
 
 /**
  * The islet Bramble started on, worked out from the sunk bridges alone: a walk from A to B leaves A and B
