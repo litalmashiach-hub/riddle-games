@@ -2,13 +2,20 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { reducedMotion } from '@riddle/fx';
-import { HINT_EDGE, HINT_GOLD, RING_OPACITY, ringBands } from './hintMark';
+import { HINT_EDGE, HINT_GOLD, HINT_SWELL, RING_OPACITY, ringBands } from './hintMark';
 
 /** A mark is looked at, never tapped: no ray hits it, so it takes no touch from what it marks. */
 export const noHit = () => null;
 
 /** The name every hint mark's mesh carries, so a test can find the marks without asking how they pick. */
 export const HINT_MARK = 'hint-mark';
+
+/**
+ * The name a level gives a mesh of its own that shows where a move can go, such as the soft rings on the toadstools
+ * the picked cricket can leap to (levels 21 and 29). It is no hint, but the player must still see it: a refused
+ * tap's note (RefusalMark) steps aside from it as from Hint's marks, and a test can find it by this name.
+ */
+export const PLAY_MARK = 'play-mark';
 
 /** Flat bands round the middle, one colour each, as one mesh: the dark edges can never be drawn over the band. */
 function bandsGeometry(bands: { from: number; to: number; color: string }[], segments: number, thetaStart = 0) {
@@ -63,7 +70,7 @@ export function useHintPulse(ref: React.RefObject<THREE.Mesh | null>) {
     const m = ref.current;
     if (!m) return;
     const wave = reducedMotion() ? 1 : Math.sin(clock.elapsedTime * 5);
-    const s = 1 + wave * 0.08;
+    const s = 1 + wave * HINT_SWELL;
     m.scale.set(s, s, s);
     (m.material as THREE.MeshBasicMaterial).opacity = (RING_OPACITY.low + RING_OPACITY.high) / 2 + (wave * (RING_OPACITY.high - RING_OPACITY.low)) / 2;
   });

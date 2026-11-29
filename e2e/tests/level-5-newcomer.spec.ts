@@ -8,7 +8,7 @@ import { expect, expectClean, playMove, seedProgress, test, waitForSession } fro
  * Level 5 (Bridge and Torch) as a newcomer meets it (reports of the newcomer play-test):
  *  - a tap on an explorer's name label picks that explorer, on both banks, as a tap on the body does. From the
  *    phone's camera Bram stands behind Juno and the tent, so the label is what a player can aim at;
- *  - the refusal note and the hint cover no label;
+ *  - the refusal note and the hint cover no label, the hint also at the largest text size after every crossing;
  *  - the rules card points at the torch, not the crossings, and the loss card says how long the walk took,
  *    and both fit, at the standard text size and at the largest, at each iPhone size.
  * Every tap here is a touch on the screen, not a click made by script.
@@ -100,6 +100,36 @@ test.describe('level 5: the name labels', () => {
     expectClean(faults);
   });
 
+  test('Enter or Space on each focused label picks that explorer, and again puts them back', async ({ page, faults }) => {
+    // A keyboard press (an iPad keyboard, Full Keyboard Access, Switch Control) clicks the label with no finger
+    // position behind it: it must pick that label's own explorer, never the one nearest the screen's corner.
+    await open(page);
+    for (const key of ['Enter', 'Space'] as const) {
+      for (const e of EXPLORERS) {
+        await settledPills(page);
+        await label(page, e).focus();
+        await page.keyboard.press(key);
+        await expect.poll(() => picked(page), { message: `${key} on ${NAMES[e]}'s label picks ${NAMES[e]} alone` }).toEqual([e]);
+        await page.waitForTimeout(500);
+        await label(page, e).focus();
+        await page.keyboard.press(key);
+        await expect.poll(() => picked(page), { message: `${key} again on ${NAMES[e]}'s label puts them back` }).toEqual([]);
+        await page.waitForTimeout(500);
+      }
+    }
+    // A click on the label's middle with no pointer events before it, as an assistive tool may send one.
+    for (const e of EXPLORERS) {
+      await label(page, e).evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      });
+      await expect.poll(() => picked(page), { message: `a bare click on ${NAMES[e]}'s label picks ${NAMES[e]} alone` }).toEqual([e]);
+      await page.waitForTimeout(500);
+      await tapLabel(page, e, [], 'start bank, after a bare click');
+    }
+    expectClean(faults);
+  });
+
   test('the refusal note and the hint cover no label', async ({ page, faults }) => {
     await open(page);
     await playMove(page, { walkers: ['pip', 'juno'] } satisfies Move, 1);
@@ -158,6 +188,53 @@ test.describe('level 5: the name labels', () => {
       height: number;
     };
     for (const e of EXPLORERS) expect(overlaps(hb, now[e]), `the hint covers ${NAMES[e]}'s label`).toBe(false);
+    expectClean(faults);
+  });
+
+  test('at the largest text size, after each crossing, the hint covers no label and no button', async ({ page, faults }) => {
+    // On a phone held sideways the grown toast fits nowhere between the labels on both banks and the "Pick" button:
+    // its words shrink until it does (hintPlace.ts, fitClear).
+    await setSystemBodySize(page, SYSTEM_BODY.ax5);
+    await open(page);
+    const path: Move[] = [{ walkers: ['pip', 'juno'] }, { walkers: ['pip'] }, { walkers: ['bram', 'mo'] }, { walkers: ['juno'] }];
+    for (const [i, move] of path.entries()) {
+      await playMove(page, move, i + 1);
+      // The last hint leaves with the move it spoke of.
+      const toast = page.getByTestId('hint-toast');
+      await expect(toast).toHaveCount(0, { timeout: 10_000 });
+      const pills = await settledPills(page);
+      // Measured in one look in the page, once it has sprung in and taken its place (a second on). On a busy
+      // machine the hint's five seconds can run out before that look: then it is asked again, at most three times.
+      type Look = { covered: string[]; size: number; hb: { x: number; y: number; width: number; height: number } };
+      let look: Look | null = null;
+      for (let ask = 0; ask < 3 && !look; ask++) {
+        await expect(toast).toHaveCount(0, { timeout: 10_000 });
+        await page.keyboard.press('h');
+        await expect(toast).toBeVisible();
+        look = await toast.evaluate(
+          (el) =>
+            new Promise<Look | null>((done) =>
+              setTimeout(() => {
+                if (!el.isConnected) return done(null);
+                const r = el.getBoundingClientRect();
+                const covered = [...document.querySelectorAll('button')]
+                  .filter((b) => {
+                    const q = b.getBoundingClientRect();
+                    return q.width > 1 && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top);
+                  })
+                  .map((b) => b.getAttribute('aria-label') || (b.textContent ?? '').trim());
+                done({ covered, size: parseFloat(getComputedStyle(el).fontSize), hb: { x: r.left, y: r.top, width: r.width, height: r.height } });
+              }, 1000),
+            ),
+        );
+      }
+      expect(look, `after crossing ${i + 1}, the hint stays up long enough to be measured`).not.toBeNull();
+      const { covered, size, hb } = look!;
+      expect(covered, `after crossing ${i + 1}, the hint covers no button`).toEqual([]);
+      for (const e of EXPLORERS) expect(overlaps(hb, pills[e]), `after crossing ${i + 1}, the hint covers ${NAMES[e]}'s label`).toBe(false);
+      // It never shrinks below the standard size.
+      expect(size, `after crossing ${i + 1}, the hint's words keep the standard size or more`).toBeGreaterThanOrEqual(16);
+    }
     expectClean(faults);
   });
 });

@@ -289,6 +289,19 @@ async function levelButtons(page: Page) {
   await expectTouchable(page, ['Back'], 'level 12, naming the fake', 7);
   await tapWorld(page, coinSlot(7));
   await expectTouchable(page, [/Heavier/, /Lighter/, 'Back'], 'level 12, saying heavier or lighter', 7);
+  // Six coins on each pan: the longest pans line ("Left: 1, 2, 3, 4, 5, 6 · Right: 7, …, 12"). At 667 by 375 it
+  // once wrapped and pushed "Clues" down under the Hint button. With the left pan full, a tap sends a coin right.
+  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  // Naming the fake may have emptied the pans already.
+  const clear = page.getByRole('button', { name: 'Clear', exact: true });
+  if (await clear.isVisible()) await clear.tap();
+  await expect(page.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0);
+  for (let i = 0; i < 12; i++) {
+    await tapWorld(page, coinSlot(i));
+    await page.waitForTimeout(900);
+  }
+  await expect(page.locator('.tc-pans')).toHaveText('Left: 1, 2, 3, 4, 5, 6 · Right: 7, 8, 9, 10, 11, 12');
+  await expectTouchable(page, ['Clear', ...panel], 'level 12, with six coins on each pan', 7);
 }
 
 /** The other levels with a button of their own in the scene, and how that button's name starts. */
