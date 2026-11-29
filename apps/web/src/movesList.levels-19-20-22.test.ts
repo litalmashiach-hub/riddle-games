@@ -159,10 +159,8 @@ describe('the moves list, in words written out by hand', () => {
     expect(lossLine(flips[11])).toBe('Sizes from the top: 5, 3, 6, 1, 4, 2.');
   });
 
-  it('levels 26 and 28, which reuse levels 17 and 19\'s rules, get no list until their own words are looked at', async () => {
-    const maze = (await import('@riddle/level-26-moonbeam-maze')).default;
+  it('level 28, which reuses level 19\'s rules, gets no list until its own words are looked at (26 has had its look: movesList.level-26.test.ts)', async () => {
     const portrait = (await import('@riddle/level-28-family-portrait')).default;
-    expect(maze.rules.describeState).toBeUndefined();
     expect(portrait.rules.describeState).toBeUndefined();
   });
 });
