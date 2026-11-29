@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 8, 10, 13, 14, 19, 20 and 22, with 23, which reuses level 13's rules, and 30,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 8, 10, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, and 30,
   which reuses level 4's; 26 and 28, which reuse 17's and 19's, get it only once their own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -41,6 +41,19 @@ The game's round glass buttons show icons only, so each one carries a name of it
   and Shelly's patience, level 20 Bramble's islet with each islet's standing bridges on its buttons, and level 22
   the pancake sizes from the top and the flips left. A level with a limit says what is left of it, and its loss
   line says only where things were left: the loss card, which takes the focus, gives the reason.
+- **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
+  crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
+  shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
+  `sr-only` even for a keyboard user, who sees the scene): the pond's size, where the beam comes in, each row's
+  flowers (lit or dark), crystals (leaning right, like /, or left, like \), rock and toad, what a lean does to the
+  beam, and the beam's way now. The line said after each turn is short ("Lit: 1 of 4 flowers. The beam leaves
+  the pond at the back. 9 turns left."). A button names its crystal and the lean it would get, and, for a crystal
+  in the beam, what the turn would do, as the scene's dots show it ("…: the beam would hit the toad"). The words
+  come from `spokenWords(layout)` beside the rules, not from the shared `makeRules`, so level 26 gets them only
+  once its own words are looked at. `apps/web/src/movesList.level-17.test.ts` checks every line in every position
+  against the puzzle, and wins the level as a listener would, from the words alone;
+  `e2e/tests/level-17-screen-reader.spec.ts` wins it in the browser by the buttons, with the map's words written
+  out by hand.
 - Emoji that decorate a heading are `aria-hidden`.
 - When a card closes, the focus goes back to the control that opened it. If that one is gone, switched off or
   was never there (the rules card opens by itself), it goes to the play screen's Rules button; from the lose
