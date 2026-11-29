@@ -109,4 +109,30 @@ describe('fitClear', () => {
     expect(fitClear(measure, 32, 16, [wall], 66, room).size).toBe(16);
     expect(fitClear(measure, 16, 16, [wall], 66, room).size).toBe(16);
   });
+
+  describe('with readouts to keep clear of', () => {
+    const buttons = [...labels, pick];
+    // The torch clock, under the top bar in the middle.
+    const clock = box(238, 92, 429, 152);
+
+    it('changes nothing where the toast covers no readout', () => {
+      expect(fitClear(measure, 32, 16, buttons, 66, room, CLEAR_GAP, [clock])).toEqual(fitClear(measure, 32, 16, buttons, 66, room));
+      expect(fitClear(measure, 16, 16, [], 66, room, CLEAR_GAP, [clock])).toEqual({ size: 16, own: measure(16), lift: 0, shift: 0 });
+    });
+
+    it('takes a place clear of the readout and of every button where one exists', () => {
+      const p = fitClear(measure, 32, 16, buttons, 66, room, CLEAR_GAP, [box(330, 160, 520, 240)]);
+      const all = [...buttons, box(330, 160, 520, 240)];
+      expect(clearOf(p.own, p, all)).toBe(true);
+      expect(p.size).toBeGreaterThanOrEqual(16);
+    });
+
+    it('never covers a button to spare a readout: with no place clear of both, the readout is left aside', () => {
+      // A readout as wide as the screen over all the room above the bottom bar.
+      const wide = box(0, 66, 667, 375);
+      const p = fitClear(measure, 32, 16, buttons, 66, room, CLEAR_GAP, [wide]);
+      expect(p).toEqual(fitClear(measure, 32, 16, buttons, 66, room));
+      expect(clearOf(p.own, p, buttons)).toBe(true);
+    });
+  });
 });
