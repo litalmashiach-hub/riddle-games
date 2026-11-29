@@ -610,7 +610,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {/* Torch clock, pinned under the top bar */}
       {ready && (
       <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[3, 0]} style={{ pointerEvents: 'none' }}>
+        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts). */}
         <div
+          data-hint-avoid
           style={{
             transform: 'translateX(-50%)',
             fontFamily: FONT,
