@@ -94,4 +94,26 @@ export const rules: RiddleRules<State, Move> = {
     const dir = s.boat === 'L' ? 'across' : 'back';
     return `Sail ${describeGroup(m.riders)} ${dir}`;
   },
+
+  // The moves list's button names. Not the hint's "Sail … across": the scene has its own "Sail across" button,
+  // and two buttons that sound alike would leave a VoiceOver player guessing which one they are on (as in level 1).
+  moveLabel(m, s) {
+    return s.boat === 'L' ? `Take ${describeGroup(m.riders)} across` : `Bring ${describeGroup(m.riders)} back`;
+  },
+
+  // Spoken after every move: how many of each are on each bank, and where the boat is.
+  describeState(s) {
+    const WORDS = ['', 'one', 'two', 'three'];
+    const bank = (side: Side) => {
+      const { explorers: e, guardians: g } = countOn(s, side);
+      const who = [
+        s.boat === side ? 'the boat' : null,
+        e ? `${WORDS[e]} ${e === 1 ? 'explorer' : 'explorers'}` : null,
+        g ? `${WORDS[g]} ${g === 1 ? 'guardian' : 'guardians'}` : null,
+      ].filter(Boolean) as string[];
+      if (who.length === 0) return 'nobody';
+      return who.length === 1 ? who[0] : `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`;
+    };
+    return `Near bank: ${bank('L')}. Far bank: ${bank('R')}.`;
+  },
 };

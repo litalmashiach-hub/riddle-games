@@ -1,5 +1,10 @@
-import { solve } from '@riddle/engine';
+import { solve, type RiddleRules } from '@riddle/engine';
 import wolfTwoSheep from '@riddle/level-01-wolf-two-sheep';
+import wolfGoatCabbage from '@riddle/level-02-wolf-goat-cabbage';
+import twoJugs from '@riddle/level-03-two-jugs';
+import hanoi from '@riddle/level-04-tower-of-hanoi';
+import explorers from '@riddle/level-06-explorers-guardians';
+import moonlitTower from '@riddle/level-30-moonlit-tower';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from './levels';
 import { hasMovesList, moveChoices, spokenState } from './movesList';
@@ -57,7 +62,129 @@ describe('the moves list (level 1)', () => {
     expect(seen.size).toBeGreaterThan(3);
   });
 
-  it('is on level 1 alone for now', () => {
-    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1]);
+  it('is on levels 1, 2, 3, 4 and 6 for now, and 30, which is level 4 with a fifth disc', () => {
+    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1, 2, 3, 4, 6, 30]);
+  });
+});
+
+/** Every position a level can reach while it is still being played. */
+function positions<S>(r: RiddleRules<S, any>): S[] {
+  const seen = new Map<string, S>();
+  const todo = [r.initialState];
+  while (todo.length) {
+    const s = todo.pop()!;
+    if (seen.has(r.key(s)) || r.status(s).kind !== 'playing') continue;
+    seen.set(r.key(s), s);
+    for (const m of r.legalMoves(s)) todo.push(r.apply(s, m));
+  }
+  return [...seen.values()];
+}
+
+/** Plays a level by its button names alone and returns what the live region says after each one. */
+function playByLabels<S>(r: RiddleRules<S, any>, names: string[], noun: string): string[] {
+  let state = r.initialState;
+  return names.map((name, i) => {
+    const pick = moveChoices(r, state).find((c) => c.label === name);
+    expect(pick, `a button "${name}" at move ${i + 1}; there are: ${moveChoices(r, state).map((c) => c.label).join(' | ')}`).toBeDefined();
+    state = r.apply(state, pick!.move);
+    return spokenState(r, state, r.status(state), i + 1, noun);
+  });
+}
+
+// The scene's own buttons, and the bottom bar's: a moves-list button must not start like one of them.
+const SCENE_WORDS = /^(Row|Sail|Undo|Redo|Restart|Hint|Fill at|Empty in|Pour into)\b/;
+
+describe.each([
+  ['level 2', wolfGoatCabbage.rules],
+  ['level 3', twoJugs.rules],
+  ['level 4', hanoi.rules],
+  ['level 6', explorers.rules],
+  ['level 30', moonlitTower.rules],
+] as [string, RiddleRules<any, any>][])('the moves list (%s)', (_, r) => {
+  it('every button, in every position, has words of its own, unlike the scene\'s buttons, and every state line is short', () => {
+    const all = positions(r);
+    expect(all.length).toBeGreaterThan(3);
+    for (const s of all) {
+      const l = moveChoices(r, s).map((c) => c.label);
+      expect(l.length).toBeGreaterThan(0);
+      expect(new Set(l).size, l.join(' | ')).toBe(l.length);
+      for (const name of l) expect(name).not.toMatch(SCENE_WORDS);
+      const said = r.describeState!(s);
+      expect(said.length, said).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('the solver\'s winning moves are all on the list', () => {
+    let state = r.initialState;
+    for (const m of solve(r)!.moves) {
+      const pick = moveChoices(r, state).find((c) => r.key(r.apply(state, c.move)) === r.key(r.apply(state, m)));
+      expect(pick).toBeDefined();
+      state = r.apply(state, pick!.move);
+    }
+    expect(r.status(state).kind).toBe('won');
+  });
+});
+
+describe('the moves list, in words written out by hand', () => {
+  it('level 2: wolf, goat and cabbage', () => {
+    const r = wolfGoatCabbage.rules;
+    expect(r.describeState!(r.initialState)).toBe('Near bank: the boat, the wolf, the goat and the cabbage. Far bank: nobody.');
+    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual(['Cross alone', 'Take the wolf across', 'Take the goat across', 'Take the cabbage across']);
+    expect(
+      playByLabels(r, ['Take the goat across', 'Cross back alone', 'Take the wolf across', 'Bring the goat back', 'Take the cabbage across', 'Cross back alone', 'Take the goat across'], 'crossings'),
+    ).toEqual([
+      'Near bank: the wolf and the cabbage. Far bank: the boat and the goat.',
+      'Near bank: the boat, the wolf and the cabbage. Far bank: the goat.',
+      'Near bank: the cabbage. Far bank: the boat, the wolf and the goat.',
+      'Near bank: the boat, the goat and the cabbage. Far bank: the wolf.',
+      'Near bank: the goat. Far bank: the boat, the wolf and the cabbage.',
+      'Near bank: the boat and the goat. Far bank: the wolf and the cabbage.',
+      'Solved in 7 crossings!',
+    ]);
+    expect(playByLabels(r, ['Take the wolf across'], 'crossings')).toEqual(['Oh no! Near bank: the goat and the cabbage. Far bank: the boat and the wolf.']);
+  });
+
+  it('level 3: two jugs', () => {
+    const r = twoJugs.rules;
+    expect(r.describeState!(r.initialState)).toBe('3 litre jug: empty. 5 litre jug: empty.');
+    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual(['Fill the 3 litre jug', 'Fill the 5 litre jug']);
+    expect(
+      playByLabels(r, ['Fill the 5 litre jug', 'Pour the 5 litre jug into the 3 litre jug', 'Empty the 3 litre jug', 'Pour the 5 litre jug into the 3 litre jug', 'Fill the 5 litre jug', 'Pour the 5 litre jug into the 3 litre jug'], 'moves'),
+    ).toEqual([
+      '3 litre jug: empty. 5 litre jug: 5 litres, full.',
+      '3 litre jug: 3 litres, full. 5 litre jug: 2 litres.',
+      '3 litre jug: empty. 5 litre jug: 2 litres.',
+      '3 litre jug: 2 litres. 5 litre jug: empty.',
+      '3 litre jug: 2 litres. 5 litre jug: 5 litres, full.',
+      'Solved in 6 moves!',
+    ]);
+  });
+
+  it('level 4: tower of Hanoi', () => {
+    const r = hanoi.rules;
+    expect(r.describeState!(r.initialState)).toBe('Left pillar: 4, 3, 2, 1. Middle pillar: empty. Right pillar: empty.');
+    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual(['Move the smallest disc to the middle pillar', 'Move the smallest disc to the right pillar']);
+    const s = r.apply(r.initialState, { from: 0, to: 1 });
+    expect(r.describeState!(s)).toBe('Left pillar: 4, 3, 2. Middle pillar: 1. Right pillar: empty.');
+    expect(moveChoices(r, s).map((c) => c.label)).toEqual(['Move disc 2 to the right pillar', 'Move the smallest disc to the left pillar', 'Move the smallest disc to the right pillar']);
+  });
+
+  it('level 6: explorers and guardians', () => {
+    const r = explorers.rules;
+    expect(r.describeState!(r.initialState)).toBe('Near bank: the boat, three explorers and three guardians. Far bank: nobody.');
+    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual([
+      'Take two explorers across',
+      'Take an explorer and a guardian across',
+      'Take two guardians across',
+      'Take one explorer across',
+      'Take one guardian across',
+    ]);
+    expect(playByLabels(r, ['Take two guardians across', 'Bring one guardian back'], 'crossings')).toEqual([
+      'Near bank: three explorers and one guardian. Far bank: the boat and two guardians.',
+      'Near bank: the boat, three explorers and two guardians. Far bank: one guardian.',
+    ]);
+    expect(playByLabels(r, ['Take two explorers across'], 'crossings')).toEqual([
+      'Oh no! Near bank: one explorer and three guardians. Far bank: the boat and two explorers.',
+    ]);
   });
 });
