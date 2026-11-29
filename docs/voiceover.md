@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4 and 6 for now, and 30, which reuses level 4's rules): a level whose rules can say their state (`describeState`) gets a
+- **The moves list** (levels 1, 2, 3, 4, 6 and 7 for now, and 30, which reuses level 4's rules): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
   crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
@@ -29,6 +29,16 @@ The game's round glass buttons show icons only, so each one carries a name of it
   across", as its scene already has a "Row across" button; level 2 does the same, and level 6 says "Take two
   guardians across", not "Sail …", beside its "Sail across" button. Level 3 says "litre", not "L", which
   VoiceOver reads as a letter, and level 4 drops the hint's "from the left pillar": only a top disc can move.
+- **Level 7's couples**: Three Jealous Couples says after each flight who is on each island and where the
+  balloon is, a couple together named as one ("Near island: the balloon, the Teal couple, the Plum couple
+  and Mr Coral. Far island: Mrs Coral."). Mr and Mrs Coral are the rules card's "Corals", a gent and his lady,
+  so the line and the card are all a player needs: the patterns and the hats only show the
+  same thing to the eye. A button names who flies: "Send the Coral couple over", "Send Mrs Plum back", not the
+  hint's "Fly … over", beside the scene's own "Fly over" button. Up to 21 buttons at the start (one or two of
+  six birds), in the rules' order. `apps/web/src/movesList.level-7.test.ts` checks in every position that a
+  listener who knows only the rules card rebuilds the islands from the line and foresees what each button
+  does (a loss too), and wins the level from the words alone in 11 flights;
+  `e2e/tests/level-7-screen-reader.spec.ts` wins it in the browser by the buttons, and loses and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
