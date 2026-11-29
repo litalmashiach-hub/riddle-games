@@ -57,7 +57,7 @@ describe('the moves list (level 1)', () => {
     expect(seen.size).toBeGreaterThan(3);
   });
 
-  it('is on level 1 alone for now', () => {
-    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1]);
+  it('is on the levels that have been looked at, and no other', () => {
+    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1, 19, 20, 22]);
   });
 });

@@ -90,4 +90,24 @@ export function makeRules(start: readonly number[], maxSlides: number): RiddleRu
   };
 }
 
-export const rules = makeRules(START, MAX_SLIDES);
+const ROWS = ['Back row', 'Middle row', 'Front row'] as const;
+
+/**
+ * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. The buttons keep the hint's
+ * words ("Slide tile 5 towards you"). Kept apart from makeRules so a level that reuses these rules (28) gets the
+ * list only once its own words have been looked at.
+ */
+export function spokenWords(maxSlides: number): Pick<RiddleRules<State, Move>, 'describeState'> {
+  return {
+    // Spoken after every slide: each row's stones, as their corner numbers read, back row first, and Shelly's
+    // patience as the meter over her shows it. A stone's number is where it belongs: 1 2 3, 4 5 6, 7 8, gap.
+    // With no patience left the level is lost and the loss card says so: the line doesn't repeat it.
+    describeState(s) {
+      const rows = ROWS.map((name, r) => `${name}: ${s.tiles.slice(r * SIZE, r * SIZE + SIZE).map((t) => (t === 0 ? 'gap' : t)).join(', ')}.`);
+      const left = maxSlides - s.slides;
+      return left > 0 ? `${rows.join(' ')} Shelly's patience: ${left}.` : rows.join(' ');
+    },
+  };
+}
+
+export const rules: RiddleRules<State, Move> = { ...makeRules(START, MAX_SLIDES), ...spokenWords(MAX_SLIDES) };
