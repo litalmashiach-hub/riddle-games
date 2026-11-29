@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 8, 10, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
   which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -41,6 +41,18 @@ The game's round glass buttons show icons only, so each one carries a name of it
   and Shelly's patience, level 20 Bramble's islet with each islet's standing bridges on its buttons, and level 22
   the pancake sizes from the top and the flips left. A level with a limit says what is left of it, and its loss
   line says only where things were left: the loss card, which takes the focus, gives the reason.
+- **Level 9's lantern**: Bridge of Five is level 5's riddle with five travellers and a 30-minute lantern. Its
+  line says who stands on each island, where the lantern is, and the lantern's clock as the scene shows it
+  ("Near island: Zip and Bo. Far island: the lantern, Mira, Granny Elm and Tuk. Lantern time: 16 of 30
+  minutes."); its buttons say who walks, which way and for how long ("Send Granny Elm and Tuk across, 12
+  minutes"), never the scene's own names ("Zip, 1 minute" on a time label, "Cross, 3 minutes"). The rules card
+  gives the five paces but not whose each is, and a traveller away from the lantern has no button to say it, so
+  its rules add `describeMap`: the list named "Map" says each traveller's pace ("Granny Elm crosses in 8
+  minutes."), read when the player wishes. `apps/web/src/movesList.level-9.test.ts` checks in every position that
+  a listener who knows only the rules card rebuilds the islands and the clock from the line, foresees each
+  button's minutes from the map and what it does (a loss too), and wins the level from the words alone in 7
+  crossings; `e2e/tests/level-9-screen-reader.spec.ts` wins it in the browser in 29 minutes by the buttons, and
+  loses it at 32 and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
