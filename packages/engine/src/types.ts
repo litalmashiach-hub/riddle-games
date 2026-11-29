@@ -36,6 +36,12 @@ export interface RiddleRules<S, M> {
    * one, e.g. because the scene already has a button of the same name. Falls back to `describeMove`.
    */
   moveLabel?(move: M, state: S): string;
+  /**
+   * Optional: the whole puzzle in words, one short line per item, for a level whose state line can't hold
+   * everything a player needs to plan (level 17's pond: where each flower, crystal and rock lies). The moves
+   * list shows it as a list the player reads when they wish; it is not spoken after every move.
+   */
+  describeMap?(state: S): string[];
 }
 
 /** What the engine hands to a level's 3D scene. */
