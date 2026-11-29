@@ -29,6 +29,19 @@ The game's round glass buttons show icons only, so each one carries a name of it
   across", as its scene already has a "Row across" button; level 2 does the same, and level 6 says "Take two
   guardians across", not "Sail …", beside its "Sail across" button. Level 3 says "litre", not "L", which
   VoiceOver reads as a letter, and level 4 drops the hint's "from the left pillar": only a top disc can move.
+- **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
+  crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
+  shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
+  `sr-only` even for a keyboard user, who sees the scene): the pond's size, where the beam comes in, each row's
+  flowers (lit or dark), crystals (leaning right, like /, or left, like \), rock and toad, what a lean does to the
+  beam, and the beam's way now. The line said after each turn is short ("Lit: 1 of 4 flowers. The beam leaves
+  the pond at the back. 9 turns left."). A button names its crystal and the lean it would get, and, for a crystal
+  in the beam, what the turn would do, as the scene's dots show it ("…: the beam would hit the toad"). The words
+  come from `spokenWords(layout)` beside the rules, not from the shared `makeRules`, so level 26 gets them only
+  once its own words are looked at. `apps/web/src/movesList.level-17.test.ts` checks every line in every position
+  against the puzzle, and wins the level as a listener would, from the words alone;
+  `e2e/tests/level-17-screen-reader.spec.ts` wins it in the browser by the buttons, with the map's words written
+  out by hand.
 - Emoji that decorate a heading are `aria-hidden`.
 - When a card closes, the focus goes back to the control that opened it. If that one is gone, switched off or
   was never there (the rules card opens by itself), it goes to the play screen's Rules button; from the lose

@@ -23,6 +23,7 @@ interface Props {
  */
 export function MovesList({ rules, state, status, moveCount, resetCount, moveNoun, open, busy, play }: Props) {
   const choices = status.kind === 'playing' ? moveChoices(rules, state) : [];
+  const map = status.kind === 'playing' ? rules.describeMap?.(state) : undefined;
   const list = useRef<HTMLUListElement>(null);
   // A press changes the list. If the pressed button is gone, the focus (and VoiceOver) goes on from the first one,
   // not from the top of the page.
@@ -43,6 +44,18 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
       <p role="status" aria-live="polite" data-testid="moves-state" className="sr-only max-w-sm text-sm group-focus-within:not-sr-only">
         {spokenState(rules, state, status, moveCount, moveNoun)}
       </p>
+      {/* The whole puzzle in words, where a level has it (level 17's pond): read when the player wishes, not after each
+          move. It stays sr-only even when a keyboard user tabs into the panel: a sighted player sees the scene, and
+          nine long lines would cover it on a phone. */}
+      {open && choices.length > 0 && map && (
+        <ul aria-label="Map" data-testid="moves-map" className="sr-only">
+          {map.map((line, i) => (
+            <li key={i} className="sr-only">
+              {line}
+            </li>
+          ))}
+        </ul>
+      )}
       {open && choices.length > 0 && (
         <ul ref={list} aria-label="Moves you can make" className="group-focus-within:mt-2 group-focus-within:flex group-focus-within:flex-wrap group-focus-within:gap-2">
           {choices.map((c, i) => (
