@@ -2,9 +2,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useReducedMotion, type Vec3 } from '@riddle/fx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { HINT_MARK } from './HintRing';
+import { HINT_MARK, PLAY_MARK } from './HintRing';
 import { ringBands } from './hintMark';
-import { CLEAR, EDGE, grow, noteBox, overlap, pick, spots, type Box, type Spot } from './refusalPlace';
+import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type Spot } from './refusalPlace';
 
 /*
  * The seen twin of the "that won't work" blip (sfx.denied). A tap that the rules refuse plays the blip,
@@ -77,6 +77,12 @@ export const ringReach = (radius: number) => {
   const b = ringBands(radius);
   return (b.outer + b.edge) * 1.08;
 };
+
+/**
+ * A HUD panel that is no button, such as the move counter's score card: the HUD is drawn over the scene, and so
+ * over the note, which steps aside from every element that carries this attribute, as it does from a button.
+ */
+export const HUD_PANEL = '[data-hud-panel]';
 
 /**
  * The mark itself. Put it anywhere inside the scene's Canvas, and keep it there while the scene lives:
@@ -157,11 +163,33 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     return out;
   };
 
-  /** Hint's marks now in view (every one carries the name HINT_MARK), with their screen boxes. */
+  /**
+   * The HUD's panels that are no button but are drawn over the scene, and so over the note (the move counter's
+   * score card first): every element marked `data-hud-panel` (HUD_PANEL), as boxes in the canvas's pixels, grown
+   * by the clearance. The note steps aside from them as from a button, so none of its words is ever drawn under one.
+   */
+  const panelBoxes = (): Box[] => {
+    const origin = region.getBoundingClientRect();
+    const out: Box[] = [];
+    for (const p of document.querySelectorAll<HTMLElement>(HUD_PANEL)) {
+      const r = p.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || getComputedStyle(p).visibility === 'hidden') continue;
+      const box = { l: r.left - origin.left, t: r.top - origin.top, r: r.right - origin.left, b: r.bottom - origin.top };
+      if (box.r <= 0 || box.b <= 0 || box.l >= size.width || box.t >= size.height) continue;
+      out.push(grow(box, CLEAR));
+    }
+    return out;
+  };
+
+  /**
+   * The marks now in view that the note must leave free, with their screen boxes: Hint's (every one carries the
+   * name HINT_MARK) and the level's own marks of where a move can go (PLAY_MARK, such as a cricket's leap rings),
+   * so the note never hides those either.
+   */
   const hintMarks = () => {
     const out: { mesh: THREE.Mesh; box: Box }[] = [];
     scene.traverse((o) => {
-      if (o.name !== HINT_MARK || !(o as THREE.Mesh).isMesh) return;
+      if ((o.name !== HINT_MARK && o.name !== PLAY_MARK) || !(o as THREE.Mesh).isMesh) return;
       for (let n: THREE.Object3D | null = o; n; n = n.parent) if (!n.visible) return;
       const mesh = o as THREE.Mesh;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
@@ -226,12 +254,13 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const ground = toScreen([at[0], 0, at[2]]);
     const rings = (avoid ?? []).map(ringBox);
     const buttons = buttonBoxes();
+    const panels = panelBoxes();
     const marks = hintMarks();
-    const things = [...rings, ...buttons, ...marks.map((m) => m.box)];
+    const things = [...rings, ...buttons, ...panels, ...marks.map((m) => m.box)];
     const list = spots(p, ground.y, w, h, size.width, size.height, things);
     const cost = (s: Spot) => {
       const box = noteBox(s, w, h);
-      return rings.reduce((sum, ring) => sum + overlap(box, ring), 0) + buttons.reduce((sum, b) => sum + overlap(box, b), 0) + markCover(box, marks);
+      return rings.reduce((sum, ring) => sum + overlap(box, ring), 0) + [...buttons, ...panels].reduce((sum, b) => sum + overlap(box, b), 0) + markCover(box, marks);
     };
     // Kept where it is while that still covers nothing and the piece has not moved.
     let spot: Spot;
@@ -239,7 +268,20 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     if (last && last.w === w && last.h === h && Math.abs(last.at.x - p.x) < 1.5 && Math.abs(last.at.y - p.y) < 1.5 && cost(last.spot) === 0) {
       spot = last.spot;
       index = Number(div.dataset.refusalPlace ?? 0);
-    } else ({ spot, index } = pick(list, cost));
+    } else {
+      let covered: number;
+      ({ spot, index, covered } = pick(list, cost));
+      // Nothing near the piece is free: the nearest free place anywhere on the screen, kept off the piece too.
+      // Its test is by whole boxes (a mark's too), so it covers nothing for sure; -1 says it came from there.
+      if (covered > 0) {
+        const piece = grow({ l: p.x - 12, r: p.x + 12, t: p.y, b: Math.max(p.y, ground.y) }, CLEAR);
+        const free = room(p, piece, w, h, size.width, size.height, things)[0];
+        if (free) {
+          spot = free;
+          index = -1;
+        }
+      }
+    }
     chosen.current = { at: { x: p.x, y: p.y }, spot, when: now, w, h };
     div.style.transform = `translate3d(${spot.x}px,${spot.y}px,0)`;
     div.dataset.refusalPlace = String(index);
