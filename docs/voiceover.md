@@ -42,6 +42,11 @@ The game's round glass buttons show icons only, so each one carries a name of it
   against the puzzle, and wins the level as a listener would, from the words alone;
   `e2e/tests/level-17-screen-reader.spec.ts` wins it in the browser by the buttons, with the map's words written
   out by hand.
+- **Level 26's pond map**: Moonbeam Maze reuses level 17's rules and, since its words were looked at on its own
+  pond, its `spokenWords(LAYOUT)` too: eleven crystals, five flowers, two rocks and the toad right beside the way
+  in, so at the start both crystals in the beam say "the beam would hit the toad". Its buttons come in the
+  level's own order of crystals, each naming its row and column. `apps/web/src/movesList.level-26.test.ts` and
+  `e2e/tests/level-26-screen-reader.spec.ts` check and win it as level 17's do.
 - Emoji that decorate a heading are `aria-hidden`.
 - When a card closes, the focus goes back to the control that opened it. If that one is gone, switched off or
   was never there (the rules card opens by itself), it goes to the play screen's Rules button; from the lose
