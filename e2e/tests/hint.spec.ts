@@ -108,7 +108,8 @@ test('level 20: Hint says so where no win is left, and that costs no star', asyn
 
   // One step back there is a win again: Hint names a move, as before.
   await hintButton(page).tap();
-  await expect(page.getByText(/Start on the (lantern|reed) islet/)).toBeVisible();
+  // In the hint's own words: the moves list's hidden buttons start with the same words.
+  await expect(page.getByTestId('hint-toast').getByText(/Start on the (lantern|reed) islet/)).toBeVisible();
   await expect(page.getByText(NO_WIN_LEFT)).toHaveCount(0);
   expect((await session(page)).hintsUsed).toBe(1);
 });
