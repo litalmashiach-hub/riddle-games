@@ -1,0 +1,69 @@
+import type { RiddleRules, RiddleStatus } from '@riddle/engine';
+import { useEffect, useRef } from 'react';
+import { moveChoices, spokenState } from '../movesList';
+
+interface Props {
+  rules: RiddleRules<any, any>;
+  state: unknown;
+  status: RiddleStatus;
+  moveCount: number;
+  resetCount: number;
+  moveNoun: string;
+  /** False while a card (rules, win, loss) is up: the card has the buttons then. The live region stays. */
+  open: boolean;
+  /** True while the last move still plays out, or the scene isn't drawn yet: a press then does nothing, as a tap would. */
+  busy: boolean;
+  play(move: unknown): void;
+}
+
+/**
+ * The moves you can make now, as real buttons, and a live region that says the puzzle's state after each move
+ * (movesList.ts). It is kept for VoiceOver alone (`sr-only`): a touch player sees no change. A keyboard user who
+ * tabs into it sees it, as a small panel, so the focus never goes where nobody can see it.
+ */
+export function MovesList({ rules, state, status, moveCount, resetCount, moveNoun, open, busy, play }: Props) {
+  const choices = status.kind === 'playing' ? moveChoices(rules, state) : [];
+  const list = useRef<HTMLUListElement>(null);
+  // A press changes the list. If the pressed button is gone, the focus (and VoiceOver) goes on from the first one,
+  // not from the top of the page.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    const ul = list.current;
+    if (ul && !ul.contains(document.activeElement)) ul.querySelector('button')?.focus({ preventScroll: true });
+  }, [moveCount, resetCount]);
+
+  return (
+    <section
+      aria-label="Moves"
+      data-testid="moves-list"
+      className="sr-only left-0 top-0 focus-within:not-sr-only focus-within:!absolute focus-within:left-1/2 focus-within:top-[calc(env(safe-area-inset-top)+4rem)] focus-within:z-30 focus-within:-translate-x-1/2 focus-within:rounded-2xl focus-within:bg-slate-900/90 focus-within:p-3 focus-within:text-white focus-within:shadow-xl"
+    >
+      <p role="status" aria-live="polite" data-testid="moves-state" className="max-w-sm text-sm">
+        {spokenState(rules, state, status, moveCount, moveNoun)}
+      </p>
+      {open && choices.length > 0 && (
+        <ul ref={list} aria-label="Moves you can make" className="mt-2 flex flex-wrap gap-2">
+          {choices.map((c, i) => (
+            // Keyed by place, so the button that was pressed stays where it is (and keeps the focus) with its new words.
+            <li key={i}>
+              <button
+                type="button"
+                aria-disabled={busy || undefined}
+                className="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold aria-disabled:opacity-60"
+                onClick={() => {
+                  if (busy) return;
+                  pressed.current = true;
+                  play(c.move);
+                }}
+              >
+                {c.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -25,6 +25,17 @@ export interface RiddleRules<S, M> {
   key(state: S): string;
   /** Short player-facing text for a move, used by hints. e.g. "Row the wolf across". */
   describeMove(move: M, state: S): string;
+  /**
+   * Optional: the puzzle's state in a few plain words, for the moves list a screen reader plays from
+   * (apps/web/src/movesList.ts). It is spoken after every move, so keep it to one or two short sentences:
+   * "Near bank: the wolf and a sheep. Far bank: the boat and a sheep." A level that has it gets the list.
+   */
+  describeState?(state: S): string;
+  /**
+   * Optional: a move as a button's name in that list, where the hint's words (`describeMove`) would not do as
+   * one, e.g. because the scene already has a button of the same name. Falls back to `describeMove`.
+   */
+  moveLabel?(move: M, state: S): string;
 }
 
 /** What the engine hands to a level's 3D scene. */

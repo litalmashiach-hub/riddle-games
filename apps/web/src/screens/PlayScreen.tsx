@@ -19,6 +19,8 @@ import { returnFocus } from '../focusReturn';
 import { useTextGrown } from '../textSize';
 import { HINT_SLIDE, useLiftClear } from '../hintPlace';
 import { DrawOnChange } from '../components/DrawOnChange';
+import { MovesList } from '../components/MovesList';
+import { hasMovesList } from '../movesList';
 
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
 const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
@@ -261,6 +263,22 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           </Button>
         </div>
       </div>
+
+      {/* The moves list, for VoiceOver: every move as a button, and the state said after each one. Only in a level
+          whose rules can say their state (movesList.ts). Right after the top bar, so a swipe on from Rules finds it. */}
+      {hasMovesList(level.rules) && (
+        <MovesList
+          rules={level.rules}
+          state={state}
+          status={s.status}
+          moveCount={moveCount}
+          resetCount={s.resetCount}
+          moveNoun={level.moveNoun}
+          open={!cardOpen}
+          busy={s.busy || !sceneReady}
+          play={s.play}
+        />
+      )}
 
       {/* Bottom controls. Sideways on a phone they sit in the two bottom corners, under the thumbs, and leave the scene's lower edge clear. */}
       <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-300 short:justify-between short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.75rem,env(safe-area-inset-left))] short:pr-[max(0.75rem,env(safe-area-inset-right))] ${cardOpen ? 'invisible opacity-0' : ''}`}>

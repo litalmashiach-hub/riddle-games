@@ -17,6 +17,16 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
+- **The moves list** (level 1 only, for now): a level whose rules can say their state (`describeState`) gets a
+  list of the moves the player can make now, as real buttons, and a live region that says the state after each
+  move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
+  crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
+  hint's `describeMove` where a level has none; two moves that lead to the same position are one button. A press is
+  `play(move)`, as a tap in the scene is, and does nothing while a move still plays out (`aria-disabled`). It
+  is `sr-only`, so a touch player sees no change; a keyboard user who tabs into it sees it as a small panel.
+  It has no buttons while a card is up. Its words live in `apps/web/src/movesList.ts`, the list in
+  `components/MovesList.tsx`. Level 1 names its buttons "Take the wolf across", not the hint's "Row the wolf
+  across", as its scene already has a "Row across" button.
 - Emoji that decorate a heading are `aria-hidden`.
 - When a card closes, the focus goes back to the control that opened it. If that one is gone, switched off or
   was never there (the rules card opens by itself), it goes to the play screen's Rules button; from the lose
@@ -42,3 +52,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   by keys, and fails if the focus is left on the page, if a ring shows after a tap, or if anything scrolled.
   And it brings up the "can't be shown" card over the rules card, and fails if the focus or the Tab key can
   get under it.
+- `e2e/tests/level-1-screen-reader.spec.ts`: wins level 1 with the moves list alone, each button found by its
+  role and name and pressed by key, with no tap on the scene and no `?debug` hook, and checks the live
+  region's words after every move against words written out by hand. It also loses and undoes, and checks
+  that the list takes no room on the screen until it has the focus. `apps/web/src/movesList.test.ts` holds
+  the words, and that the list wins level 1 by the solver's moves.
