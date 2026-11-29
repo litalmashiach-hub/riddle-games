@@ -58,8 +58,10 @@ need another layout then. At the standard size every one of them is as before.
   with the words.
 - **Hint, over a scene's own button:** grown, the toast is taller and can reach a button a level pins just above
   the bottom bar (levels 1, 2, 5, 6, 7, 9 and 11, on an iPad and on a small iPhone held sideways). While it is up it then steps up over that button,
-  with an 8-point gap, and never higher than under the top bar (`apps/web/src/hintPlace.ts`). Where it covers no
-  button it stays where it was, so at the standard size nothing moves. Where no lift clears every button (level 5
+  with an 8-point gap, and never higher than under the top bar (`apps/web/src/hintPlace.ts`). The place it keeps
+  clear takes in the 20 points it slides up through as it springs in and down through as it leaves (`HINT_SLIDE`):
+  else, lifted to just above level 5's "Pick" button, it slid onto it for its first and last moments, and longer on a
+  busy device. Where it covers no button, there or in that slide, it stays where it was. Where no lift clears every button (level 5
   on a 667 by 375 phone at the largest sizes, with the Cross button below and the name labels above), it steps aside
   to the nearest place beside a button that clears them all, inside the window. Where no place at all clears them at the toast's
   size (level 5 after a crossing, on a phone held sideways at the accessibility sizes, with name labels on both banks

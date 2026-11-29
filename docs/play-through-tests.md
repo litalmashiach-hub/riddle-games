@@ -30,6 +30,7 @@ Three screen sizes, all with touch and the phone held sideways:
 | `iphone-landscape` | 852 by 393 | a current iPhone |
 | `iphone-small-landscape` | 667 by 375 | a small iPhone |
 | `app-iphone-landscape`, `app-iphone-small-landscape` | the same two | the app build (`apps/web/dist-app`), for `about.spec.ts`, `voiceover.spec.ts` and `contrast.spec.ts` only, and the About check of `touch-layout.spec.ts` |
+| `ipad-landscape` | 1024 by 768 | an iPad held sideways, its smallest window; only `level-5-newcomer.spec.ts` runs here |
 | `iphone-largest-landscape` | 956 by 440 | the largest iPhone; only `layout.spec.ts` and `touch-layout.spec.ts` run here |
 
 All other files run against the website build. The app build differs from it on the About screen alone

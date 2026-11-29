@@ -21,6 +21,14 @@ export interface Box {
 /** The gap kept between the toast and a button it steps over, in CSS pixels. */
 export const CLEAR_GAP = 8;
 
+/**
+ * How far below its place the toast is drawn as it springs in and as it leaves (PlayScreen's `y`), in CSS pixels.
+ * It passes over all of that, so the place it keeps clear reaches that far down: else, lifted to just above a
+ * button, it would slide onto it for its first and last moments, and longer on a busy phone (level 5's "Pick"
+ * button at the largest text size, on an iPad and on a small phone held sideways).
+ */
+export const HINT_SLIDE = 20;
+
 /** True when `a` lies over some of `b`. Only touching, or near, is no cover: then the toast keeps its place. */
 const overlaps = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
 
@@ -170,10 +178,10 @@ export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLE
         const now = Number(holder.dataset.hintLift) || 0;
         const nowShift = Number(holder.dataset.hintShift) || 0;
         // Its own place: where it would be with no lift and no step aside. The holder's margin and its left and
-        // right are all that move it here.
+        // right are all that move it here. It reaches down by the slide it springs in and out with.
         const ownAt = () => {
           const box = laidOut(el);
-          return { left: box.left - nowShift, right: box.right - nowShift, top: box.top + now, bottom: box.bottom + now };
+          return { left: box.left - nowShift, right: box.right - nowShift, top: box.top + now, bottom: box.bottom + now + HINT_SLIDE };
         };
         const buttons = [...scene.querySelectorAll('button')].filter(seen).map((b) => b.getBoundingClientRect());
         const highest = (topBar.current?.getBoundingClientRect().bottom ?? 0) + CLEAR_GAP;
