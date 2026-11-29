@@ -171,7 +171,7 @@ test('level 13: a hop that dooms the row is said, and Undo brings the list back'
   await expect(said(page)).toHaveText('Pads 1 to 7: green, green, empty, green, orange, orange, orange.');
   await press(moves(page).getByRole('button', { name: 'The green frog on pad 2 hops forward', exact: true }));
   // Where every frog was left; the reason ("no way to swap sides") is the loss card's own, and not said twice.
-  await expect(said(page)).toHaveText('Oh no! Pads 1 to 7: green, empty, green, green, orange, orange, orange.');
+  await expect(said(page)).toHaveText('Pads 1 to 7: green, empty, green, green, orange, orange, orange.');
   const card = page.getByRole('dialog', { name: 'Oh no!' });
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(moves(page)).toHaveCount(0);
@@ -190,7 +190,7 @@ test('level 14: the twelfth tap is said as a loss, with no count, and Undo gives
     await press(moves(page).getByRole('button', { name: 'Tap the back left lily pad', exact: true }));
     const left = 12 - t;
     const lanterns = t % 2 ? back : start;
-    await expect(said(page), `after tap ${t}`).toHaveText(left === 0 ? `Oh no! ${lanterns}` : `${lanterns} ${left === 1 ? '1 tap' : `${left} taps`} left.`);
+    await expect(said(page), `after tap ${t}`).toHaveText(left === 0 ? lanterns : `${lanterns} ${left === 1 ? '1 tap' : `${left} taps`} left.`);
   }
   const card = page.getByRole('dialog', { name: 'Oh no!' });
   await expect(card).toBeVisible({ timeout: 30_000 });
