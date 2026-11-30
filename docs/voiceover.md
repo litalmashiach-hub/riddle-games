@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
   which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -84,6 +84,18 @@ The game's round glass buttons show icons only, so each one carries a name of it
   the line, foresees what each weighing can show and whether a name wins, and wins from the words alone however
   the vault answers; `e2e/tests/level-12-screen-reader.spec.ts` wins it in the browser by the buttons, and loses
   it and undoes.
+- **Level 15's pond map**: Slippery Pond's line says where Pip is, and on what ("Pip is on row 3, column 2, on a
+  snow drift."), or the hole Pip fell into. The "Map" list is the pond a player who sees has in view: its size,
+  each row's rocks, snow drifts, ice holes, basket and Pip, and then, for each of the four ways, the first thing
+  in a straight line from Pip and the ice before it ("Left from Pip: an ice hole on row 7, column 2, after 1 tile
+  of ice."), as an eye takes it in along the ice; it never says where a slide would end. Its buttons are the ways
+  Pip can slide now, one per glowing arrow, always in the order up, down, left, right, and named by the way alone
+  ("Slide up, toward the back", "Slide left"), never by where the slide ends or whether it ends in a hole. The
+  words come from `pondWords(pond)` beside the rules, not from the shared `makePond`, so level 24, which reuses
+  the pond, has no list until its own words are looked at. `apps/web/src/movesList.level-15.test.ts` checks in
+  every position that a listener who knows only the rules card rebuilds the pond and Pip from the map, foresees
+  where each slide ends and whether it splashes or wins, and wins from the words alone in 7 slides;
+  `e2e/tests/level-15-screen-reader.spec.ts` wins it in the browser by the buttons, and loses it in a hole and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
