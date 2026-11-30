@@ -1,23 +1,25 @@
 import { solve, type RiddleRules } from '@riddle/engine';
 import slipperyPond from '@riddle/level-15-slippery-pond';
-import { BOARD, DIRS, POND, SIZE, type Dir, type Move, type State } from '@riddle/level-15-slippery-pond/rules';
+import { DIRS, POND, SIZE, type Dir, type Move, type PondPuzzle, type State } from '@riddle/level-15-slippery-pond/rules';
+import frostyMaze, { pond as FROSTY } from '@riddle/level-24-frosty-maze';
 import { describe, expect, it } from 'vitest';
 import { moveChoices, spokenState } from './movesList';
 
 /**
- * The moves list on level 15, Slippery Pond (see movesList.test.ts for level 1). A slide goes on until something
- * stops it, so a player plans from the whole pond: the list carries its map in words (`describeMap`). These tests
- * hold the words by hand, check every line against the pond in every position Pip can reach, and win the level
- * as a listener would: from the words alone, knowing only the rules card, with no look at the board itself.
+ * The moves list on level 15, Slippery Pond, and level 24, Frosty Maze, which is the same scene and rules on
+ * another pond (see movesList.test.ts for level 1). A slide goes on until something stops it, so a player plans
+ * from the whole pond: the list carries its map in words (`describeMap`). These tests hold the words by hand,
+ * check every line against the pond in every position Pip can reach, and win each level as a listener would:
+ * from the words alone, knowing only the rules card, with no look at the board itself.
  */
 
 const r = slipperyPond.rules as RiddleRules<State, Move>;
-const labels = (s: State) => moveChoices(r, s).map((c) => c.label);
+const labels = (s: State, rr: RiddleRules<State, Move> = r) => moveChoices(rr, s).map((c) => c.label);
 const BAR_WORDS = /^(Undo|Redo|Restart|Hint)\b/;
 const LABEL: Record<Dir, string> = { up: 'Slide up, toward the back', down: 'Slide down, toward the front', left: 'Slide left', right: 'Slide right' };
 
 /** Every cell Pip can stand on while still playing, and the ends one slide past them. */
-function positions(): { playing: State[]; ended: State[] } {
+function positions(r: RiddleRules<State, Move>): { playing: State[]; ended: State[] } {
   const seen = new Set<string>();
   const playing: State[] = [];
   const ended: State[] = [];
@@ -158,8 +160,87 @@ describe('the moves list (level 15)', () => {
     expect(said).toBe('Pip fell into the ice hole on row 7, column 2.');
     expect(said).not.toContain(st.kind === 'lost' ? st.reason : '?');
   });
+});
 
-  const { playing, ended } = positions();
+const f = frostyMaze.rules as RiddleRules<State, Move>;
+const UP = LABEL.up;
+const DOWN = LABEL.down;
+const LEFT = LABEL.left;
+const RIGHT = LABEL.right;
+
+describe('the moves list (level 24)', () => {
+  it('has the list, as level 15 has, on its own pond', () => {
+    expect(f.describeState).toBeDefined();
+    expect(f.describeMap).toBeDefined();
+    expect(f.initialState).toEqual(FROSTY.start);
+  });
+
+  it('says its own pond, row by row, and what lies each way from Pip, in words written out by hand', () => {
+    expect(f.describeState!(f.initialState)).toBe('Pip is on row 7, column 4, on the ice.');
+    expect(f.describeMap!(f.initialState)).toEqual([
+      'The pond has 7 rows, from row 1 at the back to row 7 at the front, and 7 columns, from left to right. A snowy rim runs all round it.',
+      'Row 1, at the back: column 1, a rock; column 4, a rock.',
+      'Row 2: column 1, a rock; column 4, a snow drift; column 7, a rock.',
+      'Row 3: column 3, a rock; column 4, an ice hole; column 5, a snow drift; column 6, an ice hole.',
+      'Row 4: column 1, a rock.',
+      'Row 5: column 4, a rock; column 5, the basket of fish.',
+      'Row 6: all ice.',
+      'Row 7, at the front: column 1, an ice hole; column 3, a rock; column 4, Pip.',
+      'Up, toward the back from Pip: a rock on row 5, column 4, after 1 tile of ice.',
+      'Down, toward the front from Pip: the rim, right beside Pip.',
+      'Left from Pip: a rock on row 7, column 3, right beside Pip.',
+      'Right from Pip: the rim, after 3 tiles of ice.',
+    ]);
+    expect(labels(f.initialState, f)).toEqual([UP, RIGHT]);
+  });
+
+  it('wins by its buttons\' names in 15 slides, and says where Pip is after each', () => {
+    const steps: [string, string][] = [
+      [UP, 'Pip is on row 6, column 4, on the ice.'],
+      [LEFT, 'Pip is on row 6, column 1, on the ice.'],
+      [UP, 'Pip is on row 5, column 1, on the ice.'],
+      [RIGHT, 'Pip is on row 5, column 3, on the ice.'],
+      [UP, 'Pip is on row 4, column 3, on the ice.'],
+      [LEFT, 'Pip is on row 4, column 2, on the ice.'],
+      [UP, 'Pip is on row 1, column 2, on the ice.'],
+      [RIGHT, 'Pip is on row 1, column 3, on the ice.'],
+      [DOWN, 'Pip is on row 2, column 3, on the ice.'],
+      [RIGHT, 'Pip is on row 2, column 4, on a snow drift.'],
+      [RIGHT, 'Pip is on row 2, column 6, on the ice.'],
+      [UP, 'Pip is on row 1, column 6, on the ice.'],
+      [LEFT, 'Pip is on row 1, column 5, on the ice.'],
+      [DOWN, 'Pip is on row 3, column 5, on a snow drift.'],
+      [DOWN, 'Solved in 15 slides!'],
+    ];
+    let s = f.initialState;
+    const said = steps.map(([name], i) => {
+      const pick = moveChoices(f, s).find((c) => c.label === name);
+      expect(pick, `a button "${name}"; there are: ${labels(s, f).join(' | ')}`).toBeDefined();
+      s = f.apply(s, pick!.move);
+      return spokenState(f, s, f.status(s), i + 1, 'slides');
+    });
+    expect(said).toEqual(steps.map(([, line]) => line));
+    expect(steps.length).toBe(frostyMaze.bestMoves);
+  });
+
+  it('a loss says where Pip fell in, never the loss card\'s reason', () => {
+    // Up to the rock, left to the rim, then down into the hole on row 7, column 1.
+    let s = f.initialState;
+    for (const dir of ['up', 'left', 'down'] as Dir[]) s = f.apply(s, { dir });
+    const st = f.status(s);
+    expect(st.kind).toBe('lost');
+    const said = spokenState(f, s, st, 3, 'slides');
+    expect(said).toBe('Pip fell into the ice hole on row 7, column 1.');
+    expect(said).not.toContain(st.kind === 'lost' ? st.reason : '?');
+  });
+});
+
+/**
+ * What holds on both ponds, in every position Pip can reach. Level 24 has level 15's rules and words on another
+ * pond (levels/24-frosty-maze), so the same listener, who knows only the rules card, must win it from the words.
+ */
+function pondChecks(r: RiddleRules<State, Move>, POND: PondPuzzle, bestMoves: number) {
+  const { playing, ended } = positions(r);
 
   it('in every position, the map, the state line and every button are true to the pond', () => {
     expect(playing.length).toBeGreaterThan(10);
@@ -247,7 +328,7 @@ describe('the moves list (level 15)', () => {
       frontier = next;
     }
     expect(plan, 'a plan from the words').toBeDefined();
-    expect(plan!.ways.length).toBe(slipperyPond.bestMoves);
+    expect(plan!.ways.length).toBe(bestMoves);
 
     let s = r.initialState;
     for (const [i, dir] of plan!.ways.entries()) {
@@ -265,7 +346,7 @@ describe('the moves list (level 15)', () => {
     expect(r.status(s).kind).toBe('won');
   });
 
-  it('the solver\'s winning moves are all on the list, and level 24\'s pond, which shares the scene, has no list yet', async () => {
+  it('the solver\'s winning moves are all on the list', () => {
     let s = r.initialState;
     for (const m of solve(r)!.moves) {
       const pick = moveChoices(r, s).find((c) => c.move.dir === m.dir);
@@ -273,8 +354,23 @@ describe('the moves list (level 15)', () => {
       s = r.apply(s, pick!.move);
     }
     expect(r.status(s).kind).toBe('won');
-    expect(BOARD.length).toBe(SIZE);
-    const frosty = (await import('@riddle/level-24-frosty-maze')).default;
-    expect(frosty.rules.describeState).toBeUndefined();
+    expect(POND.board.length).toBe(SIZE);
   });
-});
+
+  it('the hint names each slide exactly as its button does, for every move the hint can give', () => {
+    // The hint is spoken (describeMove) and the moves list's buttons are read (moveLabel): a VoiceOver player must
+    // hear one name for one slide in both. Every hint is a legal move, so every legal move from every position the
+    // player can reach is checked.
+    let checked = 0;
+    for (const s of playing)
+      for (const m of r.legalMoves(s)) {
+        expect(r.describeMove(m, s)).toBe(LABEL[m.dir]);
+        expect(r.describeMove(m, s)).toBe(r.moveLabel!(m, s));
+        checked++;
+      }
+    expect(checked).toBeGreaterThan(playing.length);
+  });
+}
+
+describe('the moves list in every position (level 15)', () => pondChecks(r, POND, slipperyPond.bestMoves));
+describe('the moves list in every position (level 24)', () => pondChecks(frostyMaze.rules as RiddleRules<State, Move>, FROSTY, frostyMaze.bestMoves));

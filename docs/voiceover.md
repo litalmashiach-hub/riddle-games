@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 24, which reuses 15's, 26,
   which reuses 17's, 27, which reuses 18's, 29, which reuses 21's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -87,18 +87,22 @@ The game's round glass buttons show icons only, so each one carries a name of it
   the line, foresees what each weighing can show and whether a name wins, and wins from the words alone however
   the vault answers; `e2e/tests/level-12-screen-reader.spec.ts` wins it in the browser by the buttons, and loses
   it and undoes.
-- **Level 15's pond map**: Slippery Pond's line says where Pip is, and on what ("Pip is on row 3, column 2, on a
+- **Level 15's pond map** (and level 24's): Slippery Pond's line says where Pip is, and on what ("Pip is on row 3, column 2, on a
   snow drift."), or the hole Pip fell into. The "Map" list is the pond a player who sees has in view: its size,
   each row's rocks, snow drifts, ice holes, basket and Pip, and then, for each of the four ways, the first thing
   in a straight line from Pip and the ice before it ("Left from Pip: an ice hole on row 7, column 2, after 1 tile
   of ice."), as an eye takes it in along the ice; it never says where a slide would end. Its buttons are the ways
   Pip can slide now, one per glowing arrow, always in the order up, down, left, right, and named by the way alone
   ("Slide up, toward the back", "Slide left"), never by where the slide ends or whether it ends in a hole. The
-  words come from `pondWords(pond)` beside the rules, not from the shared `makePond`, so level 24, which reuses
-  the pond, has no list until its own words are looked at. `apps/web/src/movesList.level-15.test.ts` checks in
-  every position that a listener who knows only the rules card rebuilds the pond and Pip from the map, foresees
-  where each slide ends and whether it splashes or wins, and wins from the words alone in 7 slides;
-  `e2e/tests/level-15-screen-reader.spec.ts` wins it in the browser by the buttons, and loses it in a hole and undoes.
+  words come from `pondWords(pond)` beside the rules, not from the shared `makePond`, so a level that reuses the
+  pond gets the list only once its own words are looked at. Level 24, Frosty Maze, is level 15's scene and rules on
+  another pond, and has had that look: the same words, said of its own rocks, two snow drifts and three holes. The
+  hint names a slide as its button does ("Slide up, toward the back"), with no arrow sign, which VoiceOver would
+  read as "upwards black arrow". `apps/web/src/movesList.levels-15-24.test.ts` checks on both ponds, in every
+  position, that a listener who knows only the rules card rebuilds the pond and Pip from the map, foresees where
+  each slide ends and whether it splashes or wins, hears every hint as the name of a button, and wins from the
+  words alone in 7 slides (level 15) and 15 (level 24); `e2e/tests/level-15-screen-reader.spec.ts` and
+  `e2e/tests/level-24-screen-reader.spec.ts` win them in the browser by the buttons, and lose in a hole and undo.
 - **Level 16's jars**: Firefly Jars' line says every jar from the top down, a run of one kind said once with its
   count, and the moves left ("Top first. Jar 1: 2 pink hearts, a gold star. Jar 2: 4 blue bubbles. Jar 3: empty.
   … 12 moves left."). The kinds are the rules card's: gold stars, pink hearts, green diamonds and blue bubbles, so
