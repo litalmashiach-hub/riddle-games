@@ -62,6 +62,11 @@ jobs:
     # Capacitor 8 needs Xcode 26 or newer, and Apple takes uploads only from Xcode 26 and the iOS 26 SDK.
     runs-on: macos-26
     timeout-minutes: 60
+    # Xcode is pinned, not left to the runner image's default, so a change of that default can't change the SDK
+    # the app is built with. 26.6 is on GitHub's macos-26 image (actions/runner-images, macos-26 Readme).
+    env:
+      XCODE_VERSION: "26.6"
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       # Actions are pinned to the commit of the tag named beside each, since this job later holds the owner's keys.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -127,7 +132,12 @@ jobs:
           if grep -rl "sw.js" apps/mobile/ios/App/App/public; then echo "The app content still registers a service worker"; exit 1; fi
 
       - name: Xcode on this runner
-        run: xcodebuild -version
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
 
       # Capacitor's Swift package downloads its two frameworks from GitHub's release files. That download has
       # failed on a hosted Mac with "Could not connect to the server", so it gets its own step, tried three times.
