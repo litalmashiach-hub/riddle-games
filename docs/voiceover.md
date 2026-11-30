@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
   which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -72,6 +72,18 @@ The game's round glass buttons show icons only, so each one carries a name of it
   position that a listener who knows only the rules card rebuilds both banks from the line, foresees what each
   button does (a loss too), and wins from the words alone in 17 crossings; `e2e/tests/level-11-screen-reader.spec.ts`
   wins it in the browser by the buttons, and loses it and undoes.
+- **Level 12's balance**: The Twelve Coins' line says how the last weighing fell, in the scene's own words, what
+  the weighings prove of each coin, as "Clues on" shows it, and how many weighings are left ("Coins 1 to 4 against
+  5 to 8: the left side is heavier. Could only be heavier: coins 1 to 4. Could only be lighter: coins 5 to 8.
+  Genuine: coins 9 to 12. 2 weighings left."); the "Map" list is the ledger, a row per weighing. Its buttons name
+  the coins on each pan ("Coins 1 to 4 against 5 to 8"), one weighing per pattern as the rules offer them (coins
+  the weighings have told the same of are alike), and the 24 ways to name the fake ("Coin 7 is the fake,
+  lighter"), never the scene's own "Weigh", "Name the fake", "Clear" or "Clues". Its rules' `key` keeps the coin
+  and weight named, so the 23 wrong names are not one button beside the right one. `apps/web/src/movesList.level-12.test.ts`
+  checks in every position that a listener who knows only the rules card rebuilds what each coin may be from
+  the line, foresees what each weighing can show and whether a name wins, and wins from the words alone however
+  the vault answers; `e2e/tests/level-12-screen-reader.spec.ts` wins it in the browser by the buttons, and loses
+  it and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
