@@ -169,10 +169,12 @@ for (const number of [18, 27]) {
       const toast = page.getByTestId('hint-toast');
       // The toast leads with a bulb, a picture only: the words after it are the hint.
       await expect(toast).toHaveText(/^\W*Slide .+ (?:left|right|up|down) \d+ spaces?$/);
-      const [, name, dir, n] = /^\W*Slide (.+) (left|right|up|down) (\d+) spaces?$/.exec((await toast.innerText()).trim())!;
+      // Read the toast once: it hides itself 5 seconds after it shows, and a second read after that waits forever.
+      const text = (await toast.innerText()).trim();
+      const [, name, dir, n] = /^\W*Slide (.+) (left|right|up|down) (\d+) spaces?$/.exec(text)!;
       names.add(name);
       const button = moves(page).getByRole('button').filter({ hasText: new RegExp(`^Slide ${name} ${dir} ${n}, to `) });
-      await expect(button, `the button for hint ${i + 1}, ${await toast.innerText()}`).toHaveCount(1);
+      await expect(button, `the button for hint ${i + 1}, ${text}`).toHaveCount(1);
       await press(button);
       await expect(toast, 'the hint leaves once its slide is made').toHaveCount(0);
     }
