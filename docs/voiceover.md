@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 24, which reuses 15's, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 24, which reuses 15's, 25, which reuses 16's, 26,
   which reuses 17's, 27, which reuses 18's, 29, which reuses 21's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -111,11 +111,15 @@ The game's round glass buttons show icons only, so each one carries a name of it
   helps, and never the hint's "Move a … onto its own kind". Empty jars are alike, so a move into either of two is
   one button, into the first; and a lone firefly into an empty jar, which a tap can make but which changes nothing
   but the count, has none. The words come from `jarWords(patience)` beside the rules, not from the shared
-  `makeRules`, so level 25, which reuses the jars, has no list until its own words are looked at.
-  `apps/web/src/movesList.level-16.test.ts` checks in every position that a listener who knows only the rules card
-  rebuilds the jars and the count from the line, foresees what each button does (a loss too), finds a button for
-  every move a tap can make, and wins from the words alone in 16 moves; `e2e/tests/level-16-screen-reader.spec.ts`
-  wins it in the browser by the buttons, and loses it at 30 moves and undoes.
+  `makeRules`, so a level that reuses the jars gets the list only once its own words are looked at. Level 25,
+  Firefly Rainbow, is level 16's scene and rules with seven jars and a fifth kind, the purple triangles its rules
+  card names, and has had that look: the same words, counted down from its own 36 moves. Its longest line, with
+  seven jars, is 81 words. `apps/web/src/movesList.levels-16-25.test.ts` checks on both levels, in every position,
+  that a listener who knows only the rules card rebuilds the jars and the count from the line, foresees what each
+  button does (a loss too), finds a button for every move a tap can make, and wins from the words alone in 16
+  moves (level 16) and 20 (level 25); `e2e/tests/level-16-screen-reader.spec.ts` and
+  `e2e/tests/level-25-screen-reader.spec.ts` win them in the browser by the buttons, and lose at 30 and 36 moves
+  and undo.
 - **Level 18's logs**: Log Jam's logs are named by their line ("the log in column 2", "the long log in row 1"),
   and where two share a line, by their order along it ("the back log in column 6", "the right log in row 1"): logs
   on one line never pass each other, so a name holds all game. A button names the log, the way, how far and the
