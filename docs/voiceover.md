@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
   which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -63,6 +63,15 @@ The game's round glass buttons show icons only, so each one carries a name of it
   button's minutes from the map and what it does (a loss too), and wins the level from the words alone in 7
   crossings; `e2e/tests/level-9-screen-reader.spec.ts` wins it in the browser in 29 minutes by the buttons, and
   loses it at 32 and undoes.
+- **Level 11's raft**: Family Crossing's line says who stands on each bank and where the raft is ("Near bank:
+  Mom and both daughters. Far bank: the raft, Dad, both sons, the guard and the thief."), with the two sons and
+  the two daughters counted ("a son", "both sons"), as the rules count them; its buttons say who rides, the one
+  who steers first, and which way ("Send the guard and the thief across", "Send Mom back"), never the scene's own
+  names ("Cast off, …", a name label "First son"). The rules card says who may steer and who may not be left with
+  whom, so the line and the buttons carry the rest. `apps/web/src/movesList.level-11.test.ts` checks in every
+  position that a listener who knows only the rules card rebuilds both banks from the line, foresees what each
+  button does (a loss too), and wins from the words alone in 17 crossings; `e2e/tests/level-11-screen-reader.spec.ts`
+  wins it in the browser by the buttons, and loses it and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
