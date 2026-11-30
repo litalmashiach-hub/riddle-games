@@ -63,7 +63,7 @@ describe('the moves list (level 1)', () => {
   });
 
   it('is on the levels that have been looked at, and no other', () => {
-    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 26, 30]);
+    expect(LEVELS.filter((e) => e.level && hasMovesList(e.level.rules)).map((e) => e.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 26, 29, 30]);
   });
 });
 
