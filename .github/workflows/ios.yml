@@ -23,6 +23,11 @@ jobs:
     # Capacitor 8 needs Xcode 26 or newer.
     runs-on: macos-26
     timeout-minutes: 45
+    # Xcode is pinned, not left to the runner image's default, so a change of that default can't change the SDK
+    # the app is built with. 26.6 is on GitHub's macos-26 image (actions/runner-images, macos-26 Readme).
+    env:
+      XCODE_VERSION: "26.6"
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -43,7 +48,11 @@ jobs:
 
       - name: Xcode and simulators on this runner
         run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcode-select -p
           xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
           xcrun simctl list devices available
 
       - name: Build for the simulator (Debug)
