@@ -101,4 +101,42 @@ export function makeRules(start: Jar[], patience: number): RiddleRules<State, Mo
   };
 }
 
-export const rules = makeRules(START, PATIENCE);
+const NUMBER = ['', 'a', '2', '3', '4'];
+/** "a blue bubble", "2 pink hearts". */
+const kinds = (c: Color, n: number) => `${NUMBER[n] ?? n} ${kindName(c)}${n === 1 ? '' : 's'}`;
+/** A jar from the top down, a run of one kind said once: "2 pink hearts, a gold star". */
+export const jarInWords = (j: Jar) => {
+  if (j.length === 0) return 'empty';
+  const runs: [Color, number][] = [];
+  for (let i = j.length - 1; i >= 0; i--) {
+    const last = runs[runs.length - 1];
+    if (last && last[0] === j[i]) last[1]++;
+    else runs.push([j[i], 1]);
+  }
+  return runs.map(([c, n]) => kinds(c, n)).join(', ');
+};
+
+/**
+ * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+ * The line spoken after each move says every jar from the top down, as a player who sees has the row in view,
+ * and the moves left before the fireflies buzz off. A button names the firefly that flies, the jar it leaves and
+ * the jar it lands in ("Move the blue bubble from jar 1 to empty jar 5"): never whether the move helps. Kept apart
+ * from makeRules so a level that reuses this scene's rules (25) gets the list only once its own words are looked at.
+ */
+export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'describeState' | 'moveLabel'> {
+  return {
+    describeState(s) {
+      const jars = s.jars.map((j, i) => `Jar ${i + 1}: ${jarInWords(j)}.`).join(' ');
+      const left = patience - s.moves;
+      return left > 0 ? `Top first. ${jars} ${left} ${left === 1 ? 'move' : 'moves'} left.` : `Top first. ${jars}`;
+    },
+    moveLabel(m, s) {
+      const c = top(s.jars[m.from]);
+      const name = c ? kindName(c) : 'firefly';
+      return s.jars[m.to].length === 0 ? `Move the ${name} from jar ${m.from + 1} to empty jar ${m.to + 1}` : `Move the ${name} from jar ${m.from + 1} onto jar ${m.to + 1}`;
+    },
+  };
+}
+
+/** Level 16's rules, with the moves list's words. */
+export const rules: RiddleRules<State, Move> = { ...makeRules(START, PATIENCE), ...jarWords(PATIENCE) };

@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
   which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
@@ -96,6 +96,19 @@ The game's round glass buttons show icons only, so each one carries a name of it
   every position that a listener who knows only the rules card rebuilds the pond and Pip from the map, foresees
   where each slide ends and whether it splashes or wins, and wins from the words alone in 7 slides;
   `e2e/tests/level-15-screen-reader.spec.ts` wins it in the browser by the buttons, and loses it in a hole and undoes.
+- **Level 16's jars**: Firefly Jars' line says every jar from the top down, a run of one kind said once with its
+  count, and the moves left ("Top first. Jar 1: 2 pink hearts, a gold star. Jar 2: 4 blue bubbles. Jar 3: empty.
+  … 12 moves left."). The kinds are the rules card's: gold stars, pink hearts, green diamonds and blue bubbles, so
+  the line and the card are all a player needs. A button names the firefly that flies and both jars ("Move the
+  blue bubble from jar 1 to empty jar 5", "Move the pink heart from jar 2 onto jar 6"), never whether the move
+  helps, and never the hint's "Move a … onto its own kind". Empty jars are alike, so a move into either of two is
+  one button, into the first; and a lone firefly into an empty jar, which a tap can make but which changes nothing
+  but the count, has none. The words come from `jarWords(patience)` beside the rules, not from the shared
+  `makeRules`, so level 25, which reuses the jars, has no list until its own words are looked at.
+  `apps/web/src/movesList.level-16.test.ts` checks in every position that a listener who knows only the rules card
+  rebuilds the jars and the count from the line, foresees what each button does (a loss too), finds a button for
+  every move a tap can make, and wins from the words alone in 16 moves; `e2e/tests/level-16-screen-reader.spec.ts`
+  wins it in the browser by the buttons, and loses it at 30 moves and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
