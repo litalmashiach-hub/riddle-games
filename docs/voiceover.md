@@ -17,8 +17,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
-  which reuses 17's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
+  which reuses 17's, 27, which reuses 18's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
   crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
@@ -109,6 +109,19 @@ The game's round glass buttons show icons only, so each one carries a name of it
   rebuilds the jars and the count from the line, foresees what each button does (a loss too), finds a button for
   every move a tap can make, and wins from the words alone in 16 moves; `e2e/tests/level-16-screen-reader.spec.ts`
   wins it in the browser by the buttons, and loses it at 30 moves and undoes.
+- **Level 18's logs**: Log Jam's logs are named by their line ("the log in column 2", "the long log in row 1"),
+  and where two share a line, by their order along it ("the back log in column 6", "the right log in row 1"): logs
+  on one line never pass each other, so a name holds all game. A button names the log, the way, how far and the
+  cells it ends on ("Slide the long log in column 5 down 2, to rows 4 to 6"), never whether the slide helps. The
+  line after each slide says where the raft is, which logs lie between it and the gap, and the slides left ("The
+  raft is on columns 1 and 2 of row 3. Between it and the gap: the long log in column 3, the long log in column 5
+  and the back log in column 6. 50 slides left."). The map ("Map") gives the pond row by row, then where each log
+  lies. A position can have up to 18 buttons. The words come from `jamWords(jam)` beside `makeJam`; level 27,
+  Timber Tangle, uses them for its own jam. `apps/web/src/movesList.level-18.test.ts` checks, for both levels,
+  that no two buttons in any position are alike, that a listener who knows only the rules card rebuilds the pond
+  from the map and finds the very buttons a tap allows (in about 1,400 positions each), and that it wins from the
+  words alone in the fewest slides (20 and 30); `e2e/tests/level-18-screen-reader.spec.ts` wins level 18 in the
+  browser by the buttons, and loses it at 50 slides and undoes.
 - **Level 17's pond map**: Moonbeam Mirrors can't be won from the beam's state alone, as its win turns five
   crystals the beam doesn't reach yet. Its rules add `describeMap`, the whole pond in words, which the moves list
   shows as a list named "Map" that the player reads when they wish (it is not spoken after each move, and stays
