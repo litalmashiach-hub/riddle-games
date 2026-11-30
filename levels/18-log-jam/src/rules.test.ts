@@ -48,6 +48,7 @@ describe('Log Jam', () => {
     const sol = solve(rules)!;
     expect(rules.describeMove(sol.moves[0], rules.initialState)).toMatch(/^Slide .+ (left|right|up|down) \d space/);
   });
+  // It walks every position the player can reach: some seconds on a busy machine, past the 5-second default.
   it("names each log in the hint exactly as the moves list does, for every move the hint can give", () => {
     // The hint is spoken (describeMove) and the moves list's buttons are read (moveLabel): a VoiceOver player must
     // hear one name for one log in both, also where two logs share a line ("the back log in column 6").

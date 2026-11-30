@@ -43,7 +43,12 @@ export interface Slide {
   stopper: Stopper;
 }
 
-const ARROW: Record<Dir, string> = { up: '⬆', down: '⬇', left: '⬅', right: '➡' };
+/**
+ * A slide's name, the same in the hint and on the moves list's button, so a VoiceOver player hears one name for
+ * one slide. Up and down say which way that is on the pond, as the rules card has no "up". No arrow sign: VoiceOver
+ * reads "⬆" as "upwards black arrow".
+ */
+export const slideName = (dir: Dir) => `Slide ${dir}${dir === 'up' ? ', toward the back' : dir === 'down' ? ', toward the front' : ''}`;
 
 /** One pond: its board, where things are on it, and its rules. */
 export interface PondPuzzle {
@@ -113,7 +118,7 @@ export function makePond(board: string[]): PondPuzzle {
       return { kind: 'playing' };
     },
     key: (s) => `${s.x},${s.y}`,
-    describeMove: (m) => `Slide ${m.dir} ${ARROW[m.dir]}`,
+    describeMove: (m) => slideName(m.dir),
   };
 
   return { board, start, basket: find('G'), cellAt, cellsOf, slide, rules };
@@ -130,8 +135,8 @@ const THING: Record<Exclude<Cell, '.'>, string> = { R: 'a rock', S: 'a snow drif
  * The line spoken after each slide says where Pip is now, and on what. A button names only the way ("Slide up,
  * toward the back"), as a glowing arrow does: never where the slide ends. The map (`describeMap`) is the pond a
  * player who sees has in view: what lies on each row, and what lies in a straight line from Pip each way, as far as
- * the first thing that isn't plain ice. Kept apart from makePond so a level that reuses this pond's rules (24)
- * gets the list only once its own words have been looked at.
+ * the first thing that isn't plain ice. Kept apart from makePond so a level that reuses this pond's rules gets
+ * the list only once its own words have been looked at, as level 24's have (apps/web/src/movesList.levels-15-24.test.ts).
  */
 export function pondWords(pond: PondPuzzle): Pick<RiddleRules<State, Move>, 'describeState' | 'moveLabel' | 'describeMap'> {
   return {
@@ -141,7 +146,7 @@ export function pondWords(pond: PondPuzzle): Pick<RiddleRules<State, Move>, 'des
       if (c === 'G') return `Pip reached the basket of fish on ${at(s)}.`;
       return `Pip is on ${at(s)}, ${c === 'S' ? 'on a snow drift' : 'on the ice'}.`;
     },
-    moveLabel: ({ dir }) => `Slide ${dir}${dir === 'up' ? ', toward the back' : dir === 'down' ? ', toward the front' : ''}`,
+    moveLabel: ({ dir }) => slideName(dir),
     describeMap(s) {
       const lines = [`The pond has ${SIZE} rows, from row 1 at the back to row ${SIZE} at the front, and ${SIZE} columns, from left to right. A snowy rim runs all round it.`];
       for (let y = 0; y < SIZE; y++) {
