@@ -1,4 +1,4 @@
-import { solve } from '@riddle/engine';
+import { nextHint, solve } from '@riddle/engine';
 import { describe, expect, it } from 'vitest';
 import level from './index';
 import { cells, grid, PATIENCE, PIECES, reach, rules, SIZE, START } from './rules';
@@ -47,5 +47,39 @@ describe('Log Jam', () => {
   it('describes hint moves in plain words', () => {
     const sol = solve(rules)!;
     expect(rules.describeMove(sol.moves[0], rules.initialState)).toMatch(/^Slide .+ (left|right|up|down) \d space/);
+  });
+  it("names each log in the hint exactly as the moves list does, for every move the hint can give", () => {
+    // The hint is spoken (describeMove) and the moves list's buttons are read (moveLabel): a VoiceOver player must
+    // hear one name for one log in both, also where two logs share a line ("the back log in column 6").
+    // Every hint is a legal move, so every legal move from every position the player can reach is checked.
+    const hintName = (t: string) => /^Slide (.+) (?:left|right|up|down) \d+ spaces?$/.exec(t)?.[1];
+    const listName = (t: string) => /^Slide (.+) (?:left|right|up|down) \d+, to /.exec(t)?.[1];
+    const seen = new Set([rules.key(rules.initialState)]);
+    const queue = [rules.initialState];
+    let checked = 0;
+    while (queue.length) {
+      const s = queue.pop()!;
+      if (rules.status(s).kind !== 'playing') continue;
+      for (const m of rules.legalMoves(s)) {
+        const said = hintName(rules.describeMove(m, s));
+        expect(said, rules.describeMove(m, s)).toBeDefined();
+        expect(said).toBe(listName(rules.moveLabel!(m, s)));
+        checked++;
+        const next = rules.apply(s, { ...m });
+        const k = rules.key(next);
+        if (!seen.has(k)) {
+          seen.add(k);
+          queue.push({ ...next, moves: 0 });
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
+    // The lines with two logs, by name, in the hint's own words.
+    const s = rules.initialState;
+    expect(rules.describeMove({ piece: 2, to: 0 }, s)).toBe('Slide the back log in column 6 up 1 space');
+    expect(rules.describeMove({ piece: 3, to: 4 }, s)).toBe('Slide the front log in column 6 down 1 space');
+    expect(rules.describeMove({ piece: 8, to: 4 }, s)).toBe('Slide the right log in row 1 right 1 space');
+    expect(rules.describeMove({ piece: 9, to: 0 }, s)).toBe('Slide the left log in row 1 left 1 space');
+    expect(rules.describeMove(nextHint(rules, s)!, s)).toMatch(/^Slide the .+ (?:left|right|up|down) \d+ spaces?$/);
   });
 });

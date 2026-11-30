@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, passRulesCard, savedStars, test } from './fixtures';
+import { expect, passRulesCard, savedStars, seedProgress, test } from './fixtures';
 
 /**
  * Level 18, Log Jam, the way a VoiceOver player plays it: with the moves list (apps/web/src/movesList.ts) alone,
@@ -148,3 +148,37 @@ test('level 18: running out of slides is said as the loss, and Undo brings the l
   await expect(moves(page).getByRole('button', { name: down, exact: true })).toHaveCount(1);
   expect(await pointers(page)).toBe(0);
 });
+
+// The hint, asked for with the keyboard as VoiceOver would, names its log as the moves list does: where two logs
+// share a line (column 6 and row 1 on level 18, row 6 on level 27), the hint says which one. Each hint is followed
+// by pressing the one button that makes the same slide, all the way to the win.
+for (const number of [18, 27]) {
+  test(`level ${number}: every hint on the way to the win names its log as the moves list does`, async ({ page }) => {
+    test.slow();
+    const lv = LEVELS.find((l) => l.number === number)!;
+    await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < number).map((l) => [l.id, 3])));
+    await page.goto(`?quality=low#/level/${lv.id}`);
+    await passRulesCard(page, lv.title);
+    await countPointers(page);
+    const hint = page.getByRole('button', { name: 'Hint' }).filter({ visible: true });
+    const names = new Set<string>();
+    for (let i = 0; i < lv.moves.length; i++) {
+      await expect(hint).toBeEnabled({ timeout: 30_000 });
+      await hint.focus();
+      await hint.press('Enter');
+      const toast = page.getByTestId('hint-toast');
+      // The toast leads with a bulb, a picture only: the words after it are the hint.
+      await expect(toast).toHaveText(/^\W*Slide .+ (?:left|right|up|down) \d+ spaces?$/);
+      const [, name, dir, n] = /^\W*Slide (.+) (left|right|up|down) (\d+) spaces?$/.exec((await toast.innerText()).trim())!;
+      names.add(name);
+      const button = moves(page).getByRole('button').filter({ hasText: new RegExp(`^Slide ${name} ${dir} ${n}, to `) });
+      await expect(button, `the button for hint ${i + 1}, ${await toast.innerText()}`).toHaveCount(1);
+      await press(button);
+      await expect(toast, 'the hint leaves once its slide is made').toHaveCount(0);
+    }
+    await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible({ timeout: 30_000 });
+    // The way to the win moves a log on a shared line, so the hint has had to say which one.
+    expect([...names].some((n) => /^the (?:back|front|left|right) /.test(n)), [...names].join('; ')).toBe(true);
+    expect(await pointers(page), 'pointer presses on the page').toBe(0);
+  });
+}

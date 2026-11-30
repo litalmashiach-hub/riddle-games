@@ -103,7 +103,8 @@ export function makeJam(pieces: Piece[], start: number[], patience: number): Jam
 
   const isFree = (pos: number[]) => pos[0] === SIZE - pieces[0].len;
 
-  const name = (i: number) => (i === 0 ? 'the duck raft' : pieces[i].len === 3 ? 'the long log' : 'the log');
+  // The hint names each piece as the moves list does, so a VoiceOver player hears one name for one log.
+  const names = pieceNames(pieces, start);
 
   const rules: RiddleRules<State, Move> = {
     initialState: { pos: start, moves: 0 },
@@ -134,9 +135,7 @@ export function makeJam(pieces: Piece[], start: number[], patience: number): Jam
       const d = m.to - s.pos[m.piece];
       const steps = Math.abs(d);
       const dir = pc.axis === 'h' ? (d > 0 ? 'right' : 'left') : d > 0 ? 'down' : 'up';
-      const where = pc.axis === 'h' ? `in row ${pc.line + 1}` : `in column ${pc.line + 1}`;
-      const what = m.piece === 0 ? 'the duck raft' : `${name(m.piece)} ${where}`;
-      return `Slide ${what} ${dir} ${steps} space${steps > 1 ? 's' : ''}`;
+      return `Slide ${names[m.piece]} ${dir} ${steps} space${steps > 1 ? 's' : ''}`;
     },
   };
 
