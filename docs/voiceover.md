@@ -17,8 +17,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
-- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 22, with 23, which reuses level 13's rules, 26,
-  which reuses 17's, 27, which reuses 18's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
+- **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 26,
+  which reuses 17's, 27, which reuses 18's, 29, which reuses 21's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
   crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
@@ -38,7 +38,10 @@ The game's round glass buttons show icons only, so each one carries a name of it
   long as they like over each one. Level 8 says each flask's litres, level 10 its pillars' cogs by number, level
   13 (and 23) each pad's frog, green or orange, or empty, level 14 each row's lanterns, lit or dark, and the taps
   left, level 19 each row of stones by its corner numbers
-  and Shelly's patience, level 20 Bramble's islet with each islet's standing bridges on its buttons, and level 22
+  and Shelly's patience, level 20 Bramble's islet with each islet's standing bridges on its buttons, level 21 (and 29) where
+  each team of crickets sits ("Striped amber crickets: back left and back right. Spotted blue crickets: front left and
+  front right."), with a map in words of the patch: the jar, each team's home and where a leap from each toadstool
+  lands, as the L on the rules card makes it, and level 22
   the pancake sizes from the top and the flips left. A level with a limit says what is left of it, and its loss
   line says only where things were left: the loss card, which takes the focus, gives the reason.
 - **Level 7's couples**: Three Jealous Couples says after each flight who is on each island and where the
