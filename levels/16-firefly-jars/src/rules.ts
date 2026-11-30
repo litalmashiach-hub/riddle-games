@@ -121,7 +121,8 @@ export const jarInWords = (j: Jar) => {
  * The line spoken after each move says every jar from the top down, as a player who sees has the row in view,
  * and the moves left before the fireflies buzz off. A button names the firefly that flies, the jar it leaves and
  * the jar it lands in ("Move the blue bubble from jar 1 to empty jar 5"): never whether the move helps. Kept apart
- * from makeRules so a level that reuses this scene's rules (25) gets the list only once its own words are looked at.
+ * from makeRules so a level that reuses this scene's rules gets the list only once its own words have been looked
+ * at, as level 25's have (apps/web/src/movesList.levels-16-25.test.ts).
  */
 export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'describeState' | 'moveLabel'> {
   return {
