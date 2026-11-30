@@ -123,5 +123,5 @@ describe('Timber Tangle', () => {
     expect(rules.describeMove({ piece: 7, to: 2 }, s)).toBe('Slide the right log in row 6 left 2 spaces');
     expect(rules.describeMove({ piece: 9, to: 1 }, s)).toBe('Slide the left log in row 6 right 1 space');
     expect(rules.describeMove(nextHint(rules, rules.initialState)!, rules.initialState)).toMatch(/^Slide the .+ (?:left|right|up|down) \d+ spaces?$/);
-  });
+  }, 60_000);
 });

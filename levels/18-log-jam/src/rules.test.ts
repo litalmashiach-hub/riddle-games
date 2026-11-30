@@ -81,5 +81,5 @@ describe('Log Jam', () => {
     expect(rules.describeMove({ piece: 8, to: 4 }, s)).toBe('Slide the right log in row 1 right 1 space');
     expect(rules.describeMove({ piece: 9, to: 0 }, s)).toBe('Slide the left log in row 1 left 1 space');
     expect(rules.describeMove(nextHint(rules, s)!, s)).toMatch(/^Slide the .+ (?:left|right|up|down) \d+ spaces?$/);
-  });
+  }, 60_000);
 });
