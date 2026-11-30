@@ -18,7 +18,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
 - **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 24, which reuses 15's, 25, which reuses 16's, 26,
-  which reuses 17's, 27, which reuses 18's, 29, which reuses 21's, and 30, which reuses level 4's; 28, which reuses 19's, gets it only once its own words are looked at): a level whose rules can say their state (`describeState`) gets a
+  which reuses 17's, 27, which reuses 18's, 28, which reuses 19's, 29, which reuses 21's, and 30, which reuses level 4's): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
   crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
@@ -37,7 +37,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   a name tag, "Cross, 2 minutes"). The clock counts crossings' minutes, not real time, so a player may take as
   long as they like over each one. Level 8 says each flask's litres, level 10 its pillars' cogs by number, level
   13 (and 23) each pad's frog, green or orange, or empty, level 14 each row's lanterns, lit or dark, and the taps
-  left, level 19 each row of stones by its corner numbers
+  left, level 19 (and 28, with its own stones and 80 slides) each row of stones by its corner numbers
   and Shelly's patience, level 20 Bramble's islet with each islet's standing bridges on its buttons, level 21 (and 29) where
   each team of crickets sits ("Striped amber crickets: back left and back right. Spotted blue crickets: front left and
   front right."), with a map in words of the patch: the jar, each team's home and where a leap from each toadstool
@@ -186,6 +186,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
   `e2e/tests/level-5-screen-reader.spec.ts` does it for level 5, in 17 minutes, and loses it at 19 and undoes;
   `levels-8-10-13-14-screen-reader.spec.ts` and `levels-19-20-22-screen-reader.spec.ts` for those levels, with a
   loss and Undo on 13, 14, 20 and 22. Their unit tests are `apps/web/src/movesList.level-5.test.ts`,
-  `movesList.levels-8-10-13-14.test.ts` (with 23) and `movesList.levels-19-20-22.test.ts`. The unit
+  `movesList.levels-8-10-13-14.test.ts` (with 23) and `movesList.levels-19-20-22.test.ts` (with 28, which
+  `e2e/tests/level-28-screen-reader.spec.ts` wins by the buttons in 24 slides, and loses at 80 and undoes). The unit
   tests walk every position of each of these levels: each button's words differ from its neighbours' and from
   the scene's own buttons, and each state line is short.

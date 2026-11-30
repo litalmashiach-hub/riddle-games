@@ -94,8 +94,8 @@ const ROWS = ['Back row', 'Middle row', 'Front row'] as const;
 
 /**
  * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. The buttons keep the hint's
- * words ("Slide tile 5 towards you"). Kept apart from makeRules so a level that reuses these rules (28) gets the
- * list only once its own words have been looked at.
+ * words ("Slide tile 5 towards you"). Kept apart from makeRules so a level that reuses these rules gets the list
+ * only once its own words have been looked at, as level 28's have (apps/web/src/movesList.levels-19-20-22.test.ts).
  */
 export function spokenWords(maxSlides: number): Pick<RiddleRules<State, Move>, 'describeState'> {
   return {

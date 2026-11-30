@@ -3,11 +3,12 @@ import pictureTiles from '@riddle/level-19-picture-tiles';
 import berryBridges from '@riddle/level-20-berry-bridges';
 
 import pancakes from '@riddle/level-22-pancake-stack';
+import familyPortrait from '@riddle/level-28-family-portrait';
 import { describe, expect, it } from 'vitest';
 import { moveChoices, spokenState } from './movesList';
 
 /**
- * The moves list on levels 19, 20 and 22 (see movesList.test.ts for level 1): the words of every button and every
+ * The moves list on levels 19, 20, 22 and 28, which reuses 19's rules (see movesList.test.ts for level 1): the words of every button and every
  * state line in every position each level can reach, losses and the win included, and a win by the buttons alone.
  */
 
@@ -52,11 +53,12 @@ describe.each([
   ['level 19', pictureTiles, 100],
   ['level 20', berryBridges, 80],
   ['level 22', pancakes, 60],
+  ['level 28', familyPortrait, 100],
 ] as [string, { rules: RiddleRules<any, any>; moveNoun: string }, number][])('the moves list (%s)', (_, level, longest) => {
   const r = level.rules;
   const { playing, ended } = positions(r);
 
-  // Level 19 reaches some 96,000 positions: the faults are gathered and checked once, so the walk stays quick.
+  // Levels 19 and 28 reach some 96,000 positions: the faults are gathered and checked once, so the walk stays quick.
   it('every button, in every position, has words of its own, and every state line is short', () => {
     expect(playing.length).toBeGreaterThan(100);
     const faults: string[] = [];
@@ -114,6 +116,22 @@ describe('the moves list, in words written out by hand', () => {
     expect(lossLine(spokenState(r, s, r.status(s), 60, 'slides'))).toBe('Back row: 7, gap, 2. Middle row: 8, 5, 3. Front row: 1, 4, 6.');
   });
 
+  it('level 28: the family portrait, in level 19\'s words, with its own stones and Shelly\'s 80 slides', () => {
+    const r = familyPortrait.rules;
+    expect(r.describeState!(r.initialState)).toBe("Back row: 5, 1, gap. Middle row: 2, 4, 8. Front row: 6, 7, 3. Shelly's patience: 80.");
+    // The gap starts in the back right corner: only two stones can move.
+    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual(['Slide tile 8 away from you', 'Slide tile 1 right']);
+    expect(playByLabels(r, ['Slide tile 1 right', 'Slide tile 4 away from you'], 'slides')).toEqual([
+      "Back row: 5, gap, 1. Middle row: 2, 4, 8. Front row: 6, 7, 3. Shelly's patience: 79.",
+      "Back row: 5, 4, 1. Middle row: 2, gap, 8. Front row: 6, 7, 3. Shelly's patience: 78.",
+    ]);
+    // The 80th slide without the picture whole: she nods off, and the line says only where the stones were left.
+    const tired = { tiles: r.initialState.tiles, slides: 79 };
+    const s = r.apply(tired, { cell: 1 });
+    expect(r.status(s).kind).toBe('lost');
+    expect(lossLine(spokenState(r, s, r.status(s), 80, 'slides'))).toBe('Back row: 5, gap, 1. Middle row: 2, 4, 8. Front row: 6, 7, 3.');
+  });
+
   it('level 20: berry bridges, with each islet\'s bridges counted on its button', () => {
     const r = berryBridges.rules;
     expect(r.describeState!(r.initialState)).toBe('Bramble waits on his raft. 12 berries left.');
@@ -157,10 +175,5 @@ describe('the moves list, in words written out by hand', () => {
     const flips = playByLabels(r, Array(12).fill('Flip the whole stack'), 'flips');
     expect(flips[10]).toBe('Sizes from the top: 2, 4, 1, 6, 3, 5. 1 flip left.');
     expect(lossLine(flips[11])).toBe('Sizes from the top: 5, 3, 6, 1, 4, 2.');
-  });
-
-  it('level 28, which reuses level 19\'s rules, gets no list until its own words are looked at (26 has had its look: movesList.level-26.test.ts)', async () => {
-    const portrait = (await import('@riddle/level-28-family-portrait')).default;
-    expect(portrait.rules.describeState).toBeUndefined();
   });
 });
