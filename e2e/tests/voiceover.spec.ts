@@ -137,6 +137,115 @@ test('a level: its rules card, the play screen and the scene', async ({ page }) 
   await expect(page.getByText(hint, { exact: true })).toHaveCount(1);
 });
 
+/**
+ * Every piece of text VoiceOver stops on, in reading order: the accessibility tree's text leaves, as WebKit hands
+ * them over one by one. Hidden ones (aria-hidden, unseen) are not in the tree.
+ */
+async function spokenPieces(cdp: CDPSession): Promise<string[]> {
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  return (nodes as any[])
+    .filter((n) => !n.ignored && n.role?.value === 'StaticText')
+    .map((n) => String(n.name?.value ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+/**
+ * Lines of words that the page holds as several pieces of text side by side ("Level ", "1", " · ", "Meadow River"):
+ * VoiceOver stops on each piece and reads the line in fragments. Apple's accessibility audit found them in the
+ * iPhone simulator. Words drawn inside the 3D scene and words hidden from VoiceOver are left out.
+ */
+function splitLines(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.getElementById('root')!.querySelectorAll('*')) {
+      // A picture with a spoken name (`role="img"`: the star total, the move counter) is one stop, whatever it holds.
+      if (el.closest('[aria-hidden="true"], [role="img"]') || el.closest(':has(> canvas)')) continue;
+      const c = getComputedStyle(el);
+      if (c.display === 'none' || c.visibility === 'hidden') continue;
+      let run = 0;
+      let most = 0;
+      for (const n of el.childNodes) {
+        if (n.nodeType === Node.TEXT_NODE && n.textContent!.trim()) most = Math.max(most, ++run);
+        else if (n.nodeType !== Node.TEXT_NODE) run = 0;
+      }
+      if (most > 1) out.push(`${[...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => `"${n.textContent}"`).join(' + ')}`);
+    }
+    return out;
+  });
+}
+
+/** `whole` is read as one piece, in whatever letter case the screen draws it. */
+function expectOnePiece(pieces: string[], whole: string, where: string) {
+  expect(pieces.map((p) => p.toLowerCase()), `${where}: "${whole}" is one piece of text`).toContain(whole.toLowerCase());
+}
+
+test('a heading or a line of words is read whole, not in pieces', async ({ page }) => {
+  const cdp = await cdpFor(page);
+  const one = LEVELS[0];
+
+  // The level map: its strapline and each world's label.
+  await page.goto(appBuild() ? '' : '?quality=low');
+  await expect(page.locator('h1')).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await splitLines(page), 'level map: lines in pieces').toEqual([]);
+  let pieces = await spokenPieces(cdp);
+  expectOnePiece(pieces, `${LEVELS.length} legendary puzzles`, 'level map');
+  expectOnePiece(pieces, 'World 1', 'level map');
+  expectOnePiece(pieces, 'World 2', 'level map');
+
+  // About and settings: every page, and the version line under the tabs.
+  await page.getByRole('button', { name: 'About and settings' }).tap();
+  const tabs = page.getByRole('tab');
+  await expect(tabs.first()).toBeVisible();
+  for (const tab of await tabs.allInnerTexts()) {
+    await page.getByRole('tab', { name: tab.trim() }).tap();
+    await page.waitForTimeout(300);
+    expect(await splitLines(page), `About, ${tab.trim()}: lines in pieces`).toEqual([]);
+  }
+  await page.getByRole('tab', { name: 'Settings' }).tap();
+  pieces = await spokenPieces(cdp);
+  const version = (await page.getByTestId('version').first().innerText()).trim();
+  expect(version).toMatch(/ · Version \d/);
+  expectOnePiece(pieces, version, 'About');
+  expectOnePiece(pieces, '2 stars on 1 riddle, saved on this device.', 'About, Settings');
+  await page.getByRole('button', { name: 'Reset progress' }).tap();
+  await page.waitForTimeout(300);
+  expect(await splitLines(page), 'About, the reset question: lines in pieces').toEqual([]);
+
+  // A level: the rules card's line over its title, then the play screen.
+  await page.goto(`${appBuild() ? '' : '?debug&quality=low'}#/level/${one.id}`);
+  const rules = page.getByRole('dialog', { name: `Rules: level ${one.number}, ${one.title}` });
+  await expect(rules).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await splitLines(page), 'rules card: lines in pieces').toEqual([]);
+  const over = (await rules.locator('h2').locator('xpath=preceding-sibling::div[1]').innerText()).replace(/\s+/g, ' ').trim();
+  expect(over.toLowerCase()).toMatch(new RegExp(`^level ${one.number} · \\S`));
+  expectOnePiece(await spokenPieces(cdp), over, 'rules card');
+  await passRulesCard(page, one.title);
+  await page.waitForTimeout(400);
+  expect(await splitLines(page), 'play screen: lines in pieces').toEqual([]);
+});
+
+// The sleeping toad's "z Z z" (levels 17 and 26) drift over the scene as decoration. VoiceOver read them one by
+// one: "z", "Z", "z". They are hidden from it now, and the moves list still says where the toad sleeps.
+for (const number of [17, 26]) {
+  test(`level ${number}: the sleeping toad's "z Z z" are not read out, and the moves list still names the toad`, async ({ page }) => {
+    test.skip(appBuild(), 'website build: the app build keeps this level locked');
+    const cdp = await cdpFor(page);
+    const level = LEVELS.find((l) => l.number === number)!;
+    await page.goto(`?all&quality=low#/level/${level.id}`);
+    await passRulesCard(page, level.title);
+    await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 120_000 });
+    const snore = page.getByTestId('toad-snore');
+    await expect(snore, 'the letters are drawn').toBeAttached({ timeout: 30_000 });
+    expect((await snore.innerText()).replace(/\s+/g, ''), 'the letters are still on the screen').toBe('zZz');
+    await expect(snore).toHaveAttribute('aria-hidden', 'true');
+    const pieces = await spokenPieces(cdp);
+    expect(pieces.filter((p) => /^z$/i.test(p)), 'no "z" among the pieces of text VoiceOver stops on').toEqual([]);
+    expect(pieces.some((p) => p.includes('the sleeping toad')), 'the map in words names the sleeping toad').toBe(true);
+  });
+}
+
 /** What has the focus now: a control's spoken name, or the page itself. */
 const focused = (page: Page) =>
   page.evaluate(() => {

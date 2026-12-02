@@ -445,7 +445,8 @@ function Snore({ position }: { position: V3 }) {
   if (!ready) return null;
   return (
     <Html position={position} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-      <div style={{ position: 'relative', width: 60, height: 70, fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, color: '#e0e7ff', textShadow: '0 2px 6px rgba(30,27,75,.8)' }}>
+      {/* Decoration: hidden from VoiceOver, which would read the letters one by one. The moves list says "the sleeping toad". */}
+      <div aria-hidden="true" data-testid="toad-snore" style={{ position: 'relative', width: 60, height: 70, fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, color: '#e0e7ff', textShadow: '0 2px 6px rgba(30,27,75,.8)' }}>
         {['z', 'Z', 'z'].map((ch, i) => (
           <span
             key={i}
