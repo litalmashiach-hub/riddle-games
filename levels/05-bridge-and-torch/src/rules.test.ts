@@ -1,7 +1,7 @@
 import { solve } from '@riddle/engine';
 import { describe, expect, it } from 'vitest';
 import level from './index';
-import { rules, TORCH_MINUTES, type Move, type State } from './rules';
+import { rules, TORCH_MINUTES, torchTimeSpoken, type Move, type State } from './rules';
 
 const run = (moves: Move[]) => moves.reduce<State>((s, m) => rules.apply(s, m), rules.initialState);
 
@@ -50,6 +50,14 @@ describe('Bridge and Torch', () => {
   it('puts the torch, not the crossings, on the rules card as the way to three stars', () => {
     expect(level.instructions).toContain('Who carries the torch back matters most.');
     expect(level.starLine).toBe('Get everyone over before the torch burns out for three stars.');
+  });
+
+  it('names the torch clock for a screen reader in the words the moves list ends its line with', () => {
+    expect(torchTimeSpoken(0)).toBe('Torch time: 0 of 17 minutes');
+    expect(torchTimeSpoken(13)).toBe('Torch time: 13 of 17 minutes');
+    const after = rules.apply(rules.initialState, { walkers: ['pip', 'juno'] });
+    expect(rules.describeState!(rules.initialState).endsWith(` ${torchTimeSpoken(0)}.`)).toBe(true);
+    expect(rules.describeState!(after).endsWith(` ${torchTimeSpoken(2)}.`)).toBe(true);
   });
 
   it('only offers moves from the torch side, with one or two walkers', () => {

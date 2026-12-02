@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { LEVELS } from '../levels';
+import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
 import { expect, passRulesCard, savedStars, test } from './fixtures';
 
 /**
@@ -57,8 +58,8 @@ async function countPointers(page: Page) {
 }
 const pointers = (page: Page) => page.evaluate(() => (window as any).__pointers as number);
 
-async function open(page: Page) {
-  await page.goto(`?quality=low#/level/${l.id}`);
+async function open(page: Page, query = '?quality=low') {
+  await page.goto(`${query}#/level/${l.id}`);
   await expect(page.getByRole('dialog', { name: `Rules: level 5, ${l.title}` })).toBeVisible();
   await expect(moves(page)).toHaveCount(0);
   await passRulesCard(page, l.title);
@@ -118,3 +119,68 @@ test('level 5: only the torch side walks, the spent torch is said as a loss with
   await expect(moves(page).getByRole('button')).toHaveText(['Send Pip and Juno across, 2 minutes', 'Send Pip across, 1 minute', 'Send Juno across, 2 minutes']);
   expect(await pointers(page)).toBe(0);
 });
+
+/**
+ * Apple's accessibility audit (iPhone simulator, largest text) reported one "Element has no description" in this
+ * level, and gave no frame for it. The torch clock held the level's only leaf without a name, the bar under
+ * "0 / 17 min", and its words in pieces ("0", "/", "17", "min"). The clock is now one picture with a spoken name.
+ * Looked up in Chromium's accessibility tree, as voiceover.spec.ts does: the names and roles WebKit hands on.
+ */
+for (const size of ['standard', 'largest'] as const) {
+  test(`level 5: the torch clock is one stop with a spoken name, and nothing in the level's own panels is left without one (${size} text)`, async ({ page }) => {
+    // The website build follows the text size only with `?debug` (textSize.ts); the app build always does.
+    if (size === 'largest') await setSystemBodySize(page, SYSTEM_BODY.ax5);
+    await open(page, size === 'largest' ? '?debug&quality=low' : undefined);
+    if (size === 'largest') await expect(page.locator('html')).toHaveAttribute('data-text-grow', '2');
+    const clock = page.getByRole('img', { name: 'Torch time: 0 of 17 minutes', exact: true });
+    await expect(clock).toHaveCount(1);
+    await expect(clock).toBeVisible();
+    // A sighted player still reads the same panel.
+    await expect(clock).toContainText('Torch time');
+    await expect(clock).toContainText('0 / 17 min');
+
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Accessibility.enable');
+    /**
+     * The tree as VoiceOver gets it: every node that is not ignored, with its role, name and how many such nodes
+     * it holds. Nothing inside a picture or a button is listed: those are one stop each, whatever they hold
+     * (Apple's tree of this level has the move counter, a picture, as one element).
+     */
+    const tree = async () => {
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      const byId = new Map((nodes as any[]).map((n) => [n.nodeId, n]));
+      const out: { role: string; name: string; kids: number }[] = [];
+      const walk = (n: any): number => {
+        const role = String(n.role?.value ?? '');
+        const oneStop = !n.ignored && ['image', 'button'].includes(role);
+        let kids = 0;
+        if (!oneStop) for (const id of n.childIds ?? []) if (byId.has(id)) kids += walk(byId.get(id));
+        if (n.ignored) return kids;
+        out.push({ role, name: String(n.name?.value ?? '').trim(), kids });
+        return 1;
+      };
+      walk((nodes as any[]).find((n) => !n.parentId));
+      return out;
+    };
+    let nodes = await tree();
+    // The clock's pieces are no longer stops of their own, and it is in the tree once.
+    const pieces = nodes.filter((n) => n.role === 'StaticText').map((n) => n.name);
+    for (const piece of ['0', '/', '17', 'min', '/ 17 min', '🔥 Torch time']) expect(pieces, `"${piece}" as a stop of its own`).not.toContain(piece);
+    expect(nodes.filter((n) => n.name === 'Torch time: 0 of 17 minutes').map((n) => n.role)).toEqual(['image']);
+    // No leaf of the tree is without a name: nothing a screen reader can land on says nothing. The play screen's
+    // announcers are left out: empty until they speak, on every level, and Apple's tree names them "application status".
+    const silent = (list: typeof nodes) => list.filter((n) => n.kids === 0 && !n.name && !['RootWebArea', 'InlineTextBox', 'LineBreak', 'none', 'generic', 'status'].includes(n.role));
+    expect(silent(nodes), 'leaves of the accessibility tree with no name').toEqual([]);
+    // In the page itself: every element of the clock is inside the named picture, the bar too.
+    expect(await clock.evaluate((el) => el.getAttribute('role') === 'img' && el.querySelectorAll('[role], [aria-label], button, a').length === 0)).toBe(true);
+
+    // The name keeps step with the number shown: after Pip and Juno cross, 2 of 17 minutes, as the moves list says.
+    await press(moves(page).getByRole('button', { name: 'Send Pip and Juno across, 2 minutes', exact: true }));
+    await expect(said(page)).toHaveText('Near side: Bram and Grandpa Mo. Temple side: the torch, Pip and Juno. Torch time: 2 of 17 minutes.');
+    await expect(page.getByRole('img', { name: 'Torch time: 2 of 17 minutes', exact: true })).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.getByTestId('torch-clock')).toContainText('2 / 17 min');
+    await expect(page.getByRole('img', { name: /^Torch time:/ })).toHaveCount(1);
+    nodes = await tree();
+    expect(silent(nodes), 'leaves of the accessibility tree with no name, after a crossing').toEqual([]);
+  });
+}
