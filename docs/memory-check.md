@@ -26,9 +26,20 @@ The settings are listed at the top of `e2e/memory/memory.spec.ts`. The samples g
 
 ## Reading it
 
-A level that holds nothing shows the same `gl` numbers at every entry, `live` back to 0 after each exit,
-`made` that stops rising after the first seconds of play, and a heap that comes back to the same level
-after each exit. A heap that rises by a steady step with each entry means something keeps the old
-level alive: take two heap snapshots a few entries apart and look at what holds the extra objects.
+Every level is drawn in one 3D context, kept for the whole sitting (`docs/one-3d-context.md`), so
+`contextsMade` and `contextsLive` stay at 1. A level that holds nothing shows the same `gl` numbers at every
+entry, and after each exit `live` back to the few objects the kept renderer holds for itself, the same few
+after every level (at SD: 6 textures, 9 frame buffers, 4 buffers, 3 programs, 3 vertex arrays, no shader,
+about 3 MB), `made` that stops rising after the first seconds of play, and a heap that comes back to the same
+level after each exit. A level that leaves one more texture, buffer or program behind than the level before
+it replaced a live geometry's attribute (see `docs/one-3d-context.md`): `ReleaseOnLeave.tsx` frees the rest.
+A heap that rises by a steady step with each entry means something keeps the old level alive: take two heap
+snapshots a few entries apart and look at what holds the extra objects.
+
+To check every level once, each played to its win:
+
+```bash
+MEM_LEVELS=all MEM_ENTRIES=1 MEM_SOAK=0 MEM_WIN=1 pnpm test:e2e:memory
+```
 
 That is how the renderer leak fixed by `apps/web/src/components/ReleaseOnLeave.tsx` was found.
