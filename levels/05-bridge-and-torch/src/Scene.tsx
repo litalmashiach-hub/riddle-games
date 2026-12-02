@@ -12,7 +12,7 @@ import { BRIDGE_HALF, bridgehead, deckY, dipAt, groundY, sconce, sign, slot, TOR
 import { Blackout, DarkEyes } from './LightsOut';
 import { Torch, type Flame } from './Torch';
 import { LABEL_WRAP, LabelStem, useLabelSpread } from './useLabelSpread';
-import { crossingMinutes, EXPLORERS, MINUTES, NAMES, TORCH_MINUTES, type Explorer, type Move, type Side, type State } from './rules';
+import { crossingMinutes, EXPLORERS, MINUTES, NAMES, TORCH_MINUTES, torchTimeSpoken, type Explorer, type Move, type Side, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
 const walkerPad = tapPadRaycast();
@@ -113,6 +113,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const onBridge = useRef<number[]>([]);
   const clockText = useRef<HTMLSpanElement>(null);
   const clockBar = useRef<HTMLDivElement>(null);
+  const clockPanel = useRef<HTMLDivElement>(null);
   const lastCount = useRef(moveCount);
   // The sound that follows the torch's splash when it burns out. An undo, a restart or leaving the level cancels it.
   const fizzle = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -308,7 +309,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
     // ---- Torch clock ----
     const shown = Math.min(minutes, TORCH_MINUTES);
-    if (clockText.current) clockText.current.textContent = String(Math.floor(shown + 1e-6));
+    const whole = Math.floor(shown + 1e-6);
+    if (clockText.current) clockText.current.textContent = String(whole);
+    // The panel's spoken name keeps step with the number it shows.
+    const spoken = torchTimeSpoken(whole);
+    if (clockPanel.current && clockPanel.current.getAttribute('aria-label') !== spoken) clockPanel.current.setAttribute('aria-label', spoken);
     if (clockBar.current) {
       const left = 1 - shown / TORCH_MINUTES;
       clockBar.current.style.width = `${left * 100}%`;
@@ -607,10 +612,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </Html>
       )}
 
-      {/* Torch clock, pinned under the top bar */}
+      {/* Torch clock, pinned under the top bar. To a screen reader it is one picture with a spoken name, in the
+          moves list's own words ("Torch time: 0 of 17 minutes"), like the move counter in the top bar: not the
+          pieces "0", "/", "17", "min" one by one, and no bar without a name (Apple's accessibility audit
+          reported one element with no description in this level). */}
       {ready && (
       <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[3, 0]} style={{ pointerEvents: 'none' }}>
         <div
+          ref={clockPanel}
+          role="img"
+          aria-label={torchTimeSpoken(0)}
+          data-testid="torch-clock"
           style={{
             transform: 'translateX(-50%)',
             fontFamily: FONT,
