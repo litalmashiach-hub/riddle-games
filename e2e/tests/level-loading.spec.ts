@@ -1,9 +1,12 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, expectClean, mapButton, passRulesCard, playMove, seedProgress, test, waitForSession, type PageFaults } from './fixtures';
+import { expect, expectClean, mapButton, passRulesCard, playMove, savedStars, seedProgress, test, waitForSession, type PageFaults } from './fixtures';
 
 /**
  * Levels load on demand (docs/level-loading.md). The game's first script holds the map and the menus; the play
@@ -15,6 +18,10 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, seedProgress, 
  * says so and offers two ways out; a level left unfinished comes back exactly, however late its code arrives;
  * and both builds hold every file they ask for, at an address beside the asking file, with nothing fetched
  * from anywhere else, also when the game is served from a folder, as on GitHub Pages and in the app.
+ *
+ * And when a file can't be fetched: a page left behind by a newer version of the website reloads itself, once,
+ * and opens the level; with no network nothing reloads and the card stays; "Try again" fetches a fresh page
+ * where one can be had; the app's build never reloads; and nothing saved is lost on any of these ways.
  *
  * A file is held back, or refused, by the test: the game is the production build, unchanged.
  */
@@ -43,6 +50,20 @@ async function hold(page: Page, url: RegExp) {
     else await route.continue();
   });
   return { state, release: open };
+}
+
+/** Everything the page keeps on the device, as text. */
+const stored = (page: Page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+
+/**
+ * Counts the pages that this tab has loaded since, the first one included. A mark is also put on the page
+ * that is open now, and `samePage()` says whether that very page is still the one in the tab.
+ */
+async function watchReloads(page: Page) {
+  const count = { loads: 0 };
+  page.on('load', () => count.loads++);
+  await page.evaluate(() => ((window as any).__neverReloaded = true));
+  return { count, samePage: () => page.evaluate(() => (window as any).__neverReloaded === true) };
 }
 
 /** The fault the test plants: a file that was refused. Anything else still fails the test. */
@@ -172,6 +193,7 @@ test('a level whose file cannot be fetched says so, and trying again opens it on
   file.state.refuse = true;
   file.release();
   await page.goto('?all&debug&quality=low');
+  const tab = await watchReloads(page);
   await mapButton(page, five.number, five.title).tap();
 
   await expect(failedCard(page)).toBeVisible();
@@ -183,14 +205,23 @@ test('a level whose file cannot be fetched says so, and trying again opens it on
   expect(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'the card takes the focus, so a screen reader starts at it').toBe('alertdialog');
   await test.info().attach('level did not open', { body: await page.screenshot(), contentType: 'image/png' });
 
-  // Trying again while the fault lasts brings the card back, not a blank screen.
+  // The game's page is the same one as before, so nothing reloaded by itself: the card stays until it is answered.
+  expect(await tab.samePage(), 'no reload by itself').toBe(true);
+  expect(tab.count.loads).toBe(0);
+  const kept = await stored(page);
+
+  // Trying again while the fault lasts brings the card back, not a blank screen. The page can be read, so the
+  // try is a fresh page, once for the one press, which comes back to this level.
   await again.tap();
   await expect.poll(() => file.state.asked, 'the file is asked for anew').toBeGreaterThanOrEqual(2);
   await expect(failedCard(page)).toBeVisible();
+  expect(tab.count.loads, 'one fresh page for one press, and no more by itself').toBe(1);
+  await expect(page).toHaveURL(new RegExp(`#/level/${five.id}$`));
+  expect(await stored(page), 'what is kept on the device').toBe(kept);
 
   // Once the file can be read, trying again opens the level, and it plays.
   file.state.refuse = false;
-  await again.tap();
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
   await waitForSession(page, five.id);
   await passRulesCard(page, five.title);
   await expect(gate(page)).toHaveCount(0);
@@ -330,6 +361,214 @@ async function serveFromFolder(page: Page, dir: string, folder: string) {
     return route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] ?? 'application/octet-stream' });
   });
 }
+
+test('with no network a level that is not here says so, and nothing reloads until the network is back', async ({ page, context, faults }) => {
+  const five = level(5);
+  await seedProgress(page, { [level(1).id]: 3, [level(2).id]: 2 });
+  await page.goto('?all&debug&quality=low');
+  await expect(mapTitle(page)).toBeVisible();
+  const tab = await watchReloads(page);
+  const kept = await stored(page);
+
+  await context.setOffline(true);
+  await mapButton(page, five.number, five.title).tap();
+  await expect(failedCard(page)).toBeVisible();
+  await expect(failedCard(page)).toContainText("Its files couldn't be read this time. Try again, or go back and pick a level.");
+  // "Try again", three times over: the card each time, on the same page. A reload would leave the browser's own error page.
+  for (let i = 0; i < 3; i++) {
+    await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+    await expect(failedCard(page)).toBeVisible();
+  }
+  expect(await tab.samePage(), 'the page was never reloaded').toBe(true);
+  expect(tab.count.loads).toBe(0);
+  expect(await stored(page), 'what is kept on the device').toBe(kept);
+
+  // The network is back: trying again opens the level.
+  await context.setOffline(false);
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await waitForSession(page, five.id);
+  await passRulesCard(page, five.title);
+  await playMove(page, five.moves[0], 1);
+  expect(await savedStars(page), 'the stars are as they were').toEqual({ [level(1).id]: 3, [level(2).id]: 2 });
+
+  faults.badRequests = faults.badRequests.filter((t) => !/ERR_INTERNET_DISCONNECTED/.test(t));
+  faults.consoleErrors = faults.consoleErrors.filter((t) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(t));
+  expectClean(faults);
+});
+
+test('a level left unfinished whose file cannot be fetched keeps its moves through every new try', async ({ page, faults }) => {
+  const two = level(2);
+  const run = () =>
+    page.evaluate(() => {
+      const s = window.__riddle!.getState();
+      return { level: s.level.id as string, moves: JSON.stringify(s.moves), states: s.history.map((x: unknown) => s.level.rules.key(x)) as string[] };
+    });
+  const save = () => page.evaluate(() => localStorage.getItem('riddle-games:level:v1'));
+  await page.goto(`?debug&quality=low#/level/${two.id}`);
+  await waitForSession(page, two.id);
+  await passRulesCard(page, two.title);
+  for (const [i, move] of two.moves.slice(0, 3).entries()) await playMove(page, move, i + 1);
+  const before = await run();
+  const saved = await save();
+  expect(saved).toContain(`"level":"${two.id}"`);
+
+  // The game is opened again, and the level's file can't be fetched.
+  await page.goto('about:blank');
+  const file = await hold(page, fileOf(two));
+  file.state.refuse = true;
+  file.release();
+  await page.goto('?debug&quality=low');
+  await expect(failedCard(page)).toBeVisible();
+  expect(await save(), 'the save, with the card up').toBe(saved);
+  // A new try, which is a fresh page, with the fault still there: the card again, the save untouched.
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await expect.poll(() => file.state.asked).toBeGreaterThanOrEqual(2);
+  await expect(failedCard(page)).toBeVisible();
+  expect(await save(), 'the save, after a new try').toBe(saved);
+  // The file can be read again: the level comes back as it was left.
+  file.state.refuse = false;
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await waitForSession(page, two.id);
+  expect(await run(), 'the same level, moves and states').toEqual(before);
+  await passRulesCard(page, two.title);
+  await playMove(page, two.moves[3], 4);
+
+  dropRefused(faults, fileOf(two));
+  expectClean(faults);
+});
+
+test("the app's build never reloads: a new try asks for the file again in place", async ({ page, faults }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
+  const five = level(5);
+  const app = `http://127.0.0.1:${Number(process.env.E2E_APP_PORT ?? Number(process.env.E2E_PORT ?? 4173) + 1)}/`;
+  // Unlocked by stars, as a player would have it: the app build has no `?all`.
+  await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < five.number).map((l) => [l.id, 3])));
+  const file = await hold(page, fileOf(five));
+  file.state.refuse = true;
+  file.release();
+  await page.goto(`${app}?quality=low`);
+  const tab = await watchReloads(page);
+  await mapButton(page, five.number, five.title).tap();
+  await expect(failedCard(page)).toBeVisible();
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await expect.poll(() => file.state.asked, 'the file is asked for anew').toBeGreaterThanOrEqual(2);
+  await expect(failedCard(page)).toBeVisible();
+  file.state.refuse = false;
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await passRulesCard(page, five.title);
+  await expect(gate(page)).toHaveCount(0);
+  expect(await tab.samePage(), 'the page was never reloaded').toBe(true);
+  expect(tab.count.loads).toBe(0);
+
+  dropRefused(faults, fileOf(five));
+  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(app));
+  expectClean(faults);
+});
+
+/**
+ * The website as a server holds it, for the tests that publish it again: the build's files from a folder that
+ * can be swapped, never kept by the browser's own store (`no-store`), so that only the offline worker keeps any.
+ */
+async function serveSite(dir: string) {
+  const now = { dir };
+  const server = createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
+    const file = join(now.dir, rel);
+    if (!file.startsWith(now.dir + sep) || !existsSync(file) || statSync(file).isDirectory()) {
+      res.writeHead(404, { 'Cache-Control': 'no-store' }).end('not on the site');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(readFileSync(file));
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    publish: (next: string) => void (now.dir = next),
+    close: () => new Promise<void>((done) => server.close(() => done())),
+  };
+}
+
+/**
+ * The website published again with a change: a copy of the build in which every script has a new name, as a
+ * new build gives them (each name carries a hash, and the first script names the others), and the offline
+ * worker a new version. The old names are not in it. Returns the folder and the worker's new cache name.
+ */
+function publishedAgain(build: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'riddle-published-again-'));
+  cpSync(build, dir, { recursive: true });
+  const scripts = readdirSync(join(dir, 'assets')).filter((f) => f.endsWith('.js'));
+  const renamed = new Map(scripts.map((f) => [f, f.replace(/\.js$/, 'Z.js')]));
+  for (const [from, to] of renamed) renameSync(join(dir, 'assets', from), join(dir, 'assets', to));
+  let version = '';
+  for (const f of [join(dir, 'index.html'), join(dir, 'sw.js'), ...[...renamed.values()].map((f) => join(dir, 'assets', f))]) {
+    let text = readFileSync(f, 'utf8');
+    for (const [from, to] of renamed) text = text.split(from).join(to);
+    if (f.endsWith('sw.js')) text = text.replace(/const VERSION = '(\w+)'/, (_, v) => `const VERSION = '${(version = `${v}z`)}'`);
+    writeFileSync(f, text);
+  }
+  if (!version) throw new Error('the offline worker names no version');
+  return { dir, cache: `riddle-games-${version}` };
+}
+
+test.describe('the website published again under an open page', () => {
+  // The offline worker is part of it: the new one drops the old one's files.
+  test.use({ serviceWorkers: 'allow' });
+
+  for (const what of ['a level', 'Endless Jugs'] as const) {
+    test(`${what} that was not fetched before brings the new page, once, and opens`, async ({ page, context, faults }) => {
+      test.setTimeout(240_000);
+      test.skip(!existsSync(join(WEB_BUILD, 'sw.js')), 'needs the website build: pnpm build (pnpm test:e2e makes both)');
+      const five = level(5);
+      const site = await serveSite(WEB_BUILD);
+      const again = publishedAgain(WEB_BUILD);
+      try {
+        // The game is open in a tab, under its offline worker, with stars and a setting saved.
+        await seedProgress(page, { [level(1).id]: 3, [level(2).id]: 2 });
+        await page.goto(`${site.url}?all&debug&quality=low&seed=7`);
+        await expect(mapTitle(page)).toBeVisible();
+        await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+        const firstScript = () => page.evaluate(() => document.querySelector('script[type="module"][src*="assets/index-"]')!.getAttribute('src'));
+        const old = await firstScript();
+        const kept = await stored(page);
+        const tab = await watchReloads(page);
+
+        // It is published again, and opened in a second tab: the new worker takes over and drops the old files.
+        site.publish(again.dir);
+        const second = await context.newPage();
+        await second.goto(`${site.url}?quality=low`);
+        await expect(mapTitle(second)).toBeVisible();
+        await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('riddle-games-')).join()), { timeout: 90_000, message: 'only the new files are kept' }).toBe(again.cache);
+        await second.close();
+
+        // In the first tab, something whose old file is gone is opened. The new page comes by itself, once, and opens it.
+        await page.bringToFront();
+        if (what === 'a level') {
+          await mapButton(page, five.number, five.title).tap();
+          await waitForSession(page, five.id);
+          await passRulesCard(page, five.title);
+          await playMove(page, five.moves[0], 1);
+        } else {
+          await page.evaluate(() => (location.hash = '#/endless'));
+          await expect(page.getByRole('dialog', { name: /^Rules: riddle 1, Endless Jugs$/ })).toBeVisible({ timeout: 60_000 });
+        }
+        expect(tab.count.loads, 'one reload, by itself').toBe(1);
+        expect(await firstScript(), "the new version's first script").not.toBe(old);
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+        expect(await savedStars(page), 'the stars are as they were').toEqual({ [level(1).id]: 3, [level(2).id]: 2 });
+        if (what !== 'a level') expect(await stored(page), 'what is kept on the device').toBe(kept);
+      } finally {
+        await site.close();
+        rmSync(again.dir, { recursive: true, force: true });
+      }
+      // The test's own doing: another address than the suite's, and the old files that are gone.
+      faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(site.url));
+      const gone = new Set(readdirSync(join(WEB_BUILD, 'assets')).filter((f) => f.endsWith('.js')));
+      faults.badRequests = faults.badRequests.filter((t) => !(t.startsWith(`${site.url}assets/`) && gone.has(t.split(' ')[0].split('/').pop()!)));
+      faults.consoleErrors = faults.consoleErrors.filter((t) => !/Failed to load resource/.test(t));
+      expectClean(faults);
+    });
+  }
+});
 
 for (const [name, dir] of [['website', WEB_BUILD], ['app', APP_BUILD]] as const) {
   test(`served from a folder, the ${name} build opens a level from its own files`, async ({ page }) => {

@@ -60,10 +60,28 @@ the play screen is drawn directly.
 
 ## A level that can't be fetched
 
-It should not happen in the app, where the files are in the bundle. If it does (or on the website, when the
-connection drops between the map and a level that was not fetched ahead), a card says "This level didn't
-open", with **Try again**, which asks for the files anew, and **All levels**. Never a blank screen. A failed
-fetch is forgotten, so the next try is a new one.
+It should not happen in the app, where the files are in the bundle. On the website it happens in two ways.
+
+**The connection drops** between the map and a level that was not fetched ahead. A card says "This level
+didn't open", with **Try again** and **All levels**. Never a blank screen. A failed fetch is forgotten, so the
+next try is a new one.
+
+**The website is published again while the game is open in a tab.** Every script's name carries a hash and
+the first script names the others, so a new version renames all of them; and once the new version is opened
+anywhere in the browser, its offline worker drops the old version's files. The open page then asks for names
+that nobody holds any more, and asking again can never work. So after a load that failed, the gate reads the
+game's page afresh (`freshPage.ts`): if it names another first script than the one running, the page reloads
+itself, once. The address names the level, and stars, settings and a level's moves are kept by the browser,
+so the player lands in the level they asked for, in the new version.
+
+The rules, which keep it from reloading in circles or into nothing:
+
+- A reload is only made when the game's page has just been read from where it lives. With no network there is
+  no reload: the card stays, and "Try again" asks for the files again in place.
+- By itself the page reloads at most once for each newer version (remembered for the tab's life).
+- "Try again" is a fresh page where one can be read: one reload for one press. That also mends a browser that
+  won't ask twice for a script that failed once.
+- The app's build never reloads: nothing is published under an open app, and its "Try again" asks in place.
 
 ## A level left unfinished
 
@@ -86,6 +104,8 @@ play screen or the 3D library, or grows past 650 kB.
 - `e2e/tests/level-loading.spec.ts`, in the built game at both sideways iPhone sizes: the map works with every
   other script held back, then fetches ahead; a slow level shows the sign after a moment, as a polite status,
   with the way back; a level that is here shows none; Reduce Motion; a refused file brings the card, and both
-  its buttons work; a level left unfinished comes back exactly when its code arrives late; both builds hold
+  its buttons work; the website published again under an open page (old tab, new files, new worker) brings the
+  new page once and opens the level, and Endless Jugs likewise; with no network nothing reloads; a level left
+  unfinished keeps its moves through every new try; the app's build never reloads; a level left unfinished comes back exactly when its code arrives late; both builds hold
   every script they name, by a path beside the asking file; and each build, served from a folder, opens a level
   from its own files and asks for nothing outside the folder.

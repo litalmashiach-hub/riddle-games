@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Button } from '../components/Button';
 import { HomeIcon, RestartIcon } from '../components/Icons';
 import { ENDLESS_TITLE } from '../endless/card';
+import { reloadIfPublishedAgain, reloadToTryAgain } from '../freshPage';
 import { endlessLoaded, loadEndless, loadPlayScreen, playScreenLoaded } from '../levelPreload';
 import type { LevelEntry } from '../levels';
 // The type alone: the play screen's code is fetched below, when a level is opened.
@@ -35,6 +36,7 @@ function here(entry: LevelEntry): Ready | null {
  * (docs/level-loading.md). Until both are here it shows the world's colours and, after a moment, a calm
  * loading sign; then the play screen, which the level's saved moves come back into as before. If the code
  * can't be fetched, a card says so, with a way to try again and a way back to the map: never a blank screen.
+ * On the website, a page left behind by a newer version of the game reloads itself instead, once (freshPage.ts).
  *
  * Give it a `key` per level, so that each level opened is a new gate.
  */
@@ -91,6 +93,14 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const waiting = !ready;
+  /** False once the gate has left the screen. */
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -101,7 +111,11 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
       (e) => {
         // Kept in the console for whoever looks into it; the player gets the card.
         console.warn(`${opening}: the code could not be loaded.`, e);
-        if (live) setFailed(true);
+        // If the game was published again under this open page, its files are gone for good: the new page is
+        // fetched, and opens this level. Otherwise the card (freshPage.ts).
+        void reloadIfPublishedAgain(() => live).then((reloading) => {
+          if (!reloading && live) setFailed(true);
+        });
       },
     );
     return () => {
@@ -119,8 +133,11 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
           title={failedTitle}
           onExit={onExit}
           onRetry={() => {
+            // The loading sign again; then a fresh page where one can be had, else a new try in place.
             setFailed(false);
-            setTries((n) => n + 1);
+            void reloadToTryAgain(() => shown.current).then((reloading) => {
+              if (!reloading) setTries((n) => n + 1);
+            });
           }}
         />
       ) : (
