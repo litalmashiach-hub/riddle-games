@@ -25,16 +25,19 @@ jobs:
   audit:
     name: ${{ matrix.label }}
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 120
     # One pass per job (its own Mac): a pass that hangs can't hold up the others, and each commits its own results.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { label: large-ax5, sim: "iPhone 17 Pro Max", size: accessibility-extra-extra-extra-large, rm: "1" }
-          - { label: large-standard, sim: "iPhone 17 Pro Max", size: large, rm: "0" }
+          - { label: ipad-standard, sim: ipad, size: large, rm: "0", sides: "left right", set: "" }
+          - { label: ipad-ax5, sim: ipad, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left right", set: "" }
+          - { label: small-ax5-levels-01-15, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:1-15" }
+          - { label: small-ax5-levels-16-30, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:16-30" }
     env:
-      AUDIT_LIMIT: '2700'
+      AUDIT_LIMIT: '2400'
+      VITE_AUDIT_SET: ${{ matrix.set }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -61,6 +64,12 @@ jobs:
           fi
           echo "Small iPhone: $SMALL"
           echo "SMALL=$SMALL" >> "$GITHUB_ENV"
+          # The 13-inch iPad, by whatever name this Xcode gives it; else the largest iPad there is.
+          xcrun simctl list devices available | grep -E "iPad" || true
+          IPAD="$(xcrun simctl list devices available | grep -E "iPad Pro 13-inch|iPad Pro \(12.9-inch\)" | head -n 1 | sed -E 's/^ +//; s/ \([0-9A-F-]{36}\).*$//')"
+          if [ -z "$IPAD" ]; then IPAD="$(xcrun simctl list devices available | grep -E "iPad Air 13-inch|iPad Pro" | head -n 1 | sed -E 's/^ +//; s/ \([0-9A-F-]{36}\).*$//')"; fi
+          echo "iPad: $IPAD"
+          echo "IPAD=$IPAD" >> "$GITHUB_ENV"
       - name: Build the UI test (made with XcodeGen)
         run: |
           set -o pipefail
@@ -80,29 +89,33 @@ jobs:
             -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 15
       - name: The audit pass
         continue-on-error: true
-        timeout-minutes: 50
+        timeout-minutes: 90
         run: |
           SIM="${{ matrix.sim }}"
           if [ "$SIM" = small ]; then SIM="$SMALL"; fi
-          apps/mobile/ios/A11yAudit/audit.sh "$SIM" "${{ matrix.label }}" "${{ matrix.size }}" "${{ matrix.rm }}"
+          if [ "$SIM" = ipad ]; then SIM="$IPAD"; fi
+          for side in ${{ matrix.sides }}; do
+            L="${{ matrix.label }}"
+            if [ "${{ matrix.sim }}" = ipad ]; then L="$L-$side"; fi
+            apps/mobile/ios/A11yAudit/audit.sh "$SIM" "$L" "${{ matrix.size }}" "${{ matrix.rm }}" "$side" || true
+          done
       - name: Commit the findings and pictures to this test branch
         if: always()
         run: |
-          L="${{ matrix.label }}"
-          d="out/$L"
-          # Results of the earlier run stay where they are; this run writes beside them.
-          L="$L-run2"
-          rm -rf "audit-out/$L"; mkdir -p "audit-out/$L/shots"
-          cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
-          cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
-          for f in "$d"/shots/*.png; do
-            [ -f "$f" ] || continue
-            sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "audit-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
+          for d in out/*/; do
+            d="${d%/}"; L="$(basename "$d")"
+            rm -rf "audit-out/$L"; mkdir -p "audit-out/$L/shots"
+            cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
+            cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
+            for f in "$d"/shots/*.png; do
+              [ -f "$f" ] || continue
+              sips -s format jpeg -s formatOptions 80 -Z 1600 "$f" --out "audit-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
+            done
+            echo "${{ github.run_id }}" > "audit-out/$L/run-id"
+            git rev-parse HEAD > "audit-out/$L/commit"
           done
-          echo "${{ github.run_id }}" > "audit-out/$L/run-id"
-          git rev-parse HEAD > "audit-out/$L/commit"
           git config user.name "a11y-audit test"
           git config user.email "a11y-audit-test@users.noreply.github.com"
           git add -A audit-out
-          git commit -m "TEST ONLY: accessibility audit results, run ${{ github.run_id }} ($L)" || exit 0
+          git commit -m "TEST ONLY: accessibility audit results, run ${{ github.run_id }} (${{ matrix.label }})" || exit 0
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase origin test/ios-accessibility-audit && git push origin HEAD:test/ios-accessibility-audit && break; sleep $((i * 7)); done

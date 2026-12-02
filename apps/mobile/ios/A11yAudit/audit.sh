@@ -3,7 +3,7 @@
 # Boots one simulator, sets the system text size (and Reduce Motion, if the simulator takes it), installs the built
 # app, and runs the UI test that audits each screen. Output in $GITHUB_WORKSPACE/out/<label>.
 set -uo pipefail
-SIM_NAME="$1"; LABEL="$2"; SIZE="$3"; RM="$4"
+SIM_NAME="$1"; LABEL="$2"; SIZE="$3"; RM="$4"; SIDE="${5:-left}"
 ROOT="$GITHUB_WORKSPACE"
 OUT="$ROOT/out/$LABEL"
 mkdir -p "$OUT"
@@ -18,7 +18,7 @@ for runtime in sorted(runtimes, reverse=True):
             print(d["udid"]); sys.exit(0)
 ' "$SIM_NAME")"
 if [ -z "$UDID" ]; then echo "No simulator named $SIM_NAME"; exit 1; fi
-echo "Simulator: $SIM_NAME $UDID, content size $SIZE, reduce motion $RM" | tee "$OUT/device.txt"
+echo "Simulator: $SIM_NAME $UDID, content size $SIZE, reduce motion $RM, held $SIDE" | tee "$OUT/device.txt"
 xcrun simctl shutdown "$UDID" 2>/dev/null || true
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" > /dev/null
 if [ "$RM" = 1 ]; then V=true; else V=false; fi
@@ -33,7 +33,7 @@ APP="$ROOT/build/ios/Build/Products/Release-iphonesimulator/App.app"
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
-TEST_RUNNER_AUDIT_OUT="$OUT" TEST_RUNNER_AUDIT_BUNDLE_ID="$BUNDLE_ID" \
+TEST_RUNNER_AUDIT_OUT="$OUT" TEST_RUNNER_AUDIT_ORIENTATION="$SIDE" TEST_RUNNER_AUDIT_BUNDLE_ID="$BUNDLE_ID" \
 xcodebuild test -project "$ROOT/apps/mobile/ios/A11yAudit/A11yAudit.xcodeproj" -scheme A11yAudit \
   -destination "id=$UDID" -derivedDataPath "$ROOT/build/a11yaudit" \
   -parallel-testing-enabled NO -disable-concurrent-destination-testing \

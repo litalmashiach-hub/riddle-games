@@ -7,7 +7,9 @@
  * taps when its audit of that screen is done; with no tap, the director goes on by itself after two minutes. The label also carries what the web view reports: the text growth the game applied
  * (from the system text size), the system body text size, and whether Reduce Motion reaches the page.
  */
-export const SCREENS: { name: string; hash: string; rules?: 'open' | 'closed' }[] = [
+import { LEVELS } from '../levels';
+
+const TEN: { name: string; hash: string; rules?: 'open' | 'closed' }[] = [
   { name: 'map', hash: '#/' },
   { name: 'about', hash: '#/about' },
   { name: 'rules-01', hash: '#/level/wolf-two-sheep', rules: 'open' },
@@ -19,6 +21,17 @@ export const SCREENS: { name: string; hash: string; rules?: 'open' | 'closed' }[
   { name: 'level-26', hash: '#/level/moonbeam-maze', rules: 'closed' },
   { name: 'level-30', hash: '#/level/moonlit-tower', rules: 'closed' },
 ];
+// Which screens this build shows is fixed at build time: VITE_AUDIT_SET unset gives the ten screens above;
+// "levels:1-15" gives every built level numbered 1 to 15, rules card closed.
+const SET = (import.meta.env.VITE_AUDIT_SET as string | undefined) ?? '';
+const range = /^levels:(\d+)-(\d+)$/.exec(SET);
+export const SCREENS: typeof TEN = range
+  ? LEVELS.filter((l) => l.level && l.number >= Number(range[1]) && l.number <= Number(range[2])).map((l) => ({
+      name: 'level-' + String(l.number).padStart(2, '0'),
+      hash: '#/level/' + l.id,
+      rules: 'closed' as const,
+    }))
+  : TEN;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function until(test: () => boolean, ms: number, step = 250) {

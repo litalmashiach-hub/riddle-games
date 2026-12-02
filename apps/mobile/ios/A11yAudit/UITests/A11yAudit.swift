@@ -34,10 +34,14 @@ final class A11yAudit: XCTestCase {
     try? FileManager.default.createDirectory(atPath: dir + "/trees", withIntermediateDirectories: true)
     continueAfterFailure = true
     executionTimeAllowance = 9000
-    XCUIDevice.shared.orientation = .landscapeLeft
+    // Which way the device is held: "left" (the default) or "right". The app supports both sideways ways.
+    let side: UIDeviceOrientation = env["AUDIT_ORIENTATION"] == "right" ? .landscapeRight : .landscapeLeft
+    XCUIDevice.shared.orientation = side
     let app = XCUIApplication(bundleIdentifier: bundle)
     app.launch()
-    XCUIDevice.shared.orientation = .landscapeLeft
+    XCUIDevice.shared.orientation = side
+    Thread.sleep(forTimeInterval: 2)
+    log("orientation asked \(env["AUDIT_ORIENTATION"] ?? "left"), device reports \(XCUIDevice.shared.orientation.rawValue), window \(app.windows.firstMatch.frame)", dir)
     // The director's marker: one element whose label starts with "audit-" and names the screen that is up.
     let marker = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "audit-")).firstMatch
     log("start: \(marker.waitForExistence(timeout: 300)) \(marker.exists ? marker.label : "")", dir)
