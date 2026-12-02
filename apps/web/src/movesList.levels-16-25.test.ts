@@ -7,8 +7,9 @@ import { moveChoices, spokenState } from './movesList';
 
 /**
  * The moves list on level 16, Firefly Jars, and level 25, Firefly Rainbow, which is the same scene and rules with
- * a fifth kind and a seventh jar (see movesList.test.ts for level 1). The line after each move says every jar from
- * the top down and the moves left; a button names the firefly that flies and the two jars. These tests hold the
+ * a fifth kind and a seventh jar (see movesList.test.ts for level 1). The first line says every jar from the top
+ * down and the moves left; after a move, an undo or a redo, only the two jars that changed and the moves left; the
+ * map, every jar. A button names the firefly that flies and the two jars. These tests hold the
  * words by hand, read every line and button back with a listener written here, apart from the game, that knows
  * only the rules card, and win each level as that listener would: from the words alone.
  */
@@ -31,35 +32,65 @@ interface Heard {
   left: number;
 }
 
-/** Reads a state line back into the jars. Fails the test on any part that doesn't read as expected. */
-function hear(line: string): Heard {
+/** Reads a line back into the jars it names, by number, and the moves left. Fails the test on any part that doesn't read as expected. */
+function hearSome(line: string): { jars: Map<number, Color[]>; left: number } {
   const m = line.match(/^Top first\. (.*?)(?: (\d+) moves? left\.)?$/);
   expect(m, line).not.toBeNull();
   const left = m![2] == null ? 0 : Number(m![2]);
   if (m![2] != null) expect(line.endsWith(left === 1 ? ' 1 move left.' : ' moves left.'), line).toBe(true);
   const parts = m![1].match(/Jar \d+: [^.]+\./g)!;
   expect(parts.join(' '), line).toBe(m![1]);
-  const jars = parts.map((p, i) => {
-    const j = p.match(/^Jar (\d+): (.+)\.$/)!;
-    expect(Number(j[1]), p).toBe(i + 1);
-    if (j[2] === 'empty') return [];
-    const topDown: Color[] = [];
-    let last: Color | undefined;
-    for (const run of j[2].split(', ')) {
-      const k = run.match(new RegExp(`^(a|2|3|4) ${KINDS}(s?)$`));
-      expect(k, run).not.toBeNull();
-      const n = COUNT[k![1]];
-      expect(k![3] === 's', run).toBe(n > 1);
-      const c = KIND[k![2]];
-      // A run of one kind is said once: two runs side by side are never the same kind.
-      expect(c, `${p}: two runs of one kind`).not.toBe(last);
-      last = c;
-      for (let x = 0; x < n; x++) topDown.push(c);
-    }
-    expect(topDown.length, p).toBeLessThanOrEqual(CAPACITY);
-    return topDown.reverse();
-  });
+  const jars = new Map<number, Color[]>();
+  for (const p of parts) jars.set(...hearJar(p));
+  // Jars are said in their order, each once.
+  expect([...jars.keys()], line).toEqual([...jars.keys()].sort((a, b) => a - b));
+  expect(jars.size, line).toBe(parts.length);
   return { jars, left };
+}
+
+/** "Jar 2: 2 pink hearts, a gold star." → its index and its fireflies, bottom first. */
+function hearJar(p: string): [number, Color[]] {
+  const j = p.match(/^Jar (\d+): (.+)\.$/)!;
+  expect(j, p).not.toBeNull();
+  if (j[2] === 'empty') return [Number(j[1]) - 1, []];
+  const topDown: Color[] = [];
+  let last: Color | undefined;
+  for (const run of j[2].split(', ')) {
+    const k = run.match(new RegExp(`^(a|2|3|4) ${KINDS}(s?)$`));
+    expect(k, run).not.toBeNull();
+    const n = COUNT[k![1]];
+    expect(k![3] === 's', run).toBe(n > 1);
+    const c = KIND[k![2]];
+    // A run of one kind is said once: two runs side by side are never the same kind.
+    expect(c, `${p}: two runs of one kind`).not.toBe(last);
+    last = c;
+    for (let x = 0; x < n; x++) topDown.push(c);
+  }
+  expect(topDown.length, p).toBeLessThanOrEqual(CAPACITY);
+  return [Number(j[1]) - 1, topDown.reverse()];
+}
+
+/** Reads a whole state line back into every jar, from jar 1 on. */
+function hear(line: string): Heard {
+  const { jars, left } = hearSome(line);
+  expect([...jars.keys()], line).toEqual([...jars.keys()].map((_, i) => i));
+  return { jars: [...jars.values()], left };
+}
+
+/** What a listener who knew the jars knows after a line that says only the jars that changed. */
+function hearChange(h: Heard, line: string): Heard {
+  const { jars, left } = hearSome(line);
+  return { jars: h.jars.map((j, i) => jars.get(i) ?? j), left };
+}
+
+/** Reads the map, every jar top first, back into the jars. */
+function hearMap(rows: string[]): Color[][] {
+  expect(rows[0]).toBe('Every jar, top first.');
+  return rows.slice(1).map((row, i) => {
+    const [n, jar] = hearJar(row);
+    expect(n, row).toBe(i);
+    return jar;
+  });
 }
 
 /** Reads a button's name back into the move it names, and the kind it says flies. */
@@ -152,17 +183,30 @@ describe('the moves list (level 16)', () => {
     const said = names.map((name, i) => {
       const pick = moveChoices(r, s).find((c) => c.label === name);
       expect(pick, `a button "${name}"; there are: ${labels(s).join(' | ')}`).toBeDefined();
+      const before = s;
       s = r.apply(s, pick!.move);
-      return spokenState(r, s, r.status(s), i + 1, 'moves');
+      return spokenState(r, s, r.status(s), i + 1, 'moves', before);
     });
-    expect(said[0]).toBe(
-      'Top first. Jar 1: a pink heart, a green diamond, a pink heart. Jar 2: a pink heart, a blue bubble, a gold star, a green diamond. ' +
-        'Jar 3: a gold star, a blue bubble, a green diamond, a gold star. Jar 4: a gold star, a pink heart, a blue bubble, a green diamond. ' +
-        'Jar 5: a blue bubble. Jar 6: empty. 29 moves left.',
-    );
-    expect(said[14]).toBe('Top first. Jar 1: empty. Jar 2: 3 green diamonds. Jar 3: 4 gold stars. Jar 4: a green diamond. Jar 5: 4 blue bubbles. Jar 6: 4 pink hearts. 15 moves left.');
+    // After a move, only the two jars that changed, and the moves left.
+    expect(said[0]).toBe('Top first. Jar 1: a pink heart, a green diamond, a pink heart. Jar 5: a blue bubble. 29 moves left.');
+    expect(said[14]).toBe('Top first. Jar 4: a green diamond. Jar 5: 4 blue bubbles. 15 moves left.');
+    // The map has every jar, read when the player wishes.
+    expect(r.describeMap!(s)).toEqual(['Every jar, top first.', 'Jar 1: empty.', 'Jar 2: 4 green diamonds.', 'Jar 3: 4 gold stars.', 'Jar 4: empty.', 'Jar 5: 4 blue bubbles.', 'Jar 6: 4 pink hearts.']);
     expect(said[15]).toBe('Solved in 16 moves!');
     expect(r.status(s).kind).toBe('won');
+  });
+
+  it('after a move or an undo says only the two jars that changed; after a restart, every jar', () => {
+    const a = r.apply(r.initialState, { from: 0, to: 4 });
+    const b = r.apply(a, { from: 1, to: 5 });
+    expect(spokenState(r, a, r.status(a), 1, 'moves', r.initialState)).toBe('Top first. Jar 1: a pink heart, a green diamond, a pink heart. Jar 5: a blue bubble. 29 moves left.');
+    expect(spokenState(r, b, r.status(b), 2, 'moves', a)).toBe('Top first. Jar 2: a blue bubble, a gold star, a green diamond. Jar 6: a pink heart. 28 moves left.');
+    // Undo: the same two jars, as they were, and the move given back.
+    expect(spokenState(r, a, r.status(a), 1, 'moves', b)).toBe('Top first. Jar 2: a pink heart, a blue bubble, a gold star, a green diamond. Jar 6: empty. 29 moves left.');
+    // Restart from two moves in: four jars changed, so every jar is said.
+    expect(spokenState(r, r.initialState, r.status(r.initialState), 0, 'moves', b)).toBe(r.describeState!(r.initialState));
+    // Nothing heard before: every jar.
+    expect(spokenState(r, a, r.status(a), 1, 'moves')).toBe(r.describeState!(a));
   });
 
   it('a loss says only where the fireflies were left, never the loss card\'s reason', () => {
@@ -228,17 +272,13 @@ describe('the moves list (level 25)', () => {
     const said = names.map((name, i) => {
       const pick = moveChoices(r25, s).find((c) => c.label === name);
       expect(pick, `a button "${name}"; there are: ${labels(s, r25).join(' | ')}`).toBeDefined();
+      const before = s;
       s = r25.apply(s, pick!.move);
-      return spokenState(r25, s, r25.status(s), i + 1, 'moves');
+      return spokenState(r25, s, r25.status(s), i + 1, 'moves', before);
     });
-    expect(said[0]).toBe(
-      'Top first. Jar 1: a gold star, a purple triangle, a blue bubble. Jar 2: a blue bubble, a pink heart, a green diamond, a purple triangle. ' +
-        'Jar 3: a purple triangle, a green diamond, a gold star, a green diamond. Jar 4: a green diamond, a pink heart, a blue bubble, a purple triangle. ' +
-        'Jar 5: a blue bubble, a gold star, a pink heart, a gold star. Jar 6: a pink heart. Jar 7: empty. 35 moves left.',
-    );
-    expect(said[18]).toBe(
-      'Top first. Jar 1: empty. Jar 2: a purple triangle. Jar 3: 4 green diamonds. Jar 4: 3 purple triangles. Jar 5: 4 gold stars. Jar 6: 4 pink hearts. Jar 7: 4 blue bubbles. 17 moves left.',
-    );
+    // Seven jars were 81 words after the first move; the two that changed are 16.
+    expect(said[0]).toBe('Top first. Jar 1: a gold star, a purple triangle, a blue bubble. Jar 6: a pink heart. 35 moves left.');
+    expect(said[18]).toBe('Top first. Jar 2: a purple triangle. Jar 3: 4 green diamonds. 17 moves left.');
     expect(said[19]).toBe('Solved in 20 moves!');
     expect(r25.status(s).kind).toBe('won');
   });
@@ -295,7 +335,19 @@ for (const [n, r, PATIENCE, best] of LEVELS)
             if (sorted(foreseen) !== (st === 'won') || (st === 'lost') !== (!sorted(foreseen) && foreseen.left <= 0)) faults.push(`end of ${c.label}`);
           }
           reached.add(r.key(t));
+          // What is said after the move, and after its undo: only the two jars that changed, short, and true to
+          // the jars for a listener who knew them before.
+          for (const [from, to] of [[s, t], [t, s]] as const) {
+            if (r.status(to).kind !== 'playing') continue;
+            const change = spokenState(r, to, r.status(to), 1, 'moves', from);
+            const heardBefore = from === s ? h : hear(r.describeState!(t));
+            const heardAfter = hearChange(heardBefore, change);
+            if (JSON.stringify(heardAfter.jars) !== JSON.stringify(to.jars) || heardAfter.left !== PATIENCE - to.moves) faults.push(`change line ${change} at ${r.key(to)}`);
+            if (hearSome(change).jars.size !== 2) faults.push(`change line names ${hearSome(change).jars.size} jars: ${change}`);
+            if (change.split(' ').length > 40) faults.push(`long change line ${change}`);
+          }
         }
+        if (JSON.stringify(hearMap(r.describeMap!(s))) !== JSON.stringify(s.jars)) faults.push(`map at ${r.key(s)}`);
         // Every move a tap in the scene can make (canMove, as the scene checks a tap) is on the list, or a button
         // leads to the same sort: the empty jars are alike. The one tap left out flies a lone firefly into an
         // empty jar, which leaves the sort as it was and only spends a move.
@@ -349,7 +401,7 @@ for (const [n, r, PATIENCE, best] of LEVELS)
       expect(plan, 'a plan from the words').toBeDefined();
       expect(plan!.path.length).toBe(best);
 
-      // The listener's plan names jars by the words; after each move it hears the line again and goes on from it.
+      // The listener's plan names jars by the words; after each move it hears what changed and goes on from it.
       let s = r.initialState;
       let h = start;
       for (const [i, [from, to]] of plan!.path.entries()) {
@@ -360,10 +412,13 @@ for (const [n, r, PATIENCE, best] of LEVELS)
           return got && jarsKey(got.jars) === jarsKey(want.jars);
         });
         expect(pick, `a button for jar ${from + 1} to jar ${to + 1}`).toBeDefined();
+        const before = s;
         s = r.apply(s, pick!.move);
-        const said = spokenState(r, s, r.status(s), i + 1, 'moves');
+        const said = spokenState(r, s, r.status(s), i + 1, 'moves', before);
         if (i < plan!.path.length - 1) {
-          h = hear(said);
+          // The line says only the jars that changed: the listener keeps the rest from what it heard before.
+          h = hearChange(h, said);
+          expect(h.left).toBe(want.left);
           expect(jarsKey(h.jars)).toBe(jarsKey(want.jars));
         } else expect(said).toBe(`Solved in ${i + 1} moves!`);
       }

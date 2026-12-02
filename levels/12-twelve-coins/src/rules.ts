@@ -247,8 +247,9 @@ export const rules: RiddleRules<State, Move> = {
 
   // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
   // A button names the coins on each pan, or the coin named and its weight: "Coins 1 to 4 against 5 to 8", "Coin 1
-  // against 2", "Coin 7 is the fake, lighter". Not the scene's own names ("Weigh", "Name the fake", "Clear", "Clues"). The list offers
-  // one weighing per pattern, as the rules do: coins that the weighings so far have told the same of are alike.
+  // against 2", "Coin 7 is the fake, lighter". Not the scene's own names ("Weigh", "Name the fake", "Clear", "Clues"). The rules
+  // offer one weighing per pattern (coins that the weighings so far have told the same of are alike), and the list
+  // makes one button per `key`: two patterns that leave the same counts share a button, the first one.
   moveLabel(m) {
     if (m.kind === 'accuse') return `Coin ${coinName(m.coin)} is the fake, ${m.heavy ? 'heavier' : 'lighter'}`;
     return `${cap(coinWord(m.left))} against ${spans(m.right)}`;

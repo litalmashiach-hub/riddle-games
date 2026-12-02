@@ -2,7 +2,7 @@ import { solve, type RiddleRules } from '@riddle/engine';
 import jealousCouples from '@riddle/level-07-jealous-couples';
 import { BIRDS, nameOf, type Move, type State } from '@riddle/level-07-jealous-couples/rules';
 import { describe, expect, it } from 'vitest';
-import { moveChoices, spokenState } from './movesList';
+import { moveChoices, moveGroups, spokenState } from './movesList';
 
 /**
  * The moves list on level 7, Three Jealous Couples (see movesList.test.ts for level 1). It has up to 21 buttons in
@@ -103,31 +103,49 @@ describe('the moves list (level 7)', () => {
   });
 
   it('names each flight by who flies, and never like the scene\'s "Fly over" button', () => {
-    expect(labels(r.initialState)).toEqual([
-      'Send Mr Coral over',
-      'Send the Coral couple over',
-      'Send Mr Coral and Mr Teal over',
-      'Send Mr Coral and Mrs Teal over',
-      'Send Mr Coral and Mr Plum over',
-      'Send Mr Coral and Mrs Plum over',
-      'Send Mrs Coral over',
-      'Send Mrs Coral and Mr Teal over',
-      'Send Mrs Coral and Mrs Teal over',
-      'Send Mrs Coral and Mr Plum over',
-      'Send Mrs Coral and Mrs Plum over',
-      'Send Mr Teal over',
-      'Send the Teal couple over',
-      'Send Mr Teal and Mr Plum over',
-      'Send Mr Teal and Mrs Plum over',
-      'Send Mrs Teal over',
-      'Send Mrs Teal and Mr Plum over',
-      'Send Mrs Teal and Mrs Plum over',
-      'Send Mr Plum over',
-      'Send the Plum couple over',
-      'Send Mrs Plum over',
+    // Grouped, so a VoiceOver player can jump by heading: one bird, then each couple, then two of different couples.
+    expect(moveGroups(moveChoices(r, r.initialState)).map((g) => [g.name, g.choices.map((c) => c.label)])).toEqual([
+      [
+        'One bird flies',
+        ['Send Mr Coral over', 'Send Mrs Coral over', 'Send Mr Teal over', 'Send Mrs Teal over', 'Send Mr Plum over', 'Send Mrs Plum over'],
+      ],
+      ['A couple flies', ['Send the Coral couple over', 'Send the Teal couple over', 'Send the Plum couple over']],
+      [
+        'Two of different couples fly',
+        [
+          'Send Mr Coral and Mr Teal over',
+          'Send Mr Coral and Mrs Teal over',
+          'Send Mr Coral and Mr Plum over',
+          'Send Mr Coral and Mrs Plum over',
+          'Send Mrs Coral and Mr Teal over',
+          'Send Mrs Coral and Mrs Teal over',
+          'Send Mrs Coral and Mr Plum over',
+          'Send Mrs Coral and Mrs Plum over',
+          'Send Mr Teal and Mr Plum over',
+          'Send Mr Teal and Mrs Plum over',
+          'Send Mrs Teal and Mr Plum over',
+          'Send Mrs Teal and Mrs Plum over',
+        ],
+      ],
     ]);
     const s = r.apply(r.initialState, { riders: ['g0', 'l0'] });
-    expect(labels(s)).toEqual(['Send Mr Coral back', 'Send the Coral couple back', 'Send Mrs Coral back']);
+    expect(labels(s)).toEqual(['Send Mr Coral back', 'Send Mrs Coral back', 'Send the Coral couple back']);
+  });
+
+  it('in every position, each button sits in the group its words name, every group once, in order', () => {
+    const ORDER = ['One bird flies', 'A couple flies', 'Two of different couples fly'];
+    for (const s of positions()) {
+      const groups = moveGroups(moveChoices(r, s));
+      const names = groups.map((g) => g.name!);
+      expect(new Set(names).size, names.join(' | ')).toBe(names.length);
+      expect(names, names.join(' | ')).toEqual(ORDER.filter((n) => names.includes(n)));
+      for (const g of groups)
+        for (const c of g.choices) {
+          const { who } = riders(c.label);
+          const want = who.length === 1 ? ORDER[0] : who[0].replace(/^Mrs? /, '') === who[1].replace(/^Mrs? /, '') ? ORDER[1] : ORDER[2];
+          expect(g.name, c.label).toBe(want);
+        }
+    }
   });
 
   it('in every position, a listener rebuilds the puzzle from the line, and foresees what each button does', () => {
