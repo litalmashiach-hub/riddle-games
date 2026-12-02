@@ -126,6 +126,8 @@ async function main() {
       log(`${name} FAILED: ${e?.stack ?? e}`);
       result.steps[name] = { ok: false, seconds: Math.round((Date.now() - t) / 1000), error: String(e?.message ?? e).slice(0, 1500), shot: await shot(`${name}-failed`) };
       // Back to a known place, if we can.
+      // TEST ONLY (memory-30 round 2): a level left on its "Oh no!" card is restarted first, so the map can be reached.
+      await page.locator('[aria-label="Oh no!"]').getByRole('button', { name: 'Restart' }).tap({ timeout: 3000 }).then(() => sleep(3000)).catch(() => undefined);
       await page.getByRole('button', { name: 'All levels', exact: true }).tap({ timeout: 3000 }).catch(() => undefined);
       await page.getByRole('button', { name: 'Back to levels' }).tap({ timeout: 3000 }).catch(() => undefined);
       await waitMap(60_000).catch(() => undefined);
