@@ -44,7 +44,7 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
 
   const version = (
     <p className="font-display text-xs font-medium tracking-wide text-sky-100/60" data-testid="version">
-      {SHOWN_NAME} · Version {APP_VERSION}
+      {`${SHOWN_NAME} · Version ${APP_VERSION}`}
     </p>
   );
 
@@ -153,7 +153,7 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
             {stars > 0 ? (
               <>
                 <span className="mt-0.5 shrink-0"><Stars count={1} size={14} single /></span>
-                <span>{stars} {stars === 1 ? 'star' : 'stars'} on {solved} {solved === 1 ? 'riddle' : 'riddles'}, saved on this device.</span>
+                <span>{`${stars} ${stars === 1 ? 'star' : 'stars'} on ${solved} ${solved === 1 ? 'riddle' : 'riddles'}, saved on this device.`}</span>
               </>
             ) : done ? (
               'Progress reset. Every star is gone.'
@@ -202,7 +202,7 @@ function ConfirmReset({ stars, onKeep, onErase }: { stars: number; onKeep: () =>
       <div role="alertdialog" aria-modal="true" aria-labelledby={title} aria-describedby={text} className="panel max-h-full w-full max-w-md overflow-y-auto rounded-3xl p-5 text-center short:p-4 grown:max-w-2xl" style={{ background: CONFIRM_BACKGROUND }} onClick={(e) => e.stopPropagation()}>
         <h3 id={title} className="text-outline font-display text-2xl font-bold">Erase your stars?</h3>
         <p id={text} className="mx-auto mt-2 max-w-sm grown:max-w-xl text-base leading-snug text-rose-50/95">
-          {stars === 1 ? 'Your star' : `All ${stars} of your stars`} will be gone, and the riddles after the first lock again. Your sound, music and graphics choices stay. This can't be undone.
+          {`${stars === 1 ? 'Your star' : `All ${stars} of your stars`} will be gone, and the riddles after the first lock again. Your sound, music and graphics choices stay. This can't be undone.`}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Button autoFocus tone="gold" onClick={onKeep}>Keep my stars</Button>
@@ -217,7 +217,7 @@ function CreditsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle>Open-source credits</PageTitle>
-      <p className="mt-3 text-base leading-relaxed text-sky-50/90">{SHOWN_NAME} is built with these open-source libraries and fonts. Thank you to the people who made them. Each is used under the licence named beside it; the full licence texts follow the list.</p>
+      <p className="mt-3 text-base leading-relaxed text-sky-50/90">{`${SHOWN_NAME} is built with these open-source libraries and fonts. Thank you to the people who made them. Each is used under the licence named beside it; the full licence texts follow the list.`}</p>
       <ul className="mt-4 space-y-2" data-testid="notices">
         {NOTICES.map((n) => (
           <li key={n.name} className="rounded-2xl bg-white/[0.07] px-4 py-2.5">
