@@ -11,29 +11,29 @@ import { expect, passRulesCard, savedStars, test } from './fixtures';
  */
 
 const START = 'Near island: the balloon and all three couples. Far island: nobody.';
-const FIRST = [
-  'Send Mr Coral over',
-  'Send the Coral couple over',
-  'Send Mr Coral and Mr Teal over',
-  'Send Mr Coral and Mrs Teal over',
-  'Send Mr Coral and Mr Plum over',
-  'Send Mr Coral and Mrs Plum over',
-  'Send Mrs Coral over',
-  'Send Mrs Coral and Mr Teal over',
-  'Send Mrs Coral and Mrs Teal over',
-  'Send Mrs Coral and Mr Plum over',
-  'Send Mrs Coral and Mrs Plum over',
-  'Send Mr Teal over',
-  'Send the Teal couple over',
-  'Send Mr Teal and Mr Plum over',
-  'Send Mr Teal and Mrs Plum over',
-  'Send Mrs Teal over',
-  'Send Mrs Teal and Mr Plum over',
-  'Send Mrs Teal and Mrs Plum over',
-  'Send Mr Plum over',
-  'Send the Plum couple over',
-  'Send Mrs Plum over',
+/** The buttons at the start, by group: each group a heading of its own, which VoiceOver's rotor jumps by. */
+const GROUPS: [string, string[]][] = [
+  ['One bird flies', ['Send Mr Coral over', 'Send Mrs Coral over', 'Send Mr Teal over', 'Send Mrs Teal over', 'Send Mr Plum over', 'Send Mrs Plum over']],
+  ['A couple flies', ['Send the Coral couple over', 'Send the Teal couple over', 'Send the Plum couple over']],
+  [
+    'Two of different couples fly',
+    [
+      'Send Mr Coral and Mr Teal over',
+      'Send Mr Coral and Mrs Teal over',
+      'Send Mr Coral and Mr Plum over',
+      'Send Mr Coral and Mrs Plum over',
+      'Send Mrs Coral and Mr Teal over',
+      'Send Mrs Coral and Mrs Teal over',
+      'Send Mrs Coral and Mr Plum over',
+      'Send Mrs Coral and Mrs Plum over',
+      'Send Mr Teal and Mr Plum over',
+      'Send Mr Teal and Mrs Plum over',
+      'Send Mrs Teal and Mr Plum over',
+      'Send Mrs Teal and Mrs Plum over',
+    ],
+  ],
 ];
+const FIRST = GROUPS.flatMap(([, names]) => names);
 const WIN: [string, string][] = [
   ['Send the Coral couple over', 'Near island: the Teal couple and the Plum couple. Far island: the balloon and the Coral couple.'],
   ['Send Mr Coral back', 'Near island: the balloon, the Teal couple, the Plum couple and Mr Coral. Far island: Mrs Coral.'],
@@ -81,6 +81,9 @@ async function open(page: Page) {
   await expectUnseen(page);
   await expect(said(page)).toHaveText(START);
   await expect(moves(page).getByRole('button')).toHaveText(FIRST);
+  await expect(moves(page).getByRole('heading')).toHaveText(GROUPS.map(([name]) => name));
+  for (const [name, buttons] of GROUPS)
+    await expect(moves(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByRole('button')).toHaveText(buttons);
 }
 
 test('level 7 won with the moves list alone, and the state said after every flight is true', async ({ page }) => {
@@ -114,4 +117,7 @@ test('level 7: a jealous flight is said, the loss card gives the reason, and Und
   await card.getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(said(page)).toHaveText(START);
   await expect(moves(page).getByRole('button')).toHaveText(FIRST);
+  await expect(moves(page).getByRole('heading')).toHaveText(GROUPS.map(([name]) => name));
+  for (const [name, buttons] of GROUPS)
+    await expect(moves(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByRole('button')).toHaveText(buttons);
 });

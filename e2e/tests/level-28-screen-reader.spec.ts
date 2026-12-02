@@ -110,7 +110,10 @@ test('level 28 won from the moves list alone, every line true after every slide'
 });
 
 test('level 28: the 80th slide is said as the loss, with no count, and Undo brings the list back', async ({ page }) => {
-  test.slow();
+  // 80 slides, each pressed only once the last has played out: drawn in software at 852 by 393 with four browsers
+  // side by side, it took 20 of the 24 minutes test.slow() gives. The game is right to need 80 (Shelly's patience),
+  // so the test gets room of its own: 40 minutes, whatever the number of workers.
+  test.setTimeout(40 * 60_000);
   await open(page);
   // Stone 1 right and back again, 40 times: Shelly falls asleep on the 80th slide, with the stones as at the start.
   const right = 'Slide tile 1 right';

@@ -1,6 +1,6 @@
 import type { RiddleRules, RiddleStatus } from '@riddle/engine';
 import { useEffect, useRef } from 'react';
-import { moveChoices, spokenState } from '../movesList';
+import { moveChoices, moveGroups, spokenState, type MoveChoice } from '../movesList';
 
 interface Props {
   rules: RiddleRules<any, any>;
@@ -24,6 +24,15 @@ interface Props {
 export function MovesList({ rules, state, status, moveCount, resetCount, moveNoun, open, busy, play }: Props) {
   const choices = status.kind === 'playing' ? moveChoices(rules, state) : [];
   const map = status.kind === 'playing' ? rules.describeMap?.(state) : undefined;
+  // The line is worked out once for each state, against the state the player heard before it, so that a level that
+  // says only what changed (describeChange) says it once, and the line holds until the next move, undo or redo.
+  const heard = useRef<{ rules: RiddleRules<any, any>; state: unknown; status: RiddleStatus['kind']; line: string } | null>(null);
+  const last = heard.current;
+  if (!last || last.rules !== rules || last.state !== state || last.status !== status.kind) {
+    const before = last && last.rules === rules ? last.state : undefined;
+    heard.current = { rules, state, status: status.kind, line: spokenState(rules, state, status, moveCount, moveNoun, before) };
+  }
+  const line = heard.current!.line;
   const list = useRef<HTMLUListElement>(null);
   // A press changes the list. If the pressed button is gone, the focus (and VoiceOver) goes on from the first one,
   // not from the top of the page.
@@ -35,6 +44,21 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
     if (ul && !ul.contains(document.activeElement)) ul.querySelector('button')?.focus({ preventScroll: true });
   }, [moveCount, resetCount]);
 
+  const button = (c: MoveChoice<unknown>) => (
+    <button
+      type="button"
+      aria-disabled={busy || undefined}
+      className="sr-only text-sm font-semibold group-focus-within:not-sr-only group-focus-within:rounded-xl group-focus-within:bg-white/15 group-focus-within:px-3 group-focus-within:py-2 aria-disabled:opacity-60"
+      onClick={() => {
+        if (busy) return;
+        pressed.current = true;
+        play(c.move);
+      }}
+    >
+      {c.label}
+    </button>
+  );
+
   return (
     <section
       aria-label="Moves"
@@ -42,39 +66,39 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
       className="group sr-only left-0 top-0 focus-within:not-sr-only focus-within:!absolute focus-within:left-1/2 focus-within:top-[calc(env(safe-area-inset-top)+4rem)] focus-within:z-30 focus-within:-translate-x-1/2 focus-within:rounded-2xl focus-within:bg-slate-900/90 focus-within:p-3 focus-within:text-white focus-within:shadow-xl"
     >
       <p role="status" aria-live="polite" data-testid="moves-state" className="sr-only max-w-sm text-sm group-focus-within:not-sr-only">
-        {spokenState(rules, state, status, moveCount, moveNoun)}
+        {line}
       </p>
       {/* The whole puzzle in words, where a level has it (level 17's pond): read when the player wishes, not after each
           move. It stays sr-only even when a keyboard user tabs into the panel: a sighted player sees the scene, and
           nine long lines would cover it on a phone. */}
       {open && choices.length > 0 && map && (
         <ul aria-label="Map" data-testid="moves-map" className="sr-only">
-          {map.map((line, i) => (
+          {map.map((row, i) => (
             <li key={i} className="sr-only">
-              {line}
+              {row}
             </li>
           ))}
         </ul>
       )}
       {open && choices.length > 0 && (
         <ul ref={list} aria-label="Moves you can make" className="group-focus-within:mt-2 group-focus-within:flex group-focus-within:flex-wrap group-focus-within:gap-2">
-          {choices.map((c, i) => (
-            // Keyed by place, so the button that was pressed stays where it is (and keeps the focus) with its new words.
-            <li key={i}>
-              <button
-                type="button"
-                aria-disabled={busy || undefined}
-                className="sr-only text-sm font-semibold group-focus-within:not-sr-only group-focus-within:rounded-xl group-focus-within:bg-white/15 group-focus-within:px-3 group-focus-within:py-2 aria-disabled:opacity-60"
-                onClick={() => {
-                  if (busy) return;
-                  pressed.current = true;
-                  play(c.move);
-                }}
-              >
-                {c.label}
-              </button>
-            </li>
-          ))}
+          {choices[0].group === undefined
+            ? choices.map((c, i) => (
+                // Keyed by place, so the button that was pressed stays where it is (and keeps the focus) with its new words.
+                <li key={i}>{button(c)}</li>
+              ))
+            : // A level that groups its moves (level 7's flights): each group a list of its own under a heading, which
+              // VoiceOver's rotor can jump to. The headings stay sr-only for a keyboard user, who sees the buttons.
+              moveGroups(choices).map((g, gi) => (
+                <li key={gi} className="group-focus-within:w-full">
+                  <h3 className="sr-only">{g.name}</h3>
+                  <ul className="group-focus-within:flex group-focus-within:flex-wrap group-focus-within:gap-2">
+                    {g.choices.map((c, i) => (
+                      <li key={i}>{button(c)}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
         </ul>
       )}
     </section>

@@ -111,6 +111,13 @@ export const rules: RiddleRules<State, Move> = {
     return `Send ${groupWords(m.riders)} ${s.balloon === 'L' ? 'over' : 'back'}`;
   },
 
+  // Up to 21 buttons at once: grouped, so a VoiceOver player can jump by heading to the kind of flight they want.
+  moveGroups: [
+    { name: 'One bird flies', has: (m) => m.riders.length === 1 },
+    { name: 'A couple flies', has: (m) => coupleOf(m.riders[0]) === coupleOf(m.riders[1]) },
+    { name: 'Two of different couples fly', has: () => true },
+  ],
+
   // Spoken after every move: who is on each island, couples together named as one, and where the balloon is.
   // With the names (Mr and Mrs of one colour are a couple) and the rules card, that is all a player who sees uses.
   describeState(s) {

@@ -42,6 +42,20 @@ export interface RiddleRules<S, M> {
    * list shows it as a list the player reads when they wish; it is not spoken after every move.
    */
   describeMap?(state: S): string[];
+  /**
+   * Optional: a shorter line in place of `describeState`, said when the state changed from `before` (the one the
+   * player last heard) to `after` by a move, an undo or a redo: only what changed, for a level whose whole state
+   * is too long to hear after every move (level 16's jars). Return undefined to have the whole line said, as after
+   * a restart. A level with it should have `describeMap`, so the whole puzzle can still be read when wished.
+   */
+  describeChange?(before: S, after: S): string | undefined;
+  /**
+   * Optional: groups for the moves list's buttons, for a level with many at once (level 7's 21 flights). Each move
+   * goes in the first group that `has` it; the list shows each group that has moves as a list of its own under a
+   * heading of its name, in this order, so a VoiceOver player can jump by heading to the kind of move they want.
+   * A move no group has goes in a last group, "Other moves".
+   */
+  moveGroups?: { name: string; has(move: M, state: S): boolean }[];
 }
 
 /** What the engine hands to a level's 3D scene. */

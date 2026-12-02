@@ -50,7 +50,9 @@ The game's round glass buttons show icons only, so each one carries a name of it
   so the line and the card are all a player needs: the patterns and the hats only show the
   same thing to the eye. A button names who flies: "Send the Coral couple over", "Send Mrs Plum back", not the
   hint's "Fly … over", beside the scene's own "Fly over" button. Up to 21 buttons at the start (one or two of
-  six birds), in the rules' order. `apps/web/src/movesList.level-7.test.ts` checks in every position that a
+  six birds), so they come in three groups, each under a heading VoiceOver's rotor jumps by: "One bird flies", "A
+  couple flies" and "Two of different couples fly" (the rules' `moveGroups`), in the rules' order within each.
+  `apps/web/src/movesList.level-7.test.ts` checks in every position that a
   listener who knows only the rules card rebuilds the islands from the line and foresees what each button
   does (a loss too), and wins the level from the words alone in 11 flights;
   `e2e/tests/level-7-screen-reader.spec.ts` wins it in the browser by the buttons, and loses and undoes.
@@ -79,10 +81,14 @@ The game's round glass buttons show icons only, so each one carries a name of it
   the weighings prove of each coin, as "Clues on" shows it, and how many weighings are left ("Coins 1 to 4 against
   5 to 8: the left side is heavier. Could only be heavier: coins 1 to 4. Could only be lighter: coins 5 to 8.
   Genuine: coins 9 to 12. 2 weighings left."); the "Map" list is the ledger, a row per weighing. Its buttons name
-  the coins on each pan ("Coins 1 to 4 against 5 to 8"), one weighing per pattern as the rules offer them (coins
-  the weighings have told the same of are alike), and the 24 ways to name the fake ("Coin 7 is the fake,
-  lighter"), never the scene's own "Weigh", "Name the fake", "Clear" or "Clues". Its rules' `key` keeps the coin
-  and weight named, so the 23 wrong names are not one button beside the right one. `apps/web/src/movesList.level-12.test.ts`
+  the coins on each pan ("Coins 1 to 4 against 5 to 8") and the 24 ways to name the fake ("Coin 7 is the fake,
+  lighter"), never the scene's own "Weigh", "Name the fake", "Clear" or "Clues". The rules offer one weighing per
+  pattern (coins the weighings have told the same of are alike), and the list makes one button per position the
+  vault's answer leads to: its rules' `key` keeps only how many coins are known what way, so two patterns that
+  leave the same counts are one button, the first. After the first weighing that leaves fewer weighing buttons
+  than patterns in every position with a weighing left (51 of 52); a weighing that still finds the fake in time
+  is always among them. The `key` keeps
+  the coin and weight named, so the 23 wrong names are not one button beside the right one. `apps/web/src/movesList.level-12.test.ts`
   checks in every position that a listener who knows only the rules card rebuilds what each coin may be from
   the line, foresees what each weighing can show and whether a name wins, and wins from the words alone however
   the vault answers; `e2e/tests/level-12-screen-reader.spec.ts` wins it in the browser by the buttons, and loses
@@ -103,9 +109,11 @@ The game's round glass buttons show icons only, so each one carries a name of it
   each slide ends and whether it splashes or wins, hears every hint as the name of a button, and wins from the
   words alone in 7 slides (level 15) and 15 (level 24); `e2e/tests/level-15-screen-reader.spec.ts` and
   `e2e/tests/level-24-screen-reader.spec.ts` win them in the browser by the buttons, and lose in a hole and undo.
-- **Level 16's jars**: Firefly Jars' line says every jar from the top down, a run of one kind said once with its
-  count, and the moves left ("Top first. Jar 1: 2 pink hearts, a gold star. Jar 2: 4 blue bubbles. Jar 3: empty.
-  … 12 moves left."). The kinds are the rules card's: gold stars, pink hearts, green diamonds and blue bubbles, so
+- **Level 16's jars**: Firefly Jars' first line says every jar from the top down, a run of one kind said once
+  with its count, and the moves left ("Top first. Jar 1: 2 pink hearts, a gold star. Jar 2: 4 blue bubbles. Jar 3:
+  empty. … 12 moves left."). After a move, an undo or a redo it says only the two jars that changed and the moves
+  left ("Top first. Jar 1: a gold star. Jar 5: a blue bubble. 11 moves left.", the rules' `describeChange`); a
+  restart says every jar again, and the "Map" list has every jar, read when the player wishes. The kinds are the rules card's: gold stars, pink hearts, green diamonds and blue bubbles, so
   the line and the card are all a player needs. A button names the firefly that flies and both jars ("Move the
   blue bubble from jar 1 to empty jar 5", "Move the pink heart from jar 2 onto jar 6"), never whether the move
   helps, and never the hint's "Move a … onto its own kind". Empty jars are alike, so a move into either of two is
@@ -113,10 +121,11 @@ The game's round glass buttons show icons only, so each one carries a name of it
   but the count, has none. The words come from `jarWords(patience)` beside the rules, not from the shared
   `makeRules`, so a level that reuses the jars gets the list only once its own words are looked at. Level 25,
   Firefly Rainbow, is level 16's scene and rules with seven jars and a fifth kind, the purple triangles its rules
-  card names, and has had that look: the same words, counted down from its own 36 moves. Its longest line, with
-  seven jars, is 81 words. `apps/web/src/movesList.levels-16-25.test.ts` checks on both levels, in every position,
-  that a listener who knows only the rules card rebuilds the jars and the count from the line, foresees what each
-  button does (a loss too), finds a button for every move a tap can make, and wins from the words alone in 16
+  card names, and has had that look: the same words, counted down from its own 36 moves. Its whole line, with
+  seven jars, is up to 81 words, so it is said only at the start and after a restart; after a move, at most 30. `apps/web/src/movesList.levels-16-25.test.ts` checks on both levels, in every position,
+  that a listener who knows only the rules card rebuilds the jars and the count from the line and from the map,
+  keeps them true from what each move and undo says changed, foresees what each button does (a loss too), finds a
+  button for every move a tap can make, and wins from the words alone in 16
   moves (level 16) and 20 (level 25); `e2e/tests/level-16-screen-reader.spec.ts` and
   `e2e/tests/level-25-screen-reader.spec.ts` win them in the browser by the buttons, and lose at 30 and 36 moves
   and undo.
