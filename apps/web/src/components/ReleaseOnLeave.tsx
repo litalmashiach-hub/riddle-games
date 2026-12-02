@@ -1,9 +1,11 @@
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, type ReactNode } from 'react';
 import type * as THREE from 'three';
+import { Vector2 } from 'three';
 
 /**
- * Lets go of everything a level drew with when the level closes.
+ * Lets go of everything a level drew with when the level closes, and makes its picture small (see
+ * shrinkDrawingBuffer below).
  *
  * Each time three.js first draws a material, geometry or texture, it hangs a "dispose" listener on
  * that object, and the listener holds the whole renderer: its 3D context, its compiled programs, the
@@ -17,8 +19,51 @@ import type * as THREE from 'three';
  */
 export function ReleaseOnLeave({ children }: { children: ReactNode }) {
   const scene = useThree((s) => s.scene);
-  useLayoutEffect(() => () => releaseScene(scene), [scene]);
+  const gl = useThree((s) => s.gl);
+  useLayoutEffect(() => {
+    // Only after a cleanup that was not the end (React's development double run): the picture gets its size back.
+    restoreDrawingBuffer(gl);
+    return () => {
+      releaseScene(scene);
+      shrinkDrawingBuffer(gl);
+    };
+  }, [scene, gl]);
   return <>{children}</>;
+}
+
+/** What shrinkDrawingBuffer needs of three.js's renderer: its canvas, and a way to give it its size back. */
+export interface BufferOwner {
+  domElement: { width: number; height: number };
+  getSize(target: THREE.Vector2): THREE.Vector2;
+  setSize(width: number, height: number, updateStyle?: boolean): void;
+}
+
+const shrunk = new WeakSet<object>();
+
+/**
+ * Makes the closing level's picture one pixel small, just before its 3D context is given up.
+ *
+ * Giving up a context ("losing" it, which is all a page can do) frees what the page made in it, but in
+ * WebKit, the engine of every iPhone and iPad app, the context's own picture stays in the graphics process: a
+ * colour and a depth image as large as the screen in pixels. It goes only when WebKit has seen sixteen
+ * contexts and drops the oldest. Measured in the iPhone app in the simulator with nothing attached to the page
+ * (2 December 2026), the graphics process grew about 20 MB with each level opened, from 60 MB to nearly
+ * 400 MB at the sixteenth, and stayed there. A context that is lost can no longer be resized, so the picture
+ * is made small first, while the context still lives: what then stays behind is one pixel.
+ */
+export function shrinkDrawingBuffer(gl: BufferOwner) {
+  const canvas = gl.domElement;
+  if (canvas.width <= 1 && canvas.height <= 1) return;
+  canvas.width = 1;
+  canvas.height = 1;
+  shrunk.add(gl);
+}
+
+/** Undoes shrinkDrawingBuffer for a renderer that goes on being used. Does nothing for any other. */
+export function restoreDrawingBuffer(gl: BufferOwner) {
+  if (!shrunk.delete(gl)) return;
+  const size = gl.getSize(new Vector2());
+  gl.setSize(size.x, size.y, false);
 }
 
 const isTexture = (v: unknown): v is THREE.Texture => !!v && (v as THREE.Texture).isTexture === true;
