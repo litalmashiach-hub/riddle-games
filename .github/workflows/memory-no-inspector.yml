@@ -6,7 +6,7 @@ name: Memory with no inspector (test only)
 
 on:
   push:
-    branches: ['test/memory-no-inspector']
+    branches: ['test/memory-no-inspector-fix']
 
 permissions:
   contents: read
@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [no-inspector, inspector]
+        job: [fix-no-inspector]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
