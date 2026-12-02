@@ -1,0 +1,107 @@
+name: Memory with no inspector (test only)
+
+# TEST ONLY, not for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac, twice: from the
+# side branch as it is (test/one-context-base) and from this branch (one 3D context for all levels), each with a
+# director in its page that plays the levels by itself (e2e/memtest). Then measures WebKit's processes from
+# outside for each, with nothing attached to the page. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/one-context-run']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memory-no-inspector-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build ${{ matrix.app }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: base
+            ref: de00da57a23108e44baa794436622de779bb82d6
+          - app: one-context
+            ref: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - run: git log -1 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the director, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npm --prefix e2e/memtest install --no-audit --no-fund
+          e2e/memtest/node_modules/.bin/tsx e2e/memtest/prepare.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          ls build/ios/Build/Products/Release-iphonesimulator/App.app build/ios/Build/Products/Release-iphonesimulator/App.app/public | head -n 60
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.app }}
+          path: app.tgz
+
+  measure:
+    needs: build
+    name: ${{ matrix.job }}
+    runs-on: macos-26
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: base-no-inspector
+            app: base
+          - job: one-context-no-inspector
+            app: one-context
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-${{ matrix.app }}
+      - name: The built app, and Appium for the inspector job
+        run: |
+          mkdir -p build/ios/Build/Products/Release-iphonesimulator
+          tar -xzf app.tgz -C build/ios/Build/Products/Release-iphonesimulator
+          if [ "${{ matrix.job }}" = inspector ]; then
+            npm --prefix e2e/memtest install --no-audit --no-fund
+            export APPIUM_HOME="$PWD/e2e/memtest/.appium"
+            e2e/memtest/node_modules/.bin/appium driver install xcuitest@12.22.8
+          fi
+      - name: The runs in the simulator
+        timeout-minutes: 335
+        env:
+          RENDER_MB: '2000'
+          SAMPLE_SECS: '3'
+          GH_TOKEN: ${{ github.token }}
+        run: e2e/memtest/job.sh "${{ matrix.job }}" "e2e/memtest/parts/${{ matrix.job }}.txt"
+      - name: What happened
+        if: always()
+        run: cat out/*/events.txt || true; grep -h WATCHDOG out/*/usage.txt || true
