@@ -17,6 +17,7 @@ import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
 import { returnFocus } from '../focusReturn';
 import { useTextGrown } from '../textSize';
+import { useWholeLines } from '../wholeLines';
 import { HINT_SLIDE, useLiftClear } from '../hintPlace';
 import { DrawOnChange } from '../components/DrawOnChange';
 import { MovesList } from '../components/MovesList';
@@ -330,13 +331,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             wide
             aside={
               <>
-                {/* With grown words this part scrolls if it must (on a tall screen from a third of its height), and "Let's go!" stays in view below it. */}
-                <div className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
-                  <div className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
-                    {level.controls.map((t, i) => (<p key={i}>{t}</p>))}
-                  </div>
-                  <p className="mt-3 text-sm text-white/75">{level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun} for three stars.`}</p>
-                </div>
+                <HowTo controls={level.controls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun} for three stars.`} />
                 <Button tone="gold" className="mt-4 w-full !py-3 text-lg short:mt-3" onClick={() => setShowRules(false)}>Let's go!</Button>
                 {/* As tall as its words, which wrap when grown: never a fixed box they could spill from, and never squeezed
                     (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
@@ -385,6 +380,30 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/**
+ * The rules card's how-to box and the line on stars. With grown words this part scrolls if it must (on a tall
+ * screen from a third of its height), and "Let's go!" stays in view below it. It then ends between two lines,
+ * never through one, with a mark below it for "more" (wholeLines.ts).
+ */
+function HowTo({ controls, starLine }: { controls: string[]; starLine: string }) {
+  const lines = useWholeLines<HTMLDivElement>();
+  return (
+    <>
+      <div ref={lines.ref} onScroll={lines.onScroll} style={lines.fade} data-testid="rules-how-to" className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
+        <div className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
+          {controls.map((t, i) => (<p key={i}>{t}</p>))}
+        </div>
+        <p className="mt-3 text-sm text-white/75">{starLine}</p>
+      </div>
+      {lines.more && (
+        <div data-testid="rules-how-to-more" aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${lines.below ? '' : 'opacity-0'}`}>
+          <svg width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2l7 6 7-6" /></svg>
+        </div>
+      )}
+    </>
   );
 }
 
