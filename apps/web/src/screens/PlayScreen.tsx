@@ -54,9 +54,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const previous = s.history.length > 1 ? s.history[s.history.length - 2] : null;
   const lastMove = s.moves.length ? s.moves[s.moves.length - 1] : null;
   const moveCount = s.moves.length;
-  // A run brought back from a save opens straight onto the board, as the player left it: they had passed the rules
-  // card already. The rules stay one tap away.
-  const [showRules, setShowRules] = useState(() => !session.getState().resumed);
+  // Also on a run brought back from a save: the rules card is the way back into a level, with the board as it was
+  // behind it.
+  const [showRules, setShowRules] = useState(true);
   // False until the scene has drawn its first frames; a curtain in the world's colours covers the wait.
   const [sceneReady, setSceneReady] = useState(false);
   // True when the scene's first drawing has taken longer than its wait: the guard then says so, over the curtain.

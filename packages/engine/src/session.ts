@@ -18,11 +18,6 @@ export interface SessionState<S = any, M = any> {
   resetCount: number;
   /** True once the end screen should show (after endDelayMs). */
   ended: boolean;
-  /**
-   * True while the run is one brought back from a save (levelSave.ts) and the player hasn't moved since: the
-   * scene then draws the state as it stands, with no move to animate into it.
-   */
-  resumed: boolean;
 
   play(move: M): void;
   undo(): void;
@@ -55,7 +50,6 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
     hintsUsed: resume ? resume.hintsUsed : 0,
     resetCount: 0,
     ended: false,
-    resumed: !!resume,
 
     play(move) {
       const s = get();
@@ -70,7 +64,6 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         status,
         busy: true,
         hint: null,
-        resumed: false,
       });
       timers.push(setTimeout(() => set({ busy: false }), level.moveDurationMs));
       if (status.kind !== 'playing') {
@@ -95,7 +88,6 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         busy: false,
         ended: false,
         hint: null,
-        resumed: false,
       });
     },
 
@@ -104,7 +96,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
       if (s.future.length === 0 || s.busy || s.status.kind !== 'playing') return;
       const [{ state, move }, ...future] = s.future;
       const status = rules.status(state);
-      set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true, resumed: false });
+      set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true });
       timers.push(setTimeout(() => set({ busy: false }), level.moveDurationMs));
       if (status.kind !== 'playing') {
         timers.push(setTimeout(() => set({ ended: true }), level.moveDurationMs + (level.endDelayMs ?? 400)));
@@ -123,7 +115,6 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         // A fresh run: hints taken before the restart no longer count against its stars.
         hintsUsed: 0,
         ended: false,
-        resumed: false,
         resetCount: s.resetCount + 1,
       }));
     },

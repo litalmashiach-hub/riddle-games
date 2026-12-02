@@ -82,12 +82,10 @@ describe('saving a level left unfinished', () => {
     expect(st.future).toEqual([{ state: 2, move: { add: 1 } }]);
     expect(st.hintsUsed).toBe(1);
     expect(st.status.kind).toBe('playing');
-    expect(st.resumed).toBe(true);
     expect(st.busy).toBe(false);
-    // The redo list works on the run brought back, and a move ends the "resumed" look.
+    // The redo list works on the run brought back.
     st.redo();
     expect(back.getState().history).toEqual([0, 1, 2]);
-    expect(back.getState().resumed).toBe(false);
   });
 
   it('the moves brought back are the rules’ own move objects', () => {
