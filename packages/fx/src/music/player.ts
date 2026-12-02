@@ -42,7 +42,7 @@ export interface PlayerDeps {
  */
 export const TICK_MS = 500;
 export const AHEAD_S = 12;
-/** The fade of a run whose notes are cut anyway: the engine is interrupted, or the moment after a return. */
+/** The fade of a run whose notes are cut anyway: the engine is interrupted, the page hidden, or the moment after a return. */
 const CUT_FADE_S = 0.05;
 
 export class MusicPlayer {

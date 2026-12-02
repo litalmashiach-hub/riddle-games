@@ -9,7 +9,7 @@ network request. It lives in `packages/fx/src/music/` and is plugged into the pa
 | `music/compose.ts` | Turns a piece into notes, one bar at a time, the same notes for the same bar every time. |
 | `music/engine.ts` | Plays those notes on a Web Audio context: pad, low note, bell-like melody with an echo; fades and dips. |
 | `music/player.ts` | Decides when the music plays, and keeps its notes planned twelve seconds ahead, looking twice a second. |
-| `music.ts` | Wires the player to the page: the first touch, the Sound and Music switches, the page hidden or shown. |
+| `music.ts` | Wires the player to the page: the first touch, the Sound and Music switches, the page hidden or shown, notes cut by `soundLife.ts`, the sound engine stopping or running again. |
 
 ## The pieces
 
@@ -51,7 +51,8 @@ plays well; the melody an octave or two above it.
 - **A level of another world** cross-fades to that world's piece; a level of the same world keeps the music
   going. Back on the map, the map's piece comes back. A run's volume is zero from the moment it is made, not
   only from the time it is to begin: a piece given up before it began (out of a level to the map and into
-  another world's level within the cross-fade) is never heard.
+  another world's level within the cross-fade) is never heard. A stop fades from the volume of that moment,
+  worked out from the run's own fade-in (`MusicEngine.stop`), not read back from the browser.
 - **While a level loads**, the music plays on. The timer that plans the notes runs on the page's main thread,
   which is busy for seconds while a level's scene is built, so the notes are planned twelve seconds ahead on the
   sound clock (`AHEAD_S` in `player.ts`), which the browser runs on a thread of its own. When a level of another

@@ -10,12 +10,11 @@ import { expect, passRulesCard, SETTINGS_KEY, test, waitForSession } from './fix
  * how many notes it has made. "Silent" below means both: the player says it doesn't play, and in a few seconds
  * not one note more is made and no timer turn is taken.
  *
- * The last two tests do listen, in a way: a meter on the browser's sound thread measures how loud the music's
- * own output is, twenty times a second, while a level opens on a slowed and busy page.
- *
- * The last tests listen with the same meter for two things that must not be heard: a piece that was given up
- * before it began (out of a level to the map, and into a level of another world at once), and a long silence
- * after an interruption so short that the music's timer never sees it.
+ * The tests after those do listen, in a way: a meter on the browser's sound thread measures how loud the
+ * music's own output is, twenty times a second. Two open a level on a slowed and busy page. The last ones
+ * listen for two things that must not be heard: a piece that was given up before it began (out of a level to
+ * the map, and into a level of another world at once), and a long silence after an interruption so short that
+ * the music's timer never sees it.
  *
  * The fixture's checks hold here too: no request leaves the game's own address, and no page error.
  */
@@ -54,6 +53,8 @@ declare global {
         run: { piece: { id: string }; gain: GainNode; stopped: boolean; planned: { at: number }[] } | null;
       } | null;
       setScene(scene: string): void;
+      soundCut(ctx?: BaseAudioContext): void;
+      look(): void;
     };
     __meter?: { node: AudioWorkletNode; longestBusy: number };
     /** The map's piece that was given up before it began: its own meter, and when what happened on the sound clock. */
@@ -465,7 +466,8 @@ test('a piece given up before it began is never heard: out of a level and into a
       };
       location.hash = '#/';
     },
-    [second, 300] as const,
+    // A tenth of a second: far inside the 1.2 seconds, on a slow machine too.
+    [second, 100] as const,
   );
   await waitForSession(page, second);
   const world = await worldOf(page);
@@ -513,14 +515,22 @@ for (const ms of [0, 150]) {
     // Right after a timer turn, so that the next one is half a second away.
     const blink = await page.evaluate(
       (ms) =>
-        new Promise<{ over: number; lasted: number; sameRun: boolean }>((done) => {
+        new Promise<{ over: number; lasted: number; sameRun: boolean; told: number; looked: number; playingAtOnce: boolean }>((done) => {
           const m = window.__music!;
           const run = m.musicEngine!.run;
+          // How the music hears of it: told of the cut by soundLife.ts, and of each change of the engine's state.
+          let told = 0;
+          let looked = 0;
+          const soundCut = m.soundCut.bind(m);
+          const look = m.look.bind(m);
+          m.soundCut = (ctx) => (told++, soundCut(ctx));
+          m.look = () => (looked++, look());
           const turns = m.ticks;
           const id = setInterval(() => {
             if (m.ticks === turns) return;
             clearInterval(id);
-            void window.__blink(ms).then((b) => done({ ...b, sameRun: m.musicEngine!.run === run && !run!.stopped }));
+            // Read in the same moment as the interruption ends: before any timer has had a turn.
+            void window.__blink(ms).then((b) => done({ ...b, sameRun: m.musicEngine!.run === run && !run!.stopped, told, looked, playingAtOnce: m.playing }));
           }, 5);
         }),
       ms,
@@ -532,7 +542,10 @@ for (const ms of [0, 150]) {
     const later = rows.filter((r) => r.t >= 2 && r.t <= 5);
     const lowestLater = Math.min(...later.map((r) => r.db));
     testInfo.annotations.push({ type: 'measured', description: `the interruption lasted ${blink.lasted.toFixed(0)} ms; the music was back above ${BACK_DB} dBFS ${back ? back.t.toFixed(2) : 'more than 5'} s after it; lowest level from 2 to 5 s after it ${lowestLater.toFixed(0)} dBFS` });
+    expect(blink.told, 'soundLife.ts told the music that its notes were cut').toBe(1);
+    expect(blink.looked, 'the music heard that the engine stopped, and that it runs again').toBe(2);
     expect(blink.sameRun, 'the run whose notes were cut is given up, and a new one begun').toBe(false);
+    expect(blink.playingAtOnce, 'the new run begins as the engine runs again, before any timer turn').toBe(true);
     expect(back, 'the music is heard again').toBeDefined();
     expect(back!.t, 'within two seconds of the interruption\'s end').toBeLessThan(2);
     expect(lowestLater, 'and it stays: no silence in the three seconds after').toBeGreaterThan(BACK_DB);

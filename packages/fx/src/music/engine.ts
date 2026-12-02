@@ -21,7 +21,7 @@ import type { Piece } from './pieces';
 
 /** Seconds the music takes to come in. */
 export const FADE_IN_S = 3;
-/** Seconds the music takes to go when it is turned off, the page is hidden, or a level of another world opens. */
+/** Seconds the music takes to go when it is turned off, or (the longer one) when a level of another world opens. */
 export const FADE_OUT_S = 0.6;
 export const CHANGE_FADE_S = 1.6;
 
@@ -39,6 +39,9 @@ export const MUSIC_LEVEL = 1;
 interface Run {
   piece: Piece;
   gain: GainNode;
+  /** When the fade-in begins, and the volume it ends at: a stop works the volume of the moment out from these. */
+  at: number;
+  level: number;
   padBus: BiquadFilterNode;
   bellBus: GainNode;
   echo: AudioNode[];
@@ -97,8 +100,9 @@ export class MusicEngine {
     // before `at` (a level of another world opened inside the cross-fade) would fade out from full volume,
     // over the notes already planned for it, far louder than the music ever plays.
     gain.gain.value = 0;
+    const level = MUSIC_LEVEL * piece.level;
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(MUSIC_LEVEL * piece.level, at + FADE_IN_S);
+    gain.gain.linearRampToValueAtTime(level, at + FADE_IN_S);
     gain.connect(this.duckGain);
 
     const padBus = c.createBiquadFilter();
@@ -125,7 +129,7 @@ export class MusicEngine {
     tone.connect(wet);
     wet.connect(gain);
 
-    this.run = { piece, gain, padBus, bellBus, echo: [delay, feedback, tone, wet], bar: fromBar, nextBarAt: at, planned: [], nodes: new Set(), stopped: false };
+    this.run = { piece, gain, at, level, padBus, bellBus, echo: [delay, feedback, tone, wet], bar: fromBar, nextBarAt: at, planned: [], nodes: new Set(), stopped: false };
   }
 
   /** Fades the music out over `fade` seconds and cuts every note it still had to play. */
@@ -135,7 +139,13 @@ export class MusicEngine {
     run.stopped = true;
     const now = this.ctx.currentTime;
     const g = run.gain.gain;
-    holdAt(g, now);
+    // The run's volume of this moment is worked out from its own fade-in, the only thing that ever moved it,
+    // and not read back from the browser or left to it to hold: one browser reads back the value last set by
+    // hand (zero, since a run is made silent), and how a held value joins the next ramp differs among them.
+    // Zero before the fade-in began, so a run given up before then fades from silence to silence.
+    const held = run.level * Math.min(1, Math.max(0, (now - run.at) / FADE_IN_S));
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(held, now);
     g.linearRampToValueAtTime(0, now + fade);
     const end = now + fade + 0.05;
     for (const n of run.nodes) {

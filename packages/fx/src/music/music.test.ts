@@ -171,6 +171,33 @@ describe('the engine', () => {
     });
   }
 
+  it('a stop fades from the volume of the moment, worked out and not read back: half way into the fade-in, and after it', () => {
+    const ctx = new FakeContext();
+    const e = new MusicEngine(asAudio(ctx));
+    e.start(p);
+    e.schedule(AHEAD_S);
+    const early = runGain(ctx);
+    // A browser without cancelAndHoldAtTime, whose `value` reads back what was set by hand.
+    (early.gain as unknown as { cancelAndHoldAtTime?: unknown }).cancelAndHoldAtTime = undefined;
+    ctx.advance(FADE_IN_S / 2);
+    e.stop(0.6);
+    expect(early.gain.value, 'read back, the volume would be zero').toBe(0);
+    expect(early.gain.valueAt(FADE_IN_S / 2)).toBeCloseTo(p.level / 2);
+    expect(early.gain.valueAt(FADE_IN_S / 2 + 0.3)).toBeCloseTo(p.level / 4);
+    expect(early.gain.valueAt(FADE_IN_S / 2 + 0.6)).toBe(0);
+    expect(early.gain.valueAt(FADE_IN_S), 'the fade-in does not go on').toBe(0);
+
+    e.start(p);
+    e.schedule(ctx.currentTime + AHEAD_S);
+    const late = runGain(ctx);
+    ctx.advance(40);
+    const now = ctx.currentTime;
+    e.stop(0.6);
+    expect(late.gain.valueAt(now)).toBeCloseTo(p.level);
+    expect(late.gain.valueAt(now + 0.3)).toBeCloseTo(p.level / 2);
+    expect(late.gain.valueAt(now + 0.6)).toBe(0);
+  });
+
   it('a stop fades out and cuts every note still to come', () => {
     const ctx = new FakeContext();
     const e = new MusicEngine(asAudio(ctx));

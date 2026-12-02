@@ -75,7 +75,13 @@ function cutOff(only?: BaseAudioContext) {
       // Already disconnected.
     }
   }
-  for (const listener of cutListeners) listener(only);
+  for (const listener of cutListeners) {
+    try {
+      listener(only);
+    } catch {
+      // A listener's trouble must not keep the engines from being suspended.
+    }
+  }
 }
 
 function onHidden() {
