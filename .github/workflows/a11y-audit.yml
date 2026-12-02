@@ -13,10 +13,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: a11y-audit-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   PROJECT: apps/mobile/ios/App/App.xcodeproj
   DERIVED: build/ios
@@ -34,9 +30,10 @@ jobs:
           # Level 5 (and 6 to 9 beside it) on the small iPhone at the largest text, three ways:
           # before: level 5 as on the side branch at d8f75e5; bar-hidden: that, with only the torch bar hidden from
           # screen readers; after: this branch's fix (the torch clock as one named picture).
-          - { label: l5-before, variant: before, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:5-9" }
-          - { label: l5-bar-hidden, variant: bar-hidden, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:5-9" }
-          - { label: l5-after, variant: after, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:5-9" }
+          # Second round: the fix alone, twice, since Apple's audit gave up on level 5 in the first "after" pass
+          # ("Audit failed to complete in time"). The test now tries an audit that errors up to three times.
+          - { label: l5-after-2, variant: after, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:5-9" }
+          - { label: l5-after-3, variant: after, sim: small, size: accessibility-extra-extra-extra-large, rm: "1", sides: "left", set: "levels:5-9" }
     env:
       AUDIT_LIMIT: '2400'
       VITE_AUDIT_SET: ${{ matrix.set }}

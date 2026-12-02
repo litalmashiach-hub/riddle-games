@@ -69,23 +69,29 @@ final class A11yAudit: XCTestCase {
       try? app.debugDescription.write(toFile: "\(dir)/trees/\(name).txt", atomically: true, encoding: .utf8)
       var n = 0
       let t0 = Date()
-      do {
-        try app.performAccessibilityAudit(for: .all) { issue in
-          n += 1
-          // One snapshot of the element, not one query per property: each query waits for the app to idle,
-          // which a 3D scene makes slow.
-          var label = "", ident = "", type = "", frame = ""
-          if let snap = try? issue.element?.snapshot() {
-            label = snap.label; ident = snap.identifier; type = "\(snap.elementType.rawValue)"
-            let f = snap.frame
-            frame = "\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))"
+      // An audit that errors (Apple's "failed to complete in time") says nothing about the screen: try up to three times.
+      for attempt in 1...3 {
+        var failed = false
+        do {
+          try app.performAccessibilityAudit(for: .all) { issue in
+            n += 1
+            // One snapshot of the element, not one query per property: each query waits for the app to idle,
+            // which a 3D scene makes slow.
+            var label = "", ident = "", type = "", frame = ""
+            if let snap = try? issue.element?.snapshot() {
+              label = snap.label; ident = snap.identifier; type = "\(snap.elementType.rawValue)"
+              let f = snap.frame
+              frame = "\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))"
+            }
+            self.log([name, self.typeName(issue.auditType), self.clean(issue.compactDescription), self.clean(issue.detailedDescription),
+                      self.clean(label), self.clean(ident), type, frame].joined(separator: "\t"), dir, "issues.tsv")
+            return true
           }
-          self.log([name, self.typeName(issue.auditType), self.clean(issue.compactDescription), self.clean(issue.detailedDescription),
-                    self.clean(label), self.clean(ident), type, frame].joined(separator: "\t"), dir, "issues.tsv")
-          return true
+        } catch {
+          log("audit error on \(name), try \(attempt): \(error)", dir)
+          failed = true
         }
-      } catch {
-        log("audit error on \(name): \(error)", dir)
+        if !failed { log("audit \(name) completed on try \(attempt)", dir); break }
       }
       let after = marker.exists ? marker.label : ""
       log("audit \(name): \(n) issues in \(Int(Date().timeIntervalSince(t0))) s; marker after: \(screenName(after) == name ? "same screen" : "CHANGED to \(after)")", dir)
