@@ -13,6 +13,11 @@ import { PIECES, type MusicScene } from './pieces';
  * - the AudioContext is running (not suspended, or interrupted by a call).
  * While any one of them fails, no timer runs and no note is made, except that a context that is not yet
  * running, with everything else in order, is looked at twice a second until it is.
+ *
+ * Two things reach the player from outside its timer, since the notes are planned twelve seconds ahead and half
+ * a second is long: `soundCut` when soundLife.ts has cut its planned notes (an interruption, however short),
+ * and `look` when the AudioContext stops or runs again. So the music is back as soon as the engine runs, and
+ * never believes in notes that are gone.
  */
 export interface PlayerDeps {
   /** The game's AudioContext, made on first use. Null where there is none. */
@@ -37,6 +42,8 @@ export interface PlayerDeps {
  */
 export const TICK_MS = 500;
 export const AHEAD_S = 12;
+/** The fade of a run whose notes are cut anyway: the engine is interrupted, the page hidden, or the moment after a return. */
+const CUT_FADE_S = 0.05;
 
 export class MusicPlayer {
   private readonly deps: PlayerDeps;
@@ -112,6 +119,29 @@ export class MusicPlayer {
     }
   }
 
+  /**
+   * The notes that were sounding or planned have been cut off under the music (soundLife.ts: the engine was
+   * interrupted, or the page hidden): this run is over, now. Left to the timer, an interruption that began
+   * and ended between two of its turns would go unseen, and nothing would play until the twelve seconds that
+   * the player believed planned had run out. `ctx` is the engine that was cut; none means every engine.
+   */
+  soundCut(ctx?: BaseAudioContext) {
+    const engine = this.engine;
+    if (!engine?.playing || (ctx && ctx !== engine.ctx)) return;
+    this.remember(engine);
+    engine.stop(CUT_FADE_S);
+  }
+
+  /**
+   * The AudioContext stopped or runs again (a call came in, or is over): the timer's turn is taken now, and
+   * not up to half a second on. Nothing while no timer runs: the music is off, or the page hidden.
+   */
+  look() {
+    if (this.timer === null) return;
+    this.deps.clearTimer(this.timer);
+    this.tick();
+  }
+
   /** A sound of the game's started: the music dips under it. */
   heardSound(node: AudioScheduledSourceNode) {
     if (this.mine.has(node) || !this.engine?.playing) return;
@@ -155,7 +185,7 @@ export class MusicPlayer {
     } else if (engine.playing) {
       // A call came in, or the moment after a return: what was to come is cut, and the music fades in again after.
       this.remember(engine);
-      engine.stop(0.05);
+      engine.stop(CUT_FADE_S);
     }
     this.timer = this.deps.setTimer(this.tick, TICK_MS);
   };
