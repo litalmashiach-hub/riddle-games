@@ -484,7 +484,12 @@ async function serveSite(dir: string) {
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
     publish: (next: string) => void (now.dir = next),
-    close: () => new Promise<void>((done) => server.close(() => done())),
+    // The browser keeps connections open for a next request, and a server waits for those before it is closed: they are ended first.
+    close: () =>
+      new Promise<void>((done) => {
+        server.close(() => done());
+        server.closeAllConnections();
+      }),
   };
 }
 
