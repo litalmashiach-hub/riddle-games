@@ -1,3 +1,4 @@
+import './audit/boot'; // TEST ONLY: accessibility audit
 import '@fontsource/fredoka/latin-500.css';
 import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/fredoka/latin-700.css';

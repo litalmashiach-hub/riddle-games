@@ -1,0 +1,92 @@
+/**
+ * TEST ONLY, branch test/ios-accessibility-audit, never for merging.
+ * Puts each screen of the accessibility audit on show in the real app build, one after another: the level map,
+ * the About and settings screen, level 1's rules card, then levels 1, 7, 13, 17, 23, 26 and 30 with the rules card
+ * closed (Escape, the game's own key). It plays no move and paints nothing. It tells the UI test which screen is up
+ * through one accessibility label on an 8-point element in the top-left corner, which the UI test taps when its
+ * audit of that screen is done. The label also carries what the web view reports: the text growth the game applied
+ * (from the system text size), the system body text size, and whether Reduce Motion reaches the page.
+ */
+export const SCREENS: { name: string; hash: string; rules?: 'open' | 'closed' }[] = [
+  { name: 'map', hash: '#/' },
+  { name: 'about', hash: '#/about' },
+  { name: 'rules-01', hash: '#/level/wolf-two-sheep', rules: 'open' },
+  { name: 'level-01', hash: '#/level/wolf-two-sheep', rules: 'closed' },
+  { name: 'level-07', hash: '#/level/jealous-couples', rules: 'closed' },
+  { name: 'level-13', hash: '#/level/leapfrog-lagoon', rules: 'closed' },
+  { name: 'level-17', hash: '#/level/moonbeam-mirrors', rules: 'closed' },
+  { name: 'level-23', hash: '#/level/frog-parade', rules: 'closed' },
+  { name: 'level-26', hash: '#/level/moonbeam-maze', rules: 'closed' },
+  { name: 'level-30', hash: '#/level/moonlit-tower', rules: 'closed' },
+];
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until(test: () => boolean, ms: number, step = 250) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (test()) return true;
+    await sleep(step);
+  }
+  return false;
+}
+
+let marker: HTMLDivElement | null = null;
+let acked = false;
+function signal(text: string) {
+  if (!marker) {
+    marker = document.createElement('div');
+    marker.setAttribute('role', 'img');
+    marker.style.cssText = 'position:fixed;left:0;top:0;width:8px;height:8px;z-index:99999;';
+    marker.addEventListener('click', () => (acked = true));
+    marker.addEventListener('pointerdown', () => (acked = true));
+    document.body.appendChild(marker);
+  }
+  marker.setAttribute('aria-label', text);
+  console.log('AUDIT ' + text);
+}
+
+function env() {
+  const probe = document.querySelector('[data-text-size-probe]') as HTMLElement | null;
+  const body = probe ? getComputedStyle(probe).fontSize : 'none';
+  const grow = document.documentElement.dataset.textGrow ?? '1';
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
+  return `grow=${grow} body=${body} rm=${rm} view=${innerWidth}x${innerHeight}`;
+}
+
+const unfocus = () => (document.activeElement as HTMLElement | null)?.blur?.();
+
+async function setUp(s: (typeof SCREENS)[number]) {
+  if (location.hash !== s.hash) location.hash = s.hash;
+  if (!s.rules) {
+    await sleep(3000);
+    return 'ok';
+  }
+  const shown = await until(() => !document.querySelector('[aria-label="Loading level"]'), 240_000);
+  await sleep(1500);
+  if (s.rules === 'closed') {
+    for (let i = 0; i < 20 && document.body.innerText.includes("Let's go!"); i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await sleep(1500);
+    }
+    // The camera's fly-in and the HUD's fade-in.
+    await sleep(4000);
+  } else {
+    await until(() => document.body.innerText.includes("Let's go!"), 30_000);
+    await sleep(1000);
+  }
+  return shown ? 'ok' : 'still-loading';
+}
+
+export async function runAudit() {
+  signal('audit-start ' + env());
+  for (const s of SCREENS) {
+    const state = await setUp(s);
+    unfocus();
+    acked = false;
+    signal(`audit-${s.name} ${state} ${env()}`);
+    await until(() => acked, 900_000, 300);
+  }
+  location.hash = '#/';
+  await sleep(1500);
+  signal('audit-done ' + env());
+}

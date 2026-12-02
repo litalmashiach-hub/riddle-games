@@ -1,0 +1,107 @@
+name: Accessibility audit (test only)
+
+# TEST ONLY, not for merging. Builds the app unsigned for the simulator (Release) and runs Apple's accessibility
+# audit (XCUIApplication.performAccessibilityAudit) on ten screens, on a small and a large iPhone, at the standard
+# text size and at the largest accessibility text size. Nothing is signed or uploaded anywhere; the findings and
+# small pictures are committed back to this test branch.
+
+on:
+  push:
+    branches: [test/ios-accessibility-audit]
+    paths-ignore: ['audit-out/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: a11y-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+  DERIVED: build/ios
+
+jobs:
+  audit:
+    runs-on: macos-26
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode, and the smallest iPhone
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iPhone" || true
+          SMALL=""
+          if xcrun simctl list devices available | grep -q "iPhone SE (3rd generation)"; then SMALL="iPhone SE (3rd generation)"
+          else
+            RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(sorted(r,key=lambda x:[int(p) for p in x["version"].split(".")])[-1]["identifier"])')"
+            echo "runtime $RT"
+            if xcrun simctl create "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT"; then SMALL="iPhone SE (3rd generation)"
+            else
+              for n in "iPhone 16e" "iPhone 17" "iPhone 16" "iPhone 17 Pro"; do
+                if xcrun simctl list devices available | grep -q "$n ("; then SMALL="$n"; break; fi
+              done
+            fi
+          fi
+          echo "Small iPhone: $SMALL"
+          echo "SMALL=$SMALL" >> "$GITHUB_ENV"
+      - name: Build the UI test (made with XcodeGen)
+        run: |
+          set -o pipefail
+          which xcodegen || brew install xcodegen
+          cd apps/mobile/ios/A11yAudit
+          xcodegen generate
+          xcodebuild build-for-testing -project A11yAudit.xcodeproj -scheme A11yAudit \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/a11yaudit" 2>&1 | tail -n 30
+      - name: Build the app content and sync Capacitor
+        run: pnpm ios:sync
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 15
+      - name: Small iPhone, largest text, Reduce Motion
+        continue-on-error: true
+        timeout-minutes: 65
+        run: apps/mobile/ios/A11yAudit/audit.sh "$SMALL" small-ax5 accessibility-extra-extra-extra-large 1
+      - name: Large iPhone, largest text, Reduce Motion
+        continue-on-error: true
+        timeout-minutes: 65
+        run: apps/mobile/ios/A11yAudit/audit.sh "iPhone 17 Pro Max" large-ax5 accessibility-extra-extra-extra-large 1
+      - name: Small iPhone, standard text
+        continue-on-error: true
+        timeout-minutes: 65
+        run: apps/mobile/ios/A11yAudit/audit.sh "$SMALL" small-standard large 0
+      - name: Large iPhone, standard text
+        continue-on-error: true
+        timeout-minutes: 65
+        run: apps/mobile/ios/A11yAudit/audit.sh "iPhone 17 Pro Max" large-standard large 0
+      - name: Commit the findings and pictures to this test branch
+        if: always()
+        run: |
+          mkdir -p audit-out
+          for d in out/*/; do
+            L="$(basename "$d")"
+            mkdir -p "audit-out/$L/shots"
+            cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
+            cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
+            for f in "$d"/shots/*.png; do
+              [ -f "$f" ] || continue
+              sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "audit-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
+            done
+          done
+          echo "${{ github.run_id }}" > audit-out/run-id
+          git rev-parse HEAD > audit-out/commit
+          git config user.name "a11y-audit test"
+          git config user.email "a11y-audit-test@users.noreply.github.com"
+          git add -A audit-out
+          git commit -m "TEST ONLY: accessibility audit results, run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase origin test/ios-accessibility-audit && git push origin HEAD:test/ios-accessibility-audit && break; sleep $((i * 7)); done
