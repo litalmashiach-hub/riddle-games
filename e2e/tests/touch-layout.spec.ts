@@ -1,11 +1,12 @@
 import { LEVELS } from '../levels';
 import { expect, playMove, seedProgress, test, waitForSession } from './fixtures';
 import type { Page } from '@playwright/test';
+import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
 
 /**
  * Touch areas. Apple asks that a control take touches over at least 44 by 44 points. Some of the game's
- * buttons are drawn smaller than that (the play screen's round ones are 46 by 42, its SD/HD switch 40.6
- * by 38), so each of those carries an unseen pad (`.touch-44` in index.css) that takes the touches.
+ * buttons are drawn smaller than that (the play screen's round ones and its SD/HD switch are 46 by 42;
+ * the switch was 40.6 by 38 once), so each of those carries an unseen pad (`.touch-44` in index.css) that takes the touches.
  *
  * Here every button of the play screen's two bars, of its cards and its first-play guide, of the map's
  * corner, of the About screen (its top, its tabs and Reset progress) and of the scenes of the levels that
@@ -358,5 +359,34 @@ for (const [what, width, height] of [
     test("levels 3 and 12: the scene's own buttons take touches over 44 by 44 points", async ({ page }) => {
       await levelButtons(page);
     });
+  });
+}
+
+/**
+ * The SD/HD switch holds two letters, where its neighbours hold an icon, and was drawn smaller than they are
+ * (40.6 by 38 against 46 by 42). Apple's accessibility audit measures the drawing, not the unseen pad, and named
+ * it alone on the top bar. It is now drawn no smaller than its neighbours, and the bar is no taller for it.
+ */
+for (const [name, body] of [['standard', SYSTEM_BODY.standard], ['largest', SYSTEM_BODY.ax5]] as const) {
+  test(`the SD/HD switch is drawn as large as its neighbours at the ${name} text size`, async ({ page }) => {
+    test.skip(test.info().project.name.startsWith('app-'), 'website build with ?debug');
+    await setSystemBodySize(page, body);
+    const go = await openLevel(page, LEVELS[0].id);
+    await go.tap();
+    await expect(go).toBeHidden();
+    await settled(page);
+    const box = async (label: string | RegExp) => (await page.getByRole('button', { name: label }).first().boundingBox())!;
+    const [quality, sound, rules, back] = [await box(/^(SD|HD) graphics$/), await box('Sound'), await box('Rules'), await box('Back to levels')];
+    expect(quality.width, 'width of the switch').toBeGreaterThanOrEqual(sound.width - 0.5);
+    expect(quality.height, 'height of the switch').toBeGreaterThanOrEqual(sound.height - 0.5);
+    if (name === 'standard') {
+      // The round buttons keep their size and their line: the switch is as tall as they are, and no taller.
+      for (const b of [sound, rules, back]) expect([Math.round(b.width), Math.round(b.height)], 'a round button').toEqual([46, 42]);
+      expect(Math.round(quality.height), 'height of the switch').toBe(42);
+      expect(quality.y, 'top of the switch, beside Sound').toBeCloseTo(sound.y, 0);
+      expect(back.y, 'top of Back to levels, on the same line').toBeCloseTo(sound.y, 0);
+    }
+    // Still a touch area of 44 by 44 that is its own, with nothing of its neighbours'.
+    await expectTouchable(page, [/^(SD|HD) graphics$/, 'Sound', 'Rules'], `the top bar at the ${name} text size`);
   });
 }
