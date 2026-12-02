@@ -85,7 +85,7 @@ test('the screen opens from the map, shows every section, and leads back', async
     }
     await expect(page.getByText('collects nothing about you')).toBeVisible();
     // What the page promises of the game, as the launch policy has it.
-    for (const words of ['The game never connects to the internet.', 'The game never sends this information anywhere.', 'your sound and graphics choices stay', 'we use them only to answer you', 'If you back up your device']) {
+    for (const words of ['The game never connects to the internet.', 'The game never sends this information anywhere.', 'your sound, music and graphics choices stay', 'we use them only to answer you', 'If you back up your device']) {
       await expect(page.getByTestId('about-page')).toContainText(words);
     }
     await expect(page.getByTestId('about-page')).not.toContainText(/while you play|never leaves your device|Settings page of this screen/);

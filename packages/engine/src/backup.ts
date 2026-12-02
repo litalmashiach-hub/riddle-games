@@ -1,7 +1,7 @@
 /**
  * A second copy of what the game keeps on the device, for the native app.
  *
- * The game keeps its stars and two settings in the web page's localStorage. Inside the iPhone and iPad app that
+ * The game keeps its stars and three settings in the web page's localStorage. Inside the iPhone and iPad app that
  * is the web view's storage, which iOS may reclaim when the device runs low on space (Capacitor's storage guide
  * says so). So the app also keeps every saved entry in its own settings store, and puts an entry back into
  * localStorage at start when it is missing there (apps/web/src/backup.ts).

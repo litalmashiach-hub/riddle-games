@@ -1,5 +1,5 @@
 import { createSession, guideStepFor, starsFor, type RiddleLevel } from '@riddle/engine';
-import { HeldTaps, WORLDS, WorldStage, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
+import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
@@ -84,6 +84,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // End-of-level sounds and saving.
   useEffect(() => {
     if (!s.ended) return;
+    // The music dips under the card's fanfare or trombone, and the level's own end scene.
+    musicLevelEnded();
     if (s.status.kind === 'won') {
       // Kept, not dropped, when the level ends in the first moment after the player comes back to the game.
       playWhenHeard(sfx.win);

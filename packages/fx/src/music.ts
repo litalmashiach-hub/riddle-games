@@ -1,0 +1,57 @@
+import { MusicPlayer } from './music/player';
+import type { MusicScene } from './music/pieces';
+import { useSettings } from './settings';
+import { gameAudio } from './sfx';
+import { onSoundStart, soundsHeard } from './soundLife';
+
+export { PIECES, type MusicScene, type Piece } from './music/pieces';
+export { MusicEngine } from './music/engine';
+export { MusicPlayer } from './music/player';
+
+/**
+ * The game's background music, made in code: see music/pieces.ts for what plays, music/engine.ts for how,
+ * and music/player.ts for when. This file only plugs the player into the page.
+ */
+let player: MusicPlayer | null = null;
+
+/**
+ * Call once at start, after startSoundLife. Safe to call again, and where there is no sound engine at all.
+ * `expose` hands the player to the page's tests as `window.__music` (the website's `?debug` only).
+ */
+export function startMusic(expose = false) {
+  if (player || typeof window === 'undefined' || typeof document === 'undefined') return;
+  const p = (player = new MusicPlayer({
+    audio: gameAudio,
+    sound: () => useSettings.getState().sound,
+    music: () => useSettings.getState().music,
+    visible: () => document.visibilityState !== 'hidden',
+    heard: soundsHeard,
+    setTimer: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimer: (h) => window.clearTimeout(h as number),
+  }));
+
+  // The first touch or key lets sound start (iOS asks for a touch); the music waits for it.
+  const first = () => {
+    for (const type of FIRST) window.removeEventListener(type, first, true);
+    p.unlock();
+  };
+  const FIRST = ['pointerdown', 'touchend', 'keydown'];
+  for (const type of FIRST) window.addEventListener(type, first, { capture: true, passive: true });
+
+  useSettings.subscribe((now, before) => {
+    if (now.sound !== before.sound || now.music !== before.music) p.update();
+  });
+  document.addEventListener('visibilitychange', () => p.update());
+  onSoundStart((node) => p.heardSound(node));
+  if (expose) (window as unknown as { __music: MusicPlayer }).__music = p;
+}
+
+/** The screen shows the level map (or About), or a level of this world. */
+export function setMusicScene(scene: MusicScene) {
+  player?.setScene(scene);
+}
+
+/** A level ended: the music dips under the win or loss card's sound. */
+export function musicLevelEnded() {
+  player?.levelEnded();
+}

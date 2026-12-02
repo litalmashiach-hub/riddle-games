@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { lastResortLossPaths, levelRules, lossCases, type LossCase } from '../loss-paths';
-import { expect, passRulesCard, playMove, test, waitForSession } from './fixtures';
+import { expect, musicOff, passRulesCard, playMove, test, waitForSession } from './fixtures';
 
 /**
  * What is heard after a loss is undone. A player who sees the mistake taps Undo while the loss scene plays.
@@ -199,6 +199,8 @@ for (const { level, path, kind } of CASES) {
   const nn = String(level.number).padStart(2, '0');
   test(`level ${nn} ${level.id}${kind ? ` (${kind})` : ''}: no sound of the loss after Undo`, async ({ page }, testInfo) => {
     await page.addInitScript(listen);
+    // The game's effects alone: the music is tested in music.spec.ts.
+    await musicOff(page);
     await page.goto(`?debug&quality=low#/level/${level.id}`);
     await waitForSession(page, level.id);
     await passRulesCard(page, level.title);

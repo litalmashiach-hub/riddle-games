@@ -25,8 +25,8 @@ export interface PrivacyPolicy {
  * published, so the text names "the game's About & settings screen" and not "this screen".
  *
  * What the text says of the game is true of the code, and must stay so: no network call anywhere; two things
- * saved (the stars with the first riddle's pointer flag, and the sound and graphics choices); Reset progress
- * clears the stars and the pointer flag, and keeps the two
+ * saved (the stars with the first riddle's pointer flag, and the sound, music and graphics choices); Reset progress
+ * clears the stars and the pointer flag, and keeps the three
  * choices (App.tsx); the Contact page's one link opens the player's own email app (AboutStorePages.tsx).
  */
 export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
@@ -55,7 +55,7 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
         heading: 'What is saved on your device',
         blocks: [
           'To remember your progress, the game saves two small things on your own device:',
-          { points: ['the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;', 'your choices for graphics quality and sound.'] },
+          { points: ['the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;', 'your choices for graphics quality, sound and music.'] },
           'The game never sends this information anywhere. We cannot see it, and nobody receives it from us.',
         ],
       },
@@ -66,7 +66,7 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
       {
         heading: 'Keeping and deleting',
         blocks: [
-          "We hold no data about you, so there is nothing for us to keep or delete. To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound and graphics choices stay. To erase everything the game has saved, delete the app.",
+          "We hold no data about you, so there is nothing for us to keep or delete. To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound, music and graphics choices stay. To erase everything the game has saved, delete the app.",
         ],
       },
       {

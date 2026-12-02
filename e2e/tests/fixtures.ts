@@ -153,3 +153,20 @@ export async function playMove(page: Page, move: unknown, moveNumber: number) {
     { timeout: 30_000 },
   );
 }
+
+/**
+ * Turns the background music off before the game starts, keeping any other saved setting. For the tests that
+ * listen to the game's sound effects one by one (undo-loss-sounds, undo-during-hops, back-from-background):
+ * the music's own notes would be counted with them. music.spec.ts tests the music, with those same rules.
+ */
+export async function musicOff(page: Page) {
+  await page.addInitScript((key) => {
+    let saved: Record<string, unknown> = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+    } catch {
+      // A broken entry: the game would read it as nothing saved.
+    }
+    localStorage.setItem(key, JSON.stringify({ ...saved, music: false }));
+  }, SETTINGS_KEY);
+}

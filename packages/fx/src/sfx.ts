@@ -15,6 +15,13 @@ const audio = () => {
   return ctx;
 };
 
+/**
+ * The game's AudioContext, made on first use and asked to run. The music (music.ts) plays on the same one, so
+ * the touch that lets the effects sound on an iPhone lets the music sound too, and the ring/silent switch
+ * treats both alike.
+ */
+export const gameAudio = (): AudioContext | null => audio();
+
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', gain = 0.15, delay = 0, slideTo?: number) {
   const a = audio();
   if (!a) return;
