@@ -1,0 +1,50 @@
+09:52:23 [shell] device iPhone SE (3rd generation) (com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation) on com.apple.CoreSimulator.SimRuntime.iOS-26-5: 045166FA-75C4-4A39-9F6C-F46C946BF4ED (made new for this run)
+09:55:23 [shell] booted
+09:56:45 [shell] app installed fresh
+09:56:49 [shell] sampler at top priority
+com.example.riddlegames: 4763
+09:59:34 [shell] cold launch filmed
+10:08:46 [review] WEBVIEW_22005.1: not the game page yet ({"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"})
+10:08:49 [review] page in WEBVIEW_22005.1: {"ok":true,"href":"capacitor://localhost","hooks":"function","scene":"object"}
+10:08:50 [review] web view found 506 s after the session was asked for: 667 by 375
+10:08:56 [review] calibration: touched [{"x":200,"y":150},{"x":467,"y":281}], the page saw [{"x":200,"y":150},{"x":467,"y":281}]: same (error 0.0 pt)
+10:08:58 [review] --- first-launch
+10:09:02 [review] --- open-hard-levels
+10:09:08 [review] page in WEBVIEW_22005.1: {"ok":true,"href":"capacitor://localhost","hooks":"function","scene":"object"}
+10:09:11 [review] --- level-1
+10:09:16 [review] MARK L1 before open (map): 61.4 frames/s, 0 draws/s (over 5 s)
+10:09:16 [review] GL L1 before open (map): {"ctx":0,"made":0,"mb":0,"tex":0,"buf":0,"prog":0,"fb":0,"vao":0}
+10:11:23 [review] MARK L1 start: 72.2 frames/s, 10207 draws/s (over 5 s)
+10:11:24 [review] GL L1 start: {"ctx":1,"made":1,"mb":26.7,"tex":27,"buf":1160,"prog":35,"fb":69,"vao":690}
+10:17:44 [review] level-1 FAILED: Error: timed out waiting for ()=>{const s=window.__riddle.getState();return s.status.kind!=="playing"||!s.busy} (last error: unknown error: WebDriverError: Missing parameter: appIdKey when running "execute/sync" with method "POST" and args "var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!=="playing"||!s.busy})(arguments[0]); return { ok: true, v: v === u)
+    at FakePage.waitForFunction (/Users/runner/work/riddle-games/riddle-games/e2e/app/fake-page.ts:142:35)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async waitIdle (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:52:3)
+    at async playMoves (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:224:9)
+    at async <anonymous> (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:476:7)
+    at async step (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:123:17)
+    at async main (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:457:5)
+10:18:44 [review] --- level-2
+10:18:44 [review] RELAUNCH before L2: the app was not answering
+10:28:44 [review] level-2 FAILED: Error: level time limit of 600 s
+    at Timeout._onTimeout (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:123:126)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+10:48:57 [review] getContexts: Error: WebDriverError: The operation was aborted due to timeout when running "contexts" with method "GET"
+10:58:45 [review] picture level-2-failed failed: Error: WebDriverError: The operation was aborted due to timeout when running "screenshot" with method "GET"
+12:38:49 [review] --- level-3
+12:48:49 [review] level-3 FAILED: Error: level time limit of 600 s
+    at Timeout._onTimeout (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:123:126)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+12:58:49 [review] RELAUNCH before L3: the app was not answering
+13:08:49 [review] picture level-3-failed failed: Error: WebDriverError: Request failed with error code UND_ERR_SOCKET when running "screenshot" with method "GET"
+13:38:50 [review] relaunch failed: Error: WebDriverError: Request failed with error code UND_ERR_SOCKET when running "execute/sync" with method "POST" and args "mobile: activateApp"
+13:58:56 [review] getContexts: Error: WebDriverError: Request failed with error code UND_ERR_SOCKET when running "contexts" with method "GET"
+14:48:50 [review] --- level-4
+14:58:50 [review] level-4 FAILED: Error: level time limit of 600 s
+    at Timeout._onTimeout (/Users/runner/work/riddle-games/riddle-games/e2e/app/reviewer.ts:123:126)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+15:08:50 [review] RELAUNCH before L4: the app was not answering
+15:18:51 [review] picture level-4-failed failed: Error: WebDriverError: Request failed with error code UND_ERR_SOCKET when running "screenshot" with method "GET"
