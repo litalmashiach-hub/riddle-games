@@ -31,9 +31,10 @@ plays well; the melody an octave or two above it.
 
 ## How it behaves
 
-- **Starts only after the first touch or key**, on the effects' own AudioContext (`gameAudio()` in `sfx.ts`),
-  so the touch that lets the effects sound on an iPhone lets the music sound too, and the ring/silent switch
-  treats both alike. It fades in over three seconds.
+- **Starts only after the first touch or key**, on the game's one AudioContext (`gameAudio()` in `sfx.ts`),
+  which the effects and every level's own sounds use too, so the touch that lets the effects sound on an
+  iPhone lets the music sound too, and the ring/silent switch treats them all alike. It fades in over three
+  seconds.
 - **Sound off** in any of the game's sound buttons silences everything, music included. **Music off** in About &
   settings silences the music only. The Music choice is saved in the settings entry beside quality and sound.
 - **Nothing runs while it is off**: with Sound or Music off, before the first touch, or with the page hidden, no
@@ -53,7 +54,7 @@ plays well; the melody an octave or two above it.
   a hidden page or an interrupted engine. A busy spell longer than the plan leaves a hole; the engine counts
   these (`ranDry`) and goes on from now. A piece that stops is picked up after the bar that was sounding
   (`position.heard`), not after the bars that were only planned.
-- **Under the effects**: every sound of the game's, of any level's sound engine too, dips the music by about
+- **Under the effects**: every sound of the game's, a level's own sounds too, dips the music by about
   6 dB for a moment (`soundLife.ts` tells `onSoundStart` listeners); a win or loss card dips it by about 12 dB for
   2.6 seconds, under the fanfare or trombone and the level's own end scene.
 
