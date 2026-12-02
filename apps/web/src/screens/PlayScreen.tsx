@@ -21,6 +21,7 @@ import { HINT_SLIDE, useLiftClear } from '../hintPlace';
 import { DrawOnChange } from '../components/DrawOnChange';
 import { MovesList } from '../components/MovesList';
 import { hasMovesList } from '../movesList';
+import { keepLevelSaved, resumeLevel } from '@riddle/engine';
 
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
 const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
@@ -39,7 +40,10 @@ interface Props {
 }
 
 export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen }: Props) {
-  const session = useMemo(() => createSession(level), [level]);
+  // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
+  // engine). The save follows every move from then on, and is cleared on a win, a loss, a restart or leaving.
+  const session = useMemo(() => createSession(level, resumeLevel(level)), [level]);
+  useEffect(() => keepLevelSaved(session), [session]);
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;

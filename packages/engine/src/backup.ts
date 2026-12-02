@@ -14,8 +14,11 @@ export interface Backup {
   set(key: string, value: string): void;
 }
 
-/** Every entry the game keeps on the device. A backup copies exactly these, and no other. */
-export const STORED_KEYS = ['riddle-games:progress:v1', 'riddle-games:settings:v1'] as const;
+/**
+ * Every entry the game keeps on the device. A backup copies exactly these, and no other. The third is the moves of
+ * a level left unfinished (levelSave.ts).
+ */
+export const STORED_KEYS = ['riddle-games:progress:v1', 'riddle-games:settings:v1', 'riddle-games:level:v1'] as const;
 export type StoredKey = (typeof STORED_KEYS)[number];
 
 let backup: Backup | null = null;
