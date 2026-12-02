@@ -22,7 +22,8 @@
  *   which iOS may ask for before it lets an engine start again.
  * - While an engine is "interrupted" with the page still shown (a call comes in), what it was playing is cut
  *   off and sounds asked of it are not heard: they would all wait for the engine's stopped clock and burst
- *   out together at the end of the call.
+ *   out together at the end of the call. Whoever plans sounds ahead (the music) is told of each cut at once,
+ *   through onSoundCut.
  *
  * Only real devices can show how iOS itself behaves here: see docs/play-through-tests.md and
  * e2e/tests/back-from-background.spec.ts, which plays this through with a stand-in for the system.
@@ -61,7 +62,9 @@ function unheard(c: BaseAudioContext) {
   return stateOf(c) === 'interrupted' && !((wakingUntil.get(c) ?? 0) > performance.now());
 }
 
-/** Cuts off what is sounding or still to sound: on every engine, or on one. */
+const cutListeners = new Set<(only?: BaseAudioContext) => void>();
+
+/** Cuts off what is sounding or still to sound: on every engine, or on one. Whoever asked to hear of it is told. */
 function cutOff(only?: BaseAudioContext) {
   for (const node of sounding) {
     if (only && node.context !== only) continue;
@@ -72,6 +75,7 @@ function cutOff(only?: BaseAudioContext) {
       // Already disconnected.
     }
   }
+  for (const listener of cutListeners) listener(only);
 }
 
 function onHidden() {
@@ -149,6 +153,16 @@ const startListeners = new Set<(node: AudioScheduledSourceNode) => void>();
 export function onSoundStart(listener: (node: AudioScheduledSourceNode) => void) {
   startListeners.add(listener);
   return () => void startListeners.delete(listener);
+}
+
+/**
+ * Hears, at once, each time the sounds that were sounding or still to sound are cut off: with the engine that
+ * was cut (it was interrupted), or with none when every engine was (the page was hidden). The music plans its
+ * notes many seconds ahead, and must know when they are gone. Returns a function that stops listening.
+ */
+export function onSoundCut(listener: (only?: BaseAudioContext) => void) {
+  cutListeners.add(listener);
+  return () => void cutListeners.delete(listener);
 }
 
 /** Call once, before the first sound. Safe to call again, and where there is no sound engine at all. */

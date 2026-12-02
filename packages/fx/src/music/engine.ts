@@ -93,6 +93,10 @@ export class MusicEngine {
     if (this.run && !this.run.stopped) this.stop(FADE_OUT_S);
     const c = this.ctx;
     const gain = c.createGain();
+    // Silent from the moment it is made, not only from `at`. A gain is 1 until its first event: a run given up
+    // before `at` (a level of another world opened inside the cross-fade) would fade out from full volume,
+    // over the notes already planned for it, far louder than the music ever plays.
+    gain.gain.value = 0;
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(MUSIC_LEVEL * piece.level, at + FADE_IN_S);
     gain.connect(this.duckGain);

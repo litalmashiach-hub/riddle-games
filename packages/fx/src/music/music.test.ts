@@ -125,6 +125,52 @@ describe('the engine', () => {
     expect(run.gain.events[1]).toMatchObject({ kind: 'ramp', at: FADE_IN_S });
   });
 
+  it('is silent from the moment a run is made, not only from the time it is to begin', () => {
+    const ctx = new FakeContext();
+    const e = new MusicEngine(asAudio(ctx));
+    ctx.advance(10);
+    e.start(p, 12);
+    const run = runGain(ctx);
+    for (const t of [10, 11, 11.99, 12]) expect(run.gain.valueAt(t), `at ${t} s`).toBe(0);
+    expect(run.gain.valueAt(12 + FADE_IN_S / 2)).toBeCloseTo(p.level / 2);
+    expect(run.gain.valueAt(12 + FADE_IN_S)).toBeCloseTo(p.level);
+  });
+
+  // Out of a level to the map, and into a level of another world before the map's piece has begun: the map's
+  // run is stopped ahead of its start time, with notes planned inside its fade.
+  for (const gap of [0.1, 0.3, 0.8, 1.19]) {
+    it(`a piece given up ${gap} s after it was planned, before it began, is never heard: no burst over its planned notes`, () => {
+      const ctx = new FakeContext();
+      const e = new MusicEngine(asAudio(ctx));
+      e.start(PIECES.meadow);
+      e.schedule(AHEAD_S);
+      ctx.advance(10);
+      const meadow = runGain(ctx);
+      const left = ctx.currentTime;
+      const before = ctx.started.length;
+      e.change(PIECES.map);
+      e.schedule(left + AHEAD_S);
+      const map = runGain(ctx);
+      const mapNotes = ctx.started.slice(before);
+      expect(Math.min(...mapNotes.map((s) => s.startAt!)), 'the map piece begins three quarters into the cross-fade').toBeCloseTo(left + CHANGE_FADE_S * 0.75);
+      ctx.advance(gap);
+      e.change(PIECES.temple);
+      const temple = runGain(ctx);
+      expect(e.piece).toBe(PIECES.temple);
+      // Some of the map's notes begin before they are cut: what they sound like is up to the run's gain.
+      expect(mapNotes.filter((s) => s.startAt! < s.stopAt!).length, 'notes of the map piece that begin inside its fade').toBeGreaterThan(0);
+      for (const s of mapNotes) expect(s.stopAt!).toBeLessThanOrEqual(left + gap + CHANGE_FADE_S + 0.05 + 1e-9);
+      for (let t = left; t <= left + gap + CHANGE_FADE_S + 0.1; t += 0.01) expect(map.gain.valueAt(t), `the map piece's volume ${(t - left).toFixed(2)} s after it was planned`).toBe(0);
+      // The piece that was playing still fades from its own level, and the one that is wanted from silence.
+      expect(meadow.gain.valueAt(left)).toBeCloseTo(PIECES.meadow.level);
+      expect(meadow.gain.valueAt(left + CHANGE_FADE_S / 2)).toBeCloseTo(PIECES.meadow.level / 2);
+      expect(meadow.gain.valueAt(left + CHANGE_FADE_S)).toBe(0);
+      const templeAt = left + gap + CHANGE_FADE_S * 0.75;
+      expect(temple.gain.valueAt(templeAt)).toBe(0);
+      expect(temple.gain.valueAt(templeAt + FADE_IN_S)).toBeCloseTo(PIECES.temple.level);
+    });
+  }
+
   it('a stop fades out and cuts every note still to come', () => {
     const ctx = new FakeContext();
     const e = new MusicEngine(asAudio(ctx));
@@ -360,6 +406,78 @@ describe('the player', () => {
     r.pass(600);
     const now = r.ctx.currentTime;
     for (const s of r.ctx.started) expect(s.stopAt!).toBeLessThanOrEqual(now + 0.05 + 0.05 + 1e-9);
+  });
+
+  it('an interruption that begins and ends between two timer turns: the run whose notes were cut is given up at once, and the music is back as soon as the engine runs', () => {
+    const r = rig();
+    r.player.unlock();
+    r.pass(20_100); // a fifth of the way from one timer turn to the next
+    const now = r.ctx.currentTime;
+    const old = [...r.ctx.started];
+    const ticks = r.player.ticks;
+    expect(r.player.musicEngine!.position!.at, 'notes are planned far ahead').toBeGreaterThan(now + AHEAD_S - 5);
+    // soundLife.ts cuts every started note as the engine says "interrupted" and tells the player (music.ts);
+    // music.ts passes the engine's change of state on as well.
+    r.ctx.state = 'interrupted';
+    r.player.soundCut(asAudio(r.ctx));
+    r.player.look();
+    expect(r.player.playing, 'the run whose notes are gone is over').toBe(false);
+    for (const s of old) expect(s.stopAt!).toBeLessThanOrEqual(now + 0.05 + 0.05 + 1e-9);
+    expect(r.notes(), 'no notes for an interrupted engine').toBe(old.length);
+    // The interruption ends by itself, before the timer has had a turn of its own.
+    r.ctx.state = 'running';
+    r.player.look();
+    expect(r.player.playing, 'a new run, at once').toBe(true);
+    const fresh = r.ctx.started.slice(old.length);
+    expect(fresh.length).toBeGreaterThan(0);
+    expect(Math.min(...fresh.map((s: FakeSource) => s.startAt!)), 'its first note is due within the second').toBeLessThan(now + 1);
+    expect(r.player.musicEngine!.position!.at, 'and twelve seconds are planned again').toBeGreaterThanOrEqual(now + AHEAD_S);
+    expect(runGain(r.ctx).gain.valueAt(now), 'it fades in from silence').toBe(0);
+    expect(r.player.musicEngine!.ranDry).toBe(0);
+    // One timer goes on, not two.
+    r.pass(10_000);
+    expect(r.player.ticks - ticks).toBeGreaterThanOrEqual(2 + 19);
+    expect(r.player.ticks - ticks).toBeLessThanOrEqual(2 + 21);
+    expect(r.player.playing).toBe(true);
+  });
+
+  it('told of the cut alone, with the engine running again before anyone looked: the music is back at the next timer turn', () => {
+    const r = rig();
+    r.player.unlock();
+    r.pass(20_100);
+    const now = r.ctx.currentTime;
+    const old = r.notes();
+    r.player.soundCut(asAudio(r.ctx));
+    expect(r.player.playing).toBe(false);
+    expect(r.player.ticking, 'its timer still runs').toBe(true);
+    r.pass(TICK_MS);
+    expect(r.player.playing).toBe(true);
+    const fresh = r.ctx.started.slice(old);
+    expect(Math.min(...fresh.map((s: FakeSource) => s.startAt!)), 'well within two seconds').toBeLessThan(now + 1);
+  });
+
+  it('a cut on another engine changes nothing; nor does a look while the music is off', () => {
+    const r = rig();
+    r.player.unlock();
+    r.pass(20_100);
+    const planned = r.player.musicEngine!.position!.at;
+    r.player.soundCut(asAudio(new FakeContext()));
+    expect(r.player.playing).toBe(true);
+    expect(Math.max(...r.ctx.started.map((s: FakeSource) => s.stopAt!)), 'its planned notes are left alone').toBeGreaterThan(planned - 5);
+    // Every engine was cut (the page is hidden): the music's too.
+    r.player.soundCut();
+    expect(r.player.playing).toBe(false);
+
+    r.state.music = false;
+    r.player.update();
+    const ticks = r.player.ticks;
+    const notes = r.notes();
+    r.player.look();
+    r.player.soundCut(asAudio(r.ctx));
+    r.pass(5000);
+    expect(r.player.ticks).toBe(ticks);
+    expect(r.player.ticking).toBe(false);
+    expect(r.notes()).toBe(notes);
   });
 
   it("a level of another world: the old piece's planned notes are cut within the cross-fade, and the new piece is planned at once, before any timer turn", () => {

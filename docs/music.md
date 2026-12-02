@@ -42,8 +42,16 @@ plays well; the melody an octave or two above it.
   it waits for `soundLife.ts` to say sounds are heard (two drawn frames and 300 ms, or a touch), then fades in
   from the start of the next eight-bar block of the piece. An AudioContext that is interrupted while the page
   is shown (a call) gets no notes until it runs again.
+- **An interruption, however short**: `soundLife.ts` cuts every planned note as the engine says "interrupted",
+  and tells the player in that moment (`onSoundCut`, to `MusicPlayer.soundCut`), which gives the run up.
+  `music.ts` also passes on each change of the engine's state (`MusicPlayer.look`), so a new run begins as soon
+  as the engine runs again, and not at the timer's next turn. Without the first, an interruption that began
+  and ended between two timer turns left the player believing in its twelve planned seconds, and silent for
+  as long.
 - **A level of another world** cross-fades to that world's piece; a level of the same world keeps the music
-  going. Back on the map, the map's piece comes back.
+  going. Back on the map, the map's piece comes back. A run's volume is zero from the moment it is made, not
+  only from the time it is to begin: a piece given up before it began (out of a level to the map and into
+  another world's level within the cross-fade) is never heard.
 - **While a level loads**, the music plays on. The timer that plans the notes runs on the page's main thread,
   which is busy for seconds while a level's scene is built, so the notes are planned twelve seconds ahead on the
   sound clock (`AHEAD_S` in `player.ts`), which the browser runs on a thread of its own. When a level of another
@@ -68,15 +76,18 @@ after changing a voice.
 - `packages/fx/src/music/music.test.ts`: the pieces (in mode, in range, a chord every two bars, sparse
   melody, no cycle repeated in twenty minutes), the engine (each bar once, no gap, fades, cuts, dips) and the
   player (first touch, both switches, hidden page, interrupted context, scenes; ten seconds with no timer turn
-  and no hole; planned notes cut by both switches, a call and a change of world), on a stand-in context
-  (`music/fakeAudio.ts`).
+  and no hole; planned notes cut by both switches, a call and a change of world; a piece given up before it
+  began stays at zero volume; an interruption between two timer turns ends the run at once and the next
+  begins when the engine runs), on a stand-in context (`music/fakeAudio.ts`).
 - `packages/fx/src/settings.test.ts`: the Music setting is saved, read back, and on for an older entry.
 - `e2e/tests/music.spec.ts`, in the built website at both sideways iPhone sizes: no music before the first
   tap; the map's piece, then the world's; Sound off and Music off silence it (no note, no timer), Music off is
   remembered after a reload; a hidden page stops it and a shown one brings it back. Two more open a level on
   a page slowed four times and held busy for six seconds, once within a world and once from the map, and
   measure the music's level on the sound thread twenty times a second: it must not thin out, bar the
-  cross-fade's own short dip between two pieces. The tests that listen to
+  cross-fade's own short dip between two pieces. With the same meter: the map's piece, given up before it
+  began, is never heard (a meter of its own on that run); and after an interruption of 0 or 150 ms between two
+  timer turns the music is back above -60 dBFS within two seconds. The tests that listen to
   the effects one by one (`undo-loss-sounds`, `undo-during-hops`, `back-from-background`) turn the music off
   first, so its notes are not counted with them.
 
