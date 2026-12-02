@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, SETTINGS_KEY, test, waitForSession } from './fixtures';
+import { expect, passRulesCard, SETTINGS_KEY, test, waitForSession } from './fixtures';
 
 /**
  * The background music (packages/fx/src/music.ts), in the built game at a sideways iPhone's size.
@@ -134,7 +134,11 @@ test('the music starts only after the first tap, on the map piece, and goes on t
   expect(otherWorld, 'the last level is of another world than the first').not.toBe('meadow');
   await page.waitForTimeout(1500);
   expect((await view(page)).notes, 'no music before the first touch').toBe(0);
+  // A key that isn't a real act of the player's (Shift alone) starts nothing; the tap on the rules card does.
   await page.keyboard.press('Shift');
+  await page.waitForTimeout(1500);
+  expect((await view(page)).notes, 'no music after Shift alone').toBe(0);
+  await passRulesCard(page, other.title);
   await expectPlaying(page, otherWorld);
 });
 

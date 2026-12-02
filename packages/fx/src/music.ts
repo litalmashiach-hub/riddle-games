@@ -31,7 +31,9 @@ export function startMusic(expose = false) {
   }));
 
   // The first touch or key lets sound start (iOS asks for a touch); the music waits for it.
-  const first = () => {
+  const first = (e: Event) => {
+    // Shift, Control, Alt and Meta alone don't count as the player's act: a browser starts no sound for them.
+    if (e instanceof KeyboardEvent && ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
     for (const type of FIRST) window.removeEventListener(type, first, true);
     p.unlock();
   };
