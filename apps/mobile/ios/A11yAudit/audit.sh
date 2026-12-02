@@ -37,9 +37,16 @@ TEST_RUNNER_AUDIT_OUT="$OUT" TEST_RUNNER_AUDIT_BUNDLE_ID="$BUNDLE_ID" \
 xcodebuild test -project "$ROOT/apps/mobile/ios/A11yAudit/A11yAudit.xcodeproj" -scheme A11yAudit \
   -destination "id=$UDID" -derivedDataPath "$ROOT/build/a11yaudit" \
   -parallel-testing-enabled NO -disable-concurrent-destination-testing \
-  -resultBundlePath "$OUT/result.xcresult" > "$OUT/xcodebuild.log" 2>&1
-echo "xcodebuild test exit code: $?" | tee -a "$OUT/device.txt"
+  -resultBundlePath "$OUT/result.xcresult" > "$OUT/xcodebuild.log" 2>&1 &
+XP=$!
+# A watchdog: stop the test after LIMIT seconds, so the results so far are still committed.
+LIMIT="${AUDIT_LIMIT:-2400}"
+( sleep "$LIMIT"; if kill -0 "$XP" 2>/dev/null; then echo "WATCHDOG: stopped after $LIMIT s" | tee -a "$OUT/device.txt"; kill "$XP"; sleep 5; pkill -f xcodebuild; fi ) &
+WD=$!
+wait "$XP"; echo "xcodebuild test exit code: $?" | tee -a "$OUT/device.txt"
+kill "$WD" 2>/dev/null || true
 cat "$OUT/test-log.txt" 2> /dev/null
+echo "=== issues"; cat "$OUT/issues.tsv" 2> /dev/null
 grep -E "Test Case|Executed|\*\* TEST|error:" "$OUT/xcodebuild.log" | head -n 20
 tail -n 120 "$OUT/xcodebuild.log" > "$OUT/xcodebuild-tail.txt"
 xcrun simctl shutdown "$UDID" || true

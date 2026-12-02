@@ -44,8 +44,8 @@ final class A11yAudit: XCTestCase {
     log("start: \(start.waitForExistence(timeout: 300)) \(start.exists ? start.label : "")", dir)
     for name in screens {
       let m = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "audit-\(name) ")).firstMatch
-      let ok = m.waitForExistence(timeout: 600)
-      log("screen \(name): \(ok) \(ok ? m.label : "")", dir)
+      let ok = m.waitForExistence(timeout: 300)
+      log("screen \(name): \(ok) \(ok ? m.label : "") at \(Date().timeIntervalSince1970)", dir)
       Thread.sleep(forTimeInterval: 2)
       let shot = XCUIScreen.main.screenshot()
       try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/shots/\(name).png"))
@@ -55,11 +55,12 @@ final class A11yAudit: XCTestCase {
       do {
         try app.performAccessibilityAudit(for: .all) { issue in
           n += 1
-          let el = issue.element
+          // One snapshot of the element, not one query per property: each query waits for the app to idle,
+          // which a 3D scene makes slow.
           var label = "", ident = "", type = "", frame = ""
-          if let el = el, el.exists {
-            label = el.label; ident = el.identifier; type = "\(el.elementType.rawValue)"
-            let f = el.frame
+          if let snap = try? issue.element?.snapshot() {
+            label = snap.label; ident = snap.identifier; type = "\(snap.elementType.rawValue)"
+            let f = snap.frame
             frame = "\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))"
           }
           self.log([name, self.typeName(issue.auditType), self.clean(issue.compactDescription), self.clean(issue.detailedDescription),

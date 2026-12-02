@@ -23,8 +23,20 @@ env:
 
 jobs:
   audit:
+    name: ${{ matrix.label }}
     runs-on: macos-26
-    timeout-minutes: 300
+    timeout-minutes: 75
+    # One pass per job (its own Mac): a pass that hangs can't hold up the others, and each commits its own results.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: small-ax5, sim: small, size: accessibility-extra-extra-extra-large, rm: "1" }
+          - { label: large-ax5, sim: "iPhone 17 Pro Max", size: accessibility-extra-extra-extra-large, rm: "1" }
+          - { label: small-standard, sim: small, size: large, rm: "0" }
+          - { label: large-standard, sim: "iPhone 17 Pro Max", size: large, rm: "0" }
+    env:
+      AUDIT_LIMIT: '2700'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -68,40 +80,29 @@ jobs:
           xcodebuild -project "$PROJECT" -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 15
-      - name: Small iPhone, largest text, Reduce Motion
+      - name: The audit pass
         continue-on-error: true
-        timeout-minutes: 65
-        run: apps/mobile/ios/A11yAudit/audit.sh "$SMALL" small-ax5 accessibility-extra-extra-extra-large 1
-      - name: Large iPhone, largest text, Reduce Motion
-        continue-on-error: true
-        timeout-minutes: 65
-        run: apps/mobile/ios/A11yAudit/audit.sh "iPhone 17 Pro Max" large-ax5 accessibility-extra-extra-extra-large 1
-      - name: Small iPhone, standard text
-        continue-on-error: true
-        timeout-minutes: 65
-        run: apps/mobile/ios/A11yAudit/audit.sh "$SMALL" small-standard large 0
-      - name: Large iPhone, standard text
-        continue-on-error: true
-        timeout-minutes: 65
-        run: apps/mobile/ios/A11yAudit/audit.sh "iPhone 17 Pro Max" large-standard large 0
+        timeout-minutes: 50
+        run: |
+          SIM="${{ matrix.sim }}"
+          if [ "$SIM" = small ]; then SIM="$SMALL"; fi
+          apps/mobile/ios/A11yAudit/audit.sh "$SIM" "${{ matrix.label }}" "${{ matrix.size }}" "${{ matrix.rm }}"
       - name: Commit the findings and pictures to this test branch
         if: always()
         run: |
-          mkdir -p audit-out
-          for d in out/*/; do
-            L="$(basename "$d")"
-            mkdir -p "audit-out/$L/shots"
-            cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
-            cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
-            for f in "$d"/shots/*.png; do
-              [ -f "$f" ] || continue
-              sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "audit-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
-            done
+          L="${{ matrix.label }}"
+          d="out/$L"
+          rm -rf "audit-out/$L"; mkdir -p "audit-out/$L/shots"
+          cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
+          cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
+          for f in "$d"/shots/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "audit-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
           done
-          echo "${{ github.run_id }}" > audit-out/run-id
-          git rev-parse HEAD > audit-out/commit
+          echo "${{ github.run_id }}" > "audit-out/$L/run-id"
+          git rev-parse HEAD > "audit-out/$L/commit"
           git config user.name "a11y-audit test"
           git config user.email "a11y-audit-test@users.noreply.github.com"
           git add -A audit-out
-          git commit -m "TEST ONLY: accessibility audit results, run ${{ github.run_id }}" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase origin test/ios-accessibility-audit && git push origin HEAD:test/ios-accessibility-audit && break; sleep $((i * 7)); done
+          git commit -m "TEST ONLY: accessibility audit results, run ${{ github.run_id }} ($L)" || exit 0
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase origin test/ios-accessibility-audit && git push origin HEAD:test/ios-accessibility-audit && break; sleep $((i * 7)); done
