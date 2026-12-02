@@ -344,7 +344,7 @@ for (const [n, r, PATIENCE, best] of LEVELS)
             const heardAfter = hearChange(heardBefore, change);
             if (JSON.stringify(heardAfter.jars) !== JSON.stringify(to.jars) || heardAfter.left !== PATIENCE - to.moves) faults.push(`change line ${change} at ${r.key(to)}`);
             if (hearSome(change).jars.size !== 2) faults.push(`change line names ${hearSome(change).jars.size} jars: ${change}`);
-            if (change.split(' ').length > 40) faults.push(`long change line ${change}`);
+            if (change.split(' ').length > 30) faults.push(`long change line ${change}`);
           }
         }
         if (JSON.stringify(hearMap(r.describeMap!(s))) !== JSON.stringify(s.jars)) faults.push(`map at ${r.key(s)}`);

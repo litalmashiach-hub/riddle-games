@@ -7,7 +7,7 @@ import { makeRules, spokenWords, type Move, type State } from '@riddle/level-19-
  * 24 slides from solved (proved by the test). No stone starts where it belongs.
  */
 export const START: readonly number[] = [5, 1, 0, 2, 4, 8, 6, 7, 3];
-/** Shelly's patience. One more slide than this and she nods off. */
+/** Shelly's patience. If this slide doesn't finish the portrait, she nods off. */
 export const MAX_SLIDES = 80;
 
 /** Level 28's rules, with the moves list's words: level 19's, said of this mosaic and Shelly's 80 slides (see docs/voiceover.md). */

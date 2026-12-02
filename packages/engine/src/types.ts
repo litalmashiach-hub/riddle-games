@@ -45,8 +45,8 @@ export interface RiddleRules<S, M> {
   /**
    * Optional: a shorter line in place of `describeState`, said when the state changed from `before` (the one the
    * player last heard) to `after` by a move, an undo or a redo: only what changed, for a level whose whole state
-   * is too long to hear after every move (level 16's jars). Return undefined to have the whole line said, as after
-   * a restart. A level with it should have `describeMap`, so the whole puzzle can still be read when wished.
+   * is too long to hear after every move (level 16's jars). It is never asked after a restart: the moves list
+   * then says the whole line, as at the start. Return undefined to have the whole line said. A level with it should have `describeMap`, so the whole puzzle can still be read when wished.
    */
   describeChange?(before: S, after: S): string | undefined;
   /**

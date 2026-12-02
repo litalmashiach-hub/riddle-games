@@ -26,11 +26,12 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
   const map = status.kind === 'playing' ? rules.describeMap?.(state) : undefined;
   // The line is worked out once for each state, against the state the player heard before it, so that a level that
   // says only what changed (describeChange) says it once, and the line holds until the next move, undo or redo.
-  const heard = useRef<{ rules: RiddleRules<any, any>; state: unknown; status: RiddleStatus['kind']; line: string } | null>(null);
+  // A restart is a fresh start: it has no state before it, so the whole line is said again, as at the start.
+  const heard = useRef<{ rules: RiddleRules<any, any>; state: unknown; status: RiddleStatus['kind']; resetCount: number; line: string } | null>(null);
   const last = heard.current;
-  if (!last || last.rules !== rules || last.state !== state || last.status !== status.kind) {
-    const before = last && last.rules === rules ? last.state : undefined;
-    heard.current = { rules, state, status: status.kind, line: spokenState(rules, state, status, moveCount, moveNoun, before) };
+  if (!last || last.rules !== rules || last.state !== state || last.status !== status.kind || last.resetCount !== resetCount) {
+    const before = last && last.rules === rules && last.resetCount === resetCount ? last.state : undefined;
+    heard.current = { rules, state, status: status.kind, resetCount, line: spokenState(rules, state, status, moveCount, moveNoun, before) };
   }
   const line = heard.current!.line;
   const list = useRef<HTMLUListElement>(null);
