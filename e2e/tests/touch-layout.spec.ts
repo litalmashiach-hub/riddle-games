@@ -363,11 +363,13 @@ for (const [what, width, height] of [
 }
 
 /**
- * The SD/HD switch holds two letters, where its neighbours hold an icon, and was drawn smaller than they are
- * (40.6 by 38 against 46 by 42). Apple's accessibility audit measures the drawing, not the unseen pad, and named
- * it alone on the top bar. It is now drawn no smaller than its neighbours, and the bar is no taller for it.
+ * The SD/HD switch holds two letters, where its neighbours hold an icon. It was drawn smaller than they are
+ * (40.6 by 38 against 46 by 42), and Apple's accessibility audit, which measures the drawing and not the unseen
+ * pad, named it alone on the top bar; with grown words it was larger than they are (55 by 54 at the largest
+ * size) and stood off their line. It is now drawn exactly as large as its neighbours at every text size, on
+ * their line, and its letters grow inside it.
  */
-for (const [name, body] of [['standard', SYSTEM_BODY.standard], ['largest', SYSTEM_BODY.ax5]] as const) {
+for (const [name, body] of [['standard', SYSTEM_BODY.standard], ['largest plain', SYSTEM_BODY.xxxLarge], ['first accessibility', SYSTEM_BODY.ax1], ['largest', SYSTEM_BODY.ax5]] as const) {
   test(`the SD/HD switch is drawn as large as its neighbours at the ${name} text size`, async ({ page }) => {
     test.skip(test.info().project.name.startsWith('app-'), 'website build with ?debug');
     await setSystemBodySize(page, body);
@@ -377,15 +379,20 @@ for (const [name, body] of [['standard', SYSTEM_BODY.standard], ['largest', SYST
     await settled(page);
     const box = async (label: string | RegExp) => (await page.getByRole('button', { name: label }).first().boundingBox())!;
     const [quality, sound, rules, back] = [await box(/^(SD|HD) graphics$/), await box('Sound'), await box('Rules'), await box('Back to levels')];
-    expect(quality.width, 'width of the switch').toBeGreaterThanOrEqual(sound.width - 0.5);
-    expect(quality.height, 'height of the switch').toBeGreaterThanOrEqual(sound.height - 0.5);
-    if (name === 'standard') {
-      // The round buttons keep their size and their line: the switch is as tall as they are, and no taller.
-      for (const b of [sound, rules, back]) expect([Math.round(b.width), Math.round(b.height)], 'a round button').toEqual([46, 42]);
-      expect(Math.round(quality.height), 'height of the switch').toBe(42);
-      expect(quality.y, 'top of the switch, beside Sound').toBeCloseTo(sound.y, 0);
-      expect(back.y, 'top of Back to levels, on the same line').toBeCloseTo(sound.y, 0);
-    }
+    // The round buttons keep their size and their line at every text size, and the switch has both.
+    for (const b of [sound, rules, back]) expect([Math.round(b.width), Math.round(b.height)], 'a round button').toEqual([46, 42]);
+    expect([quality.width, quality.height], 'the size of the switch').toEqual([sound.width, sound.height]);
+    expect(quality.y, 'top of the switch, beside Sound').toBeCloseTo(sound.y, 0);
+    expect(back.y, 'top of Back to levels, on the same line').toBeCloseTo(sound.y, 0);
+    // Its letters grow with the words, and stay whole inside it.
+    const letters = await page.getByRole('button', { name: /^(SD|HD) graphics$/ }).first().evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const [t, b] = [range.getBoundingClientRect(), button.getBoundingClientRect()];
+      return { size: parseFloat(getComputedStyle(button).fontSize), spare: Math.min(t.left - b.left, b.right - t.right, t.top - b.top, b.bottom - t.bottom) };
+    });
+    expect(letters.size, 'size of the letters').toBeCloseTo(12 * Math.min(2, body / 17), 0);
+    expect(letters.spare, 'room between the letters and the edge of the switch').toBeGreaterThanOrEqual(2);
     // Still a touch area of 44 by 44 that is its own, with nothing of its neighbours'.
     await expectTouchable(page, [/^(SD|HD) graphics$/, 'Sound', 'Rules'], `the top bar at the ${name} text size`);
   });

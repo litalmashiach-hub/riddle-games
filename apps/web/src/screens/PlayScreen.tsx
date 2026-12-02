@@ -270,8 +270,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
         </div>
         <div className="pointer-events-auto flex items-center gap-2 short:ml-auto">
-          {/* Its two letters alone would make it smaller than the round buttons beside it (40.6 by 38): it is drawn as large as they are, 46 by 42. */}
-          <Button onClick={() => setQuality(quality === 'high' ? 'low' : 'high')} className="min-h-[42px] min-w-[46px] !px-3 text-xs" tone="readout" aria-label={quality === 'high' ? 'HD graphics' : 'SD graphics'}>
+          {/* Its two letters alone would make it smaller than the round buttons beside it (40.6 by 38), and grown they made it
+              larger (55 by 54): it is drawn exactly as large as they are, 46 by 42, at every text size. The letters grow inside it. */}
+          <Button onClick={() => setQuality(quality === 'high' ? 'low' : 'high')} className="h-[42px] w-[46px] !p-0 text-xs leading-none" tone="readout" aria-label={quality === 'high' ? 'HD graphics' : 'SD graphics'}>
             {quality === 'high' ? 'HD' : 'SD'}
           </Button>
           <Button onClick={toggleSound} className="!px-3" tone="readout" aria-label="Sound" aria-pressed={sound}>
