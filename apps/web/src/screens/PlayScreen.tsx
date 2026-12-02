@@ -1,7 +1,7 @@
 import { createSession, guideStepFor, starsFor, type RiddleLevel } from '@riddle/engine';
 import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -11,6 +11,7 @@ import { APP_SHELL, hasTestFlag } from '../appShell';
 import { Button } from '../components/Button';
 import { GuideOverlay, GuideTracker } from '../components/FirstPlayGuide';
 import { ReleaseOnLeave } from '../components/ReleaseOnLeave';
+import { SceneCanvas } from '../components/SceneCanvas';
 import { SceneGuard, sceneWaitMs } from '../components/SceneGuard';
 import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, UndoIcon } from '../components/Icons';
 import { Stars } from '../components/Stars';
@@ -195,13 +196,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
     <div ref={playRoot} className="relative h-full w-full select-none overflow-hidden" style={{ background: look.fog }}>
       {/* Never a blank level: a scene that can't be drawn, or loses its 3D context, says so and offers two ways out. */}
       <SceneGuard onExit={onExit} onRetry={() => { setSceneReady(false); setSceneStuck(false); }} stuck={sceneStuck && !sceneReady}>
-      <Canvas
-        // Drawn only when something changes, and at 30 frames a second at rest (see DrawOnChange).
-        frameloop="demand"
-        shadows
-        flat
+      {/* The sitting's one canvas and 3D context, put into this screen while the level is open (SceneCanvas.tsx). */}
+      <SceneCanvas
         dpr={quality === 'high' ? [1, TOUCH ? 1.5 : 2] : [1, 1.25]}
-        gl={{ antialias: false, powerPreference: 'high-performance' }}
         camera={{ position: cam.position, fov: cam.fov ?? 42, near: 0.1, far: 500 }}
         {...sceneTaps}
         // The scene itself is drawn, not made of controls: the canvas gets a name, so VoiceOver says where the player is.
@@ -239,7 +236,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
         </Suspense>
         </ReleaseOnLeave>
-      </Canvas>
+      </SceneCanvas>
       </SceneGuard>
 
       {/* Curtain while the scene builds */}
