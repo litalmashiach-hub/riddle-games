@@ -1,0 +1,91 @@
+# Loading on demand
+
+The game is not one script. Its first script holds the level map, the About screen and what they share
+(React, the page's animation library, the sound and music, the saved stars). Everything a level needs comes
+in files of its own, fetched when a level is opened, or a little before:
+
+| File of the build | What is in it | When it is fetched |
+| --- | --- | --- |
+| `assets/index-*.js` | The first script: map, About screen, settings, sound, music. | With the page. |
+| `assets/PlayScreen-*.js`, `assets/three-*.js` | The play screen, the 3D library (three.js) and its React binding. | Once: in the map's first idle moment, or with the first level opened. |
+| `assets/level-NN-name-*.js` | One level: its scene, its rules, the art it makes in code. | When the level is opened, or just before (below). |
+| a few more `assets/*.js` | Pieces that several levels share (the hint ring, the river valley, the cartoon kit). | With the first level that needs them. |
+
+Every one of these is a file of the build itself, asked for by a path beside the asking file (`./level-…js`).
+So they load from the app's own bundle in the iPhone and iPad app, with no network, and from whatever folder
+the website is served from. Nothing is fetched from another host, and nothing is fetched that the build does
+not hold. On the website the offline service worker lists every built file, these too (`vite.config.ts`).
+
+## Where it is done
+
+- `apps/web/src/levels.ts` is the one list of levels. `PLAN` says what the map shows of each level (number,
+  id, title, world, tagline) and `BUILT` has one `import()` per built level. An entry's `level` is not the
+  level but a handle: `level.load()` fetches it (once; later calls join the first), `level.loaded()` gives it
+  if it is here. An entry with a `level` is a built level, as before.
+- `apps/web/src/levelPreload.ts` fetches the play screen, and fetches ahead.
+- `apps/web/src/screens/LevelGate.tsx` stands before the play screen: it waits for the play screen's code and
+  the level's, and shows the loading sign or the "didn't open" card meanwhile.
+- `apps/web/vite.config.ts` names the files. Which module goes in which file is the bundler's own choice.
+
+The map and the music go by `PLAN` alone, since the level itself may not be here yet. A test holds the two
+together (`packages/engine/src/levels.test.ts`: the list says of each level what the level says of itself).
+
+## Fetching ahead
+
+Most levels open at once, because their code was fetched before the tap:
+
+- On the map (and the About screen), once the screen has settled: the play screen, and then the level the
+  player is up to, the first one without a star. One file at a time, each in an idle moment.
+- A finger down on an open level card, or the keyboard's focus on it: that level.
+- The tap itself: the load starts with the tap, while the map still fades out.
+- A win: the next level, while the win is celebrated.
+- A start that opens a level directly (an address that names one, or a level left unfinished): at once, before
+  the first screen is drawn.
+
+Nothing is fetched ahead while a level's scene is being built: that is when the page is busiest.
+
+## The loading sign
+
+If a level's code is not here when its screen opens, the screen shows the world's colours and the level's
+number, as the play screen's own curtain does (one takes over from the other unseen). After 300 ms
+(`LOADING_SIGN_AFTER_MS`) it also says "Opening level N", with the game's three dots and the way back to the
+map. A level that arrives sooner shows no sign, and a level that is already here shows not even the colours:
+the play screen is drawn directly.
+
+- For a screen reader the sign is a status (`role="status"`), which is polite: the words are said after what
+  is being said, once. The region is in the page, empty, before the words are put in it. The focus is not moved
+  and nothing is closed off: it is no dialog.
+- With Reduce Motion the dots stand still and the words are simply there (`index.css`).
+- Then the play screen takes over, with its own "Setting the scene" sign while the 3D scene is built.
+
+## A level that can't be fetched
+
+It should not happen in the app, where the files are in the bundle. If it does (or on the website, when the
+connection drops between the map and a level that was not fetched ahead), a card says "This level didn't
+open", with **Try again**, which asks for the files anew, and **All levels**. Never a blank screen. A failed
+fetch is forgotten, so the next try is a new one.
+
+## A level left unfinished
+
+The save (`packages/engine/src/levelSave.ts`) names the level and its moves. On a start it is read as before;
+the level's code is asked for at once; the save waits, untouched, until the code is here; then the play screen
+replays the moves on the level's own rules, exactly as before.
+
+## Adding a level
+
+One line in `BUILT` in `levels.ts`, under the level's number (docs/adding-a-level.md). Never import a level's
+package anywhere else in `apps/web/src` outside a test: a plain `import` would put that level, and the 3D
+library with it, back into the first script. The same goes for `three`, `@react-three/*` and `@riddle/props`
+in a file the map uses. `e2e/tests/level-loading.spec.ts` fails if the first script comes to need a level, the
+play screen or the 3D library, or grows past 650 kB.
+
+## Tests
+
+- `packages/engine/src/levels.test.ts`, `levelSave.test.ts`, `apps/web/src/movesList.test.ts`: load every
+  level through the list, as the game does.
+- `e2e/tests/level-loading.spec.ts`, in the built game at both sideways iPhone sizes: the map works with every
+  other script held back, then fetches ahead; a slow level shows the sign after a moment, as a polite status,
+  with the way back; a level that is here shows none; Reduce Motion; a refused file brings the card, and both
+  its buttons work; a level left unfinished comes back exactly when its code arrives late; both builds hold
+  every script they name, by a path beside the asking file; and each build, served from a folder, opens a level
+  from its own files and asks for nothing outside the folder.
