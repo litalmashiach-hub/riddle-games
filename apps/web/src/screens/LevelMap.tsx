@@ -6,6 +6,7 @@ import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
 import { upNext } from '../journey';
+import { ENDLESS_TAGLINE, ENDLESS_TITLE } from '../endless/jugRiddles';
 import { LEVELS, WORLD_ORDER, type LevelEntry } from '../levels';
 import { GearIcon } from './AboutScreen';
 import { SHOWN_NAME } from '../about/shown';
@@ -42,7 +43,7 @@ const CARD_SHADE = 'before:pointer-events-none before:absolute before:-z-10 befo
 
 const MAP_BACKGROUND = 'radial-gradient(1200px 700px at 20% -10%, #3b82c4 0%, #1b3b5f 45%, #0f2236 100%)';
 
-export function LevelMap(props: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void }) {
+export function LevelMap(props: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   return useShortScreen() ? <SidewaysMap {...props} /> : <TallMap {...props} />;
 }
 
@@ -50,7 +51,7 @@ export function LevelMap(props: { progress: Progress; onPlay: (id: string) => vo
  * Phone held sideways: a level select that fills the screen. A slim header, then one row of level
  * cards that swipes sideways, grouped by world, opening on the level the player is up to.
  */
-function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void }) {
+function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
   // The level the player is up to: the first open one without a star. With every level solved there is none,
@@ -104,12 +105,13 @@ function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay
             </section>
           );
         })}
+        <EndlessSection compact onPlay={onEndless} />
       </div>
     </div>
   );
 }
 
-function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void }) {
+function TallMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
   return (
@@ -153,6 +155,7 @@ function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (i
             </motion.section>
           );
         })}
+        <EndlessSection onPlay={onEndless} />
       </div>
     </div>
   );
@@ -222,6 +225,79 @@ function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry
         </>
       )}
     </motion.button>
+  );
+}
+
+/**
+ * After the last world: the one way into Endless Jugs (apps/web/src/endless), riddles made in code, one after
+ * another. Always open, and it keeps no stars: its card shows an endless sign where a level's shows its number.
+ */
+function EndlessSection({ compact, onPlay }: { compact?: boolean; onPlay: () => void }) {
+  const look = WORLDS.meadow;
+  const grown = useTextGrown();
+  const words = (
+    <>
+      <h3 className={`text-outline font-display font-semibold leading-tight ${compact ? 'text-card-title' : 'text-xl'}`}>{ENDLESS_TITLE}</h3>
+      <p className={`mt-1 text-white/90 ${compact ? 'text-xs leading-snug' : 'text-sm'}`}>{ENDLESS_TAGLINE}</p>
+    </>
+  );
+  const card = (
+    <motion.button
+      whileHover={{ y: compact ? -3 : -6, rotate: -0.6 }}
+      whileTap={{ scale: 0.97 }}
+      onClick={onPlay}
+      className={`group relative cursor-pointer overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'}`}
+      style={{ background: look.uiGradient }}
+      aria-label={`${ENDLESS_TITLE}: ${ENDLESS_TAGLINE}`}
+      data-testid="endless-card"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
+      {compact && grown ? (
+        <div className="relative isolate flex h-full flex-col p-3 text-left">
+          <span aria-hidden className="self-start rounded-full bg-black/35 px-2.5 font-display text-xl font-bold leading-snug [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</span>
+          <div className={`relative mt-auto w-full before:-inset-x-3 before:-bottom-3 before:-top-6 ${CARD_SHADE}`}>{words}</div>
+        </div>
+      ) : compact ? (
+        <div className="relative isolate flex h-full flex-col items-center p-3 text-center">
+          <div className="h-6" />
+          <div className="grid min-h-0 flex-1 place-items-center">
+            <div aria-hidden className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-black/30 font-display text-[2.6rem] font-bold leading-none shadow-[inset_0_2px_0_rgb(255_255_255/0.45),0_6px_14px_rgb(0_0_0/0.25)] [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</div>
+          </div>
+          <div className={`relative w-full before:-inset-x-3 before:-bottom-3 before:-top-10 ${CARD_SHADE}`}>{words}</div>
+        </div>
+      ) : (
+        <>
+          <div aria-hidden className="absolute -bottom-10 -right-6 font-display text-[9rem] font-bold leading-none text-white/15 transition-transform duration-500 group-hover:scale-110">∞</div>
+          <div className="relative isolate flex h-full flex-col p-5 grown:min-h-44">
+            <span className="self-start rounded-full bg-black/50 px-2.5 py-0.5 font-display text-xs font-semibold tracking-wider">NO LAST LEVEL</span>
+            <div className={`relative mt-auto before:-inset-x-5 before:-bottom-5 before:-top-10 ${CARD_SHADE}`}>{words}</div>
+          </div>
+        </>
+      )}
+    </motion.button>
+  );
+  if (compact)
+    return (
+      <section className="flex shrink-0 flex-col" aria-label="Endless">
+        <div className="sticky left-0 flex h-7 shrink-0 items-start whitespace-nowrap grown:h-auto grown:pb-1">
+          <div className={`flex h-6 items-baseline gap-2 px-2.5 grown:h-auto grown:py-0.5 ${LABEL_PILL}`}>
+            <span className="font-display text-2xs font-semibold uppercase tracking-widest" style={{ color: look.accent }}>Extra</span>
+            <h2 className="text-outline font-display text-lg font-semibold leading-6 grown:leading-tight">Endless</h2>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 gap-3">
+          <div className="h-full w-[10.5rem] shrink-0 grown:w-[calc(10.5rem*var(--text-grow))]">{card}</div>
+        </div>
+      </section>
+    );
+  return (
+    <motion.section initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: '-60px' }} transition={{ type: 'spring', stiffness: 90, damping: 16 }} className="mt-12" aria-label="Endless">
+      <div className="mb-4 flex items-baseline gap-3">
+        <span className={`px-2.5 py-0.5 font-display text-sm font-semibold uppercase tracking-widest ${LABEL_PILL}`} style={{ color: look.accent }}>Extra</span>
+        <h2 className="text-outline font-display text-2xl font-semibold sm:text-3xl">Endless</h2>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">{card}</div>
+    </motion.section>
   );
 }
 

@@ -37,13 +37,24 @@ interface Props {
   guideSeen?: boolean;
   /** Called the moment the first-play guide shows, so it is never shown again. */
   onGuideSeen?: () => void;
+  /** What the screen calls this riddle, before its number: "Level", or "Riddle" in the endless mode. */
+  noun?: string;
+  /** The words on the win card's button to `onNext`. */
+  nextLabel?: string;
+  /**
+   * True for a riddle that must leave nothing on the device: the endless mode's (docs/endless-jugs.md).
+   * Its moves are not kept as a level's are (levelSave.ts in the engine), and no save is read for it. Whatever
+   * else the play screen comes to keep must be skipped when this is set; e2e/tests/endless-jugs.spec.ts holds that.
+   */
+  keepsNothing?: boolean;
 }
 
-export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen }: Props) {
+export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
   // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
   // engine). The save follows every move from then on, and is cleared on a win, a loss, a restart or leaving.
-  const session = useMemo(() => createSession(level, resumeLevel(level)), [level]);
-  useEffect(() => keepLevelSaved(session), [session]);
+  // Not a riddle that keeps nothing (the endless mode's): it is neither read from a save nor written to one.
+  const session = useMemo(() => createSession(level, keepsNothing ? null : resumeLevel(level)), [level, keepsNothing]);
+  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session)), [session, keepsNothing]);
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;
@@ -150,7 +161,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const grown = useTextGrown();
   const wonButtons = (
     <div className={`grid gap-2 ${grown ? 'mt-2' : 'mt-5 short:mt-3'}`}>
-      {onNext && <Button tone="gold" className="!py-3 text-lg short:!py-2.5" onClick={onNext}>Next level</Button>}
+      {onNext && <Button tone="gold" className="!py-3 text-lg short:!py-2.5" onClick={onNext}>{nextLabel}</Button>}
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={s.restart}>Play again</Button>
         <Button onClick={onExit}>All levels</Button>
@@ -197,7 +208,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           // Reduce Motion holds the scene's clock, so every level's ambient loops stand still (see reducedMotion.ts).
           steadyClock(clock);
           gl.domElement.setAttribute('role', 'img');
-          gl.domElement.setAttribute('aria-label', `Level ${level.number}: ${level.title}, the riddle's scene`);
+          gl.domElement.setAttribute('aria-label', `${noun} ${level.number}: ${level.title}, the riddle's scene`);
         }}
       >
         <DrawOnChange session={session} ready={sceneReady} />
@@ -249,7 +260,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             <HomeIcon />
           </Button>
           <div data-hud-panel className="glass-readout hidden rounded-2xl px-4 py-1.5 sm:block short:hidden">
-            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">Level {level.number} · {look.name}</div>
+            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">{`${noun} ${level.number} · ${look.name}`}</div>
             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
           </div>
         </div>
@@ -326,7 +337,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
         {showRules && (
           <Modal
             key="rules"
-            label={`Rules: level ${level.number}, ${level.title}`}
+            label={`Rules: ${noun.toLowerCase()} ${level.number}, ${level.title}`}
             wide
             aside={
               <>
@@ -345,7 +356,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
               </>
             }
           >
-            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>Level {level.number} · {look.name}</div>
+            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>{`${noun} ${level.number} · ${look.name}`}</div>
             <h2 className="mt-1 font-display text-3xl font-bold short:text-2xl">{level.title}</h2>
             <ul className="mt-4 space-y-2 text-left short:mt-3 short:space-y-1.5 short:text-15 short:leading-snug">
               {level.instructions.map((t, i) => (

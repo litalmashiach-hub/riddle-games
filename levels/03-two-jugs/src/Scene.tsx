@@ -10,13 +10,13 @@ import { Pouring } from './Pouring';
 import { Duck } from './Duck';
 import { oopsSound } from './audio';
 import { DIMS, FILL_BASE, HOME, MOVE_MS, PIER_LIP_X, PIER_Y, PIER_Z, PUMP_POS, type Anim } from './layout';
-import { canDo, CAPACITY, GOAL, JUGS, otherJug, type JugId, type Move, type State } from './rules';
+import { canDo, JUGS, LEVEL_3, otherJug, type JugId, type JugSpec, type Move, type State } from './rules';
 import { Butterflies, Cobbles, GoalSign, Pump, RiverTarget, Well } from './Yard';
 
 export { MOVE_MS };
 
 /** A short, friendly reason a move would do nothing. */
-function whyNot(s: State, m: Move): string {
+function whyNot(s: State, m: Move, CAPACITY: Record<JugId, number>): string {
   const cap = CAPACITY[m.jug];
   if (m.kind === 'fill') return `It's already full! ${cap} of ${cap} L 🌊`;
   if (m.kind === 'empty') return "It's already empty! 🏜️";
@@ -26,7 +26,9 @@ function whyNot(s: State, m: Move): string {
 
 const sameMove = (a: Move | null, b: Move | null) => !!a && !!b && a.kind === b.kind && a.jug === b.jug;
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+/** `spec`: the riddle's numbers, level 3's when left out. The endless mode plays its riddles in this scene (see `makeScene`). */
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, spec = LEVEL_3 }: SceneProps<State, Move> & { spec?: JugSpec }) {
+  const { capacity: CAPACITY, goal: GOAL } = spec;
   /** The jug the player has picked up (UI only, not a move). */
   const [selected, setSelected] = useState<JugId | null>(null);
   const [burst, setBurst] = useState(0);
@@ -104,9 +106,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   };
   const act = (m: Move) => {
     if (locked) return;
-    if (!canDo(state, m)) {
+    if (!canDo(state, m, CAPACITY)) {
       setSelected(null);
-      refuse(m.jug, whyNot(state, m));
+      refuse(m.jug, whyNot(state, m, CAPACITY));
       return;
     }
     play(m);
@@ -131,11 +133,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Cobbles />
       <Well position={[6.55, 0.22, -1.85]} />
       <Pump anim={anim} onClick={atPump} disabled={locked} />
-      <GoalSign position={[3.6, groundHeight(3.6, -2.0), -2.0]} rotation={0.3} />
+      <GoalSign position={[3.6, groundHeight(3.6, -2.0), -2.0]} rotation={0.3} goal={GOAL} />
       <RiverTarget onClick={atRiver} disabled={locked} />
       <Butterflies />
-      <Pouring anim={anim} />
-      <Duck anim={anim} />
+      <Pouring anim={anim} capacity={CAPACITY} />
+      <Duck anim={anim} capacity={CAPACITY} />
       {oops && (
         <Overlay key={oops.n} position={oops.where} zIndex={7}>
           <Pill>{oops.text}</Pill>
@@ -153,6 +155,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           disabled={locked}
           oops={oops?.jug === j ? oops.at : -1e9}
           onClick={() => pick(j)}
+          spec={spec}
         />
       ))}
 
@@ -164,7 +167,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </mesh>
       ))}
 
-      {selected && !busy && !over && <ActionMenu jug={selected} state={state} hint={hint} onAct={act} />}
+      {selected && !busy && !over && <ActionMenu jug={selected} state={state} hint={hint} onAct={act} capacity={CAPACITY} />}
       {selected && !busy && <HintRing position={[HOME[selected][0], HOME[selected][1] + 0.02, HOME[selected][2]]} radius={DIMS[selected].r + 0.2} color="#7ee0b0" />}
       {hintAt && <HintRing position={[hintAt.p[0], hintAt.p[1] + 0.03, hintAt.p[2]]} radius={hintAt.r} />}
 
@@ -181,7 +184,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {celebrate && winner && (
         <>
           <Overlay position={[HOME[winner][0], HOME[winner][1] + DIMS[winner].h + 0.85, HOME[winner][2]]}>
-            <Pill tone="gold">4 L! 🎉</Pill>
+            <Pill tone="gold">{GOAL} L! 🎉</Pill>
           </Overlay>
           <HintRing position={[HOME[winner][0], HOME[winner][1] + 0.03, HOME[winner][2]]} radius={DIMS[winner].r + 0.3} color="#ffd166" />
           <Sparkles count={40} scale={[1.2, 1.4, 1.2]} position={[HOME[winner][0], HOME[winner][1] + 0.6, HOME[winner][2]]} size={6} speed={0.8} color="#ffd166" />
@@ -211,7 +214,7 @@ const btn = (on: boolean, glow: boolean): CSSProperties => ({
  * Floating buttons above the held jug: fill, empty, pour. On a phone held sideways there is no room
  * for three of them one above the other between the top edge and the jug's own label, so they stand in a row.
  */
-function ActionMenu({ jug, state, hint, onAct }: { jug: JugId; state: State; hint: Move | null; onAct(m: Move): void }) {
+function ActionMenu({ jug, state, hint, onAct, capacity: CAPACITY }: { jug: JugId; state: State; hint: Move | null; onAct(m: Move): void; capacity: Record<JugId, number> }) {
   const row = useThree((s) => s.size.width > s.size.height && s.size.height <= 500);
   const to = otherJug(jug);
   // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow".
@@ -229,7 +232,7 @@ function ActionMenu({ jug, state, hint, onAct }: { jug: JugId; state: State; hin
       <style>{`@keyframes jugs-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes jugs-pop{from{transform:scale(0)}to{transform:scale(1)}}.jugs-act{position:relative}.jugs-act::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}`}</style>
       <div style={{ display: 'flex', flexDirection: row ? 'row' : 'column', gap: row ? 8 : 6, alignItems: 'center', animation: 'jugs-pop .3s cubic-bezier(.34,1.56,.64,1)' }}>
         {items.map(({ m, label, say }) => {
-          const on = canDo(state, m);
+          const on = canDo(state, m, CAPACITY);
           return (
             <button key={m.kind} className="jugs-act" aria-label={say} aria-disabled={!on} style={btn(on, sameMove(hint, m))} onClick={() => onAct(m)}>
               {label}
@@ -239,4 +242,11 @@ function ActionMenu({ jug, state, hint, onAct }: { jug: JugId; state: State; hin
       </div>
     </Overlay>
   );
+}
+
+/** This scene for a riddle with other numbers than level 3's. */
+export function makeScene(spec: JugSpec) {
+  return function CustomScene(props: SceneProps<State, Move>) {
+    return <Scene {...props} spec={spec} />;
+  };
 }

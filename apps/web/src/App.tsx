@@ -3,6 +3,7 @@ import { hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, t
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { finaleLine } from './hint';
+import { EndlessJugs } from './endless/EndlessJugs';
 import { finishesGame } from './journey';
 import { LEVELS } from './levels';
 import { AboutScreen } from './screens/AboutScreen';
@@ -15,6 +16,9 @@ const levelFromHash = () => {
   const m = location.hash.match(/^#\/level\/([\w-]+)/);
   return m ? (LEVELS.find((l) => l.id === m[1] && l.level)?.id ?? null) : null;
 };
+
+/** `#/endless` is Endless Jugs: generated riddles, one after another (endless/EndlessJugs.tsx). */
+const endlessFromHash = () => /^#\/endless\b/.test(location.hash);
 
 /** `#/about` is the About and settings screen. */
 const aboutFromHash = () => /^#\/about\b/.test(location.hash);
@@ -36,6 +40,7 @@ export function App() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
   const [playing, setPlaying] = useState<string | null>(firstLevel);
   const [about, setAbout] = useState(aboutFromHash);
+  const [endless, setEndless] = useState(endlessFromHash);
 
   // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
   // opens fresh next time. Opening it again is a new start, as before.
@@ -48,6 +53,7 @@ export function App() {
     const onHash = () => {
       setPlaying(levelFromHash());
       setAbout(aboutFromHash());
+      setEndless(endlessFromHash());
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -57,12 +63,21 @@ export function App() {
     location.hash = id ? `#/level/${id}` : '#/';
     setPlaying(id);
     setAbout(false);
+    setEndless(false);
+  }, []);
+
+  const openEndless = useCallback(() => {
+    location.hash = '#/endless';
+    setPlaying(null);
+    setAbout(false);
+    setEndless(true);
   }, []);
 
   const openAbout = useCallback((show: boolean) => {
     location.hash = show ? '#/about' : '#/';
     setPlaying(null);
     setAbout(show);
+    setEndless(false);
   }, []);
 
   /**
@@ -77,7 +92,7 @@ export function App() {
 
   const entry = LEVELS.find((l) => l.id === playing);
   // The music of the level's world, or the map's (also under About & settings).
-  const scene = entry?.level?.world ?? 'map';
+  const scene = entry?.level?.world ?? (endless ? 'meadow' : 'map');
   useEffect(() => setMusicScene(scene), [scene]);
   const nextBuilt = entry ? LEVELS.find((l) => l.number > entry.number && l.level) : undefined;
   // The last level, with every other one solved: its win finishes the game, and its card says so.
@@ -99,13 +114,17 @@ export function App() {
             onGuideSeen={() => setProgress((p) => markGuideSeen(p, entry.id))}
           />
         </motion.div>
+      ) : endless ? (
+        <motion.div key="endless" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+          <EndlessJugs onExit={() => open(null)} />
+        </motion.div>
       ) : about ? (
         <motion.div key="about" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <AboutScreen progress={progress} onBack={() => openAbout(false)} onReset={resetProgress} />
         </motion.div>
       ) : (
         <motion.div key="map" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-          <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} />
+          <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} />
         </motion.div>
       )}
     </AnimatePresence>

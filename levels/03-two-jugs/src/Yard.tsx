@@ -4,6 +4,7 @@ import { groundHeight, toon } from '@riddle/props';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pumpSound } from './audio';
+import { GOAL } from './rules';
 import { FLOW_END, GO_MS, PUMP_POS, SPOUT, YARD_CENTER, YARD_RADIUS, YARD_Y, type Anim } from './layout';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -194,7 +195,7 @@ export function Well({ position }: { position: [number, number, number] }) {
 }
 
 /** Paints the goal onto a canvas so the sign has crisp text with no extra DOM. */
-function useSignTexture() {
+function useSignTexture(goal: number) {
   return useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -222,23 +223,23 @@ function useSignTexture() {
     g.font = '700 46px Fredoka, system-ui, sans-serif';
     g.fillText('Measure exactly', 258, 78);
     g.font = '700 128px Fredoka, system-ui, sans-serif';
-    g.fillText('4 L', 258, 212);
+    g.fillText(`${goal} L`, 258, 212);
     g.fillStyle = '#fff4d6';
     g.font = '700 46px Fredoka, system-ui, sans-serif';
     g.fillText('Measure exactly', 256, 74);
     g.fillStyle = '#ffd166';
     g.font = '700 128px Fredoka, system-ui, sans-serif';
-    g.fillText('4 L', 256, 206);
+    g.fillText(`${goal} L`, 256, 206);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
-  }, []);
+  }, [goal]);
 }
 
 /** Wooden signpost with the goal painted on it. */
-export function GoalSign({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
-  const tex = useSignTexture();
+export function GoalSign({ position, rotation = 0, goal = GOAL }: { position: [number, number, number]; rotation?: number; goal?: number }) {
+  const tex = useSignTexture(goal);
   const dark = toon('#6d4223');
   const board = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }), [tex]);
   return (
