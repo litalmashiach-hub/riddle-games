@@ -84,7 +84,8 @@ const worldOf = (page: Page) => page.evaluate(() => window.__riddle!.getState().
 async function expectPlaying(page: Page, scene = 'map') {
   await expect.poll(async () => (await view(page)).playing, { message: 'the music plays' }).toBe(true);
   const before = await view(page);
-  await page.waitForTimeout(2500);
+  // Notes are made a bar at a time, and the slowest piece's bar is 4.4 seconds.
+  await page.waitForTimeout(5000);
   const after = await view(page);
   expect(after.notes, 'it goes on making notes').toBeGreaterThan(before.notes);
   expect(after.piece).toBe(scene);

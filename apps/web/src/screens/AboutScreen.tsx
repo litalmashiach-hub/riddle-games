@@ -139,8 +139,11 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
     <div className="mx-auto flex max-w-xl flex-col gap-3">
       {/* On a sideways phone the gold tab already names the page, and without the title the rows fit. */}
       <PageTitle className="short:sr-only">Settings</PageTitle>
-      <Switch label="Sound" hint="The game's sound effects and its music." on={sound} onChange={toggleSound} />
-      <Switch label="Music" hint={sound ? 'Calm music while you think.' : 'Calm music while you think. Plays when Sound is on.'} on={music} onChange={toggleMusic} />
+      {/* Sound and Music side by side on a sideways phone, so that Reset progress stays in view without scrolling. */}
+      <div className="flex flex-col gap-3 short:grid short:grid-cols-2">
+        <Switch label="Sound" hint="Sound effects and music." on={sound} onChange={toggleSound} />
+        <Switch label="Music" hint={sound ? 'Calm, for thinking.' : 'Plays when Sound is on.'} on={music} onChange={toggleMusic} />
+      </div>
       <Switch label="HD graphics" hint="Sharper picture and glow. Turn it off if the game feels slow." on={quality === 'high'} onChange={() => setQuality(quality === 'high' ? 'low' : 'high')} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-white/[0.07] px-4 py-3 short:py-2.5">

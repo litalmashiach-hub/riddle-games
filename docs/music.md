@@ -1,0 +1,69 @@
+# Background music
+
+The game's music is made in code, like its sound effects: no audio file, sample or outside code, and no
+network request. It lives in `packages/fx/src/music/` and is plugged into the page by `packages/fx/src/music.ts`.
+
+| File | What it holds |
+| --- | --- |
+| `music/pieces.ts` | The six pieces as data: the level map's, and one per world. Tempo, mode, two chord progressions, the voices' sounds and levels. |
+| `music/compose.ts` | Turns a piece into notes, one bar at a time, the same notes for the same bar every time. |
+| `music/engine.ts` | Plays those notes on a Web Audio context: pad, low note, bell-like melody with an echo; fades and dips. |
+| `music/player.ts` | Decides when the music plays, and keeps it a second and a half ahead, twice a second. |
+| `music.ts` | Wires the player to the page: the first touch, the Sound and Music switches, the page hidden or shown. |
+
+## The pieces
+
+| Scene | Piece | Mode | Tempo |
+| --- | --- | --- | --- |
+| Level map, About & settings | Harbour Lanterns | C major, with sevenths | 66, in four |
+| Meadow River | Reed Boat | G major | 72, in three |
+| Ancient Temple | Sandstone Steps | D Dorian | 56, in four |
+| Sky Islands | Cloud Ferry | F Lydian, with sevenths | 62, in four |
+| Clockwork Citadel | Lamplit Halls | A minor | 54, in four |
+| Firefly Lagoon | Tide Pools | E-flat Mixolydian, with sevenths | 60, in four |
+
+Each is a cycle of 32 bars in four blocks: a two-bar motif and its answer, free phrases over a second
+progression, the motif varied, and a quiet "breath" of pad and low notes. Each cycle varies the motif and draws
+new phrases from a seeded random number generator, so no two cycles are the same, and since notes are made bar
+by bar there is no loop point and no seam. The pad sits at about 300 to 700 Hz, where a phone's own speaker
+plays well; the melody an octave or two above it.
+
+## How it behaves
+
+- **Starts only after the first touch or key**, on the effects' own AudioContext (`gameAudio()` in `sfx.ts`),
+  so the touch that lets the effects sound on an iPhone lets the music sound too, and the ring/silent switch
+  treats both alike. It fades in over three seconds.
+- **Sound off** in any of the game's sound buttons silences everything, music included. **Music off** in About &
+  settings silences the music only. The Music choice is saved in the settings entry beside quality and sound.
+- **Nothing runs while it is off**: with Sound or Music off, before the first touch, or with the page hidden, no
+  timer runs and no note is made.
+- **Hidden page** (the app in the background, another tab): the music stops and its timer with it. Shown again,
+  it waits for `soundLife.ts` to say sounds are heard (two drawn frames and 300 ms, or a touch), then fades in
+  from the start of the next eight-bar block of the piece. An AudioContext that is interrupted while the page
+  is shown (a call) gets no notes until it runs again.
+- **A level of another world** cross-fades to that world's piece; a level of the same world keeps the music
+  going. Back on the map, the map's piece comes back.
+- **Under the effects**: every sound of the game's, of any level's sound engine too, dips the music by about
+  6 dB for a moment (`soundLife.ts` tells `onSoundStart` listeners); a win or loss card dips it by about 12 dB for
+  2.6 seconds, under the fanfare or trombone and the level's own end scene.
+
+## Levels
+
+Every piece plays at about the same loudness: RMS -38 dBFS, about -35.5 LUFS, peaks near -25 dBFS, measured
+offline. The game's effects peak at -17 to -27 dBFS. A piece's `level` in `pieces.ts` sets it; measure again
+after changing a voice.
+
+## Tests
+
+- `packages/fx/src/music/music.test.ts`: the pieces (in mode, in range, a chord every two bars, sparse
+  melody, no cycle repeated in twenty minutes), the engine (each bar once, no gap, fades, cuts, dips) and the
+  player (first touch, both switches, hidden page, interrupted context, scenes), on a stand-in context
+  (`music/fakeAudio.ts`).
+- `packages/fx/src/settings.test.ts`: the Music setting is saved, read back, and on for an older entry.
+- `e2e/tests/music.spec.ts`, in the built website at both sideways iPhone sizes: no music before the first
+  tap; the map's piece, then the world's; Sound off and Music off silence it (no note, no timer), Music off is
+  remembered after a reload; a hidden page stops it and a shown one brings it back. The tests that listen to
+  the effects one by one (`undo-loss-sounds`, `undo-during-hops`, `back-from-background`) turn the music off
+  first, so its notes are not counted with them.
+
+What a browser cannot show: how it sounds on a real iPhone's speaker, and the ring/silent switch.
