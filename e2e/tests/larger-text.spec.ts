@@ -211,10 +211,11 @@ for (const size of GROWN) {
 /**
  * The rules card's how-to box (the right column on a phone held sideways) scrolls when its words don't fit. Its
  * edges then never run through a line of words: at rest it ends between two lines, with a mark for "more" below
- * it, and once scrolled an edge that hides words fades them out (apps/web/src/wholeLines.ts).
+ * it, and once scrolled an edge that hides words fades them out (apps/web/src/wholeLines.ts). The card's own
+ * words (`card-words`: the left column, with the title and the numbered rules) do the same.
  */
-async function howToBox(page: Page) {
-  return page.getByTestId('rules-how-to').evaluate((box) => {
+async function howToBox(page: Page, testid = 'rules-how-to') {
+  return page.getByTestId(testid).evaluate((box) => {
     const b = box.getBoundingClientRect();
     const lines: { text: string; top: number; bottom: number }[] = [];
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
@@ -229,6 +230,8 @@ async function howToBox(page: Page) {
     return {
       scrolls: box.scrollHeight - box.clientHeight > 1,
       wholeLines: lines.filter((l) => l.top >= b.top - 1 && l.bottom <= b.bottom + 1).length,
+      /** Lines that end below the box: words still to be scrolled to. */
+      linesBelow: lines.filter((l) => l.bottom > b.bottom + 1).length,
       cutAtTop: through(b.top),
       cutAtBottom: through(b.bottom),
       fade: style.maskImage !== 'none' ? style.maskImage : style.webkitMaskImage,
@@ -283,6 +286,78 @@ test.describe('the how-to box of the rules card', () => {
         const end = await howToBox(page);
         expect(end.cutAtBottom, `${where}: lines cut by the lower edge at the end`).toEqual([]);
         expect(end.fade, `${where}: the upper edge fades at the end`).toContain('linear-gradient');
+        expect((await go.boundingBox())!.y, `${where}: "Let's go!" keeps its place`).toBe(button.y);
+        await expect(go).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
+});
+
+/**
+ * The same for the card's own words, the left column on a phone held sideways: the level's name and its numbered
+ * rules. Grown, they don't fit beside the how-to box and scroll, and the card's lower edge ran through a line
+ * of them. Where only the column's empty lower padding is out of view, it is left alone, with no mark.
+ */
+test.describe('the words of the rules card', () => {
+  for (const [name, body] of Object.entries(SYSTEM_BODY)) {
+    test(`show only whole lines at the ${name} size, and scroll cleanly`, async ({ page }) => {
+      test.skip(appBuild(), 'website build with ?debug');
+      await setSystemBodySize(page, body);
+      // The first level, the longest rules (level 7) and the most how-to lines (level 12); two whose words the
+      // card's edge ran through at the standard size on the small iPhone (levels 13 and 23), and two more where it
+      // did at the largest size at both iPhone sizes (levels 24 and 33).
+      for (const id of ['wolf-two-sheep', 'jealous-couples', 'twelve-coins', 'leapfrog-lagoon', 'frog-parade', 'frosty-maze', 'watchful-owls']) {
+        const level = LEVELS.find((l) => l.dir.endsWith(id))!;
+        const where = `level ${level.number}`;
+        await page.goto('about:blank');
+        await page.goto(`?all&debug&quality=low#/level/${level.id}`);
+        await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();
+        const go = page.getByRole('button', { name: "Let's go!" });
+        const card = page.getByRole('dialog');
+        const more = page.getByTestId('card-words-more');
+        // The card springs in; let it land, however busy the machine is.
+        await page.waitForTimeout(800);
+        let before = '';
+        await expect.poll(async () => {
+          const now = JSON.stringify(await card.boundingBox());
+          const still = now === before;
+          before = now;
+          return still;
+        }, { message: `${where}: the card comes to rest`, intervals: [150] }).toBe(true);
+
+        const rest = await howToBox(page, 'card-words');
+        expect(rest.cutAtBottom, `${where}: lines cut by the lower edge at rest`).toEqual([]);
+        expect(rest.cutAtTop, `${where}: lines cut by the upper edge at rest`).toEqual([]);
+        expect(rest.fade, `${where}: no fade at rest`).toBe('none');
+        // The other column is not disturbed by this one.
+        expect((await howToBox(page)).cutAtBottom, `${where}: lines of the how-to box cut at rest`).toEqual([]);
+        await expect(go).toBeInViewport({ ratio: 1 });
+        if (!rest.linesBelow) {
+          // Every word shows: the column is as it was, with no mark.
+          await expect(more).toHaveCount(0);
+          continue;
+        }
+        expect(rest.wholeLines, `${where}: whole lines in view`).toBeGreaterThanOrEqual(3);
+        // The mark for "more" sits below the words and inside the card.
+        await expect(more).toHaveCSS('opacity', '1');
+        const mark = (await more.boundingBox())!;
+        const frame = (await card.boundingBox())!;
+        const button = (await go.boundingBox())!;
+        expect(mark.y, `${where}: the mark is below the words`).toBeGreaterThanOrEqual(rest.bottom - 1);
+        expect(mark.y + mark.height, `${where}: the mark is inside the card`).toBeLessThanOrEqual(frame.y + frame.height + 1);
+
+        // Scrolled a little, both edges hide words and fade them out.
+        await page.getByTestId('card-words').evaluate((box) => box.scrollBy({ top: 17 }));
+        await expect.poll(async () => (await howToBox(page, 'card-words')).fade, `${where}: a fade once scrolled`).toContain('linear-gradient');
+
+        // At the end the last line is whole above the lower edge, the mark has gone, and nothing has moved.
+        await page.getByTestId('card-words').evaluate((box) => box.scrollBy({ top: 1e5 }));
+        await expect(more).toHaveCSS('opacity', '0');
+        const end = await howToBox(page, 'card-words');
+        expect(end.cutAtBottom, `${where}: lines cut by the lower edge at the end`).toEqual([]);
+        expect(end.linesBelow, `${where}: lines still out of view at the end`).toBe(0);
+        expect(end.fade, `${where}: the upper edge fades at the end`).toContain('linear-gradient');
+        expect(await card.boundingBox(), `${where}: the card keeps its place and size`).toEqual(frame);
         expect((await go.boundingBox())!.y, `${where}: "Let's go!" keeps its place`).toBe(button.y);
         await expect(go).toBeInViewport({ ratio: 1 });
       }

@@ -267,8 +267,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
         </div>
         <div className="pointer-events-auto flex items-center gap-2 short:ml-auto">
-          {/* Its two letters alone would make it smaller than the round buttons beside it (40.6 by 38): it is drawn as large as they are, 46 by 42. */}
-          <Button onClick={() => setQuality(quality === 'high' ? 'low' : 'high')} className="min-h-[42px] min-w-[46px] !px-3 text-xs" tone="readout" aria-label={quality === 'high' ? 'HD graphics' : 'SD graphics'}>
+          {/* Its two letters alone would make it smaller than the round buttons beside it (40.6 by 38), and grown they made it
+              larger (55 by 54): it is drawn exactly as large as they are, 46 by 42, at every text size. The letters grow inside it. */}
+          <Button onClick={() => setQuality(quality === 'high' ? 'low' : 'high')} className="h-[42px] w-[46px] !p-0 text-xs leading-none" tone="readout" aria-label={quality === 'high' ? 'HD graphics' : 'SD graphics'}>
             {quality === 'high' ? 'HD' : 'SD'}
           </Button>
           <Button onClick={toggleSound} className="!px-3" tone="readout" aria-label="Sound" aria-pressed={sound}>
@@ -407,12 +408,17 @@ function HowTo({ controls, starLine }: { controls: string[]; starLine: string })
         </div>
         <p className="mt-3 text-sm text-white/75">{starLine}</p>
       </div>
-      {lines.more && (
-        <div data-testid="rules-how-to-more" aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${lines.below ? '' : 'opacity-0'}`}>
-          <svg width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2l7 6 7-6" /></svg>
-        </div>
-      )}
+      {lines.more && <MoreMark testid="rules-how-to-more" shown={lines.below} />}
     </>
+  );
+}
+
+/** The mark for "more to read" under a box that shows whole lines only (wholeLines.ts). It goes at the end of the words. */
+function MoreMark({ testid, shown }: { testid: string; shown: boolean }) {
+  return (
+    <div data-testid={testid} aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${shown ? '' : 'opacity-0'}`}>
+      <svg width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2l7 6 7-6" /></svg>
+    </div>
   );
 }
 
@@ -422,6 +428,8 @@ const RULES_BUTTON = 'button[aria-label="Rules"]';
 /**
  * A card over the scene. It never grows past the screen: the body scrolls inside the card when it must,
  * and `aside` (the buttons) stays in view. On a phone held sideways a `wide` card puts `aside` in a second column.
+ * A body that scrolls ends between two lines of its words, never through one, with a mark below it for "more"
+ * (wholeLines.ts), as the rules card's how-to box does.
  */
 /** The id of the last win card's closing line, which describes the card to VoiceOver. */
 const FINALE_ID = 'finale-line';
@@ -438,6 +446,7 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   // And when it closes, VoiceOver reads on from the control that opened it, or from one of `returnTo` if that
   // control is gone or can't be used. This runs as the card starts to leave, when the buttons under it are back.
   const present = useIsPresent();
+  const words = useWholeLines<HTMLDivElement>();
   useEffect(() => {
     if (!present) returnFocus({ from: cover.current, opener: opener.current, root: cover.current?.parentElement, fallbacks: returnTo });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -463,7 +472,10 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
         transition={{ type: 'spring', stiffness: 260, damping: 20 }}
         className={`panel flex max-h-full w-full max-w-md grown:tall:max-w-xl flex-col outline-none overflow-hidden rounded-[2rem] text-center ${wide ? 'short:max-w-3xl short:flex-row' : ''} ${tone === 'red' ? 'panel-red' : ''}`}
       >
-        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 short:p-4 ${aside ? 'pb-3 sm:pb-3' : ''} ${wide ? 'short:pb-4 short:text-left' : ''}`}>{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div ref={words.ref} onScroll={words.onScroll} style={words.fade} data-testid="card-words" className={`min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 short:p-4 ${aside ? 'pb-3 sm:pb-3' : ''} ${wide ? 'short:pb-4 short:text-left' : ''}`}>{children}</div>
+          {words.more && <MoreMark testid="card-words-more" shown={words.below} />}
+        </div>
         {aside && (
           <div className={`shrink-0 px-5 pb-5 sm:px-6 sm:pb-6 ${wide ? 'short:flex short:w-[42%] short:flex-col short:justify-center short:overflow-y-auto short:border-l short:border-white/10 short:bg-black/15 short:p-4' : ''}`}>{aside}</div>
         )}
