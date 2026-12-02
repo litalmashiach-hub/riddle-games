@@ -208,7 +208,9 @@ describe('the play screen says what it shows', () => {
 
   it('the 3D scene: a picture named after its level', () => {
     expect(calls, 'the canvas has role="img"').toContain("gl.domElement.setAttribute('role', 'img')");
-    expect(calls.some((c) => c.startsWith("gl.domElement.setAttribute('aria-label', `Level ${level.number}: ${level.title}")), 'the canvas is named after the level').toBe(true);
+    expect(calls.some((c) => c.startsWith("gl.domElement.setAttribute('aria-label', `${noun} ${level.number}: ${level.title}")), 'the canvas is named after the level').toBe(true);
+    // "Level" unless the caller says otherwise (the endless mode's "Riddle").
+    expect(text).toContain("noun = 'Level'");
   });
 
   it('the cards: named dialogs', () => {

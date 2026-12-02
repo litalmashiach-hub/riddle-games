@@ -19,7 +19,9 @@ Useful URL options:
 | Option | What it does |
 | --- | --- |
 | `#/level/<id>` | Open a level directly, e.g. `#/level/wolf-two-sheep` |
+| `#/endless` | Open Endless Jugs: two-jug riddles made in code, one after another ([docs/endless-jugs.md](docs/endless-jugs.md)) |
 | `?all` | Unlock every built level |
+| `?seed=7` | Fix the run of Endless Jugs, so the same riddles come every time (website only) |
 | `?quality=low` / `?quality=high` | Force the graphics preset |
 | `?debug` | Expose the game session as `window.__riddle` for scripted play-tests |
 
