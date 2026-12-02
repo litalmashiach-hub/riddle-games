@@ -49,5 +49,5 @@ while :; do
     xcrun simctl terminate "$UDID" "$BUNDLE" >> "$OUT/watchdog.txt" 2>&1
   fi
   PREV=$NOW
-  sleep 10
+  sleep "${SAMPLE_SECS:-10}"
 done

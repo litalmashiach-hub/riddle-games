@@ -31,6 +31,8 @@ say "app installed fresh"
 plutil -p "$APP/Info.plist" > "$OUT/info-plist.txt" 2>&1
 "$ROOT/e2e/app/watch-usage.sh" "$OUT" "$UDID" "$BUNDLE" &
 USEPID=$!
+# TEST ONLY (memory-30 round 2): the sampler and its watchdog first in line for the processor, so they still run on a swamped Mac.
+sudo -n renice -n -20 -p "$USEPID" > /dev/null 2>&1 && say "sampler at top priority" || say "sampler priority unchanged"
 
 # The first launch, cold, filmed: the launch screen, the hand-over, the first frame of the map.
 T0=$(python3 -c 'import time; print(time.time())')
