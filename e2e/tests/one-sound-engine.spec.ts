@@ -89,6 +89,30 @@ const MOVES_TO_HEAR = 4;
  * and counted like the rest; nothing is asked of the meter there. None of them ever had an engine of its own.
  */
 const SILENT_MOVES = new Set(['bridge-five']);
+/**
+ * The pond levels (15 and 24, one scene) are played by the arrow keys, as a player at a keyboard plays them. The
+ * otter's push-off ("hup") belongs to the player's own press, so the store's move alone never plays it; and the
+ * slide's other sounds are each started in a drawn frame within a fraction of a second of the slide (the whoosh
+ * while it lasts, the bump just after), which a machine that draws the pond a frame or two a second can miss for
+ * move after move. The press makes the level's own first sound at once, whatever the frames do.
+ */
+const BY_ARROW_KEY = new Set(['slippery-pond', 'frosty-maze']);
+const ARROW_KEY: Record<string, string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+
+/** One move of a pond level by its arrow key; waits, like `playMove`, until the move is kept and played out. */
+async function playByArrowKey(page: Page, move: unknown, moveNumber: number) {
+  const key = ARROW_KEY[(move as { dir: string }).dir];
+  expect(key, `move ${moveNumber} (${JSON.stringify(move)}) has an arrow key`).toBeTruthy();
+  await page.keyboard.press(key);
+  await page.waitForFunction(
+    (n) => {
+      const s = window.__riddle!.getState();
+      return s.moves.length === n && (s.status.kind !== 'playing' || !s.busy);
+    },
+    moveNumber,
+    { timeout: 30_000 },
+  );
+}
 
 /** Adds what was started and heard since the last reading to a running total. */
 function add(total: { started: number[]; unheard: number; heard: Reading[] }, started: { byEngine: number[]; unheard: number }, heard: Reading[]) {
@@ -131,11 +155,12 @@ async function sitting(page: Page, opts: { listenToMoves: boolean }) {
    * listening, a move is given a few seconds to be heard (a scene starts a sound in a drawn frame, and frames
    * are slow here), and more moves follow only until one was heard.
    */
-  const playAndListen = async (moves: unknown[]) => {
+  const playAndListen = async (moves: unknown[], byArrowKey: boolean) => {
     const total = { started: [] as number[], unheard: 0, heard: [] as Reading[] };
     const wasHeard = () => sum(total.started) > 0 && sum(total.heard.map((h) => h.loudMs)) > 20;
     for (const [n, move] of moves.entries()) {
-      await playMove(page, move, n + 1);
+      if (byArrowKey) await playByArrowKey(page, move, n + 1);
+      else await playMove(page, move, n + 1);
       if (!opts.listenToMoves) continue;
       for (let waited = 0; waited < 4000 && (await read(total), !wasHeard()); waited += 250) await page.waitForTimeout(250);
       if (wasHeard()) break;
@@ -188,7 +213,8 @@ async function sitting(page: Page, opts: { listenToMoves: boolean }) {
     }
 
     await forget();
-    const stop = await note(where, await playAndListen(opts.listenToMoves ? level.moves.slice(0, Math.min(MOVES_TO_HEAR, level.moves.length - 1)) : movesOf(level)), gag);
+    const moves = opts.listenToMoves ? level.moves.slice(0, Math.min(MOVES_TO_HEAR, level.moves.length - 1)) : movesOf(level);
+    const stop = await note(where, await playAndListen(moves, BY_ARROW_KEY.has(level.id)), gag);
     if (opts.listenToMoves) {
       expect.soft(stop.unheard, `${where}: every sound started reaches the output`).toBe(0);
       expect.soft(stop.heard[0]?.peak ?? 0, `${where}: the output stays under full scale`).toBeLessThan(1);
@@ -253,12 +279,22 @@ function expectOneEngine(s: Sitting) {
   expect(s.end.states, 'the one engine is running at the end').toEqual(['running']);
   expect(s.end.after[0], "its clock is going").toBeGreaterThan(s.end.before[0]);
   expect(s.end.metered, "the test's meter was on the engine's output").toEqual([true]);
-  // The nodes of a sound are let go when it is over: leaving the levels must not leave more and more behind.
-  // Half-way through the sitting and at its end, the count is taken after the page's unused memory was collected.
-  const half = s.stops[Math.floor(s.stops.length / 2)].nodesAlive;
-  const last = s.stops[s.stops.length - 1].nodesAlive;
-  expect(last, `Web Audio nodes alive at the end (${last}) and half-way (${half}): they don't pile up`).toBeLessThanOrEqual(half + 60);
+  // The nodes of a sound are let go when it is over: leaving the levels must not leave more and more behind on
+  // the one engine, which is never closed. The count is taken on the map after each level, once the page's unused
+  // memory was collected. With the music on it swings by a hundred from one reading to the next (the music plans
+  // its notes twelve seconds ahead, and a piece has more or fewer of them), so single readings say little there:
+  // the middle value of the sitting's second half is held against that of its first half.
+  const alive = s.stops.map((x) => x.nodesAlive);
+  const firstHalf = median(alive.slice(0, Math.floor(alive.length / 2)));
+  const secondHalf = median(alive.slice(Math.floor(alive.length / 2)));
+  expect(secondHalf, `Web Audio nodes alive after a level, middle value in the second half of the sitting (${secondHalf}) and in the first (${firstHalf}): they don't pile up`).toBeLessThanOrEqual(firstHalf + NODES_MAY_GROW);
 }
+
+/** How far the middle count of Web Audio nodes may rise from the first half of a sitting to the second. */
+const NODES_MAY_GROW = 40;
+/** With the music off nothing plays on the map: only the engine's own nodes and the test's meter are left. */
+const NODES_AT_REST = 12;
+const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 test.describe('one sound engine for every level and Endless Jugs, in one sitting', () => {
   test.beforeEach(({}, testInfo) => {
@@ -289,5 +325,8 @@ test.describe('one sound engine for every level and Endless Jugs, in one sitting
     const s = await sitting(page, { listenToMoves: true });
     await keep(testInfo, 'music-off', s);
     expectOneEngine(s);
+    // No music: once a level is left and its last sound is over, every node it made is gone.
+    const left = s.stops[s.stops.length - 1].nodesAlive;
+    expect(left, 'Web Audio nodes alive on the map at the end of the sitting: no level left a sound behind').toBeLessThanOrEqual(NODES_AT_REST);
   });
 });
