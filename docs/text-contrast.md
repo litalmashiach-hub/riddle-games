@@ -41,7 +41,7 @@ a highlight, and the labels above them sit over lights that drift.
   The number's disc is dark. Each world keeps its gradient.
 - A locked card is dimmed by a grey veil over its colours, and its lock sits on a dark disc. Its
   words stay white: fading them, as before, put them under the bar.
-- The small labels over the drifting lights ("World 1", "30 legendary puzzles") sit on a deep blue
+- The small labels over the drifting lights ("World 1", "35 legendary puzzles") sit on a deep blue
   pill. The lights move, so no place behind them is dark for long.
 - Buttons and totals over the bright corner of the background use the tinted glass
   (`glass-readout`), as the play screen's counter does.

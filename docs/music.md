@@ -5,7 +5,7 @@ network request. It lives in `packages/fx/src/music/` and is plugged into the pa
 
 | File | What it holds |
 | --- | --- |
-| `music/pieces.ts` | The six pieces as data: the level map's, and one per world. Tempo, mode, two chord progressions, the voices' sounds and levels. |
+| `music/pieces.ts` | The seven pieces as data: the level map's, and one per world. Tempo, mode, two chord progressions, the voices' sounds and levels. |
 | `music/compose.ts` | Turns a piece into notes, one bar at a time, the same notes for the same bar every time. |
 | `music/engine.ts` | Plays those notes on a Web Audio context: pad, low note, bell-like melody with an echo; fades and dips. |
 | `music/player.ts` | Decides when the music plays, and keeps it a second and a half ahead, twice a second. |
@@ -21,6 +21,7 @@ network request. It lives in `packages/fx/src/music/` and is plugged into the pa
 | Sky Islands | Cloud Ferry | F Lydian, with sevenths | 62, in four |
 | Clockwork Citadel | Lamplit Halls | A minor | 54, in four |
 | Firefly Lagoon | Tide Pools | E-flat Mixolydian, with sevenths | 60, in four |
+| Harvest Hollow | Ember Lanterns | E Dorian, with sevenths | 63, in four |
 
 Each is a cycle of 32 bars in four blocks: a two-bar motif and its answer, free phrases over a second
 progression, the motif varied, and a quiet "breath" of pad and low notes. Each cycle varies the motif and draws

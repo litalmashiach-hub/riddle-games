@@ -1,6 +1,6 @@
 # Real-tap tests
 
-The play-through tests (`docs/play-through-tests.md`) win 29 of the 30 levels through the `?debug`
+The play-through tests (`docs/play-through-tests.md`) win 34 of the 35 levels through the `?debug`
 hook: they prove that the game works, not that a finger can play it. This second run wins every level
 by touches on the 3D scene itself, and names each level and step where a touch does not do what a
 player means.

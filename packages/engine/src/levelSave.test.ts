@@ -225,7 +225,7 @@ describe('a save that can’t be brought back exactly is dropped', () => {
 
 describe('every level of the game saves and comes back exactly', () => {
   const built = LEVELS.filter((l) => l.level);
-  it('has all 30 levels', () => expect(built).toHaveLength(30));
+  it('has all 35 levels', () => expect(built).toHaveLength(35));
 
   it.each(built.map((l) => [l.level!.number, l.level!.id, l.level!] as const))('level %i (%s)', (_n, _id, lvl) => {
     const r = lvl.rules as RiddleRules<unknown, unknown>;

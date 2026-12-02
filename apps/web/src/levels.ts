@@ -30,6 +30,11 @@ import timberTangle from '@riddle/level-27-timber-tangle';
 import familyPortrait from '@riddle/level-28-family-portrait';
 import cricketCrossing from '@riddle/level-29-cricket-crossing';
 import moonlitTower from '@riddle/level-30-moonlit-tower';
+import lastAcorn from '@riddle/level-31-last-acorn';
+import pumpkinShuffle from '@riddle/level-32-pumpkin-shuffle';
+import watchfulOwls from '@riddle/level-33-watchful-owls';
+import bunnyHop from '@riddle/level-34-bunny-hop';
+import lanternLock from '@riddle/level-35-lantern-lock';
 /**
  * Every level in the game, in order. A level that is built is listed with its package;
  * the rest show as "coming soon" cards.
@@ -37,7 +42,7 @@ import moonlitTower from '@riddle/level-30-moonlit-tower';
  * To add a level: create levels/NN-name (see docs/adding-a-level.md),
  * add it to apps/web/package.json, import it here and put it in BUILT.
  */
-const BUILT: RiddleLevel[] = [wolfTwoSheep, wolfGoatCabbage, twoJugs, towerOfHanoi, bridgeAndTorch, explorersGuardians, jealousCouples, bridgeFive, fourPillarTower, familyCrossing, twelveCoins, threeJugs, leapfrogLagoon, fireflyLanterns, slipperyPond, fireflyJars, moonbeamMirrors, logJam, pictureTiles, berryBridges, cricketSwap, pancakeStack, frogParade, frostyMaze, fireflyRainbow, moonbeamMaze, timberTangle, familyPortrait, cricketCrossing, moonlitTower];
+const BUILT: RiddleLevel[] = [wolfTwoSheep, wolfGoatCabbage, twoJugs, towerOfHanoi, bridgeAndTorch, explorersGuardians, jealousCouples, bridgeFive, fourPillarTower, familyCrossing, twelveCoins, threeJugs, leapfrogLagoon, fireflyLanterns, slipperyPond, fireflyJars, moonbeamMirrors, logJam, pictureTiles, berryBridges, cricketSwap, pancakeStack, frogParade, frostyMaze, fireflyRainbow, moonbeamMaze, timberTangle, familyPortrait, cricketCrossing, moonlitTower, lastAcorn, pumpkinShuffle, watchfulOwls, bunnyHop, lanternLock];
 
 export interface LevelEntry {
   number: number;
@@ -79,8 +84,13 @@ const PLAN: Omit<LevelEntry, 'level'>[] = [
   { number: 28, id: 'family-portrait', title: 'Family Portrait', world: 'lagoon', tagline: 'Shelly has a new mosaic of the whole family, and it is in a worse muddle.' },
   { number: 29, id: 'cricket-crossing', title: 'Cricket Crossing', world: 'lagoon', tagline: 'Three striped crickets, three spotted ones and twelve toadstools to cross.' },
   { number: 30, id: 'moonlit-tower', title: 'Moonlit Tower', world: 'lagoon', tagline: 'The jade tower again, by night, and one disc taller.' },
+  { number: 31, id: 'last-acorn', title: 'The Last Acorn', world: 'hollow', tagline: 'Take turns with Nutkin. Whoever takes the last acorn wins it.' },
+  { number: 32, id: 'pumpkin-shuffle', title: 'Pumpkin Shuffle', world: 'hollow', tagline: 'Two neighbours at a time, until like stands with like.' },
+  { number: 33, id: 'watchful-owls', title: 'Five Watchful Owls', world: 'hollow', tagline: 'Five owls on twenty-five stumps, and not one may see another.' },
+  { number: 34, id: 'bunny-hop', title: 'Bunny Hop', world: 'hollow', tagline: 'Leap over a neighbour, again and again, until one bunny is left.' },
+  { number: 35, id: 'lantern-lock', title: 'Lantern Lock', world: 'hollow', tagline: 'Five lanterns, and each one waits for the one before it.' },
 ];
 
 export const LEVELS: LevelEntry[] = PLAN.map((p) => ({ ...p, level: BUILT.find((b) => b.number === p.number) }));
 
-export const WORLD_ORDER: WorldId[] = ['meadow', 'temple', 'sky', 'citadel', 'lagoon'];
+export const WORLD_ORDER: WorldId[] = ['meadow', 'temple', 'sky', 'citadel', 'lagoon', 'hollow'];

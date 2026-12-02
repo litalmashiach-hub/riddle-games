@@ -40,7 +40,7 @@ need another layout then. At the standard size every one of them is as before.
 
 - **Level map, sideways:** the cards widen with the words, and the number medallion makes way: the number moves
   to the card's top row, beside the stars, and the title and tagline take the card, the tagline no longer cut
-  to two lines. The "30 legendary puzzles" pill beside the title is left out. The world labels grow in height.
+  to two lines. The "35 legendary puzzles" pill beside the title is left out. The world labels grow in height.
 - **Level map, upright and on iPad:** the cards grow in height with their words.
 - **Rules card:** the column of controls scrolls above "Let's go!", which stays in view (on a taller screen
   from a third of its height), and on an iPad the card widens.
@@ -92,5 +92,7 @@ need another layout then. At the standard size every one of them is as before.
   the website ignores the setting. Grown, it checks that the hint covers no scene button of those seven levels at
   each iPhone size, and of levels 1 and 2 on an iPad (1024 by 768 and 1366 by 1024); at the standard size, that
   the hint is not moved on an iPad.
+- `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the
+  largest size: the rules card, the play screen with a hint, and the loss card (31, 32, 34) or the win card (33, 35).
 - On a device: see the owner's how-to, or set Settings, Accessibility, Display & Text Size, Larger Text, turn on
   Larger Accessibility Sizes, drag the slider to the end, and come back to the game.

@@ -18,7 +18,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
   starts reading there. A hint is spoken through a live region as well as shown.
 - **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 24, which reuses 15's, 25, which reuses 16's, 26,
-  which reuses 17's, 27, which reuses 18's, 28, which reuses 19's, 29, which reuses 21's, and 30, which reuses level 4's): a level whose rules can say their state (`describeState`) gets a
+  which reuses 17's, 27, which reuses 18's, 28, which reuses 19's, 29, which reuses 21's, 30, which reuses level 4's, and 31 to 35 of Harvest Hollow): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each
   move, and how the level ended ("Near bank: both sheep. Far bank: the boat and the wolf.", "Solved in 7
   crossings!"). It is built from the rules' own `legalMoves`, with each button named by `moveLabel`, or by the
@@ -199,3 +199,11 @@ The game's round glass buttons show icons only, so each one carries a name of it
   `e2e/tests/level-28-screen-reader.spec.ts` wins by the buttons in 24 slides, and loses at 80 and undoes). The unit
   tests walk every position of each of these levels: each button's words differ from its neighbours' and from
   the scene's own buttons, and each state line is short.
+- **Levels 31 to 35 (Harvest Hollow)**: each has its own words. The Last Acorn groups its buttons by row
+  ("Top row", "Middle row", "Bottom row") and says Nutkin's reply after every turn; Pumpkin Shuffle says the
+  row slot by slot and how many moves are left; Five Watchful Owls groups its stumps by row, with "Lift an owl"
+  first, and says how many stumps no owl is watching; Bunny Hop names each leap by its three burrows and says
+  where the bunnies are when no leap is left; The Lantern Lock says which lanterns glow and offers only the
+  switches that will move. `apps/web/src/movesList.levels-31-35.test.ts` checks the words in every position, and
+  `e2e/tests/levels-31-35-screen-reader.spec.ts` wins all five in the browser by the buttons alone, and loses
+  31, 32 and 34 to hear the loss and take it back.

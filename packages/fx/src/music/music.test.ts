@@ -8,8 +8,8 @@ import { AHEAD_S, MusicPlayer, TICK_MS } from './player';
 const SCENES = Object.keys(PIECES) as MusicScene[];
 
 describe('the pieces', () => {
-  it('there is one for the map and one for each of the five worlds', () => {
-    expect(SCENES.sort()).toEqual(['citadel', 'lagoon', 'map', 'meadow', 'sky', 'temple']);
+  it('there is one for the map and one for each of the six worlds', () => {
+    expect(SCENES.sort()).toEqual(['citadel', 'hollow', 'lagoon', 'map', 'meadow', 'sky', 'temple']);
   });
 
   for (const scene of SCENES) {
