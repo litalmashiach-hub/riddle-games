@@ -115,7 +115,7 @@ export function guideStepFor(guide: FirstPlayGuide, picked: string | null): numb
   return k;
 }
 
-export type WorldId = 'meadow' | 'temple' | 'sky' | 'citadel' | 'lagoon';
+export type WorldId = 'meadow' | 'temple' | 'sky' | 'citadel' | 'lagoon' | 'hollow';
 
 /**
  * Everything the game shell needs to show one level.
