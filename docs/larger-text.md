@@ -43,7 +43,9 @@ need another layout then. At the standard size every one of them is as before.
   to two lines. The "35 legendary puzzles" pill beside the title is left out. The world labels grow in height.
 - **Level map, upright and on iPad:** the cards grow in height with their words.
 - **Rules card:** the column of controls scrolls above "Let's go!", which stays in view (on a taller screen
-  from a third of its height), and on an iPad the card widens.
+  from a third of its height), and on an iPad the card widens. That column never ends through a line of words:
+  it is made a little shorter, to end between two lines, with a small mark below it while there is more to
+  read; once scrolled, an edge that hides words fades them out (`apps/web/src/wholeLines.ts`).
 - **Win and loss cards:** their buttons are pinned below the words, which scroll if they must; the win card
   takes two columns on a phone held sideways.
 - **Play screen, sideways:** the move counter drops its noun ("best 7", not "crossings · best 7"), and the

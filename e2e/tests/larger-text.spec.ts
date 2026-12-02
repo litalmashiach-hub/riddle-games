@@ -207,3 +207,85 @@ for (const size of GROWN) {
     });
   });
 }
+
+/**
+ * The rules card's how-to box (the right column on a phone held sideways) scrolls when its words don't fit. Its
+ * edges then never run through a line of words: at rest it ends between two lines, with a mark for "more" below
+ * it, and once scrolled an edge that hides words fades them out (apps/web/src/wholeLines.ts).
+ */
+async function howToBox(page: Page) {
+  return page.getByTestId('rules-how-to').evaluate((box) => {
+    const b = box.getBoundingClientRect();
+    const lines: { text: string; top: number; bottom: number }[] = [];
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent?.trim()) continue;
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) lines.push({ text: n.textContent.trim().slice(0, 24), top: r.top, bottom: r.bottom });
+    }
+    const through = (edge: number) => lines.filter((l) => l.top < edge - 1 && l.bottom > edge + 1).map((l) => `"${l.text}…" from ${Math.round(l.top)} to ${Math.round(l.bottom)}, edge at ${Math.round(edge)}`);
+    const style = getComputedStyle(box);
+    return {
+      scrolls: box.scrollHeight - box.clientHeight > 1,
+      wholeLines: lines.filter((l) => l.top >= b.top - 1 && l.bottom <= b.bottom + 1).length,
+      cutAtTop: through(b.top),
+      cutAtBottom: through(b.bottom),
+      fade: style.maskImage !== 'none' ? style.maskImage : style.webkitMaskImage,
+      top: b.top,
+      bottom: b.bottom,
+    };
+  });
+}
+
+test.describe('the how-to box of the rules card', () => {
+  for (const [name, body] of Object.entries(SYSTEM_BODY)) {
+    test(`shows only whole lines at the ${name} size, and scrolls cleanly`, async ({ page }) => {
+      test.skip(appBuild(), 'website build with ?debug');
+      await setSystemBodySize(page, body);
+      // The first level, the longest rules (level 7), and the most how-to lines (level 12).
+      for (const id of ['wolf-two-sheep', 'jealous-couples', 'twelve-coins']) {
+        const level = LEVELS.find((l) => l.dir.endsWith(id))!;
+        const where = `level ${level.number}`;
+        await page.goto('about:blank');
+        await page.goto(`?all&debug&quality=low#/level/${level.id}`);
+        await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();
+        // The card springs in; let it land.
+        await page.waitForTimeout(800);
+        const go = page.getByRole('button', { name: "Let's go!" });
+        const more = page.getByTestId('rules-how-to-more');
+
+        const rest = await howToBox(page);
+        expect(rest.cutAtBottom, `${where}: lines cut by the lower edge at rest`).toEqual([]);
+        expect(rest.cutAtTop, `${where}: lines cut by the upper edge at rest`).toEqual([]);
+        expect(rest.wholeLines, `${where}: whole lines in view`).toBeGreaterThanOrEqual(2);
+        expect(rest.fade, `${where}: no fade at rest`).toBe('none');
+        await expect(go).toBeInViewport({ ratio: 1 });
+        if (!rest.scrolls) {
+          // Everything fits: the box is as it was, with no mark.
+          await expect(more).toHaveCount(0);
+          continue;
+        }
+        // The mark for "more" sits between the box and the button, over neither.
+        await expect(more).toHaveCSS('opacity', '1');
+        const mark = (await more.boundingBox())!;
+        const button = (await go.boundingBox())!;
+        expect(mark.y, `${where}: the mark is below the box`).toBeGreaterThanOrEqual(rest.bottom - 1);
+        expect(mark.y + mark.height, `${where}: the mark is above "Let's go!"`).toBeLessThanOrEqual(button.y + 1);
+
+        // Scrolled a little, both edges hide words and fade them out.
+        await page.getByTestId('rules-how-to').evaluate((box) => box.scrollBy({ top: 17 }));
+        await expect.poll(async () => (await howToBox(page)).fade, `${where}: a fade once scrolled`).toContain('linear-gradient');
+
+        // At its end the last line is whole above the lower edge, the mark has gone, and the button has not moved.
+        await page.getByTestId('rules-how-to').evaluate((box) => box.scrollBy({ top: 1e5 }));
+        await expect(more).toHaveCSS('opacity', '0');
+        const end = await howToBox(page);
+        expect(end.cutAtBottom, `${where}: lines cut by the lower edge at the end`).toEqual([]);
+        expect(end.fade, `${where}: the upper edge fades at the end`).toContain('linear-gradient');
+        expect((await go.boundingBox())!.y, `${where}: "Let's go!" keeps its place`).toBe(button.y);
+        await expect(go).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
+});
