@@ -249,7 +249,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             <HomeIcon />
           </Button>
           <div data-hud-panel className="glass-readout hidden rounded-2xl px-4 py-1.5 sm:block short:hidden">
-            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">Level {level.number} · {look.name}</div>
+            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">{`Level ${level.number} · ${look.name}`}</div>
             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
           </div>
         </div>
@@ -338,14 +338,17 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
                   <p className="mt-3 text-sm text-white/75">{level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun} for three stars.`}</p>
                 </div>
                 <Button tone="gold" className="mt-4 w-full !py-3 text-lg short:mt-3" onClick={() => setShowRules(false)}>Let's go!</Button>
-                <div className={`mt-2 flex h-4 items-center justify-center gap-2 grown:h-auto text-xs font-bold uppercase tracking-widest text-white/60 transition-opacity duration-500 ${sceneReady ? 'opacity-0' : ''}`} aria-hidden={sceneReady}>
-                  <LoadingDots />
-                  Setting the scene
+                {/* As tall as its words, which wrap when grown: never a fixed box they could spill from, and never squeezed
+                    (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
+                    drawing (`invisible`), keeping its room so the card doesn't jump. */}
+                <div data-testid="rules-loading" className={`mt-2 flex min-h-4 shrink-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60 transition-[opacity,visibility] duration-500 ${sceneReady ? 'invisible opacity-0' : ''}`} aria-hidden={sceneReady}>
+                  <span className="shrink-0 leading-none"><LoadingDots /></span>
+                  <span>Setting the scene</span>
                 </div>
               </>
             }
           >
-            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>Level {level.number} · {look.name}</div>
+            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>{`Level ${level.number} · ${look.name}`}</div>
             <h2 className="mt-1 font-display text-3xl font-bold short:text-2xl">{level.title}</h2>
             <ul className="mt-4 space-y-2 text-left short:mt-3 short:space-y-1.5 short:text-15 short:leading-snug">
               {level.instructions.map((t, i) => (
@@ -360,7 +363,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             <h2 className="font-display text-4xl font-bold short:text-3xl"><span aria-hidden className="block text-6xl short:mr-2 short:inline short:text-3xl">🎉</span>Solved!</h2>
             <div className="mt-3 flex justify-center short:mt-2"><Stars count={stars} size={48} animate /></div>
             <p className="mt-3 text-white/85 short:mt-2">
-              {moveCount} {level.moveNoun}{s.hintsUsed ? ` · ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}. {winLine(moveCount, level.bestMoves, s.hintsUsed)}
+              {`${moveCount} ${level.moveNoun}${s.hintsUsed ? ` · ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}. ${winLine(moveCount, level.bestMoves, s.hintsUsed)}`}
             </p>
             {finale && (
               // The end of the game. VoiceOver reads it as the card opens, after the card's name.

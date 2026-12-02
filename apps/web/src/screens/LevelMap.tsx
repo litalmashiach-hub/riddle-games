@@ -68,7 +68,7 @@ function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay
           <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none">
             <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent">{SHOWN_NAME}</span>
           </h1>
-          <p className={`truncate px-2 py-1 grown:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{LEVELS.length} legendary puzzles</p>
+          <p className={`truncate px-2 py-1 grown:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="glass-readout inline-flex items-center gap-2 rounded-full px-3.5 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>
@@ -90,7 +90,7 @@ function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay
             <section key={w} className="flex shrink-0 flex-col" aria-label={look.name}>
               <div className="sticky left-0 flex h-7 shrink-0 items-start whitespace-nowrap grown:h-auto grown:pb-1">
                 <div className={`flex h-6 items-baseline gap-2 px-2.5 grown:h-auto grown:py-0.5 ${LABEL_PILL}`}>
-                  <span className="font-display text-2xs font-semibold uppercase tracking-widest" style={{ color: look.accent }}>World {wi + 1}</span>
+                  <span className="font-display text-2xs font-semibold uppercase tracking-widest" style={{ color: look.accent }}>{`World ${wi + 1}`}</span>
                   <h2 className="text-outline font-display text-lg font-semibold leading-6 grown:leading-tight">{look.name}</h2>
                 </div>
               </div>
@@ -125,7 +125,7 @@ function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (i
           </button>
         </div>
         <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }} className="text-center">
-          <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90">{LEVELS.length} legendary puzzles</p>
+          <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90">{`${LEVELS.length} legendary puzzles`}</p>
           <h1 className="title-shadow mt-2 font-display text-5xl font-bold leading-none sm:text-7xl">
             <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">{SHOWN_NAME}</span>
           </h1>
@@ -142,7 +142,7 @@ function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (i
           return (
             <motion.section key={w} initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: '-60px' }} transition={{ delay: 0.05 * wi, type: 'spring', stiffness: 90, damping: 16 }} className="mt-12">
               <div className="mb-4 flex items-baseline gap-3">
-                <span className={`px-2.5 py-0.5 font-display text-sm font-semibold uppercase tracking-widest ${LABEL_PILL}`} style={{ color: look.accent }}>World {wi + 1}</span>
+                <span className={`px-2.5 py-0.5 font-display text-sm font-semibold uppercase tracking-widest ${LABEL_PILL}`} style={{ color: look.accent }}>{`World ${wi + 1}`}</span>
                 <h2 className="text-outline font-display text-2xl font-semibold sm:text-3xl">{look.name}</h2>
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
