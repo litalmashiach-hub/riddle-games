@@ -45,7 +45,10 @@ need another layout then. At the standard size every one of them is as before.
 - **Rules card:** the column of controls scrolls above "Let's go!", which stays in view (on a taller screen
   from a third of its height), and on an iPad the card widens. That column never ends through a line of words:
   it is made a little shorter, to end between two lines, with a small mark below it while there is more to
-  read; once scrolled, an edge that hides words fades them out (`apps/web/src/wholeLines.ts`).
+  read; once scrolled, an edge that hides words fades them out (`apps/web/src/wholeLines.ts`). The card's own
+  words (the title and the numbered rules, the left column on a phone held sideways) do the same, as do the
+  words of the win and loss cards where they scroll. That holds at the standard size too: on a small iPhone
+  the rules of two levels (13 and 23) are a line too long for the card.
 - **Win and loss cards:** their buttons are pinned below the words, which scroll if they must; the win card
   takes two columns on a phone held sideways.
 - **Play screen, sideways:** the move counter drops its noun ("best 7", not "crossings · best 7"), and the
@@ -94,6 +97,8 @@ need another layout then. At the standard size every one of them is as before.
   the website ignores the setting. Grown, it checks that the hint covers no scene button of those seven levels at
   each iPhone size, and of levels 1 and 2 on an iPad (1024 by 768 and 1366 by 1024); at the standard size, that
   the hint is not moved on an iPad.
+  For both columns of the rules card it checks, at five text sizes, that no edge runs through a line of words at
+  rest or at the end of the scroll, that the mark for "more" shows and goes, and that "Let's go!" never moves.
 - `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the
   largest size: the rules card, the play screen with a hint, and the loss card (31, 32, 34) or the win card (33, 35).
 - On a device: see the owner's how-to, or set Settings, Accessibility, Display & Text Size, Larger Text, turn on
