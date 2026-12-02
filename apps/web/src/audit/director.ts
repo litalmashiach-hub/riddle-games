@@ -3,8 +3,8 @@
  * Puts each screen of the accessibility audit on show in the real app build, one after another: the level map,
  * the About and settings screen, level 1's rules card, then levels 1, 7, 13, 17, 23, 26 and 30 with the rules card
  * closed (Escape, the game's own key). It plays no move and paints nothing. It tells the UI test which screen is up
- * through one accessibility label on an 8-point element in the top-left corner, which the UI test taps when its
- * audit of that screen is done. The label also carries what the web view reports: the text growth the game applied
+ * through one accessibility label on an unpainted 44-point element (left quarter, mid height), which the UI test
+ * taps when its audit of that screen is done; with no tap, the director goes on by itself after two minutes. The label also carries what the web view reports: the text growth the game applied
  * (from the system text size), the system body text size, and whether Reduce Motion reaches the page.
  */
 export const SCREENS: { name: string; hash: string; rules?: 'open' | 'closed' }[] = [
@@ -32,14 +32,18 @@ async function until(test: () => boolean, ms: number, step = 250) {
 
 let marker: HTMLDivElement | null = null;
 let acked = false;
+const ack = () => (acked = true);
 function signal(text: string) {
   if (!marker) {
     marker = document.createElement('div');
     marker.setAttribute('role', 'img');
-    marker.style.cssText = 'position:fixed;left:0;top:0;width:8px;height:8px;z-index:99999;';
-    marker.addEventListener('click', () => (acked = true));
-    marker.addEventListener('pointerdown', () => (acked = true));
+    // 44 points square, a quarter of the way in from the left and half-way down: clear of the rounded corners and
+    // the Dynamic Island, where the first harness's taps on a large iPhone mostly did not land. It paints nothing.
+    marker.style.cssText =
+      'position:fixed;left:25%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:99999;';
     document.body.appendChild(marker);
+    // Any touch anywhere counts: the UI test only touches the screen to say "go on".
+    for (const type of ['click', 'pointerdown', 'touchstart']) document.addEventListener(type, ack, true);
   }
   marker.setAttribute('aria-label', text);
   console.log('AUDIT ' + text);
@@ -84,7 +88,9 @@ export async function runAudit() {
     unfocus();
     acked = false;
     signal(`audit-${s.name} ${state} ${env()}`);
-    await until(() => acked, 900_000, 300);
+    // Goes on at the UI test's touch, or by itself after two minutes if no touch arrives.
+    const touched = await until(() => acked, 120_000, 300);
+    signal(`audit-moving ${s.name} ${touched ? 'touched' : 'timed-out'}`);
   }
   location.hash = '#/';
   await sleep(1500);

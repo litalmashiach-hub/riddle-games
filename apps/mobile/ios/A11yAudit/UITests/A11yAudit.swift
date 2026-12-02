@@ -1,13 +1,11 @@
 // TEST ONLY (branch test/ios-accessibility-audit), never for merging.
 // Launches the built app sideways. For each screen that the audit director inside the app puts up (it names the
-// screen in one accessibility label on an 8-point element in the top-left corner), it takes a picture, writes the
+// screen in one accessibility label on an unpainted 44-point element, left quarter, mid height), it takes a picture, writes the
 // accessibility tree that XCUITest sees, runs Apple's accessibility audit with every audit type, records every issue
 // (the handler returns true, so none stops the run), and then taps that element: the director goes on.
 import XCTest
 
 final class A11yAudit: XCTestCase {
-  let screens = ["map", "about", "rules-01", "level-01", "level-07", "level-13", "level-17", "level-23", "level-26", "level-30"]
-
   func log(_ s: String, _ dir: String, _ file: String = "test-log.txt") {
     let line = "\(s)\n"
     print("AUDITLOG " + line, terminator: "")
@@ -40,12 +38,27 @@ final class A11yAudit: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: bundle)
     app.launch()
     XCUIDevice.shared.orientation = .landscapeLeft
-    let start = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "audit-start")).firstMatch
-    log("start: \(start.waitForExistence(timeout: 300)) \(start.exists ? start.label : "")", dir)
-    for name in screens {
-      let m = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "audit-\(name) ")).firstMatch
-      let ok = m.waitForExistence(timeout: 300)
-      log("screen \(name): \(ok) \(ok ? m.label : "") at \(Date().timeIntervalSince1970)", dir)
+    // The director's marker: one element whose label starts with "audit-" and names the screen that is up.
+    let marker = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "audit-")).firstMatch
+    log("start: \(marker.waitForExistence(timeout: 300)) \(marker.exists ? marker.label : "")", dir)
+    func screenName(_ label: String) -> String {
+      let first = label.split(separator: " ").first.map(String.init) ?? ""
+      return first.hasPrefix("audit-") ? String(first.dropFirst(6)) : ""
+    }
+    // The test follows the marker and never assumes which screen is up: it audits whatever screen the marker names,
+    // once each, and checks after the audit that the marker still names it.
+    var seen = Set<String>()
+    let deadline = Date().addingTimeInterval(2400)
+    while Date() < deadline {
+      let label = marker.exists ? marker.label : ""
+      let name = screenName(label)
+      if name == "done" { break }
+      if name.isEmpty || name == "start" || name == "moving" || seen.contains(name) {
+        Thread.sleep(forTimeInterval: 2)
+        continue
+      }
+      seen.insert(name)
+      log("screen \(name): \(label) at \(Date().timeIntervalSince1970)", dir)
       Thread.sleep(forTimeInterval: 2)
       let shot = XCUIScreen.main.screenshot()
       try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/shots/\(name).png"))
@@ -70,12 +83,20 @@ final class A11yAudit: XCTestCase {
       } catch {
         log("audit error on \(name): \(error)", dir)
       }
-      log("audit \(name): \(n) issues in \(Int(Date().timeIntervalSince(t0))) s", dir)
-      // The marker is too small for XCUITest to call it hittable: tap its place on the screen.
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 3, dy: 3)).tap()
+      let after = marker.exists ? marker.label : ""
+      log("audit \(name): \(n) issues in \(Int(Date().timeIntervalSince(t0))) s; marker after: \(screenName(after) == name ? "same screen" : "CHANGED to \(after)")", dir)
+      // Say "go on": touch the marker's middle. If the director doesn't answer, try again; after that it goes on
+      // by itself two minutes after it put the screen up.
+      for attempt in 1...3 {
+        let f = marker.exists ? marker.frame : CGRect(x: 217, y: 198, width: 44, height: 44)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+        Thread.sleep(forTimeInterval: 3)
+        let now = marker.exists ? marker.label : ""
+        if screenName(now) != name { log("moved on after touch \(attempt): \(now)", dir); break }
+        if attempt == 3 { log("no answer to 3 touches on \(name)", dir) }
+      }
     }
-    let done = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "audit-done")).firstMatch
-    log("done: \(done.waitForExistence(timeout: 120))", dir)
+    log("end: seen \(seen.sorted().joined(separator: ",")); marker \(marker.exists ? marker.label : "gone")", dir)
     app.terminate()
   }
 }

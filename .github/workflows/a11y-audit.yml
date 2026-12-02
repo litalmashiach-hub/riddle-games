@@ -31,9 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: small-ax5, sim: small, size: accessibility-extra-extra-extra-large, rm: "1" }
           - { label: large-ax5, sim: "iPhone 17 Pro Max", size: accessibility-extra-extra-extra-large, rm: "1" }
-          - { label: small-standard, sim: small, size: large, rm: "0" }
           - { label: large-standard, sim: "iPhone 17 Pro Max", size: large, rm: "0" }
     env:
       AUDIT_LIMIT: '2700'
@@ -92,6 +90,8 @@ jobs:
         run: |
           L="${{ matrix.label }}"
           d="out/$L"
+          # Results of the earlier run stay where they are; this run writes beside them.
+          L="$L-run2"
           rm -rf "audit-out/$L"; mkdir -p "audit-out/$L/shots"
           cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
           cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
