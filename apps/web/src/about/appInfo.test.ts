@@ -69,7 +69,7 @@ describe('the privacy policy text', () => {
     for (const sentence of [
       'The game never connects to the internet.',
       'The game never sends this information anywhere. We cannot see it, and nobody receives it from us.',
-      "To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound and graphics choices stay. To erase everything the game has saved, delete the app.",
+      "To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound, music and graphics choices stay. To erase everything the game has saved, delete the app.",
       "The game's Contact page opens your own email app. If you send us an email, we receive your email address and whatever you write, and we use them only to answer you.",
       "If you back up your device, the backup may include the game's saved stars and settings, as it does for your other apps. All of that is governed by Apple's own privacy policy, not this one.",
     ]) {
@@ -90,6 +90,6 @@ describe('the privacy policy text', () => {
       expect(phrase).not.toMatch(/Riddlebrook|A\. Publisher|hello@|['"`]/);
     }
     expect(phrases).toContain('The game never connects to the internet.');
-    expect(phrases).toContain('your sound and graphics choices stay.');
+    expect(phrases).toContain('your sound, music and graphics choices stay.');
   });
 });

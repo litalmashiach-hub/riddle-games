@@ -1,3 +1,4 @@
+import { setMusicScene } from '@riddle/fx';
 import { hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
@@ -45,7 +46,7 @@ export function App() {
 
   /**
    * Clears the stars, on the device and on screen, and with them the note that level 1's first-play guide was
-   * seen, so the guide shows again. The sound and graphics choices are kept apart and stay.
+   * seen, so the guide shows again. The sound, music and graphics choices are kept apart and stay.
    */
   const resetProgress = useCallback(() => {
     const empty: Progress = { stars: {} };
@@ -54,6 +55,9 @@ export function App() {
   }, []);
 
   const entry = LEVELS.find((l) => l.id === playing);
+  // The music of the level's world, or the map's (also under About & settings).
+  const scene = entry?.level?.world ?? 'map';
+  useEffect(() => setMusicScene(scene), [scene]);
   const nextBuilt = entry ? LEVELS.find((l) => l.number > entry.number && l.level) : undefined;
   // The last level, with every other one solved: its win finishes the game, and its card says so.
   const finale = entry && finishesGame(LEVELS, entry.id, progress) ? finaleLine(LEVELS.filter((l) => l.level).length) : undefined;

@@ -132,6 +132,25 @@ export function playWhenHeard(play: () => void) {
   else play();
 }
 
+/**
+ * True while sounds reach the speakers: the page is shown and the moment after a return is over. The music
+ * (music.ts) makes no notes while this is false, and starts again once it is true.
+ */
+export function soundsHeard() {
+  return !quiet && (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+}
+
+const startListeners = new Set<(node: AudioScheduledSourceNode) => void>();
+
+/**
+ * Hears every sound of the game's that is started and reaches the speakers, of every engine: the music dips
+ * under them. Returns a function that stops listening. Works once startSoundLife has run.
+ */
+export function onSoundStart(listener: (node: AudioScheduledSourceNode) => void) {
+  startListeners.add(listener);
+  return () => void startListeners.delete(listener);
+}
+
 /** Call once, before the first sound. Safe to call again, and where there is no sound engine at all. */
 export function startSoundLife() {
   if (started || typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -164,6 +183,7 @@ export function startSoundLife() {
       } else {
         sounding.add(this);
         this.addEventListener('ended', () => sounding.delete(this), { once: true });
+        for (const listener of startListeners) listener(this);
       }
       return realStart.apply(this, args);
     };

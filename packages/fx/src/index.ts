@@ -14,3 +14,4 @@ export * from './pressOnLift';
 export * from './cartoon';
 export * from './Sparkles';
 export * from './heldTaps';
+export * from './music';

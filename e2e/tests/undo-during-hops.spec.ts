@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { expect, passRulesCard, test, waitForSession } from './fixtures';
+import { expect, musicOff, passRulesCard, test, waitForSession } from './fixtures';
 
 /**
  * Undo while the duck is still hopping. In Log Jam and Timber Tangle (one scene, levels/18-log-jam) a loss
@@ -281,6 +281,8 @@ const together = (times: number[]) => times.some((t, i) => i > 0 && t - times[i 
 function undoDuringTheHops(level: (typeof LEVELS)[number]) {
   return async ({ page }: { page: Page }) => {
     await page.addInitScript(listen);
+    // The game's effects alone: the music is tested in music.spec.ts.
+    await musicOff(page);
     await page.goto(`?debug&quality=low#/level/${level.id}`);
     await waitForSession(page, level.id);
     await passRulesCard(page, level.title);

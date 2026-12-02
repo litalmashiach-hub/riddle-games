@@ -106,7 +106,7 @@ Apple refuses apps that feel like a wrapped website. What the game does about it
   engine, such as an iPad, does nothing. So does the website: its build holds none of this code.
 - **Which switch.** The tick follows the game's sound switch. It stands beside the click sound as the game's
   answer to a tap, so one switch quiets both, and nothing new is stored on the device (the privacy policy
-  speaks of stars and two settings). A player who wants the sound without the tick has iOS's own switch for
+  speaks of stars and three settings). A player who wants the sound without the tick has iOS's own switch for
   that: Settings, Sounds & Haptics, System Haptics, which UIKit's feedback generator obeys by itself.
 
 - **Larger Text.** The words of the map, the cards, the top bar and the About screen follow the device's text
@@ -156,7 +156,7 @@ wrote. It stores nothing else and sends nothing. `cap sync` writes the plugins i
 
 ## Keeping progress safe
 
-The game keeps its stars and its two settings in the web page's `localStorage` (`riddle-games:progress:v1`
+The game keeps its stars and its three settings in the web page's `localStorage` (`riddle-games:progress:v1`
 and `riddle-games:settings:v1`). In the app that is the web view's storage, and Capacitor's storage guide says
 iOS may reclaim it when the device runs low on space. A player would lose every star. So the app keeps a second
 copy of the same two entries in Capacitor's Preferences store, which iOS keeps until the app is deleted:
@@ -183,4 +183,4 @@ start it again, and the stars are back.
   declaration to Apple when a build is uploaded, so the owner should confirm it, and it must be revisited if the
   app ever starts to talk to a server.
 - The store's privacy answers in App Store Connect ("Data Not Collected"), to match the privacy manifest. The
-  game makes no network calls and stores only progress and two settings on the device.
+  game makes no network calls and stores only progress and three settings on the device.
