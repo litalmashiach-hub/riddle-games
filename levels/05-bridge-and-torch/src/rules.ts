@@ -11,6 +11,8 @@ export const NAMES: Record<Explorer, string> = { pip: 'Pip', juno: 'Juno', bram:
 
 /** How long the torch burns. */
 export const TORCH_MINUTES = 17;
+/** What a screen reader says for the torch clock: the words the moves list ends its line with, without the full stop. */
+export const torchTimeSpoken = (minutes: number) => `Torch time: ${minutes} of ${TORCH_MINUTES} minutes`;
 
 /** Which side everyone is on, where the torch is, and the minutes used so far. */
 export interface State {
@@ -89,6 +91,6 @@ export const rules: RiddleRules<State, Move> = {
       return who.length === 1 ? who[0] : `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`;
     };
     const where = `Near side: ${side('L')}. Temple side: ${side('R')}.`;
-    return s.time > TORCH_MINUTES ? where : `${where} Torch time: ${s.time} of ${TORCH_MINUTES} minutes.`;
+    return s.time > TORCH_MINUTES ? where : `${where} ${torchTimeSpoken(s.time)}.`;
   },
 };
