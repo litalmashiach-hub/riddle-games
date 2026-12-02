@@ -10,8 +10,11 @@ import { expect, passRulesCard, SETTINGS_KEY, test, waitForSession } from './fix
  * how many notes it has made. "Silent" below means both: the player says it doesn't play, and in a few seconds
  * not one note more is made and no timer turn is taken.
  *
- * The last two tests do listen, in a way: a meter on the browser's sound thread measures how loud the music's
- * own output is, twenty times a second, while a level opens on a slowed and busy page.
+ * The tests after those do listen, in a way: a meter on the browser's sound thread measures how loud the
+ * music's own output is, twenty times a second. Two open a level on a slowed and busy page. The last ones
+ * listen for two things that must not be heard: a piece that was given up before it began (out of a level to
+ * the map, and into a level of another world at once), and a long silence after an interruption so short that
+ * the music's timer never sees it.
  *
  * The fixture's checks hold here too: no request leaves the game's own address, and no page error.
  */
@@ -46,11 +49,20 @@ declare global {
         ctx: AudioContext;
         position: { bar: number; at: number; heard: number } | null;
         duckGain: GainNode;
+        /** The run of a piece that plays, or played last. */
+        run: { piece: { id: string }; gain: GainNode; stopped: boolean; planned: { at: number }[] } | null;
       } | null;
+      setScene(scene: string): void;
+      soundCut(ctx?: BaseAudioContext): void;
+      look(): void;
     };
     __meter?: { node: AudioWorkletNode; longestBusy: number };
+    /** The map's piece that was given up before it began: its own meter, and when what happened on the sound clock. */
+    __givenUp?: { node: AudioWorkletNode; plannedAt: number; beginsAt: number; givenUpAt: number | null; stopped: () => boolean };
     __starts: number;
     __setHidden(hidden: boolean): void;
+    /** The music's sound engine says "interrupted" for `ms`, then runs again by itself. Resolves with the sound clock at its end. */
+    __blink(ms: number): Promise<{ over: number; lasted: number }>;
   }
 }
 
@@ -72,6 +84,31 @@ function listen() {
     hidden = h;
     document.dispatchEvent(new Event('visibilitychange'));
   };
+  // A stand-in for a short interruption (an alarm, a call that is refused at once): the engine says
+  // "interrupted", the page is told by a statechange, and `ms` later it runs again by itself and the page is
+  // told again, as iOS does. With 0 both happen in one go, between two turns of any timer.
+  const interrupted = new Set<BaseAudioContext>();
+  const realState = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state')!.get as (this: BaseAudioContext) => string;
+  Object.defineProperty(BaseAudioContext.prototype, 'state', {
+    configurable: true,
+    get(this: BaseAudioContext) {
+      return interrupted.has(this) ? 'interrupted' : realState.call(this);
+    },
+  });
+  window.__blink = (ms: number) =>
+    new Promise((done) => {
+      const ctx = window.__music!.musicEngine!.ctx;
+      const began = performance.now();
+      const end = () => {
+        interrupted.delete(ctx);
+        ctx.dispatchEvent(new Event('statechange'));
+        done({ over: ctx.currentTime, lasted: performance.now() - began });
+      };
+      interrupted.add(ctx);
+      ctx.dispatchEvent(new Event('statechange'));
+      if (ms > 0) setTimeout(end, ms);
+      else end();
+    });
 }
 
 const view = (page: Page) =>
@@ -385,3 +422,137 @@ test('a level opens from the map on a slow, busy page: the world\'s piece comes 
   // in, under the tap's own dip. With no notes planned for the new piece, the dip would last the busy spell.
   expect(thin, 'only the cross-fade\'s own dip, not a hole as long as the busy spell').toBeLessThan(3);
 });
+
+/** Below this the meter hears nothing at all: a run whose volume is zero gives exactly zero. */
+const SILENT_DB = -100;
+/** The level a piece must be back above, to count as heard again. */
+const BACK_DB = -60;
+
+/**
+ * Out of a level to the map, and into a level of another world a few tenths of a second later: the map's piece
+ * was planned to come in under the cross-fade, 1.2 seconds on, and is given up before that. It must never be
+ * heard. (It was: its volume was only set to zero from its start time, so it faded out from full volume over
+ * the notes planned for it, 10 to 12 dB louder than the music plays.)
+ *
+ * The map's run gets a meter of its own, the moment the music is told of the map.
+ */
+test('a piece given up before it began is never heard: out of a level and into another world\'s at once', async ({ page }, testInfo) => {
+  const first = LEVELS[0];
+  await page.goto(`?debug&all&quality=low#/level/${first.id}`);
+  await waitForSession(page, first.id);
+  await passRulesCard(page, first.title);
+  await expectPlaying(page, 'meadow');
+  await startMeter(page);
+  await expect.poll(async () => (await heardSince(page, 0)).at(-1)?.db ?? -200, { message: 'the music has faded in' }).toBeGreaterThan(-45);
+  // The fourth level is the first of another world (asked of the game below).
+  const second = LEVELS[3].id;
+
+  const start = await view(page);
+  await page.evaluate(
+    ([id, gapMs]) => {
+      const m = window.__music!;
+      const e = m.musicEngine!;
+      const setScene = m.setScene.bind(m);
+      m.setScene = (scene: string) => {
+        setScene(scene);
+        const now = e.ctx.currentTime;
+        if (scene === 'map' && !window.__givenUp) {
+          const run = e.run!;
+          const node = new AudioWorkletNode(e.ctx, 'meter', { numberOfOutputs: 0 });
+          run.gain.connect(node);
+          window.__givenUp = { node, plannedAt: now, beginsAt: run.planned[0].at, givenUpAt: null, stopped: () => run.stopped };
+          setTimeout(() => void (location.hash = `#/level/${id}`), gapMs as number);
+        } else if (window.__givenUp && window.__givenUp.givenUpAt === null) window.__givenUp.givenUpAt = now;
+      };
+      location.hash = '#/';
+    },
+    // A tenth of a second: far inside the 1.2 seconds, on a slow machine too.
+    [second, 100] as const,
+  );
+  await waitForSession(page, second);
+  const world = await worldOf(page);
+  expect(world, 'the second level is of another world').not.toBe('meadow');
+  await soundClockPast(page, start.clock, 6);
+
+  const given = await page.evaluate(
+    () =>
+      new Promise<{ plannedAt: number; beginsAt: number; givenUpAt: number | null; stopped: boolean; rows: [number, number][] }>((done) => {
+        const g = window.__givenUp!;
+        g.node.port.onmessage = (e) => done({ plannedAt: g.plannedAt, beginsAt: g.beginsAt, givenUpAt: g.givenUpAt, stopped: g.stopped(), rows: e.data });
+        g.node.port.postMessage(0);
+      }),
+  );
+  const db = (rms: number) => (rms > 0 ? 20 * Math.log10(rms) : -200);
+  const loudest = Math.max(...given.rows.map(([, rms]) => db(rms)));
+  const heardFor = given.rows.filter(([, rms]) => db(rms) > SILENT_DB).length / 20;
+  testInfo.annotations.push({
+    type: 'measured',
+    description: `the map piece was planned to begin ${(given.beginsAt - given.plannedAt).toFixed(2)} s on and given up after ${((given.givenUpAt ?? NaN) - given.plannedAt).toFixed(2)} s; its loudest twentieth of a second ${loudest.toFixed(0)} dBFS, heard for ${heardFor.toFixed(2)} s`,
+  });
+  expect(given.stopped, 'the map piece was given up').toBe(true);
+  expect(given.givenUpAt, 'the music was told of the second level').not.toBeNull();
+  expect(given.givenUpAt!, 'it was given up before it began (else this machine was too slow to judge)').toBeLessThan(given.beginsAt - 0.05);
+  expect(given.rows.length, 'its meter ran').toBeGreaterThan(40);
+  expect(loudest, 'the given-up piece is never heard').toBeLessThan(SILENT_DB);
+  await expectPlaying(page, world);
+});
+
+/**
+ * An interruption that begins and ends between two turns of the music's timer, which come half a second apart.
+ * soundLife.ts cuts every planned note as the engine says "interrupted", twelve seconds of them. The music must
+ * hear of it at once and start again when the engine runs: left to its timer, it saw nothing, and played
+ * nothing until the twelve seconds it believed planned had run out.
+ */
+for (const ms of [0, 150]) {
+  test(`an interruption of ${ms} ms, between two turns of the music's timer: the music is back within two seconds`, async ({ page }, testInfo) => {
+    await page.goto('?debug');
+    await tapNothing(page);
+    await expectPlaying(page, 'map');
+    await startMeter(page);
+    await expect.poll(async () => (await heardSince(page, 0)).at(-1)?.db ?? -200, { message: 'the music has faded in' }).toBeGreaterThan(-45);
+    await expect.poll(async () => (await view(page)).ahead, { message: 'notes are planned many seconds ahead' }).toBeGreaterThan(8);
+
+    // Right after a timer turn, so that the next one is half a second away.
+    const blink = await page.evaluate(
+      (ms) =>
+        new Promise<{ over: number; lasted: number; sameRun: boolean; told: number; looked: number; playingAtOnce: boolean }>((done) => {
+          const m = window.__music!;
+          const run = m.musicEngine!.run;
+          // How the music hears of it: told of the cut by soundLife.ts, and of each change of the engine's state.
+          let told = 0;
+          let looked = 0;
+          const soundCut = m.soundCut.bind(m);
+          const look = m.look.bind(m);
+          m.soundCut = (ctx) => (told++, soundCut(ctx));
+          m.look = () => (looked++, look());
+          const turns = m.ticks;
+          const id = setInterval(() => {
+            if (m.ticks === turns) return;
+            clearInterval(id);
+            // Read in the same moment as the interruption ends: before any timer has had a turn.
+            void window.__blink(ms).then((b) => done({ ...b, sameRun: m.musicEngine!.run === run && !run!.stopped, told, looked, playingAtOnce: m.playing }));
+          }, 5);
+        }),
+      ms,
+    );
+    await soundClockPast(page, blink.over, 5);
+
+    const rows = await heardSince(page, blink.over);
+    const back = rows.find((r) => r.t >= 0.1 && r.db > BACK_DB);
+    const later = rows.filter((r) => r.t >= 2 && r.t <= 5);
+    const lowestLater = Math.min(...later.map((r) => r.db));
+    testInfo.annotations.push({ type: 'measured', description: `the interruption lasted ${blink.lasted.toFixed(0)} ms; the music was back above ${BACK_DB} dBFS ${back ? back.t.toFixed(2) : 'more than 5'} s after it; lowest level from 2 to 5 s after it ${lowestLater.toFixed(0)} dBFS` });
+    expect(blink.told, 'soundLife.ts told the music that its notes were cut').toBe(1);
+    expect(blink.looked, 'the music heard that the engine stopped, and that it runs again').toBe(2);
+    expect(blink.sameRun, 'the run whose notes were cut is given up, and a new one begun').toBe(false);
+    expect(blink.playingAtOnce, 'the new run begins as the engine runs again, before any timer turn').toBe(true);
+    expect(back, 'the music is heard again').toBeDefined();
+    expect(back!.t, 'within two seconds of the interruption\'s end').toBeLessThan(2);
+    expect(lowestLater, 'and it stays: no silence in the three seconds after').toBeGreaterThan(BACK_DB);
+    const end = await view(page);
+    expect(end.playing).toBe(true);
+    expect(end.piece).toBe('map');
+    expect(end.state).toBe('running');
+    expect(end.ahead, 'notes are planned ahead again').toBeGreaterThan(5);
+  });
+}
