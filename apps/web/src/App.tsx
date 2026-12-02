@@ -1,4 +1,4 @@
-import { hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type Progress } from '@riddle/engine';
+import { clearLevelSave, hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, savedLevelId, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { finaleLine } from './hint';
@@ -17,10 +17,30 @@ const levelFromHash = () => {
 /** `#/about` is the About and settings screen. */
 const aboutFromHash = () => /^#\/about\b/.test(location.hash);
 
+/**
+ * The screen to open first. An address that names a screen opens it (a reloaded web page keeps its address). One
+ * that names none, as when the app is opened again after iOS ended it, opens the level the player left
+ * unfinished, if there is one (levelSave.ts in the engine); else the map.
+ */
+const firstLevel = () => {
+  if (location.hash && location.hash !== '#') return levelFromHash();
+  const id = savedLevelId();
+  if (!id || !LEVELS.some((l) => l.id === id && l.level)) return null;
+  history.replaceState(null, '', `#/level/${id}`);
+  return id;
+};
+
 export function App() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
-  const [playing, setPlaying] = useState<string | null>(levelFromHash);
+  const [playing, setPlaying] = useState<string | null>(firstLevel);
   const [about, setAbout] = useState(aboutFromHash);
+
+  // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
+  // opens fresh next time. Opening it again is a new start, as before.
+  useEffect(() => {
+    const saved = savedLevelId();
+    if (saved && saved !== playing) clearLevelSave();
+  }, [playing]);
 
   useEffect(() => {
     const onHash = () => {

@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { nextHint } from './solver';
+import type { Resume } from './levelSave';
 import type { RiddleLevel, RiddleStatus } from './types';
 
 /** The live state of one play-through of a level. */
@@ -17,6 +18,11 @@ export interface SessionState<S = any, M = any> {
   resetCount: number;
   /** True once the end screen should show (after endDelayMs). */
   ended: boolean;
+  /**
+   * True while the run is one brought back from a save (levelSave.ts) and the player hasn't moved since: the
+   * scene then draws the state as it stands, with no move to animate into it.
+   */
+  resumed: boolean;
 
   play(move: M): void;
   undo(): void;
@@ -25,9 +31,13 @@ export interface SessionState<S = any, M = any> {
   askHint(): string | null;
 }
 
-/** Creates the store for one play of a level. Plain zustand, testable without React. */
-export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionState<S, M>> {
+/**
+ * Creates the store for one play of a level. Plain zustand, testable without React.
+ * With `resume`, the run picks up where a saved one stood (levelSave.ts) instead of at the start.
+ */
+export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S, M> | null): StoreApi<SessionState<S, M>> {
   const { rules } = level;
+  const startHistory = resume ? resume.history : [rules.initialState];
   let timers: ReturnType<typeof setTimeout>[] = [];
   const clearTimers = () => {
     timers.forEach(clearTimeout);
@@ -36,15 +46,16 @@ export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionS
 
   return createStore<SessionState<S, M>>((set, get) => ({
     level,
-    history: [rules.initialState],
-    moves: [],
-    future: [],
-    status: rules.status(rules.initialState),
+    history: startHistory,
+    moves: resume ? resume.moves : [],
+    future: resume ? resume.future : [],
+    status: rules.status(startHistory[startHistory.length - 1]),
     busy: false,
     hint: null,
-    hintsUsed: 0,
+    hintsUsed: resume ? resume.hintsUsed : 0,
     resetCount: 0,
     ended: false,
+    resumed: !!resume,
 
     play(move) {
       const s = get();
@@ -59,6 +70,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionS
         status,
         busy: true,
         hint: null,
+        resumed: false,
       });
       timers.push(setTimeout(() => set({ busy: false }), level.moveDurationMs));
       if (status.kind !== 'playing') {
@@ -83,6 +95,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionS
         busy: false,
         ended: false,
         hint: null,
+        resumed: false,
       });
     },
 
@@ -91,7 +104,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionS
       if (s.future.length === 0 || s.busy || s.status.kind !== 'playing') return;
       const [{ state, move }, ...future] = s.future;
       const status = rules.status(state);
-      set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true });
+      set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true, resumed: false });
       timers.push(setTimeout(() => set({ busy: false }), level.moveDurationMs));
       if (status.kind !== 'playing') {
         timers.push(setTimeout(() => set({ ended: true }), level.moveDurationMs + (level.endDelayMs ?? 400)));
@@ -110,6 +123,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionS
         // A fresh run: hints taken before the restart no longer count against its stars.
         hintsUsed: 0,
         ended: false,
+        resumed: false,
         resetCount: s.resetCount + 1,
       }));
     },

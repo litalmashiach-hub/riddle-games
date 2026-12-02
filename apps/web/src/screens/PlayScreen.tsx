@@ -1,4 +1,4 @@
-import { createSession, guideStepFor, starsFor, type RiddleLevel } from '@riddle/engine';
+import { createSession, guideStepFor, keepLevelSaved, resumeLevel, starsFor, type RiddleLevel } from '@riddle/engine';
 import { HeldTaps, WORLDS, WorldStage, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -39,7 +39,10 @@ interface Props {
 }
 
 export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen }: Props) {
-  const session = useMemo(() => createSession(level), [level]);
+  // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
+  // engine). The save follows every move from then on, and is cleared on a win, a loss, a restart or leaving.
+  const session = useMemo(() => createSession(level, resumeLevel(level)), [level]);
+  useEffect(() => keepLevelSaved(session), [session]);
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;
@@ -51,7 +54,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const previous = s.history.length > 1 ? s.history[s.history.length - 2] : null;
   const lastMove = s.moves.length ? s.moves[s.moves.length - 1] : null;
   const moveCount = s.moves.length;
-  const [showRules, setShowRules] = useState(true);
+  // A run brought back from a save opens straight onto the board, as the player left it: they had passed the rules
+  // card already. The rules stay one tap away.
+  const [showRules, setShowRules] = useState(() => !session.getState().resumed);
   // False until the scene has drawn its first frames; a curtain in the world's colours covers the wait.
   const [sceneReady, setSceneReady] = useState(false);
   // True when the scene's first drawing has taken longer than its wait: the guard then says so, over the curtain.

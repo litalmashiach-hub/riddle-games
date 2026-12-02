@@ -1,7 +1,8 @@
 /**
  * A second copy of what the game keeps on the device, for the native app.
  *
- * The game keeps its stars and two settings in the web page's localStorage. Inside the iPhone and iPad app that
+ * The game keeps its stars, two settings and the moves of a level left unfinished (levelSave.ts) in the web
+ * page's localStorage. Inside the iPhone and iPad app that
  * is the web view's storage, which iOS may reclaim when the device runs low on space (Capacitor's storage guide
  * says so). So the app also keeps every saved entry in its own settings store, and puts an entry back into
  * localStorage at start when it is missing there (apps/web/src/backup.ts).
@@ -15,7 +16,7 @@ export interface Backup {
 }
 
 /** Every entry the game keeps on the device. A backup copies exactly these, and no other. */
-export const STORED_KEYS = ['riddle-games:progress:v1', 'riddle-games:settings:v1'] as const;
+export const STORED_KEYS = ['riddle-games:progress:v1', 'riddle-games:settings:v1', 'riddle-games:level:v1'] as const;
 export type StoredKey = (typeof STORED_KEYS)[number];
 
 let backup: Backup | null = null;
