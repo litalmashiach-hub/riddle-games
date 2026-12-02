@@ -21,6 +21,8 @@ The settings are listed at the top of `e2e/memory/memory.spec.ts`. The samples g
   of their bytes (`mb`); how many were ever made (`made`); 3D contexts made and still live; frames a
   second and draw calls a frame.
 - `heapMb`: the page's JavaScript heap, after a forced garbage collection.
+- `buffersMb`: the memory behind the page's lists of numbers (ArrayBuffers: a geometry's positions, a
+  picture's pixels), which the heap figure leaves out. After the same collection.
 - `gpuProcessMb`, `rendererMb`: resident memory of the browser's drawing process and of the page's
   process, read from `ps`. Close other Chromium windows while it runs, or they are counted too.
 
@@ -29,9 +31,9 @@ The settings are listed at the top of `e2e/memory/memory.spec.ts`. The samples g
 Every level is drawn in one 3D context, kept for the whole sitting (`docs/one-3d-context.md`), so
 `contextsMade` and `contextsLive` stay at 1. A level that holds nothing shows the same `gl` numbers at every
 entry, and after each exit `live` back to the few objects the kept renderer holds for itself, the same few
-after every level (at SD: 6 textures, 9 frame buffers, 4 buffers, 3 programs, 3 vertex arrays, no shader,
-about 3 MB), `made` that stops rising after the first seconds of play, and a heap that comes back to the same
-level after each exit. A level that leaves one more texture, buffer or program behind than the level before
+after every level (4 textures and 3 frame buffers, well under 1 MB, and no buffer, program, shader or vertex
+array), `made` that stops rising after the first seconds of play, and a heap and `buffersMb` that come back to
+the same level after each exit. A level that leaves one more texture, buffer or program behind than the level before
 it replaced a live geometry's attribute (see `docs/one-3d-context.md`): `ReleaseOnLeave.tsx` frees the rest.
 A heap that rises by a steady step with each entry means something keeps the old level alive: take two heap
 snapshots a few entries apart and look at what holds the extra objects.

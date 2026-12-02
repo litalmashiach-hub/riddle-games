@@ -48,8 +48,9 @@ Three more things stayed that disposing does not reach, and each is now freed:
 | 2 shaders for each program that was compiled ahead and never drawn with | three.js lets a program's shaders go at its first use | `ReleaseOnLeave.tsx`, `settlePrograms` |
 | 1 buffer for each time a `Sparkles` was drawn again by React, and for each change of its size or speed, while the level was open | drei makes a new list of numbers for a new value, and for a colour at each drawing; the buffer of the old list is the kind three.js does not free (see above) | `packages/fx/src/Sparkles.tsx`, `steadyLists` |
 
-After every level the kept context holds the same few objects (at SD: 6 textures, 9 frame buffers, 4 buffers,
-3 programs, 3 vertex arrays, about 3 MB). `docs/memory-check.md` says how to check all levels for that.
+After every level the kept context holds the same few objects, all the renderer's own: 4 textures and 3 frame
+buffers, well under 1 MB, and no buffer, program, shader or vertex array. `docs/memory-check.md` says how to
+check all levels for that.
 
 ## When the context is lost
 

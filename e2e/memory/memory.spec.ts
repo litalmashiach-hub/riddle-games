@@ -45,7 +45,7 @@ async function sample(page: Page, cdp: CDPSession, row: Record<string, unknown>)
   await cdp.send('HeapProfiler.collectGarbage');
   const heap = await cdp.send('Runtime.getHeapUsage');
   const gl = await page.evaluate(() => (window as any).__glLedger.read());
-  const out = { t: new Date().toISOString(), quality: QUALITY, ...row, gl, heapMb: +(heap.usedSize / 1048576).toFixed(1), ...processMb() };
+  const out = { t: new Date().toISOString(), quality: QUALITY, ...row, gl, heapMb: +(heap.usedSize / 1048576).toFixed(1), buffersMb: +(heap.backingStorageSize / 1048576).toFixed(1), ...processMb() };
   appendFileSync(OUT, JSON.stringify(out) + '\n');
   console.log(JSON.stringify(out));
   return out;
