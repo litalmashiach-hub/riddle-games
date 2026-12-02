@@ -7,7 +7,7 @@ name: Memory with no inspector (test only)
 
 on:
   push:
-    branches: ['test/one-context-run']
+    branches: ['test/one-context-run-2']
 
 permissions:
   contents: read
@@ -25,8 +25,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - app: base
-            ref: de00da57a23108e44baa794436622de779bb82d6
           - app: one-context
             ref: ${{ github.sha }}
     steps:
@@ -74,8 +72,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - job: base-no-inspector
-            app: base
           - job: one-context-no-inspector
             app: one-context
     steps:
