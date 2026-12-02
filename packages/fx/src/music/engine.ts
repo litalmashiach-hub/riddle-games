@@ -85,7 +85,7 @@ export class MusicEngine {
     const c = this.ctx;
     const gain = c.createGain();
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(MUSIC_LEVEL, at + FADE_IN_S);
+    gain.gain.linearRampToValueAtTime(MUSIC_LEVEL * piece.level, at + FADE_IN_S);
     gain.connect(this.duckGain);
 
     const padBus = c.createBiquadFilter();
@@ -236,8 +236,9 @@ export class MusicEngine {
       env.gain.linearRampToValueAtTime(level, t + 0.08);
       env.gain.setTargetAtTime(0, t + 0.1, Math.max(0.4, len * 0.45));
       env.connect(run.gain);
+      // A triangle: its overtones carry the low note to a phone's speaker, which plays nothing of a pure low sine.
       const o = c.createOscillator();
-      o.type = 'sine';
+      o.type = 'triangle';
       o.frequency.value = hz;
       o.connect(env);
       this.source(run, o, t, t + len + 1.2);

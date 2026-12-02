@@ -80,9 +80,12 @@ export function placeOf(p: Piece, bar: number) {
   return { cycle, block, inBlock, kind, chord, chordStarts: inBlock % BARS_PER_CHORD === 0 };
 }
 
-/** The pad's notes for a chord on `degree`, voiced close around the middle of the pad's range. */
+/**
+ * The pad's notes for a chord on `degree`, voiced close around a point an octave and a half above the tonic:
+ * about 300 to 700 Hz, which a phone's own speaker plays well (it gives little below 250 Hz).
+ */
 export function chordNotes(p: Piece, degree: number) {
-  const centre = p.root + 6;
+  const centre = p.root + 18;
   const degrees = [degree, degree + 2, degree + 4, ...(p.sevenths ? [degree + 6] : [])];
   return degrees.map((d) => {
     let m = degreeToMidi(p, p.root, d);
@@ -138,7 +141,7 @@ export function composeBar(p: Piece, bar: number): NoteEvent[] {
   const r = rng(p.seed * 1_000_003 + bar * 9973 + 17);
   const bpb = p.beatsPerBar;
   const events: NoteEvent[] = [];
-  const melodyTonic = p.root + p.bell.octave;
+  const melodyTonic = p.root + 12 + p.bell.octave;
   const human = () => (r() - 0.5) * 0.04;
 
   // Pad and low note: a chord every two bars.

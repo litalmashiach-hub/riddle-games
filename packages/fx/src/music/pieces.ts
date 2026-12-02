@@ -18,7 +18,7 @@ export interface Piece {
   /** Beats a minute. Kept slow: thinking music. */
   bpm: number;
   beatsPerBar: 3 | 4;
-  /** MIDI note of the tonic in the pad's register (60 is middle C). */
+  /** MIDI note of the tonic (60 is middle C). The pad sits about an octave above it, the low note one or two below. */
   root: number;
   /** The mode, as semitones above the tonic: seven notes. */
   scale: readonly number[];
@@ -27,6 +27,7 @@ export interface Piece {
   /** Add the chord's seventh to the pad. */
   sevenths: boolean;
   pad: { wave: OscillatorType; cutoff: number; level: number };
+  /** The melody's voice: its overtone (times the note's pitch), how long it rings, and its octave above the pad. */
   bell: { partial: number; decay: number; level: number; octave: number };
   bass: { level: number };
   /** Chance of a melody note on a beat, in a free phrase. */
@@ -35,6 +36,11 @@ export interface Piece {
   echo: { beats: number; feedback: number; wet: number };
   /** Seeds the piece's motif and phrases: a piece always sounds like itself. */
   seed: number;
+  /**
+   * The piece's overall level: set so that every piece plays at about the same loudness (RMS -38 dBFS, measured
+   * offline), well under the game's effects (their peaks are -17 to -27 dBFS).
+   */
+  level: number;
 }
 
 const IONIAN = [0, 2, 4, 5, 7, 9, 11];
@@ -46,6 +52,7 @@ const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10];
 export const PIECES: Record<MusicScene, Piece> = {
   map: {
     id: 'map',
+    level: 0.146,
     name: 'Harbour Lanterns: C major, unhurried, open sevenths',
     bpm: 66,
     beatsPerBar: 4,
@@ -57,14 +64,15 @@ export const PIECES: Record<MusicScene, Piece> = {
     ],
     sevenths: true,
     pad: { wave: 'triangle', cutoff: 1500, level: 0.05 },
-    bell: { partial: 4, decay: 1.6, level: 0.06, octave: 12 },
-    bass: { level: 0.07 },
+    bell: { partial: 4, decay: 1.6, level: 0.24, octave: 0 },
+    bass: { level: 0.042 },
     density: 0.42,
     echo: { beats: 0.75, feedback: 0.32, wet: 0.28 },
     seed: 11,
   },
   meadow: {
     id: 'meadow',
+    level: 0.174,
     name: 'Reed Boat: G major in three, light and swaying',
     bpm: 72,
     beatsPerBar: 3,
@@ -76,14 +84,15 @@ export const PIECES: Record<MusicScene, Piece> = {
     ],
     sevenths: false,
     pad: { wave: 'triangle', cutoff: 1800, level: 0.05 },
-    bell: { partial: 4, decay: 1.1, level: 0.065, octave: 12 },
-    bass: { level: 0.07 },
+    bell: { partial: 4, decay: 1.1, level: 0.26, octave: 12 },
+    bass: { level: 0.042 },
     density: 0.5,
     echo: { beats: 1, feedback: 0.28, wet: 0.24 },
     seed: 23,
   },
   temple: {
     id: 'temple',
+    level: 0.12,
     name: 'Sandstone Steps: D Dorian, slow, a low drone and gong-like bells',
     bpm: 56,
     beatsPerBar: 4,
@@ -95,14 +104,15 @@ export const PIECES: Record<MusicScene, Piece> = {
     ],
     sevenths: false,
     pad: { wave: 'sine', cutoff: 1100, level: 0.06 },
-    bell: { partial: 2.76, decay: 2.2, level: 0.055, octave: 12 },
-    bass: { level: 0.08 },
+    bell: { partial: 2.76, decay: 2.2, level: 0.22, octave: 12 },
+    bass: { level: 0.048 },
     density: 0.34,
     echo: { beats: 1.5, feedback: 0.36, wet: 0.3 },
     seed: 37,
   },
   sky: {
     id: 'sky',
+    level: 0.117,
     name: 'Cloud Ferry: F Lydian, airy, high glassy bells',
     bpm: 62,
     beatsPerBar: 4,
@@ -114,14 +124,15 @@ export const PIECES: Record<MusicScene, Piece> = {
     ],
     sevenths: true,
     pad: { wave: 'sine', cutoff: 2200, level: 0.055 },
-    bell: { partial: 5.4, decay: 1.8, level: 0.05, octave: 24 },
-    bass: { level: 0.055 },
+    bell: { partial: 5.4, decay: 1.8, level: 0.2, octave: 12 },
+    bass: { level: 0.033 },
     density: 0.36,
     echo: { beats: 0.75, feedback: 0.42, wet: 0.34 },
     seed: 41,
   },
   citadel: {
     id: 'citadel',
+    level: 0.15,
     name: 'Lamplit Halls: A minor, the slowest, warm and low',
     bpm: 54,
     beatsPerBar: 4,
@@ -133,14 +144,15 @@ export const PIECES: Record<MusicScene, Piece> = {
     ],
     sevenths: false,
     pad: { wave: 'triangle', cutoff: 1000, level: 0.055 },
-    bell: { partial: 3, decay: 1.7, level: 0.055, octave: 0 },
-    bass: { level: 0.08 },
+    bell: { partial: 3, decay: 1.7, level: 0.22, octave: 0 },
+    bass: { level: 0.048 },
     density: 0.32,
     echo: { beats: 1, feedback: 0.34, wet: 0.28 },
     seed: 53,
   },
   lagoon: {
     id: 'lagoon',
+    level: 0.108,
     name: 'Tide Pools: E-flat Mixolydian, rippling echoes',
     bpm: 60,
     beatsPerBar: 4,
@@ -152,8 +164,8 @@ export const PIECES: Record<MusicScene, Piece> = {
     ],
     sevenths: true,
     pad: { wave: 'sine', cutoff: 1400, level: 0.06 },
-    bell: { partial: 4, decay: 1.4, level: 0.055, octave: 12 },
-    bass: { level: 0.07 },
+    bell: { partial: 4, decay: 1.4, level: 0.22, octave: 12 },
+    bass: { level: 0.042 },
     density: 0.4,
     echo: { beats: 0.5, feedback: 0.48, wet: 0.34 },
     seed: 67,

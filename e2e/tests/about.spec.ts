@@ -238,7 +238,7 @@ test('the sound and graphics switches work and are remembered', async ({ page })
   await expect(sound).toHaveAttribute('aria-checked', 'false');
   await hd.tap();
   await expect(hd).toHaveAttribute('aria-checked', String(!hdAtStart));
-  expect(await settings(page)).toEqual({ sound: false, quality: hdAtStart ? 'low' : 'high' });
+  expect(await settings(page)).toEqual({ sound: false, music: true, quality: hdAtStart ? 'low' : 'high' });
 
   // The map's own sound button shows the same choice, and a fresh start keeps both.
   await page.getByRole('button', { name: 'Back to levels' }).tap();
