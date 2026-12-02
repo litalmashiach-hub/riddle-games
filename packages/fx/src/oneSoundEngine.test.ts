@@ -25,6 +25,8 @@ const ENGINE_CONSTRUCTOR = [
   /\bnew\s+(?:\(?\s*)?(?:window\.|globalThis\.|self\.)?(?:webkit)?(?:Offline)?AudioContext\b/,
   /\b(?:window|globalThis|self)\b[^;\n]{0,24}\.\s*(?:webkit)?(?:Offline)?AudioContext\b/,
   /\bwebkit(?:Offline)?AudioContext\b/,
+  // three.js and its React helpers make an engine of their own for a listener.
+  /\b(?:AudioListener|PositionalAudio)\b/,
 ];
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -89,6 +91,8 @@ describe('one sound engine', () => {
     expect(makes('ctx ??= new (window.AudioContext)();')).toBe(true);
     expect(makes('const AC = (globalThis as any).AudioContext;')).toBe(true);
     expect(makes('const off = new OfflineAudioContext(1, 44100, 44100);')).toBe(true);
+    expect(makes('const ears = new THREE.AudioListener();')).toBe(true);
+    expect(makes('<PositionalAudio url="/pond.mp3" />')).toBe(true);
     // Naming the type, or asking for the shared engine, makes none.
     expect(makes('function blip(a: AudioContext, t: number) {')).toBe(false);
     expect(makes('const a = gameAudio();')).toBe(false);
