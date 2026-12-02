@@ -2,7 +2,7 @@ import { anyStoredMissing, reconcileStored, setBackup, type StoredKey } from '@r
 import { APP_SHELL } from './appShell';
 
 /**
- * The app's second copy of the stars and settings, in Capacitor's Preferences store (UserDefaults on iOS).
+ * The app's second copy of the stars, the settings and an unfinished level's moves, in Capacitor's Preferences store (UserDefaults on iOS).
  *
  * Why: in the app, localStorage is the web view's storage, which iOS may reclaim when the device runs low on
  * space. A player would then lose every star. Preferences is the app's own settings store, which iOS keeps
@@ -33,7 +33,7 @@ async function startBackup(): Promise<StoredKey[]> {
 
 /**
  * Call once, before the first screen is drawn. Returns null when the start needn't wait (the website, or an app
- * start with both entries in place), else a promise of the keys put back. Never rejects.
+ * start with every entry in place), else a promise of the keys put back. Never rejects.
  */
 export function restoreBackup(): Promise<StoredKey[]> | null {
   if (!APP_SHELL) return null;
