@@ -143,6 +143,9 @@ async function main() {
       await sleep(secs * 1000);
       const b = await appium.exec<{ raf: number; draws: number }>('() => ({ ...(window.__appFrames || { raf: -1, draws: -1 }) })');
       log(`MARK ${what}: ${((b.raf - a.raf) / secs).toFixed(1)} frames/s, ${((b.draws - a.draws) / secs).toFixed(0)} draws/s (over ${secs} s)`);
+      // TEST ONLY (memory-30 run): the game's own WebGL objects, counted by e2e/memory/gl-ledger.js.
+      const g = await appium.exec<any>('() => { const r = window.__glLedger && window.__glLedger.read(); return r ? { ctx: r.contextsLive, made: r.contextsMade, mb: r.mb, tex: r.live.Texture, buf: r.live.Buffer, prog: r.live.Program, fb: r.live.Framebuffer, vao: r.live.VertexArray } : null; }');
+      log(`GL ${what}: ${JSON.stringify(g)}`);
     } catch (e) { log(`MARK ${what}: frames unreadable (${String(e).slice(0, 120)})`); }
   };
   const idle = Number(args.idle ?? 0);
@@ -461,7 +464,7 @@ async function main() {
         if (i > 0 && i % 8 === 0) await mark(`L${num} after move ${i + 1}`, 3);
         if (i === 2) {
           r.inPlayShot = await shot(`L${num}-in-play`);
-          if (num === HARD[0]) {
+          if (Number(args['bg-level']) === num) {
             // Home, a few seconds away, and back, in the middle of a level.
             const movesBefore = await page.evaluate(() => (window as any).__riddle.getState().moves.length);
             await appium.background(6);

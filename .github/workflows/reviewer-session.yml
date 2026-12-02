@@ -5,7 +5,7 @@ name: Reviewer session (test only)
 
 on:
   push:
-    branches: ['test/memory-uncapped-main', 'test/memory-uncapped-126']
+    branches: ['test/memory-30-levels']
 
 permissions:
   contents: read
@@ -52,20 +52,19 @@ jobs:
     needs: build
     name: ${{ matrix.label }}
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 360
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          # TEST ONLY: levels 26 to 30 with no frame cap at all, as on 27 Nov (run 46030953595, job
-          # iphone-large-nocap), plus 45 s of rest on each win card and on the map after it, to see
-          # whether memory falls back when nothing moves. The same on main and on #126's head.
-          # Round 2: the app is stopped once the drawing process passes 3000 MB (before the Mac freezes)
-          # and launched again before the next level, so every level of 26 to 30 gets its own start.
-          - { label: iphone-large-nocap-round2, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45 level-limit=900' }
-          - { label: iphone-small-nocap-round2, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', flags: 'hard-only hard=26,27,28,29,30 idle=45 level-limit=900' }
+          # TEST ONLY: levels 1 to 30 in order, no frame cap, on cb81741 (screen-reader side branch over #126).
+          # 30 s of rest on each win card and on the map after it, to see whether memory falls back.
+          # The app is stopped once the simulator's drawing process passes 3000 MB (before the Mac freezes)
+          # and launched again before the next level; a level is given up after 15 minutes.
+          - { label: iphone-large-30, sim: 'iPhone 17 Pro Max', orientation: '-', flags: 'hard-only hard=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30 idle=30 level-limit=900' }
+          - { label: iphone-small-30, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', flags: 'hard-only hard=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30 idle=30 level-limit=900' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -85,14 +84,14 @@ jobs:
           export APPIUM_HOME="$PWD/e2e/app/.appium"
           e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
       - name: The reviewer's session in the simulator
-        timeout-minutes: 105
+        timeout-minutes: 340
         env:
           RENDER_MB: '3000'
         run: e2e/app/ios-reviewer.sh "${{ matrix.label }}" "${{ matrix.sim }}" "${{ matrix.orientation }}" "${{ matrix.flags }}"
       - name: The run's log
         if: always()
         run: cat out/*/run-log.txt || true; grep -h "PROCS\|WATCHDOG" out/*/usage.txt || true
-      - name: Keep the results on the branch test/memory-uncapped-out/${{ github.ref_name }}/${{ matrix.label }} (test only, overwritten each run)
+      - name: Keep the results on the branch test/memory-30-out/${{ github.ref_name }}/${{ matrix.label }} (test only, overwritten each run)
         if: always()
         run: |
           cd out
@@ -103,7 +102,7 @@ jobs:
           echo "Run ${{ github.run_id }}, job ${{ matrix.label }}, commit ${{ github.sha }}" > RUN.txt
           git add -A
           git commit -q -m "TEST ONLY: reviewer-session results of run ${{ github.run_id }}, ${{ matrix.label }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "results:refs/heads/test/memory-uncapped-out/${{ github.ref_name }}/${{ matrix.label }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "results:refs/heads/test/memory-30-out/${{ github.ref_name }}/${{ matrix.label }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
