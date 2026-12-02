@@ -85,7 +85,7 @@ test('the screen opens from the map, shows every section, and leads back', async
     }
     await expect(page.getByText('collects nothing about you')).toBeVisible();
     // What the page promises of the game, as the launch policy has it.
-    for (const words of ['The game never connects to the internet.', 'The game never sends this information anywhere.', 'your sound and graphics choices stay', 'we use them only to answer you', 'If you back up your device']) {
+    for (const words of ['The game never connects to the internet.', 'The game never sends this information anywhere.', 'your sound, music and graphics choices stay', 'we use them only to answer you', 'If you back up your device']) {
       await expect(page.getByTestId('about-page')).toContainText(words);
     }
     await expect(page.getByTestId('about-page')).not.toContainText(/while you play|never leaves your device|Settings page of this screen/);
@@ -238,7 +238,7 @@ test('the sound and graphics switches work and are remembered', async ({ page })
   await expect(sound).toHaveAttribute('aria-checked', 'false');
   await hd.tap();
   await expect(hd).toHaveAttribute('aria-checked', String(!hdAtStart));
-  expect(await settings(page)).toEqual({ sound: false, quality: hdAtStart ? 'low' : 'high' });
+  expect(await settings(page)).toEqual({ sound: false, music: true, quality: hdAtStart ? 'low' : 'high' });
 
   // The map's own sound button shows the same choice, and a fresh start keeps both.
   await page.getByRole('button', { name: 'Back to levels' }).tap();

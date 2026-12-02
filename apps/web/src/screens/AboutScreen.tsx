@@ -44,7 +44,7 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
 
   const version = (
     <p className="font-display text-xs font-medium tracking-wide text-sky-100/60" data-testid="version">
-      {SHOWN_NAME} · Version {APP_VERSION}
+      {`${SHOWN_NAME} · Version ${APP_VERSION}`}
     </p>
   );
 
@@ -129,7 +129,7 @@ function Switch({ label, hint, on, onChange }: { label: string; hint: string; on
 }
 
 function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () => void }) {
-  const { sound, toggleSound, quality, setQuality } = useSettings();
+  const { sound, toggleSound, music, toggleMusic, quality, setQuality } = useSettings();
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
   const stars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
@@ -137,9 +137,13 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3">
-      {/* On a sideways phone the gold tab already names the page, and without the title all three rows fit. */}
+      {/* On a sideways phone the gold tab already names the page, and without the title the rows fit. */}
       <PageTitle className="short:sr-only">Settings</PageTitle>
-      <Switch label="Sound" hint="The game's sound effects." on={sound} onChange={toggleSound} />
+      {/* Sound and Music side by side on a sideways phone, so that Reset progress stays in view without scrolling. */}
+      <div className="flex flex-col gap-3 short:grid short:grid-cols-2">
+        <Switch label="Sound" hint="Sound effects and music." on={sound} onChange={toggleSound} />
+        <Switch label="Music" hint={sound ? 'Calm, for thinking.' : 'Plays when Sound is on.'} on={music} onChange={toggleMusic} />
+      </div>
       <Switch label="HD graphics" hint="Sharper picture and glow. Turn it off if the game feels slow." on={quality === 'high'} onChange={() => setQuality(quality === 'high' ? 'low' : 'high')} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-white/[0.07] px-4 py-3 short:py-2.5">
@@ -149,7 +153,7 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
             {stars > 0 ? (
               <>
                 <span className="mt-0.5 shrink-0"><Stars count={1} size={14} single /></span>
-                <span>{stars} {stars === 1 ? 'star' : 'stars'} on {solved} {solved === 1 ? 'riddle' : 'riddles'}, saved on this device.</span>
+                <span>{`${stars} ${stars === 1 ? 'star' : 'stars'} on ${solved} ${solved === 1 ? 'riddle' : 'riddles'}, saved on this device.`}</span>
               </>
             ) : done ? (
               'Progress reset. Every star is gone.'
@@ -198,7 +202,7 @@ function ConfirmReset({ stars, onKeep, onErase }: { stars: number; onKeep: () =>
       <div role="alertdialog" aria-modal="true" aria-labelledby={title} aria-describedby={text} className="panel max-h-full w-full max-w-md overflow-y-auto rounded-3xl p-5 text-center short:p-4 grown:max-w-2xl" style={{ background: CONFIRM_BACKGROUND }} onClick={(e) => e.stopPropagation()}>
         <h3 id={title} className="text-outline font-display text-2xl font-bold">Erase your stars?</h3>
         <p id={text} className="mx-auto mt-2 max-w-sm grown:max-w-xl text-base leading-snug text-rose-50/95">
-          {stars === 1 ? 'Your star' : `All ${stars} of your stars`} will be gone, and the riddles after the first lock again. Your sound and graphics choices stay. This can't be undone.
+          {`${stars === 1 ? 'Your star' : `All ${stars} of your stars`} will be gone, and the riddles after the first lock again. Your sound, music and graphics choices stay. This can't be undone.`}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Button autoFocus tone="gold" onClick={onKeep}>Keep my stars</Button>
@@ -213,7 +217,7 @@ function CreditsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle>Open-source credits</PageTitle>
-      <p className="mt-3 text-base leading-relaxed text-sky-50/90">{SHOWN_NAME} is built with these open-source libraries and fonts. Thank you to the people who made them. Each is used under the licence named beside it; the full licence texts follow the list.</p>
+      <p className="mt-3 text-base leading-relaxed text-sky-50/90">{`${SHOWN_NAME} is built with these open-source libraries and fonts. Thank you to the people who made them. Each is used under the licence named beside it; the full licence texts follow the list.`}</p>
       <ul className="mt-4 space-y-2" data-testid="notices">
         {NOTICES.map((n) => (
           <li key={n.name} className="rounded-2xl bg-white/[0.07] px-4 py-2.5">

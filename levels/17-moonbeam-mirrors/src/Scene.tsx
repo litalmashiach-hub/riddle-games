@@ -71,6 +71,9 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     if (busy || introDone.current) return;
     introDone.current = true;
     if (moveCount === 0) grow.current = { from: 0, start: performance.now() + INTRO_MS, speed: 9 };
+    // Opened on a run brought back from a save (or drawn again mid-level): the beam grows quickly into its shape,
+    // as after a restart, instead of staying dark until the next turn.
+    else grow.current = { from: 0, start: performance.now(), speed: 26 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy]);
 

@@ -106,7 +106,7 @@ Apple refuses apps that feel like a wrapped website. What the game does about it
   engine, such as an iPad, does nothing. So does the website: its build holds none of this code.
 - **Which switch.** The tick follows the game's sound switch. It stands beside the click sound as the game's
   answer to a tap, so one switch quiets both, and nothing new is stored on the device (the privacy policy
-  speaks of stars and two settings). A player who wants the sound without the tick has iOS's own switch for
+  speaks of stars, three settings and an unfinished riddle's moves). A player who wants the sound without the tick has iOS's own switch for
   that: Settings, Sounds & Haptics, System Haptics, which UIKit's feedback generator obeys by itself.
 
 - **Larger Text.** The words of the map, the cards, the top bar and the About screen follow the device's text
@@ -136,7 +136,7 @@ Before the Preferences plugin the last list was empty, because that was true, no
 file timestamps, system boot time, disk space, active keyboards and `UserDefaults`. Apple asks an app to declare
 what its own code calls, and an SDK to declare its own calls in its own manifest. The app's three Swift files call
 none of them. Capacitor and Cordova 8.6.2 carry their own manifests inside their frameworks, also with nothing
-declared, and their sources call none either. The game's stars and settings are kept by the web view's
+declared, and their sources call none either. The game's stars, settings and unfinished level are kept by the web view's
 `localStorage`, which is WebKit's own storage and not a call to `UserDefaults` by the app.
 
 Keep it true. Before adding native code or a Capacitor plugin, check it against Apple's list
@@ -148,7 +148,7 @@ collects anything, this file and the store's privacy answers change together.
 Two plugins are installed. `@capacitor/haptics` 8.0.2. Its two Swift files (`Haptics.swift`, `HapticsPlugin.swift`)
 call UIKit's feedback generators, AudioToolbox and CoreHaptics and none of the five groups above, it stores and
 sends nothing, and it ships no manifest of its own because it has nothing to declare. So the app's manifest is
-unchanged by it. `@capacitor/preferences` 8.0.1 keeps the second copy of the stars and settings (below) in
+unchanged by it. `@capacitor/preferences` 8.0.1 keeps the second copy of the stars, settings and unfinished level (below) in
 `UserDefaults.standard`, under keys that start `CapacitorStorage.`. That is a required-reason API, and the plugin
 ships no manifest of its own, so the app's manifest declares it, with `CA92.1`: the app alone reads what it
 wrote. It stores nothing else and sends nothing. `cap sync` writes the plugins into
@@ -156,12 +156,12 @@ wrote. It stores nothing else and sends nothing. `cap sync` writes the plugins i
 
 ## Keeping progress safe
 
-The game keeps its stars and its two settings in the web page's `localStorage` (`riddle-games:progress:v1`
-and `riddle-games:settings:v1`). In the app that is the web view's storage, and Capacitor's storage guide says
+The game keeps its stars, its three settings (sound, music, graphics) and the moves of a level left unfinished in
+the web page's `localStorage` (`riddle-games:progress:v1`, `riddle-games:settings:v1` and `riddle-games:level:v1`). In the app that is the web view's storage, and Capacitor's storage guide says
 iOS may reclaim it when the device runs low on space. A player would lose every star. So the app keeps a second
-copy of the same two entries in Capacitor's Preferences store, which iOS keeps until the app is deleted:
+copy of the same three entries in Capacitor's Preferences store, which iOS keeps until the app is deleted:
 
-- Every save writes both (`packages/engine/src/backup.ts`, called by `progress.ts` and `fx/src/settings.ts`).
+- Every save writes both (`packages/engine/src/backup.ts`, called by `progress.ts`, `levelSave.ts` and `fx/src/settings.ts`).
   Reset progress saves the empty progress, so the stars are gone from both. The game itself reads only
   `localStorage`.
 - At start (`apps/web/src/backup.ts`, from `main.tsx`), an entry missing from `localStorage` is put back from the
@@ -183,4 +183,4 @@ start it again, and the stars are back.
   declaration to Apple when a build is uploaded, so the owner should confirm it, and it must be revisited if the
   app ever starts to talk to a server.
 - The store's privacy answers in App Store Connect ("Data Not Collected"), to match the privacy manifest. The
-  game makes no network calls and stores only progress and two settings on the device.
+  game makes no network calls and stores only progress, three settings and the moves of an unfinished level on the device.

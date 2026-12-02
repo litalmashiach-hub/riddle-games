@@ -5,11 +5,12 @@ import '@fontsource/fredoka/latin-700.css';
 import '@fontsource/nunito/latin-500.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
-import { startSoundLife } from '@riddle/fx';
+import { startMusic, startSoundLife } from '@riddle/fx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { reloadSettings } from '@riddle/fx';
 import { App } from './App';
+import { hasTestFlag } from './appShell';
 import { restoreBackup } from './backup';
 import './index.css';
 import { startNativeFeel } from './nativeFeel';
@@ -21,6 +22,7 @@ registerPwa();
 startNativeFeel();
 startTextSize();
 startSoundLife();
+startMusic(hasTestFlag('debug'));
 
 const draw = () =>
   createRoot(document.getElementById('root')!).render(
