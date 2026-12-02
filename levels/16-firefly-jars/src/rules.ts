@@ -121,7 +121,7 @@ export const jarInWords = (j: Jar) => {
  * The first line says every jar from the top down, as a player who sees has the row in view, and the moves left
  * before the fireflies buzz off. After a move, an undo or a redo the line says only the two jars that changed, and
  * the moves left ("Top first. Jar 1: 2 pink hearts. Jar 5: a blue bubble. 11 moves left."): six or seven whole jars
- * after every move were up to 81 words. The "Map" list has every jar, read when the player wishes. A button names
+ * after every move were up to 81 words. A restart, a fresh start, says every jar again. The "Map" list has every jar, read when the player wishes. A button names
  * the firefly that flies, the jar it leaves and the jar it lands in ("Move the blue bubble from jar 1 to empty jar
  * 5"): never whether the move helps. Kept apart from makeRules so a level that reuses this scene's rules gets the
  * list only once its own words have been looked at, as level 25's have (apps/web/src/movesList.levels-16-25.test.ts).
@@ -139,7 +139,8 @@ export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'desc
     describeChange(before, after) {
       if (before.jars.length !== after.jars.length) return undefined;
       const changed = after.jars.map((_, i) => i).filter((i) => before.jars[i].join() !== after.jars[i].join());
-      // One move, its undo or its redo changes two jars. More (a restart) is said whole.
+      // One move, its undo or its redo changes two jars. A restart is said whole by the moves list, which gives it
+      // no state before; any other change of more than two jars is said whole too.
       if (changed.length === 0 || changed.length > 2) return undefined;
       return `Top first. ${changed.map((i) => jarLine(after, i)).join(' ')}${leftWords(after)}`;
     },

@@ -167,3 +167,22 @@ test('level 16: running out of moves is said as the loss, and Undo brings the li
   await expect(moves(page).getByRole('button', { name: onto, exact: true })).toHaveCount(1);
   expect(await pointers(page)).toBe(0);
 });
+
+test('level 16: a restart after one move says every jar again, as at the start', async ({ page }) => {
+  await open(page);
+  const first = 'Move the blue bubble from jar 1 to empty jar 5';
+  const AFTER = ['PDP', 'PBGD', 'GBDG', 'GPBD', 'B', ''];
+  await press(moves(page).getByRole('button', { name: first, exact: true }));
+  await expect(said(page)).toHaveText(change(START, AFTER, 29));
+  const restart = page.getByRole('button', { name: 'Restart', exact: true }).filter({ visible: true }).first();
+  await expect(restart).toBeEnabled({ timeout: 30_000 });
+  await restart.focus();
+  await restart.press('Enter');
+  // A fresh start: the whole line, not only the two jars that changed back.
+  await expect(said(page)).toHaveText(line(START, 30));
+  await expect(moves(page).getByRole('button')).toHaveText(START_BUTTONS);
+  // The next move is short again.
+  await press(moves(page).getByRole('button', { name: first, exact: true }));
+  await expect(said(page)).toHaveText(change(START, AFTER, 29));
+  expect(await pointers(page)).toBe(0);
+});
