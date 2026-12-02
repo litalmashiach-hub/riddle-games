@@ -1,4 +1,4 @@
-import { createSession, guideStepFor, keepLevelSaved, resumeLevel, starsFor, type RiddleLevel } from '@riddle/engine';
+import { createSession, guideStepFor, starsFor, type RiddleLevel } from '@riddle/engine';
 import { HeldTaps, WORLDS, WorldStage, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -21,6 +21,7 @@ import { HINT_SLIDE, useLiftClear } from '../hintPlace';
 import { DrawOnChange } from '../components/DrawOnChange';
 import { MovesList } from '../components/MovesList';
 import { hasMovesList } from '../movesList';
+import { keepLevelSaved, resumeLevel } from '@riddle/engine';
 
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
 const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
@@ -54,8 +55,6 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const previous = s.history.length > 1 ? s.history[s.history.length - 2] : null;
   const lastMove = s.moves.length ? s.moves[s.moves.length - 1] : null;
   const moveCount = s.moves.length;
-  // Also on a run brought back from a save: the rules card is the way back into a level, with the board as it was
-  // behind it.
   const [showRules, setShowRules] = useState(true);
   // False until the scene has drawn its first frames; a curtain in the world's colours covers the wait.
   const [sceneReady, setSceneReady] = useState(false);

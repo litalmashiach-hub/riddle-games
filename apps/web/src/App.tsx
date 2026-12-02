@@ -1,4 +1,4 @@
-import { clearLevelSave, hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, savedLevelId, type Progress } from '@riddle/engine';
+import { hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { finaleLine } from './hint';
@@ -7,6 +7,7 @@ import { LEVELS } from './levels';
 import { AboutScreen } from './screens/AboutScreen';
 import { LevelMap } from './screens/LevelMap';
 import { PlayScreen } from './screens/PlayScreen';
+import { clearLevelSave, savedLevelId } from '@riddle/engine';
 
 /** `#/level/wolf-two-sheep` opens a level directly (handy when building one). */
 const levelFromHash = () => {
