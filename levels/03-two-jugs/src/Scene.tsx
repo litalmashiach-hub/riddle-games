@@ -3,7 +3,7 @@ import { Sparkles } from '@riddle/fx';
 import { useThree } from '@react-three/fiber';
 import { Burst, sfx, type Vec3 } from '@riddle/fx';
 import { Farmer, HintRing, RiverValley, Sheep, groundHeight } from '@riddle/props';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Jug } from './Jug';
 import { Overlay, Pill } from './Overlay';
 import { Pouring } from './Pouring';
@@ -195,10 +195,37 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   );
 }
 
+/** A jug button's least size, in points: what Apple asks of a touch target, here of the drawing itself. */
+const LEAST = 44;
+/**
+ * Up to this growth of the player's text size (iOS's largest setting short of the accessibility sizes) the buttons keep
+ * their whole words. Beyond it the words are cut to one each, so that three buttons at twice the size still stand in
+ * a row between the top bar and the jugs' own labels on a small iPhone held sideways.
+ */
+const WHOLE_WORDS_TO = 1.36;
+
+/**
+ * How much the player's text size setting grows the words: 1 at the standard size and on the website, up to 2.
+ * The shell writes it to <html> (`data-text-grow` and `--text-grow`, apps/web/src/textSize.ts).
+ */
+const textGrow = () => Number(document.documentElement.dataset.textGrow ?? 1) || 1;
+function watchTextGrow(changed: () => void) {
+  const watch = new MutationObserver(changed);
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-text-grow'] });
+  return () => watch.disconnect();
+}
+
 const btn = (on: boolean, glow: boolean): CSSProperties => ({
+  boxSizing: 'border-box',
+  // Drawn no smaller than a touch target, so nothing unseen is needed to take the touch.
+  minWidth: LEAST,
+  minHeight: LEAST,
   fontFamily: 'Fredoka, system-ui, sans-serif',
   fontWeight: 700,
-  fontSize: 15,
+  // Grows with the player's text size setting, as the shell's buttons do.
+  fontSize: 'calc(15px * var(--text-grow, 1))',
+  // A set line height: the emoji's own taller line would add 9 points at twice the size.
+  lineHeight: 1.2,
   padding: '7px 13px',
   borderRadius: 999,
   border: glow ? '2px solid #fff3b0' : '2px solid rgba(255,255,255,.8)',
@@ -213,29 +240,32 @@ const btn = (on: boolean, glow: boolean): CSSProperties => ({
 /**
  * Floating buttons above the held jug: fill, empty, pour. On a phone held sideways there is no room
  * for three of them one above the other between the top edge and the jug's own label, so they stand in a row.
+ * Each is drawn at least 44 by 44 points and grows with the player's text size setting.
  */
 function ActionMenu({ jug, state, hint, onAct, capacity: CAPACITY }: { jug: JugId; state: State; hint: Move | null; onAct(m: Move): void; capacity: Record<JugId, number> }) {
   const row = useThree((s) => s.size.width > s.size.height && s.size.height <= 500);
+  const brief = useSyncExternalStore(watchTextGrow, () => textGrow() > WHOLE_WORDS_TO);
   const to = otherJug(jug);
+  const arrow = to === 'big' ? '➜' : '⬅';
   // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow".
-  const items: { m: Move; label: string; say: string }[] = [
-    { m: { kind: 'fill', jug }, label: '💧 Fill at pump', say: 'Fill at pump' },
-    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${to === 'big' ? '➜' : '⬅'}`, say: `Pour into the ${CAPACITY[to]} litre jug` },
-    { m: { kind: 'empty', jug }, label: '🌊 Empty in river', say: 'Empty in river' },
+  // `short` is the label at the accessibility text sizes.
+  const items: { m: Move; label: string; short: string; say: string }[] = [
+    { m: { kind: 'fill', jug }, label: '💧 Fill at pump', short: '💧 Fill', say: 'Fill at pump' },
+    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${arrow}`, short: `Pour ${arrow}`, say: `Pour into the ${CAPACITY[to]} litre jug` },
+    { m: { kind: 'empty', jug }, label: '🌊 Empty in river', short: '🌊 Empty', say: 'Empty in river' },
   ];
   const home = HOME[jug];
   // A row is wide enough to reach over the other jug, so it clears the taller jug's label.
   const top = row ? Math.max(DIMS.small.h, DIMS.big.h) : DIMS[jug].h;
   return (
     <Overlay position={[home[0], home[1] + top + 0.62, home[2]]} zIndex={6} interactive anchor="bottom" keepOnScreen>
-      {/* The buttons are drawn 40.5 points high. Each carries an unseen pad (its ::before), as wide as the button and 44 high about its middle, so that it takes touches over the 44 points Apple asks for. */}
-      <style>{`@keyframes jugs-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes jugs-pop{from{transform:scale(0)}to{transform:scale(1)}}.jugs-act{position:relative}.jugs-act::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}`}</style>
+      <style>{`@keyframes jugs-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes jugs-pop{from{transform:scale(0)}to{transform:scale(1)}}`}</style>
       <div style={{ display: 'flex', flexDirection: row ? 'row' : 'column', gap: row ? 8 : 6, alignItems: 'center', animation: 'jugs-pop .3s cubic-bezier(.34,1.56,.64,1)' }}>
-        {items.map(({ m, label, say }) => {
+        {items.map(({ m, label, short, say }) => {
           const on = canDo(state, m, CAPACITY);
           return (
             <button key={m.kind} className="jugs-act" aria-label={say} aria-disabled={!on} style={btn(on, sameMove(hint, m))} onClick={() => onAct(m)}>
-              {label}
+              {brief ? short : label}
             </button>
           );
         })}

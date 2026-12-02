@@ -70,12 +70,18 @@ need another layout then. At the standard size every one of them is as before.
   and the "Pick" button between them), its words shrink, 2 points at a time, until a place clears them all, and never
   below the standard size (`fitClear`). While one hint is up its words only shrink, so the toast does not flicker.
   Each new hint starts at full size.
+- **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
+  they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at
+  least 44 by 44 points. Up to the largest ordinary size they keep their whole words; at the accessibility sizes each
+  keeps one ("Fill", "Pour" with its arrow, "Empty"), so that the three still stand in a row between the top bar and
+  the jugs' own labels on a small iPhone held sideways. VoiceOver's names stay whole.
 - **Hint, sideways on a phone:** the toast keeps clear of the grown Hint button in the right corner.
 
 ## What does not grow
 
 - Words drawn in a 3D scene: the levels' name tags, labels, ledgers and buttons over the scene (drei's `Html`).
-  They are sized in pixels to fit the scene's own drawing and would cover it if they grew.
+  They are sized in pixels to fit the scene's own drawing and would cover it if they grew. Level 3's jug buttons are the
+  one exception (above); what each jug holds, written over it, keeps its size.
 - The level number in a map card's medallion, and the big numbers drawn behind the wide map's cards and the
   loading curtain: pictures more than words, and VoiceOver reads each card's number from its name.
 - The emoji in the win and loss titles grow with the title (half), like the title.
