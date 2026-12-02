@@ -2,7 +2,7 @@ import { MusicPlayer } from './music/player';
 import type { MusicScene } from './music/pieces';
 import { useSettings } from './settings';
 import { gameAudio } from './sfx';
-import { onSoundStart, soundsHeard } from './soundLife';
+import { onSoundCut, onSoundStart, soundsHeard } from './soundLife';
 
 export { PIECES, type MusicScene, type Piece } from './music/pieces';
 export { MusicEngine } from './music/engine';
@@ -20,8 +20,17 @@ let player: MusicPlayer | null = null;
  */
 export function startMusic(expose = false) {
   if (player || typeof window === 'undefined' || typeof document === 'undefined') return;
+  const watched = new WeakSet<AudioContext>();
   const p = (player = new MusicPlayer({
-    audio: gameAudio,
+    audio: () => {
+      const ctx = gameAudio();
+      // The engine stops or runs again (a call, an alarm): the player looks at once, not at its timer's next turn.
+      if (ctx && !watched.has(ctx)) {
+        watched.add(ctx);
+        ctx.addEventListener('statechange', () => p.look());
+      }
+      return ctx;
+    },
     sound: () => useSettings.getState().sound,
     music: () => useSettings.getState().music,
     visible: () => document.visibilityState !== 'hidden',
@@ -45,6 +54,7 @@ export function startMusic(expose = false) {
   });
   document.addEventListener('visibilitychange', () => p.update());
   onSoundStart((node) => p.heardSound(node));
+  onSoundCut((ctx) => p.soundCut(ctx));
   if (expose) (window as unknown as { __music: MusicPlayer }).__music = p;
 }
 
