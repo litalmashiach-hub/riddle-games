@@ -229,6 +229,17 @@ async function main() {
       r.fault = { kind: e.kind, step: e.step, detail: e.detail };
       r.faultShot = await shot(`L${level.number}-fault-step-${e.step}`);
       log(`L${level.number}: TAP FAULT at step ${e.step} (${e.kind}): ${e.detail}`);
+      // TEST ONLY (memory-30 round 3): say which moves the taps made, and if they lost the level, restart it
+      // by a touch on the card and finish every move by the debug hook, so the play-through goes on.
+      const seen = await page.evaluate(() => { const s = (window as any).__riddle.getState(); return { status: s.status, moves: s.moves }; });
+      r.faultState = seen;
+      log(`L${level.number}: after the fault: ${JSON.stringify(seen).slice(0, 600)}; meant: ${JSON.stringify(moves.slice(0, e.step)).slice(0, 400)}`);
+      if (seen.status?.kind === 'lost') {
+        await page.locator('[aria-label="Oh no!"]').getByRole('button', { name: 'Restart' }).tap();
+        await page.waitForFunction(() => (window as any).__riddle.getState().moves.length === 0, undefined, { timeout: 60_000 });
+        await sleep(2000);
+        r.restartedAfterLoss = true;
+      }
       const made = await page.evaluate(() => (window as any).__riddle.getState().moves.length);
       for (let i = made; i < moves.length; i++) {
         await waitIdle(page);

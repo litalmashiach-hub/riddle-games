@@ -41,7 +41,7 @@ export class AppiumBackend implements Backend {
     // The game draws all the time: XCTest must not wait for the app to go idle before each touch.
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${e}`));
     try {
-      await this.toWebview();
+      await this.toWebview(600_000);
     } catch (e) {
       const state = await this.driver.execute('mobile: queryAppState', { bundleId: (this.caps as any)['appium:bundleId'] }).catch((x: unknown) => `? ${x}`);
       this.log(`app state: ${state}`);

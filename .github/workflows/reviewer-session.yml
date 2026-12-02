@@ -63,9 +63,13 @@ jobs:
           # 30 s of rest on each win card and on the map after it, to see whether memory falls back.
           # The app is stopped once the simulator's drawing process passes 3000 MB (before the Mac freezes)
           # and launched again before the next level; a level is given up after 15 minutes.
-          # Round 2, small iPhone: round 1 (run 46825919157) lost level 1 to a tap fault after WebKit's GPU process
-          # aborted on an audio timeout, and stayed on the "Oh no!" card. A failed level is now restarted from that card.
-          - { label: iphone-small-30-round2, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', render: '2000', flags: 'hard-only hard=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30 idle=30 level-limit=600' }
+          # Round 3. Round 2 lost level 1 by taps on both iPhones in its first moves, the same way, and then could not
+          # leave its "Oh no!" card. A lost level is now restarted and finished by the debug hook (said in the log), and
+          # the web view gets 10 minutes to show up. A third job plays levels 1 to 3 with the 6-a-second cap, to tell
+          # a Mac too slow for the taps from a fault of the game.
+          - { label: iphone-large-30-round3, sim: 'iPhone 17 Pro Max', orientation: '-', render: '2000', flags: 'hard-only hard=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30 idle=30 level-limit=600' }
+          - { label: iphone-small-30-round3, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', render: '2000', flags: 'hard-only hard=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30 idle=30 level-limit=600' }
+          - { label: iphone-small-capped-l1, sim: 'iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e', orientation: '-', render: '2000', flags: 'hard-only hard=1,2,3 fps=6 idle=10 level-limit=600' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
