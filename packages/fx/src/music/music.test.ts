@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BARS_PER_CYCLE, barSeconds, chordNotes, composeBar, placeOf } from './compose';
-import { DUCK, FADE_IN_S, MusicEngine } from './engine';
+import { CHANGE_FADE_S, DUCK, FADE_IN_S, FADE_OUT_S, MusicEngine } from './engine';
 import { FakeContext, asAudio, type FakeGain, type FakeSource } from './fakeAudio';
 import { PIECES, type MusicScene } from './pieces';
 import { AHEAD_S, MusicPlayer, TICK_MS } from './player';
@@ -87,12 +87,12 @@ describe('the engine', () => {
     const e = new MusicEngine(asAudio(ctx));
     expect(e.schedule(10)).toBe(0); // nothing plays yet
     e.start(p);
-    const first = e.schedule(AHEAD_S);
+    const first = e.schedule(1.5);
     expect(first).toBeGreaterThan(0);
     expect(e.position!.bar).toBe(1);
-    expect(e.schedule(AHEAD_S)).toBe(0); // asked again: nothing new
+    expect(e.schedule(1.5)).toBe(0); // asked again: nothing new
     ctx.advance(bar);
-    e.schedule(ctx.currentTime + AHEAD_S);
+    e.schedule(ctx.currentTime + 1.5);
     expect(e.position!.bar).toBe(2);
     // Every note starts at or after the time it was made for, never in the past.
     for (const s of ctx.started) expect(s.startAt!).toBeGreaterThanOrEqual(0);
@@ -146,8 +146,24 @@ describe('the engine', () => {
     const before = ctx.started.length;
     e.schedule(ctx.currentTime + AHEAD_S);
     for (const s of ctx.started.slice(before)) expect(s.startAt!).toBeGreaterThanOrEqual(30);
-    // Only the bars due in the next moment, not the thirty seconds missed.
-    expect(e.position!.bar).toBeLessThanOrEqual(3);
+    // Only the bars of the stretch ahead, not the thirty seconds missed.
+    expect(e.position!.bar).toBeLessThanOrEqual(1 + Math.ceil(AHEAD_S / bar));
+    expect(e.ranDry, 'and it is counted as a hole in the music').toBe(1);
+  });
+
+  it('knows the bar that sounds now, behind the bars it has planned', () => {
+    const ctx = new FakeContext();
+    const e = new MusicEngine(asAudio(ctx));
+    e.start(p, 0, 8);
+    expect(e.position!.heard).toBe(8);
+    e.schedule(AHEAD_S);
+    expect(e.position!.bar).toBe(8 + Math.ceil(AHEAD_S / bar));
+    expect(e.position!.heard).toBe(8);
+    ctx.advance(bar * 2.5);
+    expect(e.position!.heard).toBe(10);
+    e.schedule(ctx.currentTime + AHEAD_S);
+    expect(e.position!.heard).toBe(10);
+    expect(e.ranDry).toBe(0);
   });
 
   it('a change of world fades one piece out and the next in', () => {
@@ -237,15 +253,22 @@ function rig() {
       const next = timers[0];
       if (!next || next.at > end) break;
       timers.shift();
-      if (ctx.state === 'running') ctx.advance((next.at - now) / 1000);
-      now = next.at;
+      // A timer held up by a busy page (stall) runs late, at now.
+      const at = Math.max(now, next.at);
+      if (ctx.state === 'running') ctx.advance((at - now) / 1000);
+      now = at;
       next.fn();
     }
     if (ctx.state === 'running') ctx.advance((end - now) / 1000);
     now = end;
   };
+  /** The page is busy for `ms`: the sound clock goes on, and no timer runs until the page is free again. */
+  const stall = (ms: number) => {
+    if (ctx.state === 'running') ctx.advance(ms / 1000);
+    now += ms;
+  };
   const notes = () => ctx.started.length;
-  return { ctx, state, player, timers, pass, notes };
+  return { ctx, state, player, timers, pass, stall, notes };
 }
 
 describe('the player', () => {
@@ -262,14 +285,105 @@ describe('the player', () => {
     expect(r.notes()).toBeGreaterThan(0);
   });
 
-  it('keeps a second and a half ahead while it plays, twice a second', () => {
+  it('keeps twelve seconds ahead while it plays, twice a second', () => {
     const r = rig();
     r.player.unlock();
-    r.pass(60_000);
+    for (let k = 0; k < 120; k++) {
+      r.pass(500);
+      // Planned to at least twelve seconds from the timer's last turn, and to no more than a bar beyond.
+      const ahead = r.player.musicEngine!.position!.at - r.ctx.currentTime;
+      expect(ahead).toBeGreaterThanOrEqual(AHEAD_S - TICK_MS / 1000 - 1e-6);
+      expect(ahead).toBeLessThanOrEqual(AHEAD_S + barSeconds(PIECES.map) + 1e-6);
+    }
     expect(r.player.ticks).toBeGreaterThanOrEqual(119);
     expect(r.player.ticks).toBeLessThanOrEqual(122);
-    const latestStart = Math.max(...r.ctx.started.map((s: FakeSource) => s.startAt!));
-    expect(latestStart).toBeLessThanOrEqual(r.ctx.currentTime + AHEAD_S + 0.1);
+    expect(r.player.musicEngine!.ranDry).toBe(0);
+    // Notes that ended are let go of: what is kept is what sounds and the twelve seconds to come.
+    expect(r.player.musicEngine!.position!.live).toBeLessThan(150);
+  });
+
+  for (const scene of ['map', 'meadow', 'citadel'] as const) {
+    it(`a page too busy to run a timer for ten seconds (a level's scene is built): the ${scene} piece plays on with no hole`, () => {
+      const r = rig();
+      r.player.setScene(scene);
+      r.player.unlock();
+      r.pass(20_000);
+      const before = r.player.musicEngine!.position!;
+      const notes = r.notes();
+      r.stall(10_000);
+      // Not one timer turn in those ten seconds, and still the sound clock has not reached the end of the plan:
+      const after = r.player.musicEngine!.position!;
+      expect(r.notes()).toBe(notes);
+      expect(after.at).toBeGreaterThan(r.ctx.currentTime);
+      // bar after bar began on time, each with notes of its own, and
+      expect(after.heard).toBeGreaterThanOrEqual(before.heard + Math.floor(10 / barSeconds(PIECES[scene])));
+      const begun = r.ctx.started.filter((s: FakeSource) => s.startAt! > r.ctx.currentTime - 10 && s.startAt! <= r.ctx.currentTime);
+      expect(begun.length).toBeGreaterThan(0);
+      // when the timer runs again it goes on from the plan's end, bar for bar.
+      r.pass(600);
+      expect(r.player.musicEngine!.ranDry).toBe(0);
+      expect(r.notes()).toBeGreaterThan(notes);
+    });
+  }
+
+  it('busy for longer than the plan reaches: counted as a hole, and the music goes on from now', () => {
+    const r = rig();
+    r.player.unlock();
+    r.pass(20_000);
+    r.stall(25_000);
+    r.pass(600);
+    expect(r.player.musicEngine!.ranDry).toBe(1);
+    expect(r.player.playing).toBe(true);
+    expect(r.player.musicEngine!.position!.at).toBeGreaterThan(r.ctx.currentTime + AHEAD_S - 1);
+  });
+
+  for (const which of ['sound', 'music'] as const) {
+    it(`${which === 'sound' ? 'Sound' : 'Music'} off cuts the notes planned twelve seconds ahead too, within the fade`, () => {
+      const r = rig();
+      r.player.unlock();
+      r.pass(20_000);
+      const now = r.ctx.currentTime;
+      expect(Math.max(...r.ctx.started.map((s: FakeSource) => s.startAt!))).toBeGreaterThan(now + 8);
+      r.state[which] = false;
+      r.player.update();
+      for (const s of r.ctx.started) expect(s.stopAt!).toBeLessThanOrEqual(now + FADE_OUT_S + 0.05 + 1e-9);
+      const gain = runGain(r.ctx).gain.events;
+      expect(gain[gain.length - 1]).toMatchObject({ kind: 'ramp', value: 0, at: now + FADE_OUT_S });
+    });
+  }
+
+  it('a call (an interrupted context) cuts the planned notes at the next turn', () => {
+    const r = rig();
+    r.player.unlock();
+    r.pass(20_000);
+    r.ctx.state = 'interrupted';
+    r.pass(600);
+    const now = r.ctx.currentTime;
+    for (const s of r.ctx.started) expect(s.stopAt!).toBeLessThanOrEqual(now + 0.05 + 0.05 + 1e-9);
+  });
+
+  it("a level of another world: the old piece's planned notes are cut within the cross-fade, and the new piece is planned at once, before any timer turn", () => {
+    const r = rig();
+    r.player.unlock();
+    r.pass(20_000);
+    const now = r.ctx.currentTime;
+    const old = [...r.ctx.started];
+    const ticks = r.player.ticks;
+    r.player.setScene('meadow');
+    expect(r.player.ticks).toBe(ticks);
+    for (const s of old) expect(s.stopAt!).toBeLessThanOrEqual(now + CHANGE_FADE_S + 0.05 + 1e-9);
+    const fresh = r.ctx.started.slice(old.length);
+    expect(fresh.length).toBeGreaterThan(0);
+    const starts = fresh.map((s: FakeSource) => s.startAt!);
+    // The new piece comes in under the old one's fade, and is planned twelve seconds on.
+    expect(Math.min(...starts)).toBeGreaterThanOrEqual(now + CHANGE_FADE_S * 0.75 - 1e-9);
+    expect(Math.min(...starts)).toBeLessThan(now + CHANGE_FADE_S + barSeconds(PIECES.meadow));
+    expect(r.player.musicEngine!.position!.at).toBeGreaterThanOrEqual(now + AHEAD_S);
+    // Ten busy seconds right after the tap: the new piece plays through them.
+    r.stall(10_000);
+    r.pass(600);
+    expect(r.player.musicEngine!.ranDry).toBe(0);
+    expect(r.player.musicEngine!.piece).toBe(PIECES.meadow);
   });
 
   for (const which of ['sound', 'music'] as const) {
@@ -308,7 +422,7 @@ describe('the player', () => {
     const r = rig();
     r.player.unlock();
     r.pass(40_000);
-    const barBefore = r.player.musicEngine!.position!.bar;
+    const heardBefore = r.player.musicEngine!.position!.heard;
     r.state.visible = false;
     r.state.heard = false;
     r.player.update();
@@ -326,9 +440,9 @@ describe('the player', () => {
     r.pass(600);
     expect(r.player.playing).toBe(true);
     expect(r.notes()).toBeGreaterThan(notes);
-    const bar = r.player.musicEngine!.position!.bar;
-    expect(bar).toBeGreaterThan(barBefore);
-    expect((bar - 1) % 8).toBe(0);
+    // From the start of the block after the bar that was sounding, not after the bars that were only planned.
+    const heard = r.player.musicEngine!.position!.heard;
+    expect(heard).toBe(Math.ceil((heardBefore + 1) / 8) * 8);
   });
 
   it('a context that is not running (a call came in) gets no notes, and the music starts again after', () => {

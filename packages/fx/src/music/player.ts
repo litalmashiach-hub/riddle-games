@@ -26,9 +26,17 @@ export interface PlayerDeps {
   clearTimer(handle: unknown): void;
 }
 
-/** How often the player looks ahead, and how far. */
+/**
+ * How often the player looks ahead, and how far.
+ *
+ * The notes are planned twelve seconds ahead on the sound clock. The timer that plans them runs on the page's
+ * main thread, and that thread is busy for seconds at a time while a level's scene is built: in a test browser
+ * slowed eight times the timer got no turn for up to 7.8 seconds. Notes that are already planned sound on time
+ * all the same, so the music goes on through a busy spell of up to about eleven seconds. They are cut at once,
+ * planned or sounding, when the music stops (MusicEngine.stop, and soundLife.ts for a hidden page or a call).
+ */
 export const TICK_MS = 500;
-export const AHEAD_S = 1.5;
+export const AHEAD_S = 12;
 
 export class MusicPlayer {
   private readonly deps: PlayerDeps;
@@ -97,6 +105,8 @@ export class MusicPlayer {
       this.remember(engine);
       this.scene = scene;
       engine.change(PIECES[scene]);
+      // Planned now, not at the timer's next turn: a level is opening, and that turn may be seconds away.
+      engine.schedule(engine.ctx.currentTime + AHEAD_S);
     } else {
       this.scene = scene;
     }
@@ -116,7 +126,8 @@ export class MusicPlayer {
   private remember(engine: MusicEngine) {
     const at = engine.position;
     const piece = engine.piece;
-    if (at && piece) this.lastBar.set(piece.id, at.bar);
+    // The bar after the one that sounds: the bars planned beyond it were never heard.
+    if (at && piece) this.lastBar.set(piece.id, at.heard + 1);
   }
 
   private halt() {

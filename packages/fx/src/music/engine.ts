@@ -13,8 +13,10 @@ import type { Piece } from './pieces';
  *                    └─► echo (delay ⇄ feedback with a low-pass) ─► echo level ─┘
  *
  * Nothing is scheduled but on request: `schedule(until)` makes the notes of every bar that starts before
- * `until`, a bar at a time, and the live player (music.ts) asks for a second and a half ahead, twice a second,
- * only while music is wanted and can be heard. A stopped run's notes are cut at the end of its fade.
+ * `until`, a bar at a time, and the live player (music.ts) asks for twelve seconds ahead, twice a second,
+ * only while music is wanted and can be heard. The notes wait on the sound clock, which the browser runs on a
+ * thread of its own, so they sound on time while the page is busy (a level's scene being built) and its timers
+ * are held up. A stopped run's notes, the ones that have not begun too, are cut at the end of its fade.
  */
 
 /** Seconds the music takes to come in. */
@@ -42,6 +44,8 @@ interface Run {
   echo: AudioNode[];
   bar: number;
   nextBarAt: number;
+  /** The bars planned and not yet over, oldest first: which one sounds now is read from it. */
+  planned: { bar: number; at: number }[];
   nodes: Set<AudioScheduledSourceNode>;
   stopped: boolean;
 }
@@ -62,6 +66,11 @@ export class MusicEngine {
   private run: Run | null = null;
   /** Notes made so far: for tests and the report. */
   notesMade = 0;
+  /**
+   * Times the sound clock overtook the planned notes, so that the music had a hole in it: the page was busy for
+   * longer than the notes were planned ahead. For tests and the report.
+   */
+  ranDry = 0;
 
   constructor(ctx: BaseAudioContext, opts: EngineOptions = {}) {
     this.ctx = ctx;
@@ -112,7 +121,7 @@ export class MusicEngine {
     tone.connect(wet);
     wet.connect(gain);
 
-    this.run = { piece, gain, padBus, bellBus, echo: [delay, feedback, tone, wet], bar: fromBar, nextBarAt: at, nodes: new Set(), stopped: false };
+    this.run = { piece, gain, padBus, bellBus, echo: [delay, feedback, tone, wet], bar: fromBar, nextBarAt: at, planned: [], nodes: new Set(), stopped: false };
   }
 
   /** Fades the music out over `fade` seconds and cuts every note it still had to play. */
@@ -171,10 +180,15 @@ export class MusicEngine {
     const run = this.run;
     if (!run || run.stopped) return 0;
     const now = this.ctx.currentTime;
-    if (run.nextBarAt < now) run.nextBarAt = now + 0.05;
+    if (run.nextBarAt < now) {
+      run.nextBarAt = now + 0.05;
+      this.ranDry++;
+    }
+    while (run.planned.length > 1 && run.planned[1].at <= now) run.planned.shift();
     let made = 0;
     while (run.nextBarAt < until) {
       const at = run.nextBarAt;
+      run.planned.push({ bar: run.bar, at });
       for (const e of composeBar(run.piece, run.bar)) {
         this.play(run, e, at);
         made++;
@@ -186,9 +200,17 @@ export class MusicEngine {
     return made;
   }
 
-  /** The bar the run will play next, and when: for tests. */
+  /**
+   * Where the run is. `bar` is the next bar to be planned and `at` when it begins: the notes are planned up to
+   * there. `heard` is the bar that sounds now, which is some bars behind `bar` (the first one, before it begins).
+   */
   get position() {
-    return this.run ? { bar: this.run.bar, at: this.run.nextBarAt, live: this.run.nodes.size } : null;
+    const run = this.run;
+    if (!run) return null;
+    const now = this.ctx.currentTime;
+    let heard = run.planned.length ? run.planned[0].bar : run.bar;
+    for (const b of run.planned) if (b.at <= now) heard = b.bar;
+    return { bar: run.bar, at: run.nextBarAt, heard, live: run.nodes.size };
   }
 
   private source<T extends AudioScheduledSourceNode>(run: Run, node: T, start: number, stop: number): T {
