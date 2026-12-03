@@ -9,8 +9,10 @@
  * A sound that was still to be played when the engine stopped is played when it starts again. And the game's
  * sound code wakes an engine only from "suspended", so one left "interrupted" stays silent.
  *
- * The game has a dozen sound engines (packages/fx/src/sfx.ts and one in most level folders), each private
- * to its file. So this works on the browser's own functions, and holds for every engine, also a new level's:
+ * The game has one sound engine (`gameAudio` in packages/fx/src/sfx.ts): its effects, its music and every
+ * level's own sounds play on it. Each level builds its sounds itself, though, in its own folder. So this works
+ * on the browser's own functions, and holds for every sound, also a new level's (and for every engine, should
+ * a second one ever be made):
  *
  * - Hidden: what is sounding or still to sound is cut off, the engines are suspended, and from then on
  *   a sound that is asked for is not heard.

@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, reducedMotion, sfx, useSettings } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings } from '@riddle/fx';
 import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintRing, noHit, toon } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -91,15 +91,11 @@ function useShownLevels(state: State, anim: MutableRefObject<Anim | null>) {
   return shown;
 }
 
-// ---- Sound: a bubbly glug while potion flows ----
-let ctx: AudioContext | null = null;
+// ---- Sound: a bubbly glug while potion flows, on the game's one sound engine ----
 function glug(durationMs: number) {
   if (!useSettings.getState().sound || typeof window === 'undefined') return;
-  const AC = window.AudioContext || (window as any).webkitAudioContext;
-  if (!AC) return;
-  ctx ??= new AC();
-  if (ctx.state === 'suspended') void ctx.resume();
-  const a = ctx;
+  const a = gameAudio();
+  if (!a) return;
   const n = Math.round(durationMs / 70);
   for (let i = 0; i < n; i++) {
     const t = a.currentTime + (i / n) * (durationMs / 1000) + Math.random() * 0.03;
