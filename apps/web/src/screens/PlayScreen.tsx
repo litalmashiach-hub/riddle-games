@@ -490,6 +490,11 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
  * skips what is not ready yet, so the first frames are empty: wait for the compile, then for two drawn frames.
  * The curtain is never lifted from a scene that is not drawn. After a long wait `onStuck` is called instead,
  * and the shell's card offers a new try or the map; a scene that is drawn later after all is still reported.
+ *
+ * A context lost during the compile cuts it short: an iPhone takes it when its graphics process answers too late,
+ * or when the app is sent away as a level opens. The compile is then made again once the context is back, and
+ * only that one lifts the curtain. Before, a compile that threw on the lost context was never waited for again,
+ * and the level stayed behind the "can't be shown" card although the context came back a moment later.
  */
 function FirstFrames({ onReady, onStuck }: { onReady(): void; onStuck(): void }) {
   const gl = useThree((st) => st.gl);
@@ -502,15 +507,53 @@ function FirstFrames({ onReady, onStuck }: { onReady(): void; onStuck(): void })
   const stuck = useRef(onStuck);
   stuck.current = onStuck;
   useEffect(() => {
+    const canvas = gl.domElement;
+    const lostNow = () => gl.getContext().isContextLost();
+    let live = true;
+    let raf = 0;
+    /** Times the context was lost: a compile that saw one is made again. */
+    let losses = 0;
+    /** The latest compile: only it may lift the curtain. */
+    let latest = 0;
     const arm = () => {
       if (frames.current < 0) frames.current = 0;
     };
-    // One frame first, so everything the scene mounts in its effects is in the graph.
-    const raf = requestAnimationFrame(() => gl.compileAsync(scene, camera).then(arm, arm));
+    const compile = () => {
+      const mine = ++latest;
+      const at = losses;
+      const settled = () => {
+        if (!live || mine !== latest || frames.current >= 0) return;
+        if (losses === at && !lostNow()) return arm();
+        // Cut short by a lost context: made again when it is back, here if it is back already.
+        if (!lostNow()) compile();
+      };
+      cancelAnimationFrame(raf);
+      // One frame first, so everything the scene mounts in its effects is in the graph.
+      raf = requestAnimationFrame(() => {
+        let compiling: Promise<unknown>;
+        try {
+          compiling = gl.compileAsync(scene, camera);
+        } catch (thrown) {
+          if (losses === at && !lostNow()) throw thrown;
+          compiling = Promise.resolve();
+        }
+        compiling.then(settled, settled);
+      });
+    };
+    const onLost = () => void losses++;
+    const onRestored = () => {
+      if (live && frames.current < 0) compile();
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    compile();
     const giveUp = setTimeout(() => done.current || stuck.current(), sceneWaitMs());
     return () => {
+      live = false;
       cancelAnimationFrame(raf);
       clearTimeout(giveUp);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
     };
   }, [gl, scene, camera]);
   useFrame(() => {
