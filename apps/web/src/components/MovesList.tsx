@@ -20,6 +20,12 @@ interface Props {
  * The moves you can make now, as real buttons, and a live region that says the puzzle's state after each move
  * (movesList.ts). It is kept for VoiceOver alone: the panel and each of its parts are `sr-only`, a 1 by 1 box each, so a touch player sees no change and no button lies under a finger. A keyboard user who
  * tabs into it sees it, as a small panel, so the focus never goes where nobody can see it.
+ *
+ * The panel is never taller than the screen below the top bar: a long list (level 7 has up to 21 moves) scrolls
+ * inside it. Left to grow, it ran past the bottom of an iPhone held sideways, and the focus on a button down there
+ * scrolled the whole play screen up instead (it clips what overflows, and such a box still scrolls to the focus).
+ * The top bar went off the screen, and the first touch on Undo was lost: the touch takes the focus out of the list,
+ * the panel folds away, the screen falls back, and the finger's lift lands where the button no longer is.
  */
 export function MovesList({ rules, state, status, moveCount, resetCount, moveNoun, open, busy, play }: Props) {
   const choices = status.kind === 'playing' ? moveChoices(rules, state) : [];
@@ -64,7 +70,7 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
     <section
       aria-label="Moves"
       data-testid="moves-list"
-      className="group sr-only left-0 top-0 focus-within:not-sr-only focus-within:!absolute focus-within:left-1/2 focus-within:top-[calc(env(safe-area-inset-top)+4rem)] focus-within:z-30 focus-within:-translate-x-1/2 focus-within:rounded-2xl focus-within:bg-slate-900/90 focus-within:p-3 focus-within:text-white focus-within:shadow-xl"
+      className="group sr-only left-0 top-0 focus-within:not-sr-only focus-within:!absolute focus-within:left-1/2 focus-within:top-[calc(env(safe-area-inset-top)+4rem)] focus-within:z-30 focus-within:max-h-[calc(100%-env(safe-area-inset-top)-4rem-max(0.5rem,env(safe-area-inset-bottom)))] focus-within:-translate-x-1/2 focus-within:overflow-y-auto focus-within:overscroll-contain focus-within:rounded-2xl focus-within:bg-slate-900/90 focus-within:p-3 focus-within:text-white focus-within:shadow-xl"
     >
       <p role="status" aria-live="polite" data-testid="moves-state" className="sr-only max-w-sm text-sm group-focus-within:not-sr-only">
         {line}
