@@ -1,0 +1,61 @@
+getpwuid_r did not find a match for uid 501
+Filtering the log data using "(process == "App" OR process CONTAINS "WebContent" OR process CONTAINS "WebKit.GPU") AND (composedMessage CONTAINS[c] "webgl" OR composedMessage CONTAINS[c] "GraphicsContextGL" OR composedMessage CONTAINS[c] "context lost" OR composedMessage CONTAINS[c] "lost context" OR composedMessage CONTAINS[c] "contextlost" OR composedMessage CONTAINS[c] "GPUProcess" OR composedMessage CONTAINS[c] "GPU process" OR composedMessage CONTAINS[c] "unresponsive" OR composedMessage CONTAINS[c] "timed out" OR composedMessage CONTAINS[c] "timeout" OR composedMessage CONTAINS[c] "THREE")"
+Timestamp               Ty Process[PID:TID]
+2026-12-03 12:30:03.683 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::didFinishLaunching:
+2026-12-03 12:30:03.683 F  App[4950:4d62] [com.apple.WebKit:Process] GPU process (0x1121381e0) took 6.136665 seconds to launch
+2026-12-03 12:30:03.683 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::connectionWillOpen:
+2026-12-03 12:30:03.697 Df App[4950:4d71] [com.apple.WebKit:ProcessSuspension] 0x112174180 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Foreground Assertion' for process with PID=4986
+2026-12-03 12:30:03.687 Df com.apple.WebKit.GPU[4986:4e4e] (WebKit) 0x1f3ee7e98 - GPUProcess::GPUProcess:
+2026-12-03 12:30:03.773 Df com.apple.WebKit.GPU[4986:4e4e] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::initializeGPUProcess:
+2026-12-03 12:30:03.986 E  App[4950:4d7c] [com.apple.TextInputUI:CandidateGeneration] Result accumulator timeout: 0.250000, exceeded.
+2026-12-03 12:30:03.986 Db App[4950:4d7c] [com.apple.TextInputUI:CandidateGeneration] Result accumulator completion block called for token:[76AD68D8], and didTimeout: YES, 2 of 2 returned results, generator sources: (
+    0,
+    1
+)
+2026-12-03 12:30:04.401 Df App[4950:4e71] [com.apple.WebKit:Process] WebContent[4984] GPUProcessConnection::create - 0x10d2878e0
+2026-12-03 12:30:04.482 Df App[4950:4d62] [com.apple.WebKit:ProcessSuspension] 0x1121381e0 - GPUProcessProxy is taking a background assertion because a web process is requesting a connection
+2026-12-03 12:30:04.517 Df com.apple.WebKit.GPU[4986:4e4e] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::createGPUConnectionToWebProcess: processIdentifier=3
+2026-12-03 12:30:04.697 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::didCreateContextForVisibilityPropagation: webPageProxyID: 7, pagePID: 8, contextID: 3
+2026-12-03 12:30:04.715 Df App[4950:4e71] [com.apple.WebKit:Process] WebContent[4984] 0x10d2878e0 - GPUProcessConnection::didInitialize
+2026-12-03 12:30:09.680 Db App[4950:4d71] [com.apple.containermanager:xpc] connection <0x108403840/1/0; 0x108403840> canceled after timeout; cnt = 3
+2026-12-03 12:30:18.673 Db App[4950:4d71] [com.apple.TextInputUI:CandidateGeneration] Result accumulator completion block called for token:[D0EECB89], and didTimeout: NO, 2 of 2 returned results, generator sources: (
+    0,
+    1
+)
+2026-12-03 12:30:19.090 Db App[4950:4d79] [com.apple.defaults:User Defaults] setting {
+    "CapacitorStorage.riddle-games:progress:v1" = "{\134"stars\134":{\134"wolf-two-sheep\134":3,\134"wolf-goat-cabbage\134":3,\134"two-jugs\134":3,\134"tower-of-hanoi\134":3,\134"bridge-and-torch\134":3,\134"explorers-guardians\134":3,\134"jealous-couples\134":3,\134"three-jugs\134":3,\134"bridge-five\134":3,\134"four-pillar-tower\134":3,\134"family-crossing\134":3,\134"twelve-coins\134":3,\134"leapfrog-lagoon\134":3,\134"firefly-lanterns\134":3,\134"slippery-pond\134":3,\134"firefly-jars\134":3,\134"moonbeam-mirrors\134":3,\134"log-jam\134":3,\134"picture-tiles\134":3,\134"berry-bridges\134":3,\134"cricket-swap\134":3,\134"pancake-stack\134":3,\134"frog-parade\134":3,\134"frosty-maze\134":3,\134"firefly-rainbow\134":3,\134"moonbeam-maze\134":3,\134"timber-tangle\134":3,\134"family-portrait\134":3,\134"cricket-crossing\134":3,\134"moonlit-tower\134":3,\134"last-acorn\134":3,\134"pumpkin-shuffle\134":3,\134"watchful-owls\134":3,\134"bunny-hop\134":3,\134"lantern-lock\134":3}}";
+} in CFPrefsPlistSource<0x1058f8800> (Domain: com.example.riddlegames, User: kCFPreferencesCurrentUser, ByHost: No, Container: (null), Contents Need Refresh: No)
+2026-12-03 12:30:38.272 I  com.apple.WebKit.GPU[4986:4e4e] [com.apple.coreaudio:AMCP]                Configuration.cpp:570   Do not allow Client IO Timeout on macOS
+2026-12-03 12:30:38.385 Db com.apple.WebKit.GPU[4986:4e4e] [com.apple.defaults:User Defaults] found no value for key rpc_timeout in CFPrefsSearchListSource<0x103f60f00> (Domain: com.apple.coreaudio, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:38.385 Db com.apple.WebKit.GPU[4986:4e4e] [com.apple.defaults:User Defaults] found no value for key rpc_timeout in CFPrefsSearchListSource<0x103f60480> (Domain: com.apple.coremedia, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:38.417 Db com.apple.WebKit.GPU[4986:5469] [com.apple.defaults:User Defaults] found no value for key aqme_starttimeout in CFPrefsSearchListSource<0x103f60f00> (Domain: com.apple.coreaudio, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:38.418 Db com.apple.WebKit.GPU[4986:5469] [com.apple.defaults:User Defaults] found no value for key aqme_stoptimeout in CFPrefsSearchListSource<0x103f60f00> (Domain: com.apple.coreaudio, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:55.652 E  App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::didClose:
+2026-12-03 12:30:55.653 E  App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::gpuProcessExited: reason=Crash
+2026-12-03 12:30:55.654 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1059d4f08 - WebProcessPool::gpuProcessDidExit: PID=4986, reason=Crash
+2026-12-03 12:30:55.654 E  App[4950:4d62] [com.apple.WebKit:Process] 0x1121000c0 - [PID=4984] WebProcessProxy::gpuProcessExited: reason=Crash
+2026-12-03 12:30:55.661 Df App[4950:4d62] [com.apple.WebKit:ProcessSuspension] 0x1121381e0 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-03 12:30:55.663 Df App[4950:4d79] [com.apple.WebKit:ProcessSuspension] 0x112174240 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Background Assertion' for process with PID=4986
+2026-12-03 12:30:55.675 Df App[4950:4d62] [com.apple.WebKit:ProcessSuspension] 0x112174180 - ~ProcessAssertion: Releasing process assertion 'GPUProcess Foreground Assertion' for process with PID=4986
+2026-12-03 12:30:55.675 Df App[4950:4d62] [com.apple.WebKit:ProcessSuspension] 0x112174240 - ~ProcessAssertion: Releasing process assertion 'GPUProcess Background Assertion' for process with PID=4986
+2026-12-03 12:30:55.843 E  App[4950:4e71] [com.apple.WebKit:Process] WebContent[4984] 0x10d2878e0 - GPUProcessConnection::didClose
+2026-12-03 12:30:55.845 Df App[4950:4e71] [com.apple.WebKit:Process] WebContent[4984] GPUProcessConnection::create - 0x10df963e0
+2026-12-03 12:30:55.876 Df App[4950:4d62] [com.apple.WebKit:ProcessSuspension] 0x1121381e0 - GPUProcessProxy is taking a background assertion because a web process is requesting a connection
+2026-12-03 12:30:56.378 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::didFinishLaunching:
+2026-12-03 12:30:56.378 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::connectionWillOpen:
+2026-12-03 12:30:56.378 Df App[4950:4d79] [com.apple.WebKit:ProcessSuspension] 0x112174180 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Foreground Assertion' for process with PID=6736
+2026-12-03 12:30:56.382 Df com.apple.WebKit.GPU[6736:6043] (WebKit) 0x1f3ee7e98 - GPUProcess::GPUProcess:
+2026-12-03 12:30:56.388 Df com.apple.WebKit.GPU[6736:6043] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::initializeGPUProcess:
+2026-12-03 12:30:56.499 Df com.apple.WebKit.GPU[6736:6043] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::createGPUConnectionToWebProcess: processIdentifier=3
+2026-12-03 12:30:56.661 Db com.apple.WebKit.GPU[6736:6043] [com.apple.defaults:User Defaults] found no value for key rpc_timeout in CFPrefsSearchListSource<0x105ad4d80> (Domain: com.apple.coreaudio, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:56.661 Db com.apple.WebKit.GPU[6736:6043] [com.apple.defaults:User Defaults] found no value for key rpc_timeout in CFPrefsSearchListSource<0x105ad4300> (Domain: com.apple.coremedia, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:56.662 Df App[4950:4d62] [com.apple.WebKit:Process] 0x1121381e0 - GPUProcessProxy::didCreateContextForVisibilityPropagation: webPageProxyID: 7, pagePID: 8, contextID: 3
+2026-12-03 12:30:56.668 Db com.apple.WebKit.GPU[6736:605d] [com.apple.defaults:User Defaults] found no value for key aqme_starttimeout in CFPrefsSearchListSource<0x105ad4d80> (Domain: com.apple.coreaudio, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:56.668 Db com.apple.WebKit.GPU[6736:605d] [com.apple.defaults:User Defaults] found no value for key aqme_stoptimeout in CFPrefsSearchListSource<0x105ad4d80> (Domain: com.apple.coreaudio, Container: (null) Non-launch persona: 0)
+2026-12-03 12:30:56.763 I  com.apple.WebKit.GPU[6736:605d] [com.apple.coreaudio:AMCP]                Configuration.cpp:570   Do not allow Client IO Timeout on macOS
+2026-12-03 12:30:56.902 Df App[4950:4e71] [com.apple.WebKit:Process] WebContent[4984] 0x10df963e0 - GPUProcessConnection::didInitialize
+2026-12-03 12:31:09.044 Db App[4950:4d79] [com.apple.defaults:User Defaults] setting {
+    "CapacitorStorage.riddle-games:progress:v1" = "{\134"stars\134":{\134"wolf-two-sheep\134":3,\134"wolf-goat-cabbage\134":3,\134"two-jugs\134":3,\134"tower-of-hanoi\134":3,\134"bridge-and-torch\134":3,\134"explorers-guardians\134":3,\134"jealous-couples\134":3,\134"three-jugs\134":3,\134"bridge-five\134":3,\134"four-pillar-tower\134":3,\134"family-crossing\134":3,\134"twelve-coins\134":3,\134"leapfrog-lagoon\134":3,\134"firefly-lanterns\134":3,\134"slippery-pond\134":3,\134"firefly-jars\134":3,\134"moonbeam-mirrors\134":3,\134"log-jam\134":3,\134"picture-tiles\134":3,\134"berry-bridges\134":3,\134"cricket-swap\134":3,\134"pancake-stack\134":3,\134"frog-parade\134":3,\134"frosty-maze\134":3,\134"firefly-rainbow\134":3,\134"moonbeam-maze\134":3,\134"timber-tangle\134":3,\134"family-portrait\134":3,\134"cricket-crossing\134":3,\134"moonlit-tower\134":3,\134"last-acorn\134":3,\134"pumpkin-shuffle\134":3,\134"watchful-owls\134":3,\134"bunny-hop\134":3,\134"lantern-lock\134":3},\134"guidesSeen\134":[\134"wolf-two-sheep\134"]}";
+} in CFPrefsPlistSource<0x1058f8800> (Domain: com.example.riddlegames, User: kCFPreferencesCurrentUser, ByHost: No, Container: (null), Contents Need Refresh: No)
+2026-12-03 12:31:13.034 Db App[4950:4d7a] [com.apple.defaults:User Defaults] setting {
+    "CapacitorStorage.levelstart.log" = "[{\134"t\134":1796301023042,\134"at\134":4.5,\134"run\134":\134"K\134",\134"phase\134":\134"boot\134",\134"level\134":0,\134"pos\134":0,\134"faults\134":0,\134"events\134":0,\134"card\134":false,\134"ua\134":\134"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148\134",\134"view\134":\134"956x440\134",\134"dpr\134":3},{\134"t\134":1796301039373,\134"at\134":20.8,\134"run\134":\134"K\134",\134"phase\134":\134"stall-ask\134",\134"level\134":1,\134"pos\134":1,\134"faults\134":0,\134"events\134":0,\134"card\134":false,\134"id\134":\134"wolf-two-sheep\134",\134"lead\134":15,\134"fault\134":\134"kill\134",\134"after\134":1},{\134"t\134":1796301054385,\134"at\134":35.8,\134"run\134":\134"K\134",\134"phase\134":\134"open\134",\134"level\134":1,\134"pos\134":1,\134"faults\134":0,\134"events\134":0,\134"card\134":false,\134"id\134":\134"wolf-two-sheep\134",\134"stall\134":true},{\134"t\134":1796301073032,\134"at\134":54.5,\134"run\134":\134"K\134",\134"phase\134":\134"start\134",\134"level\134":1,\134"pos\134":1,\134"faults\134":0,\134"events\134":4,\134"card\134":false,\134"curtainSecs\134":13,\134"shown\134":true,\134"cardSeen\134":false,\134"cardNow\134":false,\134"lost\134":false,\134"made\134":1,\134"newFaults\134":[],\134"newEvents\134":[\134"36.4 warn: THREE.Clock: This module has been deprecate<…> in <decode: missing data>
