@@ -42,6 +42,8 @@ function expectSearchable(level: object | undefined, limit = SOLVER_LIMIT) {
 
 const FOLDERS = Object.keys(import.meta.glob('../../../levels/*/package.json'));
 const BUILT = LEVELS.filter((entry) => entry.level);
+// A level's code comes when it is asked for (apps/web/src/levels.ts): all of it is asked for here, before the tests are listed.
+const LOADED = new Map(await Promise.all(BUILT.map(async (entry) => [entry.id, await entry.level!.load()] as const)));
 
 describe('every level', () => {
   it('is found: the game lists as many levels as there are level folders', () => {
@@ -50,9 +52,16 @@ describe('every level', () => {
     expect(new Set(BUILT.map((entry) => entry.id)).size).toBe(BUILT.length);
   });
 
+  // The map and the music go by the game's list alone, before a level's code is here: the two must agree.
+  it.each(BUILT.map((entry) => [entry.number, entry.id, entry] as const))('%i %s: the list says of it what the level says of itself', (_n, _id, entry) => {
+    // Not the tagline: only the list's is ever shown.
+    const { id, number, title, world } = LOADED.get(entry.id)!;
+    expect({ id, number, title, world }).toEqual({ id: entry.id, number: entry.number, title: entry.title, world: entry.world });
+  });
+
   for (const entry of BUILT) {
     it(`${entry.number} ${entry.id}: the solver can search it to the end, so "no hint" means "no win left"`, () => {
-      expectSearchable(entry.level);
+      expectSearchable(LOADED.get(entry.id));
     }, 60_000);
   }
 });
@@ -78,11 +87,11 @@ describe('the guard itself', () => {
     expectSearchable({ rules: counter(99) }, 100);
     expect(() => expectSearchable({ rules: counter(99) }, 99)).toThrow(/expected 100 to be less than or equal to 99/);
     // A real level too: level 1 has more than ten positions.
-    expect(() => expectSearchable(BUILT[0].level, 10)).toThrow(/expected 11 to be less than or equal to 10/);
+    expect(() => expectSearchable(LOADED.get(BUILT[0].id), 10)).toThrow(/expected 11 to be less than or equal to 10/);
   });
 
   it('fails a registered level that has no rules it can count', () => {
-    const { rules, ...noRules } = BUILT[0].level!;
+    const { rules, ...noRules } = LOADED.get(BUILT[0].id)!;
     expect(() => expectSearchable(noRules)).toThrow(/no rules that can be counted/);
     expect(() => expectSearchable({ rules: { ...rules, legalMoves: undefined } })).toThrow(/no rules that can be counted/);
     expect(() => expectSearchable(undefined)).toThrow(/no rules that can be counted/);

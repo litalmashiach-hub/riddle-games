@@ -3,22 +3,30 @@ import { hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, t
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { finaleLine } from './hint';
-import { EndlessJugs } from './endless/EndlessJugs';
 import { finishesGame } from './journey';
+import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
 import { LEVELS } from './levels';
 import { AboutScreen } from './screens/AboutScreen';
 import { LevelMap } from './screens/LevelMap';
-import { PlayScreen } from './screens/PlayScreen';
+import { EndlessGate, LevelGate } from './screens/LevelGate';
 import { clearLevelSave, savedLevelId } from '@riddle/engine';
 
 /** `#/level/wolf-two-sheep` opens a level directly (handy when building one). */
 const levelFromHash = () => {
   const m = location.hash.match(/^#\/level\/([\w-]+)/);
-  return m ? (LEVELS.find((l) => l.id === m[1] && l.level)?.id ?? null) : null;
+  const entry = m ? LEVELS.find((l) => l.id === m[1] && l.level) : undefined;
+  // Its code is asked for at once, ahead of the screen that will show it (levelPreload.ts).
+  preloadLevel(entry);
+  return entry?.id ?? null;
 };
 
 /** `#/endless` is Endless Jugs: generated riddles, one after another (endless/EndlessJugs.tsx). */
-const endlessFromHash = () => /^#\/endless\b/.test(location.hash);
+const endlessFromHash = () => {
+  const endless = /^#\/endless\b/.test(location.hash);
+  // Its code, the play screen's and level 3's are asked for at once (levelPreload.ts).
+  if (endless) preloadEndless();
+  return endless;
+};
 
 /** `#/about` is the About and settings screen. */
 const aboutFromHash = () => /^#\/about\b/.test(location.hash);
@@ -33,7 +41,7 @@ const firstLevel = () => {
   const id = savedLevelId();
   if (!id || !LEVELS.some((l) => l.id === id && l.level)) return null;
   history.replaceState(null, '', `#/level/${id}`);
-  return id;
+  return levelFromHash();
 };
 
 export function App() {
@@ -60,6 +68,8 @@ export function App() {
   }, []);
 
   const open = useCallback((id: string | null) => {
+    // The level's code is asked for with the tap, so it loads while the screen before it fades.
+    preloadLevel(LEVELS.find((l) => l.id === id));
     location.hash = id ? `#/level/${id}` : '#/';
     setPlaying(id);
     setAbout(false);
@@ -67,6 +77,7 @@ export function App() {
   }, []);
 
   const openEndless = useCallback(() => {
+    preloadEndless();
     location.hash = '#/endless';
     setPlaying(null);
     setAbout(false);
@@ -92,9 +103,16 @@ export function App() {
 
   const entry = LEVELS.find((l) => l.id === playing);
   // The music of the level's world, or the map's (also under About & settings).
-  const scene = entry?.level?.world ?? (endless ? 'meadow' : 'map');
+  const scene = entry?.level ? entry.world : endless ? 'meadow' : 'map';
   useEffect(() => setMusicScene(scene), [scene]);
   const nextBuilt = entry ? LEVELS.find((l) => l.number > entry.number && l.level) : undefined;
+  // On the map and the About screen, the play screen and the level the player is up to (the first one without
+  // a star) are fetched in idle moments, so that the next tap on a level opens it at once. Not while a level or
+  // an endless riddle is up: the page is busy with its scene.
+  const idle = !entry?.level && !endless;
+  const upTo = idle ? LEVELS.find((l) => l.level && !(progress.stars[l.id] > 0)) : undefined;
+  useEffect(() => (idle ? preloadWhenIdle(upTo) : undefined), [idle, upTo]);
+
   // The last level, with every other one solved: its win finishes the game, and its card says so.
   const finale = entry && finishesGame(LEVELS, entry.id, progress) ? finaleLine(LEVELS.filter((l) => l.level).length) : undefined;
 
@@ -104,19 +122,23 @@ export function App() {
     <AnimatePresence mode="wait">
       {entry?.level ? (
         <motion.div key={entry.id} className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-          <PlayScreen
-            level={entry.level}
+          <LevelGate
+            entry={entry}
             onExit={() => open(null)}
             onNext={nextBuilt ? () => open(nextBuilt.id) : undefined}
             finale={finale}
-            onSolved={(stars) => setProgress((p) => recordStars(p, entry.id, stars))}
+            onSolved={(stars) => {
+              setProgress((p) => recordStars(p, entry.id, stars));
+              // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
+              preloadLevel(nextBuilt);
+            }}
             guideSeen={hasSeenGuide(progress, entry.id)}
             onGuideSeen={() => setProgress((p) => markGuideSeen(p, entry.id))}
           />
         </motion.div>
       ) : endless ? (
         <motion.div key="endless" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-          <EndlessJugs onExit={() => open(null)} />
+          <EndlessGate onExit={() => open(null)} />
         </motion.div>
       ) : about ? (
         <motion.div key="about" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
