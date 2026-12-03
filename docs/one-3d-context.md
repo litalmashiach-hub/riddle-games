@@ -40,19 +40,22 @@ level's scene, and everything else the renderer came to hold graphics memory for
 whether or not the scene still holds it (`noteUploads` catches the moment three.js starts to hold something).
 A level's scene needs to do nothing for this.
 
-One thing a level can still leave behind: the old buffer of a geometry's attribute that was **replaced** after
-it was drawn (`geometry.setAttribute('position', new ...)` on a live geometry, or a `<bufferAttribute>` given a
-new array at each drawing). three.js frees the buffers a geometry has when it is disposed, not the ones it had.
+One thing a level can still leave behind: the old buffer of a geometry's attribute that was **replaced** more
+than once after it was drawn (`geometry.setAttribute('position', new ...)` on a live geometry, or a
+`<bufferAttribute>` given a new array at each drawing). three.js frees the buffers a geometry has when it is
+disposed, not the ones it had; `freeDetachedAttributes` adds those it had when it was first drawn, and no others.
 Change the numbers in the attribute you have and set `needsUpdate`, or make a new geometry and dispose of the
 old one.
 
-Three more things stayed that disposing does not reach, and each is now freed:
+Five more things stayed that disposing does not reach, and each is now freed:
 
-| What stayed, per level opened | Why | Where it is freed |
+| What stayed | Why | Where it is freed |
 | --- | --- | --- |
 | The blurred copy of the world's reflections: 1 texture of about 4 MB, 36 frame buffers | three.js (0.187) does not free the copy when the picture it was made from was drawn, not loaded | `sceneStage.ts`, `freeWith` |
 | 2 shaders for each program that was compiled ahead and never drawn with | three.js lets a program's shaders go at its first use | `ReleaseOnLeave.tsx`, `settlePrograms` |
 | 1 buffer for each time a `Sparkles` was drawn again by React, and for each change of its size or speed, while the level was open | drei makes a new list of numbers for a new value, and for a colour at each drawing; the buffer of the old list is the kind three.js does not free (see above) | `packages/fx/src/Sparkles.tsx`, `steadyLists` |
+| 6 buffers for each `Sparkles` (or drei `Stars`) that left the scene while its level was open: built anew at each SD/HD press on the many levels whose sparkles have more dots in HD, or put away, as level 3's win sparkles can be when they flash on for one frame before the winning pour | the 3D layer takes a `<bufferGeometry>`'s `<bufferAttribute>`s off it before it disposes it, so three.js finds nothing on it to free | `ReleaseOnLeave.tsx`, `freeDetachedAttributes` |
+| 2 shaders at the first SD/HD press on such a level: the SD sparkles' program, compiled ahead and let go before it was drawn with | the program went while the level was open, so `settlePrograms` never saw it | `ReleaseOnLeave.tsx`, `settleBeforeRelease` |
 
 After every level the kept context holds the same few objects, all the renderer's own: 4 textures and 3 frame
 buffers, well under 1 MB, and no buffer, program, shader or vertex array. `docs/memory-check.md` says how to
