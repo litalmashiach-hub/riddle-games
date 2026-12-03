@@ -320,7 +320,7 @@ for (const size of [
     const rules = page.getByRole('dialog', { name: `Rules: level ${level.number}, ${level.title}` });
     await expect(rules).toBeVisible();
     await expect(rules.getByText('Who carries the torch back matters most.')).toBeVisible();
-    await expect(rules.getByText('Get everyone over before the torch burns out for three stars.')).toBeAttached();
+    await expect(rules.getByText('Get everyone over before the torch burns out, with no hint, for three stars.')).toBeAttached();
     await expect(rules.getByText(/Solve it in/)).toHaveCount(0);
     await page.waitForTimeout(600);
     expect(await textFaults(page), 'rules card').toEqual([]);

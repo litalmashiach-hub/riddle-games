@@ -142,7 +142,7 @@ export interface RiddleLevel<S = any, M = any> {
   /** Label for a move in the HUD, e.g. "crossings", "pours". */
   moveNoun: string;
   /**
-   * The rules card's line on how to earn three stars, when "Solve it in {bestMoves} {moveNoun} for three stars."
+   * The rules card's line on how to earn three stars, when "Solve it in {bestMoves} {moveNoun}, with no hint, for three stars."
    * would point at the wrong goal (in level 5 every win takes the same number of crossings).
    */
   starLine?: string;

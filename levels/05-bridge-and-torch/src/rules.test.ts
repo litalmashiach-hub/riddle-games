@@ -49,7 +49,7 @@ describe('Bridge and Torch', () => {
 
   it('puts the torch, not the crossings, on the rules card as the way to three stars', () => {
     expect(level.instructions).toContain('Who carries the torch back matters most.');
-    expect(level.starLine).toBe('Get everyone over before the torch burns out for three stars.');
+    expect(level.starLine).toBe('Get everyone over before the torch burns out, with no hint, for three stars.');
   });
 
   it('names the torch clock for a screen reader in the words the moves list ends its line with', () => {
