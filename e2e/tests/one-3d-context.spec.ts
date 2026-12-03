@@ -13,7 +13,9 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, test, waitForS
  * process for each level a player opened. So the play screen draws every level in one canvas and one context,
  * made with the first level and kept. These tests count the contexts the page is handed, and fail when a
  * second one is made where the first was still good: from level to level, by "Next level", from riddle to
- * riddle in Endless Jugs, by the SD/HD button, or by "Try again" on a scene that was only slow.
+ * riddle in Endless Jugs, by the SD/HD button, or by "Try again" on a scene that was only slow. Between
+ * levels the kept context holds the same few objects of the renderer's own: a level leaves nothing in it, also
+ * what it took out of its scene while it was open.
  *
  * A context that is really gone (the device took it and did not give it back) is replaced by one new one,
  * and that one is kept in its turn: lost while playing, on the map, while the page is hidden (an iPhone app in
@@ -245,6 +247,34 @@ test('a sitting draws in one 3D context: map, levels, "Next level", SD and HD, E
   await playMove(page, one.moves[0], 1);
   expect(await read(page), 'at the end of the sitting').toMatchObject({ made: 1, stages: 1, canvases: 1 });
   expect(await page.evaluate(() => (window as any).__glLedger.read().contextsMade), 'contexts that ever held a 3D object').toBe(1);
+  expectClean(faults);
+});
+
+/** A level whose sparkles have more dots in HD: drei builds them anew at each press of the SD/HD button. */
+const sparkly = LEVELS.find((l) => l.dir === '04-tower-of-hanoi')!;
+
+test('SD and HD on a level whose sparkles change with them leave the kept context as it was', async ({ page, faults }) => {
+  // Each press took the old sparkles out of the open level: their 6 buffers, and the 2 shaders of the SD
+  // variant compiled ahead, stayed in the kept context for the rest of the sitting (docs/one-3d-context.md).
+  await countContexts(page);
+  await page.goto('?all&debug&quality=low#/');
+  await mapButton(page, one.number, one.title).tap();
+  await enter(page, one);
+  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  const kept = await onMap(page, 'after level 1');
+
+  await mapButton(page, sparkly.number, sparkly.title).tap();
+  await enter(page, sparkly);
+  const quality = page.getByRole('button', { name: /^(HD|SD) graphics$/ });
+  for (const [press, now] of [[1, 'HD'], [2, 'SD'], [3, 'HD'], [4, 'SD']] as const) {
+    await quality.tap();
+    await expect(quality).toHaveAccessibleName(`${now} graphics`);
+    await page.waitForTimeout(1500);
+    await expectSceneDrawn(page, `level ${sparkly.number} in ${now}, press ${press}`);
+  }
+  expect(await read(page), 'after four presses').toMatchObject({ made: 1, stages: 1, canvases: 1 });
+  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  expect(await onMap(page, `after level ${sparkly.number} in SD and HD`), 'the kept context holds what it held before this level').toEqual(kept);
   expectClean(faults);
 });
 

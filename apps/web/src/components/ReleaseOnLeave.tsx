@@ -23,7 +23,7 @@ export function ReleaseOnLeave({ children }: { children: ReactNode }) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
   useLayoutEffect(() => {
-    const uploads = noteUploads();
+    const uploads = noteUploads(gl);
     return () => {
       uploads.stop();
       settlePrograms(gl);
@@ -37,6 +37,8 @@ type Disposable = { dispose(): void };
 
 /** What the renderer has come to hold graphics memory for since the open level began. Null while no level is open. */
 let seenNow: Set<Disposable> | null = null;
+/** The open level's renderer: its programs are settled before a material it drew with lets them go (`settleBeforeRelease`). */
+let glNow: ProgramHolder | null = null;
 let listening = false;
 
 /**
@@ -49,25 +51,115 @@ let listening = false;
  * what it always did. Anyone else who listens for an object's disposal has it noted too, which only means
  * that it is disposed with the level.
  */
-export function noteUploads(): { seen: Set<Disposable>; stop(): void } {
+export function noteUploads(gl?: ProgramHolder): { seen: Set<Disposable>; stop(): void } {
   if (!listening) {
     listening = true;
     for (const kind of [THREE.BufferGeometry, THREE.Material, THREE.Texture, THREE.RenderTarget, THREE.InstancedMesh]) {
       const proto = kind.prototype as unknown as { addEventListener(this: Disposable, type: string, listener: unknown): void };
       const add = proto.addEventListener;
       proto.addEventListener = function (type, listener) {
-        if (type === 'dispose' && seenNow) seenNow.add(this);
+        if (type === 'dispose' && listener !== settleBeforeRelease) {
+          if (seenNow) seenNow.add(this);
+          if ((this as unknown as THREE.BufferGeometry).isBufferGeometry) noteDrawnWith(this as unknown as THREE.BufferGeometry);
+          // Heard before the renderer's own listener, which lets the material's programs go.
+          const dispatcher = this as unknown as THREE.EventDispatcher<{ dispose: object }>;
+          if ((this as unknown as THREE.Material).isMaterial && !dispatcher.hasEventListener('dispose', settleBeforeRelease)) add.call(this, 'dispose', settleBeforeRelease);
+        }
         add.call(this, type, listener);
       };
     }
+    freeDetachedAttributes();
   }
   const seen = new Set<Disposable>();
   seenNow = seen;
+  const renderer = gl ?? null;
+  glNow = renderer;
   return {
     seen,
     stop() {
       if (seenNow === seen) seenNow = null;
+      if (glNow === renderer) glNow = null;
     },
+  };
+}
+
+type Program = { usedTimes: number; getUniforms(): unknown };
+/** The renderer, as far as this file reads it: three.js keeps a material's programs, by variant, in its properties. */
+type ProgramHolder = Pick<THREE.WebGLRenderer, 'debug'> & { properties?: { get(material: object): unknown } };
+
+/**
+ * Settles the programs that a material is about to let go of for good, as `settlePrograms` does for a closing
+ * level: a program compiled ahead and never drawn with keeps its two shaders after it is deleted.
+ *
+ * A material can be disposed while its level is open: drei's Sparkles builds new points with a new material when
+ * its count of dots changes, and many levels give their sparkles more dots in HD. The SD material, compiled ahead
+ * (FirstFrames in PlayScreen.tsx) in a variant the frames then did not draw with, let its program go at the
+ * SD/HD press, before the level closed and `settlePrograms` came: 2 shaders stayed in the kept context.
+ */
+function settleBeforeRelease(this: unknown, event: { target: object }) {
+  const gl = glNow;
+  const programs = (gl?.properties?.get(event.target) as { programs?: Map<string, Program> } | undefined)?.programs;
+  if (!gl || !programs) return;
+  // Only those that this release ends: a program another material shares is still in use.
+  settle(gl, [...programs.values()].filter((p) => p.usedTimes === 1));
+}
+
+/** By geometry: the attributes and index it had when the renderer began to hold buffers for it. */
+const drawnWith = new WeakMap<THREE.BufferGeometry, { attributes: Set<unknown>; index: THREE.BufferAttribute | null }>();
+
+/** Notes what the geometry holds now: three.js hangs its "dispose" listener on a geometry as it first uploads it. */
+function noteDrawnWith(geometry: THREE.BufferGeometry) {
+  const had = drawnWith.get(geometry);
+  const attributes = had?.attributes ?? new Set<unknown>();
+  for (const a of Object.values(geometry.attributes ?? {})) attributes.add(a);
+  drawnWith.set(geometry, { attributes, index: geometry.index ?? had?.index ?? null });
+}
+
+let freeing = false;
+
+/**
+ * Makes a geometry's `dispose` free the buffers of every attribute it was drawn with, also of one that was taken
+ * off it since.
+ *
+ * three.js frees, when a geometry is disposed, the buffers of the attributes the geometry has at that moment. The
+ * 3D layer takes a geometry's attributes off it before it disposes the geometry: a `<bufferGeometry>` with
+ * `<bufferAttribute>` children, as drei's Sparkles and Stars are made, that leaves the scene while the level is
+ * open has each of its attributes detached first, then the geometry disposed a moment later, with nothing left on
+ * it to free. Each of its buffers stayed in the kept context for the rest of the sitting: 6 for every Sparkles
+ * built anew (at each press of SD/HD, where the count of dots goes with it) or put away (level 3's win sparkles,
+ * which can flash on for a frame before the winning pour and go again). A level that closes is not touched by
+ * this: `releaseScene` disposes its geometries before the 3D layer takes anything off them.
+ *
+ * So the attributes a geometry had when it was first uploaded are noted (`noteDrawnWith`), and for its dispose
+ * any of them it no longer holds are put back on it, under names of their own, for the moment that three.js
+ * reads them.
+ */
+function freeDetachedAttributes() {
+  if (freeing) return;
+  freeing = true;
+  const proto = THREE.BufferGeometry.prototype;
+  const dispose = proto.dispose;
+  proto.dispose = function (this: THREE.BufferGeometry) {
+    const had = drawnWith.get(this);
+    drawnWith.delete(this);
+    if (!had) return dispose.call(this);
+    const attributes = this.attributes as Record<string, unknown>;
+    const now = new Set<unknown>(Object.values(attributes));
+    if (this.index) now.add(this.index);
+    const lent: string[] = [];
+    for (const a of [...had.attributes, had.index]) {
+      if (!a || now.has(a)) continue;
+      const name = `(detached ${lent.length})`;
+      attributes[name] = a;
+      lent.push(name);
+    }
+    // An index taken off by the 3D layer is deleted, not set to null; three.js reads null as "none".
+    if (this.index === undefined) this.index = null;
+    try {
+      dispose.call(this);
+    } finally {
+      for (const name of lent) delete attributes[name];
+    }
   };
 }
 
@@ -81,7 +173,11 @@ export function noteUploads(): { seen: Set<Disposable>; stop(): void } {
  * first use. The link check and its log are skipped: the programs are about to be thrown away.
  */
 export function settlePrograms(gl: Pick<THREE.WebGLRenderer, 'info' | 'debug'>) {
-  const programs = (gl.info?.programs ?? []) as { getUniforms(): unknown }[];
+  settle(gl, (gl.info?.programs ?? []) as { getUniforms(): unknown }[]);
+}
+
+function settle(gl: Pick<THREE.WebGLRenderer, 'debug'>, programs: { getUniforms(): unknown }[]) {
+  if (!programs.length) return;
   const check = gl.debug.checkShaderErrors;
   gl.debug.checkShaderErrors = false;
   try {
