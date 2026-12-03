@@ -1,5 +1,5 @@
 #!/bin/bash
-# TEST ONLY (branch test/safari-page-growth), never for merging. One run of the memory test for the WEBSITE, played
+# TEST ONLY (branch test/safari-page-growth, here test/safari-screen-holder), never for merging. One run of the memory test for the WEBSITE, played
 # in Mobile Safari in one new iPhone simulator. Made from run.sh (the app's run): the website build (with probe.js,
 # the WebGL ledger and director.js put first into its page by prepare.ts) is served from this Mac by serve.py, and
 # Safari is sent to it by `simctl openurl`. Nothing attaches to the page: the director plays the levels through the
@@ -90,6 +90,46 @@ warn() {
   sleep 40
   snap "after-$1"; say "WARN-AFTER $1"; keep
 }
+# test/safari-screen-holder: what holds the screens the page keeps. trace: Apple's leaks tool walks back from a few
+# of the page's divs to whatever references them (most divs at the end belong to kept screens). inspect: the
+# simulator's Web Inspector socket, through wir.py, takes the page's JavaScript heap snapshot, and jsc-paths.js
+# names the script objects that hold the element wrappers. Both come after the memory warning, at the very end.
+trace() {
+  mkdir -p "$OUT/trace"
+  for pid in $(pids "com.apple.WebKit.WebContent"); do
+    local base="$OUT/trace/$pid"
+    say "TRACE addresses $pid: $(capped 600 "$base-divs.txt" heap -addresses='WebCore::HTMLDivElement$' "$pid")"
+    if ! grep -q 'HTMLDivElement' "$base-divs.txt" 2> /dev/null; then
+      say "TRACE addresses again $pid: $(capped 600 "$base-divs.txt" heap -addresses 'WebCore::HTMLDivElement$' "$pid")"
+    fi
+    local addrs n k=0
+    addrs=$(grep 'HTMLDivElement' "$base-divs.txt" | grep -Eo '0x[0-9a-f]{6,}' | sort -u)
+    n=$(echo "$addrs" | grep -c . || true)
+    say "TRACE $pid: $n divs listed"
+    if [ "${n:-0}" -ge 100 ]; then
+      for frac in 10 35 60 85; do
+        local a; a=$(echo "$addrs" | sed -n "$(( n * frac / 100 + 1 ))p")
+        k=$((k + 1))
+        say "TRACE tree $pid $a: $(capped 900 "$base-tree-$k.txt" leaks --traceTree="$a" "$pid")"
+      done
+    fi
+    gzip -f "$base"*.txt 2> /dev/null
+  done
+  keep
+}
+inspect() {
+  local sock
+  sock=$(lsof -aUc launchd_sim 2> /dev/null | grep -Eo '/[^ ]*webinspectord_sim\.socket' | head -n 1)
+  [ -z "$sock" ] && sock=$(find /private/tmp -name 'com.apple.webinspectord_sim.socket' 2> /dev/null | head -n 1)
+  say "INSPECT socket: ${sock:-none}"
+  [ -z "$sock" ] && return 0
+  say "INSPECT: $(capped 1500 "$OUT/wir-run.txt" python3 "$HERE/wir.py" "$sock" "127.0.0.1:$PORT" "$OUT")"
+  if [ -f "$OUT/jsc-heap.json" ]; then
+    say "INSPECT paths: $(capped 900 "$OUT/jsc-paths.txt" node "$HERE/jsc-paths.js" "$OUT/jsc-heap.json" 16)"
+    gzip -f "$OUT/jsc-heap.json"
+  fi
+  keep
+}
 open_page() { xcrun simctl openurl "$UDID" "http://127.0.0.1:$PORT/?debug" 2>&1 | tee -a "$OUT/events.txt"; say "Safari sent to the page ($1)"; }
 
 "$HERE/sampler.sh" "$OUT" "$UDID" "$BUNDLE" &
@@ -123,6 +163,8 @@ sleep 60; say "END-REST-1 (one minute on the map)"
 sleep 180; say "END-REST-2 (three minutes later)"
 warn end
 sleep 60; say "END-REST-3 (one minute after the warnings)"
+trace
+inspect
 shot end
 xcrun simctl terminate "$UDID" "$BUNDLE" 2> /dev/null
 sleep 15; say "SAFARI-STOPPED (15 s ago)"

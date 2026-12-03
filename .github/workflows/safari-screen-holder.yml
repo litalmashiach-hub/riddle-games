@@ -1,21 +1,22 @@
-name: Website memory in iPhone Safari (test only)
+name: What holds the screens in iPhone Safari (test only)
 
-# TEST ONLY, not for merging. On a hosted Mac, builds the WEBSITE from the commit each job names, puts the memory
-# test's director first in its page (e2e/memtest), serves it from the Mac and plays levels 1 to 10 in Mobile Safari in
-# the iPhone simulator, with nothing attached to the page. Measures WebKit's processes from outside, and lists the
-# page's heap after the 4th level and around a memory warning at the end. Two jobs at once: the side branch as it
-# is (a70add1, the fix in the app build only), and the fix widened to the website (2b75b78).
-# Results go to test/safari-growth-out/<job>. No signing, no secrets.
+# TEST ONLY, not for merging. On a hosted Mac, builds the WEBSITE from the side branch's head 0b3761c (the website fix
+# for cancelled animations, #179, in), puts the memory test's director first in its page (e2e/memtest), serves it from
+# the Mac and plays levels 1 to 10 in Mobile Safari in the iPhone simulator, with nothing attached to the page. At the
+# end, after a memory warning: the page's heap listing, the leaks tool's trace back from a few divs, and the page's
+# JavaScript heap snapshot through the simulator's Web Inspector socket. Two jobs at once: the game's Sound switch off
+# in the saved settings, and sound on as in the earlier runs. Results go to test/safari-holder-out/<job>.
+# No signing, no secrets.
 
 on:
   push:
-    branches: ['test/safari-page-growth']
+    branches: ['test/safari-screen-holder']
 
 permissions:
   contents: read
 
 concurrency:
-  group: safari-page-growth-${{ github.sha }}
+  group: safari-screen-holder-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -29,10 +30,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - job: safari-as-it-is
-            ref: a70add1d3f519c89b9d02a4342eab337c80bfc41
-          - job: safari-widened
-            ref: 2b75b7801feee987745de2939f4ca5331411f5e9
+          - job: holder-sound-off
+            ref: 0b3761cc47b67cb8649c35feb307f29dc74221c3
+          - job: holder-sound-on
+            ref: 0b3761cc47b67cb8649c35feb307f29dc74221c3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,4 +63,4 @@ jobs:
         run: e2e/memtest/job.sh "${{ matrix.job }}" "e2e/memtest/parts/${{ matrix.job }}.txt"
       - name: What happened
         if: always()
-        run: cat out/*/events.txt || true; grep -h WATCHDOG out/*/usage.txt || true
+        run: cat out/*/events.txt || true; cat out/*/wir-log.txt || true; head -c 6000 out/*/jsc-paths.txt || true

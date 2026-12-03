@@ -24,7 +24,10 @@
       const stars = {};
       for (const l of MOVES.order || []) stars[l.id] = 3;
       localStorage.setItem('riddle-games:progress:v1', JSON.stringify({ stars }));
-      if (cfg.music === false) localStorage.setItem('riddle-games:settings:v1', JSON.stringify({ music: false }));
+      // test/safari-screen-holder: sound false turns the game's Sound switch off too (and with it the music), so
+      // that no sound engine need be made at all.
+      if (cfg.sound === false) localStorage.setItem('riddle-games:settings:v1', JSON.stringify({ sound: false, music: false }));
+      else if (cfg.music === false) localStorage.setItem('riddle-games:settings:v1', JSON.stringify({ music: false }));
     }
   } catch (e) { /* no storage */ }
 
@@ -171,7 +174,7 @@
   async function run() {
     let from = 0;
     try { from = Number(localStorage.getItem(NEXT) || 0); } catch (e) { from = 0; }
-    mark(from ? 'relaunched' : 'boot', { ua: navigator.userAgent, view: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, fps: cfg.fps, music: cfg.music, quality: (() => { try { return JSON.parse(localStorage.getItem('riddle-games:settings:v1') || '{}').quality || 'default'; } catch (e) { return '?'; } })(), from });
+    mark(from ? 'relaunched' : 'boot', { ua: navigator.userAgent, view: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, fps: cfg.fps, music: cfg.music, settings: (() => { try { return localStorage.getItem('riddle-games:settings:v1'); } catch (e) { return '?'; } })(), quality: (() => { try { return JSON.parse(localStorage.getItem('riddle-games:settings:v1') || '{}').quality || 'default'; } catch (e) { return '?'; } })(), from });
     if (cfg.waitForGo > 0) {
       const go = await until(() => w.__memtestGo, cfg.waitForGo * 1000, 500);
       mark(go ? 'go' : 'go-timeout');
