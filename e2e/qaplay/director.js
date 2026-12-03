@@ -21,7 +21,7 @@
 // (`backdate` days) before the game reads it: the stand-in for "a later day" (after test/qa-rating-ipad-6c2ee58).
 (() => {
   const cfg = Object.assign(
-    { name: '?', mode: 'idle', repeat: 0, seedStarsBelow: 0, part: '', fps: 0, levels: [], endless: 2, bgAt: [], killAt: [], failLevel: 0, shotWait: 5, levelLimit: 600, backdate: 0 },
+    { name: '?', mode: 'idle', repeat: 0, holdWin: 0, seedStarsBelow: 0, part: '', fps: 0, levels: [], endless: 2, bgAt: [], killAt: [], failLevel: 0, shotWait: 5, levelLimit: 600, backdate: 0 },
     window.__qaConfig || {},
   );
   const MOVES = window.__qaMoves || { order: [], moves: {} };
@@ -372,8 +372,39 @@
       soundStarts: sound.starts - s0.starts, soundHeard: sound.running - s0.heard, musicTicks: (m.ticks || 0) - (s0.ticks || 0),
       playSecs: Math.round((Date.now() - tStart) / 1000), card: won ? text().replace(/\s+/g, ' ').slice(0, 160) : text().slice(0, 300),
     });
-    await shotPause();
+    if (won && cfg.holdWin) await holdWin(n); else await shotPause();
     return won;
+  }
+
+  // ---- holdWin (task 8XJKP, run 2): the win card stays up until the shell has taken its pictures --------------
+  // What the page itself has on the screen at that moment: the element in the middle, the card, the 3D canvas and
+  // whether its WebGL context is lost. If the picture is blank while this says the card is up, WebKit didn't paint.
+  function screenState() {
+    const cv = Array.from(document.querySelectorAll('canvas'));
+    const c = cv[0];
+    let lost = null;
+    try { const g = c && (c.getContext('webgl2') || c.getContext('webgl')); lost = g ? g.isContextLost() : 'no-context'; } catch (e) { lost = 'error'; }
+    const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const dlg = document.querySelector('[role="dialog"][aria-label="Solved!"]');
+    const r = dlg && dlg.getBoundingClientRect();
+    return {
+      vis: document.visibilityState, hash: location.hash, solved: solvedShown(), dialog: dlg ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), getComputedStyle(dlg).opacity] : null,
+      mid: mid ? (mid.tagName + '.' + String(mid.className || '').slice(0, 60) + ' ' + (mid.textContent || '').trim().slice(0, 40)) : null,
+      canvases: cv.map((x) => [x.width, x.height, x.isConnected ? 1 : 0, Math.round(x.getBoundingClientRect().width)]), lost,
+      status: session() ? session().status.kind : null,
+    };
+  }
+  async function holdWin(n) {
+    const t = Date.now();
+    mark('win-shot-please', { asked: t, screen: screenState() });
+    let got = null;
+    while (Date.now() - t < 240000) {
+      try { got = await (await fetch('./qaplay-ack.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) { got = null; }
+      if (got && got.done === 'win-shot-please ' + n && got.after >= t) break;
+      await sleep(500);
+    }
+    mark('win-shot-done', { waitMs: Date.now() - t, ok: !!got && got.done === 'win-shot-please ' + n && got.after >= t, screen: screenState() });
+    await sleep(1500);
   }
 
   // ---- Endless Jugs: riddles solved in the page from their own rules ----------------------------------------

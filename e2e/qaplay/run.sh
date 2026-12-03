@@ -108,6 +108,9 @@ follow() {
             say "app processes before the end: $(pids 'App\\.app/App( |$)' | tr '\n' ' ')"
             stop "mid-level $lv, as iOS ends an app in the background"
             launch "after the end mid-level $lv" ;;
+          win-shot-please)
+            for k in 1 2 3; do SEQ=$((SEQ + 1)); f="$OUT/shots/$(printf %03d $SEQ)-L$lv-held-win-$k-$(ms).jpg"; xcrun simctl io "$UDID" screenshot --type=jpeg "$f" > /dev/null 2>&1; sips -Z 1000 -s formatOptions 70 "$f" > /dev/null 2>&1; say "held win picture $k of level $lv: $(basename "$f")"; sleep 1; done
+            ack "win-shot-please $lv" ;;
           hide-please)
             for f in "$INST"/public/assets/level-"$(printf %02d "$lv")"-*.js; do mv "$f" "$f.hidden"; done
             say "TRYAGAIN: level $lv's file hidden: $(ls "$INST"/public/assets/ | grep "level-$(printf %02d "$lv")-")"
@@ -158,11 +161,12 @@ fi
 # ---- repeat11 (task 8XJKP): level 11 won REPEAT times from the map, the screen taken every ~2 s throughout -------
 if want repeat11; then
 mkdir -p "$OUT/burst"
-( while :; do f="$OUT/burst/$(ms).jpg"; xcrun simctl io "$UDID" screenshot --type=jpeg "$f" > /dev/null 2>&1 && sips -Z 640 -s formatOptions 60 "$f" > /dev/null 2>&1; sleep 1; done ) &
+# Each burst picture is named <ms before the capture>-<ms after it>: on a busy Mac a capture can take seconds.
+( while :; do a=$(ms); f="$OUT/burst/tmp.jpg"; xcrun simctl io "$UDID" screenshot --type=jpeg "$f" > /dev/null 2>&1 && mv "$f" "$OUT/burst/$a-$(ms).jpg" && sips -Z 1000 -s formatOptions 60 "$OUT/burst/$a-"*.jpg > /dev/null 2>&1; sleep 1; done ) &
 BURSTPID=$!
 ( while sleep 300; do publish repeat11-so-far; done ) &
 PUBPID=$!
-config '{"name":"'"$LABEL"'","mode":"play","part":"repeat11","fps":6,"levels":[11],"repeat":'"${REPEAT:-10}"',"seedStarsBelow":23,"endless":0,"shotWait":10,"levelLimit":600}'
+config '{"name":"'"$LABEL"'","mode":"play","part":"repeat11","fps":6,"levels":[11],"repeat":'"${REPEAT:-10}"',"holdWin":1,"seedStarsBelow":23,"endless":0,"shotWait":10,"levelLimit":600}'
 launch "level 11 again and again"
 follow 'done' play 5400 || say "the repeat11 part did not finish"
 kill "$BURSTPID" "$PUBPID" 2> /dev/null
