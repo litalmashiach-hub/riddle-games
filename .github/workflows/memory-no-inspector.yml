@@ -3,13 +3,14 @@ name: Memory with no inspector (test only)
 # TEST ONLY, not for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac, from this branch:
 # the side branch at ff143d1 (one 3D context, one sound engine, levels loaded on demand) plus this harness, with a
 # director in its page that plays the levels by itself (e2e/memtest). Then measures WebKit's processes from
-# outside, with nothing attached to the page, in two jobs at once: as shipped (WebKit's own allocator), and with
-# the system's malloc and its stack logging, so that heap and malloc_history can name what the page holds.
+# outside, with nothing attached to the page, in two jobs at once: as shipped, and (one after the other) with no
+# Web Animations and with cancelled Web Animations letting go of their effects. A probe in the page counts the
+# screens and Web Animations made and freed (e2e/memtest/probe.js).
 # No signing, no secrets.
 
 on:
   push:
-    branches: ['test/page-growth-run']
+    branches: ['test/page-growth-cure-check']
 
 permissions:
   contents: read
@@ -74,9 +75,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - job: page-growth-libpas
+          - job: page-growth-plain
             app: side-head
-          - job: page-growth-stacklog
+          - job: page-growth-cure
             app: side-head
     steps:
       - uses: actions/checkout@v4

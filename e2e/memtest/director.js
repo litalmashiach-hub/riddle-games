@@ -85,7 +85,7 @@
     return o;
   }
   function mark(phase, extra) {
-    const m = Object.assign({ t: Date.now(), run: cfg.name, phase, level: status.level, pos: status.pos || 0, pg: page(), gl: gl(), audio: audio.map((a) => a.state).join(',') || 'none', faults: faults.length, hidden: document.visibilityState === 'hidden' ? 1 : 0 }, extra || {});
+    const m = Object.assign({ t: Date.now(), run: cfg.name, phase, level: status.level, pos: status.pos || 0, pg: page(), pr: w.__probe ? w.__probe.read() : null, gl: gl(), audio: audio.map((a) => a.state).join(',') || 'none', faults: faults.length, hidden: document.visibilityState === 'hidden' ? 1 : 0 }, extra || {});
     lines.push(m);
     status.phase = phase; status.marks = lines.length;
     const text = JSON.stringify(lines);
