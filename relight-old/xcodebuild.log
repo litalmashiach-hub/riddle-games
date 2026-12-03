@@ -1,0 +1,390 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test -project /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit/A11yAudit.xcodeproj -scheme A11yAudit -destination id=60D97F66-B558-48F9-85FA-AA638CFE5D34 -derivedDataPath /Users/runner/work/riddle-games/riddle-games/build/a11yaudit "-only-testing:A11yAuditUITests/A11yAudit/testRelightTaps" -parallel-testing-enabled NO -disable-concurrent-destination-testing -resultBundlePath /Users/runner/work/riddle-games/riddle-games/out/iphone-se/relight-old/result.xcresult
+
+Writing result bundle at path:
+	/Users/runner/work/riddle-games/riddle-games/out/iphone-se/relight-old/result.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:60D97F66-B558-48F9-85FA-AA638CFE5D34, OS:26.5, name:qa-iphone-se }
+{ platform:iOS Simulator, arch:x86_64, id:60D97F66-B558-48F9-85FA-AA638CFE5D34, OS:26.5, name:qa-iphone-se }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'A11yAuditUITests' in project 'A11yAudit' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 9c60407b53fe847248d0efd41b0fd582
+Build description path: /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/XCBuildData/9c60407b53fe847248d0efd41b0fd582.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+    cd /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit/A11yAudit.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+
+ProcessInfoPlistFile /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Info.plist /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/empty-A11yAuditUITests.plist (in target 'A11yAuditUITests' from project 'A11yAudit')
+    cd /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit
+    builtin-infoPlistUtility /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/empty-A11yAuditUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Info.plist
+
+CopySwiftLibs /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest (in target 'A11yAuditUITests' from project 'A11yAudit')
+    cd /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/A11yAuditUITests --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Frameworks --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/PlugIns --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/SystemExtensions --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.sXudHX/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+2026-12-03 18:44:32.964731+0000 A11yAuditUITests-Runner[23656:297830] [Default] Running tests...
+    t =      nans Interface orientation changed to Landscape Right
+Test Suite 'Selected tests' started at 2026-12-03 18:44:36.940.
+Test Suite 'A11yAuditUITests.xctest' started at 2026-12-03 18:44:36.941.
+Test Suite 'A11yAudit' started at 2026-12-03 18:44:36.941.
+Test Case '-[A11yAuditUITests.A11yAudit testRelightTaps]' started.
+    t =     0.00s Start Test at 2026-12-03 18:44:36.942
+    t =     0.44s Set Up
+    t =     0.45s Setting device orientation to Landscape Left
+    t =     0.69s     Wait for com.example.riddlegames to idle
+    t =     1.16s Open com.example.riddlegames
+    t =     1.16s     Launch com.example.riddlegames
+    t =     1.16s         Terminate com.example.riddlegames:22176
+objc[23656]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106c84310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106be8398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     3.27s             Interface orientation changed to Portrait
+    t =     4.22s         Setting up automation session
+    t =     4.27s             Interface orientation changed to Landscape Right
+    t =     5.44s         Wait for com.example.riddlegames to idle
+    t =     7.89s Setting device orientation to Landscape Left
+    t =     7.91s     Wait for com.example.riddlegames to idle
+    t =     7.91s Waiting 600.0s for Any (First Match) to exist
+    t =     8.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     8.99s         Checking existence of `Any (First Match)`
+    t =    10.30s         Capturing element debug description
+    t =    10.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.95s         Checking existence of `Any (First Match)`
+    t =    11.20s         Capturing element debug description
+    t =    11.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    11.98s         Checking existence of `Any (First Match)`
+    t =    12.15s         Capturing element debug description
+    t =    12.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    12.96s         Checking existence of `Any (First Match)`
+    t =    13.05s         Capturing element debug description
+    t =    13.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    13.93s         Checking existence of `Any (First Match)`
+    t =    14.04s         Capturing element debug description
+    t =    14.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    14.93s         Checking existence of `Any (First Match)`
+    t =    15.02s         Capturing element debug description
+    t =    15.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    15.97s         Checking existence of `Any (First Match)`
+    t =    16.03s         Capturing element debug description
+    t =    16.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    17.00s         Checking existence of `Any (First Match)`
+    t =    17.07s         Capturing element debug description
+    t =    17.91s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    17.91s         Checking existence of `Any (First Match)`
+    t =    17.98s         Capturing element debug description
+    t =    18.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    18.95s         Checking existence of `Any (First Match)`
+    t =    19.03s         Capturing element debug description
+    t =    20.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    20.01s         Checking existence of `Any (First Match)`
+    t =    20.09s         Capturing element debug description
+    t =    20.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    20.96s         Checking existence of `Any (First Match)`
+    t =    21.03s         Capturing element debug description
+    t =    21.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    21.97s         Checking existence of `Any (First Match)`
+    t =    22.02s         Capturing element debug description
+    t =    22.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    22.99s         Checking existence of `Any (First Match)`
+    t =    23.03s         Capturing element debug description
+    t =    23.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    23.99s         Checking existence of `Any (First Match)`
+    t =    24.03s         Capturing element debug description
+    t =    25.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    25.01s         Checking existence of `Any (First Match)`
+    t =    25.08s         Capturing element debug description
+    t =    25.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    25.96s         Checking existence of `Any (First Match)`
+    t =    26.05s         Capturing element debug description
+    t =    26.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    26.92s         Checking existence of `Any (First Match)`
+    t =    26.97s         Capturing element debug description
+    t =    27.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    27.92s         Checking existence of `Any (First Match)`
+    t =    27.98s         Capturing element debug description
+    t =    28.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    28.95s         Checking existence of `Any (First Match)`
+    t =    29.02s         Capturing element debug description
+    t =    29.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    29.96s         Checking existence of `Any (First Match)`
+    t =    30.00s         Capturing element debug description
+    t =    30.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    30.94s         Checking existence of `Any (First Match)`
+    t =    31.00s         Capturing element debug description
+    t =    31.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    31.96s         Checking existence of `Any (First Match)`
+    t =    32.05s         Capturing element debug description
+    t =    32.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    32.92s         Checking existence of `Any (First Match)`
+    t =    33.03s         Capturing element debug description
+    t =    34.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    34.00s         Checking existence of `Any (First Match)`
+    t =    34.09s         Capturing element debug description
+    t =    34.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    34.95s         Checking existence of `Any (First Match)`
+    t =    35.01s         Capturing element debug description
+    t =    35.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    35.98s         Checking existence of `Any (First Match)`
+    t =    36.03s         Capturing element debug description
+    t =    37.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    37.00s         Checking existence of `Any (First Match)`
+    t =    37.07s         Capturing element debug description
+    t =    37.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    37.92s         Checking existence of `Any (First Match)`
+    t =    38.00s         Capturing element debug description
+    t =    38.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    38.96s         Checking existence of `Any (First Match)`
+    t =    39.04s         Capturing element debug description
+    t =    39.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    39.99s         Checking existence of `Any (First Match)`
+    t =    40.06s         Capturing element debug description
+    t =    40.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    40.92s         Checking existence of `Any (First Match)`
+    t =    40.99s         Capturing element debug description
+    t =    41.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    41.99s         Checking existence of `Any (First Match)`
+    t =    42.07s         Capturing element debug description
+    t =    42.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    42.95s         Checking existence of `Any (First Match)`
+    t =    43.02s         Capturing element debug description
+    t =    43.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    43.97s         Checking existence of `Any (First Match)`
+    t =    44.07s         Capturing element debug description
+    t =    44.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    44.93s         Checking existence of `Any (First Match)`
+    t =    45.00s         Capturing element debug description
+    t =    45.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    45.94s         Checking existence of `Any (First Match)`
+    t =    46.01s         Capturing element debug description
+    t =    46.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    46.97s         Checking existence of `Any (First Match)`
+    t =    47.05s         Capturing element debug description
+    t =    48.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    48.01s         Checking existence of `Any (First Match)`
+    t =    48.08s         Capturing element debug description
+    t =    48.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    48.93s         Checking existence of `Any (First Match)`
+    t =    48.97s         Capturing element debug description
+    t =    49.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    49.93s         Checking existence of `Any (First Match)`
+    t =    50.01s         Capturing element debug description
+    t =    50.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    50.98s         Checking existence of `Any (First Match)`
+    t =    51.04s         Capturing element debug description
+    t =    51.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    51.98s         Checking existence of `Any (First Match)`
+    t =    52.03s         Capturing element debug description
+    t =    52.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    52.99s         Checking existence of `Any (First Match)`
+    t =    53.05s         Capturing element debug description
+    t =    54.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    54.01s         Checking existence of `Any (First Match)`
+    t =    54.05s         Capturing element debug description
+    t =    55.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    55.01s         Checking existence of `Any (First Match)`
+    t =    55.07s         Capturing element debug description
+    t =    55.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    55.92s         Checking existence of `Any (First Match)`
+    t =    55.99s         Capturing element debug description
+    t =    56.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    56.93s         Checking existence of `Any (First Match)`
+    t =    56.99s         Capturing element debug description
+    t =    57.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    57.95s         Checking existence of `Any (First Match)`
+    t =    58.00s         Capturing element debug description
+    t =    58.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    58.95s         Checking existence of `Any (First Match)`
+    t =    59.02s         Capturing element debug description
+    t =    59.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    59.98s         Checking existence of `Any (First Match)`
+    t =    60.05s         Capturing element debug description
+    t =    61.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    61.00s         Checking existence of `Any (First Match)`
+    t =    61.08s         Capturing element debug description
+    t =    61.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    61.92s         Checking existence of `Any (First Match)`
+    t =    62.02s         Capturing element debug description
+    t =    62.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    62.98s         Checking existence of `Any (First Match)`
+    t =    63.06s         Capturing element debug description
+    t =    64.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    64.01s         Checking existence of `Any (First Match)`
+    t =    64.05s         Capturing element debug description
+    t =    64.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    64.97s         Checking existence of `Any (First Match)`
+    t =    65.04s         Capturing element debug description
+    t =    65.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    66.00s         Checking existence of `Any (First Match)`
+    t =    66.06s         Capturing element debug description
+    t =    66.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    66.92s         Checking existence of `Any (First Match)`
+    t =    67.02s         Capturing element debug description
+    t =    67.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    67.98s         Checking existence of `Any (First Match)`
+    t =    68.06s         Capturing element debug description
+    t =    68.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    68.92s         Checking existence of `Any (First Match)`
+    t =    68.99s         Capturing element debug description
+    t =    69.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    69.95s         Checking existence of `Any (First Match)`
+    t =    70.01s         Capturing element debug description
+    t =    70.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    70.98s         Checking existence of `Any (First Match)`
+    t =    71.05s         Capturing element debug description
+    t =    72.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    72.01s         Checking existence of `Any (First Match)`
+    t =    72.08s         Capturing element debug description
+    t =    72.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    72.93s         Checking existence of `Any (First Match)`
+    t =    72.98s         Capturing element debug description
+    t =    73.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    73.94s         Checking existence of `Any (First Match)`
+    t =    74.00s         Capturing element debug description
+    t =    74.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    74.96s         Checking existence of `Any (First Match)`
+    t =    75.03s         Capturing element debug description
+    t =    75.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    75.99s         Checking existence of `Any (First Match)`
+    t =    76.05s         Capturing element debug description
+    t =    76.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    76.92s         Checking existence of `Any (First Match)`
+    t =    77.35s         Capturing element debug description
+    t =    77.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    77.92s         Checking existence of `Any (First Match)`
+    t =    78.10s         Capturing element debug description
+    t =    78.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    78.96s         Checking existence of `Any (First Match)`
+    t =    79.74s         Capturing element debug description
+    t =    79.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    79.96s         Checking existence of `Any (First Match)`
+    t =    80.11s         Capturing element debug description
+    t =    80.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    80.96s         Checking existence of `Any (First Match)`
+    t =    81.06s         Capturing element debug description
+    t =    81.95s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    81.97s         Checking existence of `Any (First Match)`
+    t =    82.66s Checking existence of `Any (First Match)`
+    t =    83.54s Find the Any (First Match)
+AUDITLOG start: true relight-ready
+    t =    84.06s Checking existence of `WebView (First Match)`
+    t =    84.39s Find the WebView (First Match)
+    t =    84.57s Find the Window (First Match)
+AUDITLOG web view (0.0, 0.0, 667.0, 375.0), window (0.0, 0.0, 667.0, 375.0)
+    t =    84.62s Checking existence of `"relight-ready" Image`
+    t =    84.73s Find the "relight-ready" Image
+    t =    85.16s Checking existence of `"relight-ready" Image`
+    t =    85.22s Find the "relight-ready" Image
+    t =    85.49s Checking existence of `WebView at {{0.0, 0.0}, {667.0, 375.0}}`
+    t =    85.51s Tap WebView at {{0.0, 0.0}, {667.0, 375.0}}[0.72, 0.44]
+    t =    85.51s     Wait for com.example.riddlegames to idle
+    t =    85.52s     Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    85.53s     Check for interrupting elements affecting WebView
+    t =    85.61s     Synthesize event
+    t =    85.61s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    85.64s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    85.68s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    86.08s     Wait for com.example.riddlegames to idle
+    t =    87.90s Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    87.99s Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+AUDITLOG seq 1: relight-tap seq=1 nx=0.71803 ny=0.44178 who=Mira; touched at (209.3325, 478.92600999999996) after 0.81 s
+    t =    88.09s Checking existence of `"relight-tap seq=1 nx=0.71803 ny=0.44178 who=Mira" Image`
+    t =    88.25s Find the "relight-tap seq=1 nx=0.71803 ny=0.44178 who=Mira" Image
+    t =    88.70s Checking existence of `"relight-wait seq=1" Image`
+    t =    88.85s Find the "relight-wait seq=1" Image
+    t =    89.25s Checking existence of `"relight-wait seq=1" Image`
+    t =    89.41s Find the "relight-wait seq=1" Image
+    t =    89.81s Checking existence of `"relight-wait seq=1" Image`
+    t =    89.96s Find the "relight-wait seq=1" Image
+    t =    90.37s Checking existence of `"relight-wait seq=1" Image`
+    t =    90.50s Find the "relight-wait seq=1" Image
+    t =    90.89s Checking existence of `"relight-wait seq=1" Image`
+    t =    91.06s Find the "relight-wait seq=1" Image
+    t =    91.54s Checking existence of `"relight-wait seq=1" Image`
+    t =    91.61s Find the "relight-wait seq=1" Image
+    t =    91.85s Checking existence of `WebView at {{0.0, 0.0}, {667.0, 375.0}}`
+    t =    91.85s Tap WebView at {{0.0, 0.0}, {667.0, 375.0}}[0.25, 0.34]
+    t =    91.85s     Wait for com.example.riddlegames to idle
+    t =    91.86s     Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    91.88s     Check for interrupting elements affecting WebView
+    t =    91.95s     Synthesize event
+    t =    91.95s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    91.98s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    92.01s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    92.35s     Wait for com.example.riddlegames to idle
+    t =    94.15s Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    94.23s Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+AUDITLOG seq 2: relight-tap seq=2 nx=0.24831 ny=0.34495 who=Granny Elm; touched at (245.64375, 165.62277) after 0.67 s
+    t =    94.32s Checking existence of `"relight-tap seq=2 nx=0.24831 ny=0.34495 who=Granny Elm" Image`
+    t =    94.51s Find the "relight-tap seq=2 nx=0.24831 ny=0.34495 who=Granny Elm" Image
+    t =    94.93s Checking existence of `"relight-wait seq=2" Image`
+    t =    95.05s Find the "relight-wait seq=2" Image
+    t =    95.42s Checking existence of `"relight-wait seq=2" Image`
+    t =    95.49s Find the "relight-wait seq=2" Image
+    t =    95.89s Checking existence of `"relight-wait seq=2" Image`
+    t =    96.12s Find the "relight-wait seq=2" Image
+    t =    96.64s Checking existence of `"relight-wait seq=2" Image`
+    t =    96.78s Find the "relight-wait seq=2" Image
+    t =    97.12s Checking existence of `"relight-wait seq=2" Image`
+    t =    97.26s Find the "relight-wait seq=2" Image
+    t =    97.69s Checking existence of `"relight-wait seq=2" Image`
+    t =    97.77s Find the "relight-wait seq=2" Image
+    t =    98.01s Checking existence of `WebView at {{0.0, 0.0}, {667.0, 375.0}}`
+    t =    98.03s Tap WebView at {{0.0, 0.0}, {667.0, 375.0}}[0.18, 0.40]
+    t =    98.03s     Wait for com.example.riddlegames to idle
+    t =    98.03s     Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    98.05s     Check for interrupting elements affecting WebView
+    t =    98.11s     Synthesize event
+    t =    98.11s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    98.12s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    98.14s         Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =    98.46s     Wait for com.example.riddlegames to idle
+    t =   100.19s Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+    t =   100.24s Find the WebView at {{0.0, 0.0}, {667.0, 375.0}}
+AUDITLOG seq 3: relight-tap seq=3 nx=0.18084 ny=0.40362 who=Granny Elm; touched at (223.6425, 120.62028) after 0.64 s
+    t =   100.28s Checking existence of `"relight-tap seq=3 nx=0.18084 ny=0.40362 who=Granny Elm" Image`
+    t =   100.40s Find the "relight-tap seq=3 nx=0.18084 ny=0.40362 who=Granny Elm" Image
+    t =   100.52s Checking existence of `"relight-done" Image`
+    t =   100.63s Find the "relight-done" Image
+AUDITLOG end: last seq 3; marker relight-done
+    t =   100.74s Terminate com.example.riddlegames:24084
+    t =   102.72s     Interface orientation changed to Portrait
+    t =   102.77s Tear Down
+Test Case '-[A11yAuditUITests.A11yAudit testRelightTaps]' passed (103.189 seconds).
+Test Suite 'A11yAudit' passed at 2026-12-03 18:46:20.133.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.189 (103.191) seconds
+Test Suite 'A11yAuditUITests.xctest' passed at 2026-12-03 18:46:20.134.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.189 (103.193) seconds
+Test Suite 'Selected tests' passed at 2026-12-03 18:46:20.135.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.189 (103.195) seconds
+2026-12-03 18:46:20.868 xcodebuild[21512:292147] [MT] IDETestOperationsObserverDebug: 115.278 elapsed -- Testing started completed.
+2026-12-03 18:46:20.868 xcodebuild[21512:292147] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 18:46:20.868 xcodebuild[21512:292147] [MT] IDETestOperationsObserverDebug: 115.278 sec, +115.278 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/riddle-games/riddle-games/out/iphone-se/relight-old/result.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
