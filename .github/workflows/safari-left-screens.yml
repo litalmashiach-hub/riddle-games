@@ -1,22 +1,22 @@
-name: What holds the screens in iPhone Safari (test only)
+name: Left screens taken apart, in iPhone Safari (test only)
 
-# TEST ONLY, not for merging. On a hosted Mac, builds the WEBSITE from the side branch's head 0b3761c (the website fix
-# for cancelled animations, #179, in), puts the memory test's director first in its page (e2e/memtest), serves it from
-# the Mac and plays levels 1 to 10 in Mobile Safari in the iPhone simulator, with nothing attached to the page. At the
-# end, after a memory warning: the page's heap listing, the leaks tool's trace back from a few divs, and the page's
-# JavaScript heap snapshot through the simulator's Web Inspector socket. Two jobs at once: the game's Sound switch off
-# in the saved settings, and sound on as in the earlier runs. Results go to test/safari-holder-out/<job>.
-# No signing, no secrets.
+# TEST ONLY, not for merging. On a hosted Mac, builds the WEBSITE twice, puts the memory test's director first in its
+# page (e2e/memtest), serves it from the Mac and plays levels 1 to 10 in Mobile Safari in the iPhone simulator, with
+# nothing attached to the page. "before": the side branch's head 3002505. "after": the same with every screen the
+# player left taken apart once it is out of the page (freeLeftScreens.ts, branch claude/safari-free-left-screens),
+# so Safari's Reader check, which keeps the elements it measured, keeps only those elements and not their screens.
+# At the end, after a memory warning: the page's heap listing and its JavaScript heap snapshot through the
+# simulator's Web Inspector socket. Results go to test/safari-left-screens-out/<job>. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/safari-screen-holder']
+    branches: ['test/safari-left-screens']
 
 permissions:
   contents: read
 
 concurrency:
-  group: safari-screen-holder-${{ github.sha }}
+  group: safari-left-screens-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -30,10 +30,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - job: holder-sound-off
-            ref: 0b3761cc47b67cb8649c35feb307f29dc74221c3
-          - job: holder-sound-on
-            ref: 0b3761cc47b67cb8649c35feb307f29dc74221c3
+          - job: before
+            ref: 3002505f2c7d77c52b9d421276c8db35c815fe18
+          - job: after
+            ref: a9fe459938745fd34c979ac0f34cb89e6531419a
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,6 +50,7 @@ jobs:
           npm --prefix src/e2e/memtest install --no-audit --no-fund
           src/e2e/memtest/node_modules/.bin/tsx src/e2e/memtest/prepare.ts "$PWD/src/apps/web/dist"
           grep -o 'effect=null' src/apps/web/dist/assets/*.js | sort | uniq -c || echo "no effect=null in the website bundle"
+          grep -lo 'removedNodes' src/apps/web/dist/assets/*.js || echo "no removedNodes in the website bundle"
       - name: Xcode and Mac
         run: |
           xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
@@ -59,6 +60,7 @@ jobs:
         env:
           RENDER_MB: '2000'
           SAMPLE_SECS: '3'
+          TRACE: '0'
           GH_TOKEN: ${{ github.token }}
         run: e2e/memtest/job.sh "${{ matrix.job }}" "e2e/memtest/parts/${{ matrix.job }}.txt"
       - name: What happened

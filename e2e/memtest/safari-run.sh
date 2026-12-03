@@ -1,5 +1,5 @@
 #!/bin/bash
-# TEST ONLY (branch test/safari-page-growth, here test/safari-screen-holder), never for merging. One run of the memory test for the WEBSITE, played
+# TEST ONLY (branch test/safari-page-growth, test/safari-screen-holder, here test/safari-left-screens), never for merging. One run of the memory test for the WEBSITE, played
 # in Mobile Safari in one new iPhone simulator. Made from run.sh (the app's run): the website build (with probe.js,
 # the WebGL ledger and director.js put first into its page by prepare.ts) is served from this Mac by serve.py, and
 # Safari is sent to it by `simctl openurl`. Nothing attaches to the page: the director plays the levels through the
@@ -163,7 +163,7 @@ sleep 60; say "END-REST-1 (one minute on the map)"
 sleep 180; say "END-REST-2 (three minutes later)"
 warn end
 sleep 60; say "END-REST-3 (one minute after the warnings)"
-trace
+[ "${TRACE:-1}" = 1 ] && trace
 inspect
 shot end
 xcrun simctl terminate "$UDID" "$BUNDLE" 2> /dev/null
