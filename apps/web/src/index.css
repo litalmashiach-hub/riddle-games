@@ -130,6 +130,16 @@ canvas {
   background: linear-gradient(180deg, rgb(136 19 55 / 0.96), rgb(76 5 25 / 0.97));
 }
 
+/* A calm way in for the level-loading sign (LevelGate.tsx). With Reduce Motion it is simply there (see below). */
+.fade-in {
+  animation: fade-in 0.3s ease-out both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Three bouncing dots: the game's loading mark. Transform only, so it keeps moving while the scene compiles. */
 .loading-dots {
   display: inline-flex;

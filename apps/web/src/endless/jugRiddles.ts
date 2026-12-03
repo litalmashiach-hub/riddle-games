@@ -1,4 +1,5 @@
 import { solve, type RiddleLevel } from '@riddle/engine';
+import { ENDLESS_TAGLINE, ENDLESS_TITLE } from './card';
 import twoJugs, { makeRules, makeScene, type JugSpec, type Move, type State } from '@riddle/level-03-two-jugs';
 
 /**
@@ -133,8 +134,7 @@ export function riddleRun(seed: number): { seed: number; at(index: number): JugR
 }
 
 export const ENDLESS_ID = 'endless-jugs';
-export const ENDLESS_TITLE = 'Endless Jugs';
-export const ENDLESS_TAGLINE = 'A new measuring riddle every time.';
+export { ENDLESS_TAGLINE, ENDLESS_TITLE };
 
 /** The riddle as a level the play screen can show: level 3's scene, camera and timing, with this riddle's numbers. */
 export function jugLevel(r: JugRiddle, number: number): RiddleLevel<State, Move> {
