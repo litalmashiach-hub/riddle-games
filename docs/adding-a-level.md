@@ -53,7 +53,7 @@ The shell gives the scene `state`, `previous`, `lastMove`, `status`, `play(move)
 ## 4. Register it
 
 1. Add `"@riddle/level-NN-name": "workspace:*"` to `apps/web/package.json`.
-2. In `apps/web/src/levels.ts`, import it and add it to `BUILT`. The `PLAN` entry already exists.
+2. In `apps/web/src/levels.ts`, add its line to `BUILT`, under its number: `36: () => import('@riddle/level-36-name'),`. The `PLAN` entry already exists; its id, number, title and world must be the level's own. The level's code is then a file of its own in the build, fetched when the level is opened ([level-loading.md](level-loading.md)): never import the package anywhere else in the shell.
 3. Update the status column in `README.md`.
 
 ## 5. Check it
@@ -73,7 +73,7 @@ For scripted checks: `?debug&quality=low#/level/<id>` exposes `window.__riddle`,
 
 ## Rules for parallel work
 
-- Only change files in your own `levels/NN-name/` folder, plus the one import line in `levels.ts`,
+- Only change files in your own `levels/NN-name/` folder, plus its one line in `levels.ts`,
   your line in `apps/web/package.json`, and your README row.
 - New reusable models (e.g. a jug, a rope bridge) can live in your level first. If another level needs it,
   move it to `packages/props` in a separate, small pull request.
