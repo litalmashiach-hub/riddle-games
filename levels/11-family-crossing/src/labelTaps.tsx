@@ -184,16 +184,39 @@ function offLabelAt<K extends string>(labels: Partial<Record<K, HTMLElement>>, i
     const r = el.getBoundingClientRect();
     if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) under.push(k);
   }
-  if (under.length < 2) return under[0] ?? null;
-  // The page's own stack at the point, topmost first. A label it doesn't list (one that takes no pointer) keeps its
-  // place in the list order, behind any it does.
-  const stack = document.elementsFromPoint(x, y);
-  const depth = (k: K) => {
-    const el = labels[k]!;
-    const i = stack.findIndex((e) => e === el || el.contains(e));
-    return i < 0 ? Infinity : i;
+  // The page's own hit test (elementsFromPoint) can't rank these: it skips every element that takes no pointer, and
+  // a switched-off label takes none. So the order they are painted in decides.
+  return under.reduce<K | null>((top, k) => (top === null || paintsAbove(labels[k]!, labels[top]!) ? k : top), null);
+}
+
+/**
+ * Whether `a` is painted above `b`. Each label is drawn in its own wrapper (drei's <Html>), all side by side in one
+ * parent, and drei gives each wrapper a z-index by its distance from the camera. So the two are told apart where
+ * their lines of parents part: the higher z-index there is on top, and with equal ones the later in the page. That
+ * is how the browser paints them, as long as no wrapper further in sets a z-index of its own, which none does here.
+ */
+function paintsAbove(a: Element, b: Element): boolean {
+  if (a === b) return false;
+  if (b.contains(a)) return true;
+  if (a.contains(b)) return false;
+  const up = (e: Element) => {
+    const line: Element[] = [];
+    for (let p: Element | null = e; p; p = p.parentElement) line.unshift(p);
+    return line;
   };
-  return under.reduce((top, k) => (depth(k) < depth(top) ? k : top));
+  const la = up(a);
+  const lb = up(b);
+  let i = 0;
+  while (la[i] && la[i] === lb[i]) i++;
+  const [ca, cb] = [la[i], lb[i]];
+  if (!ca || !cb) return false;
+  const z = (e: Element) => {
+    const s = getComputedStyle(e);
+    const n = Number.parseInt(s.zIndex, 10);
+    return s.position !== 'static' && Number.isFinite(n) ? n : 0;
+  };
+  if (z(ca) !== z(cb)) return z(ca) > z(cb);
+  return !!(cb.compareDocumentPosition(ca) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
 /** A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. */

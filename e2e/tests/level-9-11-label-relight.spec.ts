@@ -46,8 +46,8 @@ async function open(page: Page, id: string, number: number, names: Record<string
   for (const n of Object.values(names)) await expect(page.getByRole('button', { name: n, exact: true })).toBeVisible();
   // Notes, at each touch, which labels were off or missing, so the test knows the touch landed in the gap.
   await page.evaluate((all) => {
-    const w = window as unknown as { __gap: { aim: string | null; offAtDown: string[] | null; onAim: boolean; seen: string[] } };
-    w.__gap = { aim: null, offAtDown: null, onAim: false, seen: [] };
+    const w = window as unknown as { __gap: { aim: string | null; offAtDown: string[] | null; onAim: boolean; downTo: string | null; seen: string[] } };
+    w.__gap = { aim: null, offAtDown: null, onAim: false, downTo: null, seen: [] };
     // Where the aimed label is drawn, and which element took the event: for a failure's message.
     const where = (e: Event) => {
       const p = e as PointerEvent;
@@ -69,6 +69,9 @@ async function open(page: Page, id: string, number: number, names: Record<string
         const pill = w.__gap.aim ? document.querySelector(`button[aria-label="${w.__gap.aim}"] > span:not([aria-hidden])`) : null;
         const r = pill?.getBoundingClientRect();
         w.__gap.onAim = !!r && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom;
+        // Whose label button the finger came down on, if any: in level 9 a touch on a label still off can show the
+        // old fault only if it went to another traveller's label.
+        w.__gap.downTo = (e.target as Element).closest('button')?.getAttribute('aria-label') ?? null;
         w.__gap.seen.push(where(e));
       },
       true,
@@ -85,13 +88,18 @@ async function open(page: Page, id: string, number: number, names: Record<string
  * that came back last. If none of `candidates` will do, any other label, by the same rule. The aim is noted for the touch before this returns. Null if every label was back before one
  * could be chosen.
  *
+ * With `edge` (level 9), a label still off comes first where a point of its drawing lies under another label that is
+ * on (its unseen touch pad reaches over), and off every lit label's drawing: the touch is made there. That is where a
+ * player's touch on a label still off went to the neighbour before the fix. Such a point is on the label's own
+ * drawing, so the player aimed at that label. Until there is one, it waits; null if every label came back first.
+ *
  * All of it is one call into the page, so that the only wait between the end of the move and the touch is a single
  * trip from the page to the test and back: with three browsers at once, each trip is slow, and the labels are all
  * back within a few of them.
  */
-async function moveThenAim(page: Page, names: Record<string, string>, move: unknown, moveNumber: number, candidates: string[]) {
+async function moveThenAim(page: Page, names: Record<string, string>, move: unknown, moveNumber: number, candidates: string[], edge: boolean) {
   const { taken, aim, partial } = await page.evaluate(
-    ({ all, cands, move }) =>
+    ({ all, cands, move, edge }) =>
       new Promise<{ taken: boolean; aim: { who: string; x: number; y: number; off: boolean } | null; partial: number }>((done) => {
         const session = (window as unknown as { __riddle: { getState(): { busy: boolean; moves: unknown[]; play(m: unknown): void } } }).__riddle;
         const made = session.getState().moves.length + 1;
@@ -99,7 +107,7 @@ async function moveThenAim(page: Page, names: Record<string, string>, move: unkn
         if (session.getState().moves.length !== made) return done({ taken: false, aim: null, partial: 0 });
         const start = performance.now();
         const choose = (aim: { who: string; x: number; y: number; off: boolean } | null) => {
-          if (aim) Object.assign((window as unknown as { __gap: object }).__gap, { aim: aim.who, offAtDown: null, onAim: false, seen: [] });
+          if (aim) Object.assign((window as unknown as { __gap: object }).__gap, { aim: aim.who, offAtDown: null, onAim: false, downTo: null, seen: [] });
           done({ taken: true, aim, partial });
         };
         // Each label's box in the frame before, and the labels in the order they came back on.
@@ -125,20 +133,45 @@ async function moveThenAim(page: Page, names: Record<string, string>, move: unkn
             return d && !d.b.disabled;
           });
           for (const n of back) if (!arrived.includes(n)) arrived.push(n);
+          // A point of `n`'s drawing, at least 2 pixels in from its edge, that another label on would take (the page's own hit
+          // test lands on that label's button) and that is on no lit label's drawing; or null.
+          const under = (n: string) => {
+            const r = drawn(n)!.r;
+            const lit = back.filter((m) => m !== n).map((m) => drawn(m)!.r);
+            for (let y = r.top + 2; y <= r.bottom - 2; y += 3)
+              for (let x = r.left + 2; x <= r.right - 2; x += 3) {
+                if (lit.some((o) => x >= o.left - 1 && x <= o.right + 1 && y >= o.top - 1 && y <= o.bottom + 1)) continue;
+                const to = document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label');
+                if (to && to !== n && back.includes(to)) return { x, y };
+              }
+            return null;
+          };
           if (s.moves.length === made && !s.busy) {
             if (back.length === all.length) return choose(null);
             partial++;
-            const choice = (pool: string[]) => {
-              const off = pool.filter((n) => {
+            const off = (pool: string[]) =>
+              pool.filter((n) => {
                 const d = drawn(n);
                 return d && d.b.disabled && still(n);
               });
+            const choice = (pool: string[]) => {
               const newest = arrived.filter((n) => pool.includes(n) && back.includes(n) && still(n));
-              return off.at(-1) ?? newest.at(-1);
+              return off(pool).at(-1) ?? newest.at(-1);
+            };
+            const atEdge = (pool: string[]) => {
+              for (const n of off(pool).reverse()) {
+                const at = under(n);
+                if (at) return { who: n, ...at };
+              }
+              return null;
             };
             // Someone who may move comes first. Else any label that has held still: a touch on someone who may not
             // move picks nobody, and must not go to a neighbour who may.
-            const who = choice(cands) ?? choice(all);
+            const sharp = edge ? (atEdge(cands) ?? atEdge(all)) : null;
+            if (sharp) return choose({ ...sharp, off: true });
+            // With `edge`, only such a touch can tell the fix from the old code, so it waits for one, frame by frame,
+            // until every label is back.
+            const who = edge ? undefined : (choice(cands) ?? choice(all));
             if (who) {
               const { b, r } = drawn(who)!;
               return choose({ who, x: r.left + r.width / 2, y: r.top + r.height / 2, off: b.disabled });
@@ -153,7 +186,7 @@ async function moveThenAim(page: Page, names: Record<string, string>, move: unkn
         };
         look();
       }),
-    { all: Object.values(names), cands: candidates.map((c) => names[c]), move },
+    { all: Object.values(names), cands: candidates.map((c) => names[c]), move, edge },
   );
   expect(taken, `move ${moveNumber} (${JSON.stringify(move)}) was accepted`).toBe(true);
   return { aim, partial };
@@ -184,9 +217,11 @@ async function pickedOnceBack(page: Page, names: Record<string, string>) {
  * the level starts again (the game's own restart) and the round is played again. It goes on until `want` judged touches have landed in the
  * gap, or `cap` moves have been made, and returns how many landed.
  *
- * In level 9 a touch counts as in the gap only if the touched label itself was still off when the finger came down:
- * that is the touch the browser moved to a neighbour. In level 11 a label is never drawn while off, so a touch counts
- * if some label was still missing.
+ * In level 9 a touch counts as in the gap only if it could show the old fault: the touched label itself was still off
+ * when the finger came down, and the touch went to another traveller's label button. Before the fix that neighbour
+ * took it, and was picked. A touch that went to the scene, or came while every label was off, was judged the same
+ * by the old code and the new, so it proves nothing, however it ends. In level 11 a label is never drawn while off,
+ * so a touch counts if some label was still missing.
  *
  * The number of moves is not fixed, since how many touches land in the gap depends on how busy the machine is: alone,
  * nearly every touch lands there; with three browsers at once, a third of them or fewer can. A fixed six or eight
@@ -210,7 +245,7 @@ async function touchUntilInGap<K extends string>(
       lines.push('(the level starts again)');
       n = 0;
     }
-    const { aim, partial } = await moveThenAim(page, names, round[n], made, movers(n + 1));
+    const { aim, partial } = await moveThenAim(page, names, round[n], made, movers(n + 1), aimOff);
     n++;
     if (!aim) {
       lines.push(`move ${made}: every label was back before a touch (${partial} frames with some still off or missing)`);
@@ -218,12 +253,13 @@ async function touchUntilInGap<K extends string>(
       continue;
     }
     await page.touchscreen.tap(aim.x, aim.y);
-    const { offAtDown, onAim, seen } = await page.evaluate(
-      () => (window as unknown as { __gap: { offAtDown: string[] | null; onAim: boolean; seen: string[] } }).__gap,
+    const { offAtDown, onAim, downTo, seen } = await page.evaluate(
+      () => (window as unknown as { __gap: { offAtDown: string[] | null; onAim: boolean; downTo: string | null; seen: string[] } }).__gap,
     );
     const who = (Object.keys(names) as K[]).find((k) => names[k] === aim.who)!;
     const picked = await pickedOnceBack(page, names);
-    const landed = !!offAtDown && (aimOff ? offAtDown.includes(aim.who) : offAtDown.length > 0);
+    const toNeighbour = !!downTo && downTo !== aim.who && Object.values(names).includes(downTo);
+    const landed = !!offAtDown && (aimOff ? offAtDown.includes(aim.who) && toNeighbour : offAtDown.length > 0);
     lines.push(
       `move ${made}: touched ${aim.who} (${aim.off ? 'drawn, still off' : 'just back'})${onAim ? '' : ', but it had slid from under the finger'}; ` +
         `off at the touch: [${offAtDown?.join(', ') ?? 'no touch seen'}]${onAim && landed ? ' (in the gap)' : ''}; picked [${picked.join(', ')}]; ${seen.join('; ')}`,
@@ -257,8 +293,10 @@ test('level 9: a touch on a time label as the labels come back after a move pick
     plan.slice(0, n).forEach((m, i) => m.walkers.forEach((w) => (i % 2 === 0 ? there.add(w) : there.delete(w))));
     return n % 2 === 1 ? TRAVELLERS.filter((t) => there.has(t)) : TRAVELLERS.filter((t) => !there.has(t));
   };
-  const { inGap, lines } = await touchUntilInGap(page, SPOKEN9, plan, lantern, { want: 3, cap: 30, aimOff: true });
-  expect(inGap, `touches on a label that was itself still off when the finger came down\n${lines.join('\n')}`).toBeGreaterThanOrEqual(3);
+  // Two such touches: on the old code the first of them already picked the neighbour, in every run tried. About one move in
+  // five gives one with three browsers at once, and 40 moves leave room for a slow run.
+  const { inGap, lines } = await touchUntilInGap(page, SPOKEN9, plan, lantern, { want: 2, cap: 40, aimOff: true });
+  expect(inGap, `touches on a label that was itself still off when the finger came down, which went to another traveller's label\n${lines.join('\n')}`).toBeGreaterThanOrEqual(2);
   expectClean(faults);
 });
 
