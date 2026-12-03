@@ -1,4 +1,4 @@
-import { createSession, guideStepFor, starsFor, type RiddleLevel } from '@riddle/engine';
+import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
 import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -90,14 +90,16 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const look = WORLDS[level.world];
   const stars = s.status.kind === 'won' ? starsFor(moveCount, level.bestMoves, s.hintsUsed) : 0;
 
-  // First-play guide: only on a level that has one, only if it was never shown here, and only until the first
-  // move, a skip, or leaving the level. Decided once, on opening, so marking it seen does not take it away.
+  // First-play guide: only on a level that has one, only if it was never shown here, and only until the move it
+  // teaches, a skip, or leaving the level. Decided once, on opening, so marking it seen does not take it away.
+  // Between those it follows the player: the level says what to ring for the position on screen and what is
+  // picked, so it steps aside during play and comes back after a loss and an Undo, or a Restart.
   const [guideOn, setGuideOn] = useState(() => !!level.guide && !guideSeen);
   const [picked, setPicked] = useState<string | null>(null);
   const guideRing = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (moveCount > 0) setGuideOn(false);
-  }, [moveCount]);
+    if (level.guide && guideLearned(level.guide, s.moves, s.history)) setGuideOn(false);
+  }, [level.guide, s.moves, s.history]);
 
   // End-of-level sounds and saving.
   useEffect(() => {
@@ -153,7 +155,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // The HUD steps aside while a card (rules, win or lose) is up: the card has every button the player needs.
   const cardOpen = showRules || (s.ended && s.status.kind !== 'playing');
 
-  const guideStep = guideOn && level.guide && !cardOpen && sceneReady && !rotateTip && !s.busy && moveCount === 0 ? level.guide.steps[guideStepFor(level.guide, picked)] : null;
+  const guideStep = guideOn && level.guide && !cardOpen && sceneReady && !rotateTip && !s.busy && !s.ended ? level.guide.stepFor(state, picked) : null;
   const guideShown = guideStep != null;
   useEffect(() => {
     if (guideShown) onGuideSeen?.();

@@ -1,4 +1,4 @@
-import type { FirstPlayGuide, SceneProps } from '@riddle/engine';
+import type { FirstPlayGuide, GuideStep, SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Sheep, Wolf, groundHeight, type Mood, useRefusal } from '@riddle/props';
 import { Html } from '@react-three/drei';
@@ -57,22 +57,38 @@ const fightSpot = (state: State, bank: Side): Vec3 => {
   return [(w[0] + sh[0] * 2) / 3, (w[1] + sh[1] * 2) / 3, (w[2] + sh[2] * 2) / 3];
 };
 
-/**
- * The first-play guide (shown by the shell, once ever): ring the wolf, the right first passenger, then the boat.
- * The points are where the wolf stands on the near bank and where the boat waits there.
- */
+/** The opening position: everyone, the boat too, on the near bank. */
+const atStart = (s: State) => s.farmer === 'L' && ANIMALS.every((a) => s[a] === 'L');
 const wolfHome = slot('wolf', 'L');
-export const GUIDE: FirstPlayGuide = {
-  steps: [
-    { at: [wolfHome[0], wolfHome[1] + 0.6, wolfHome[2]], radius: 0.72, say: 'Tap the wolf', pick: 'wolf' },
-    { at: [boatX('L'), 0.35, 0], radius: 1.25, say: 'Tap the boat' },
-  ],
+const inBoat = seat('L', 'L');
+/** Where the guide rings, and what it says, at the opening position (see GUIDE). */
+export const GUIDE_STEPS = {
+  wolf: { at: [wolfHome[0], wolfHome[1] + 0.6, wolfHome[2]], radius: 0.72, say: 'Tap the wolf' },
+  boat: { at: [boatX('L'), 0.35, 0], radius: 1.25, say: 'Tap the boat' },
+  sheepOut: { at: [inBoat[0], inBoat[1] + 0.55, inBoat[2]], radius: 0.6, say: 'Take it out' },
+} satisfies Record<string, GuideStep>;
+
+/**
+ * The first-play guide (shown by the shell, on the first play only). It teaches the first crossing, the wolf
+ * across: it rings the wolf, then the boat once the wolf is in it. With a sheep in the boat it rings that sheep
+ * and says how to take it out (a tap on the wolf swaps it in, too). It shows at the opening position only, so it
+ * steps aside once the boat has left, and comes back there after a loss and an Undo, a Restart, or a crossing
+ * alone and back, until the wolf has crossed first.
+ */
+export const GUIDE: FirstPlayGuide<State, Move> = {
+  stepFor(state, picked) {
+    if (!atStart(state)) return null;
+    if (picked === 'wolf') return GUIDE_STEPS.boat;
+    if (picked === 'sheepA' || picked === 'sheepB') return GUIDE_STEPS.sheepOut;
+    return GUIDE_STEPS.wolf;
+  },
+  learned: (move, before) => atStart(before) && move.passenger === 'wolf',
 };
 
 export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, onPick }: SceneProps<State, Move>) {
   /** The animal the player has put in the boat but not rowed yet (UI only, not a move). */
   const [loaded, setLoaded] = useState<Animal | null>(null);
-  // The shell's first-play guide moves on when the wolf is in the boat.
+  // The shell's first-play guide follows what is in the boat.
   useEffect(() => onPick?.(loaded), [loaded, onPick]);
   const [burst, setBurst] = useState(0);
   // Work out the move direction during render (not in an effect), so the render that shows a new
