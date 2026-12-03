@@ -79,15 +79,19 @@ async function open(page: Page, id: string, number: number, names: Record<string
 
 /**
  * Right after a move, as soon as the game takes picks again: the label of one of `candidates` that is drawn while
- * some label is still off or missing. A label drawn but still off comes first (the last of them, which stays off
- * longest); else the newest one drawn. Null if every label was back before one could be chosen.
+ * some label is still off or missing, and that has held still for a frame (labels slide as they make room for one
+ * that came back, and a touch aimed at a sliding label can miss it). A label drawn but still off comes first (the last
+ * of them, which stays off longest); else the one that came back last. Null if every label was back before one could
+ * be chosen.
  */
 async function labelInGap(page: Page, names: Record<string, string>, candidates: string[]) {
   return page.evaluate(
     ({ all, cands }) =>
       new Promise<{ who: string; x: number; y: number; off: boolean } | null>((done) => {
         const start = performance.now();
-        let seen: string[] = [];
+        // Each label's box in the frame before, and the labels in the order they came back on.
+        let before: Record<string, string> = {};
+        const arrived: string[] = [];
         const look = () => {
           const s = (window as unknown as { __riddle: { getState(): { busy: boolean } } }).__riddle.getState();
           const drawn = (n: string) => {
@@ -95,26 +99,34 @@ async function labelInGap(page: Page, names: Record<string, string>, candidates:
             const pill = b?.querySelector<HTMLElement>(':scope > span:not([aria-hidden])');
             if (!b || !pill || pill.closest('[data-off]')) return null;
             const r = pill.getBoundingClientRect();
-            return r.width > 0 ? { b, r } : null;
+            return r.width > 0 ? { b, r, key: `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` } : null;
+          };
+          const still = (n: string) => {
+            const d = drawn(n);
+            return !!d && before[n] === d.key;
           };
           const back = all.filter((n) => {
             const d = drawn(n);
             return d && !d.b.disabled;
           });
+          for (const n of back) if (!arrived.includes(n)) arrived.push(n);
           if (!s.busy) {
             if (back.length === all.length) return done(null);
             const off = cands.filter((n) => {
               const d = drawn(n);
-              return d && d.b.disabled;
+              return d && d.b.disabled && still(n);
             });
-            const newest = cands.filter((n) => back.includes(n) && !seen.includes(n));
+            const newest = arrived.filter((n) => cands.includes(n) && back.includes(n) && still(n));
             const who = off.at(-1) ?? newest.at(-1);
             if (who) {
               const { b, r } = drawn(who)!;
               return done({ who, x: r.left + r.width / 2, y: r.top + r.height / 2, off: b.disabled });
             }
           }
-          seen = back;
+          before = Object.fromEntries(all.flatMap((n) => {
+            const d = drawn(n);
+            return d ? [[n, d.key]] : [];
+          }));
           if (performance.now() - start > 20_000) return done(null);
           requestAnimationFrame(look);
         };
@@ -211,7 +223,7 @@ function firstMoves11(count: number): { moves: Move11[]; side: (n: number) => Pe
 
 test('level 11: a touch on a name label as the labels come back after a move picks its own person or nobody', async ({ page, faults }) => {
   await open(page, level11.id, level11.number, SPOKEN11);
-  const { moves, side } = firstMoves11(6);
+  const { moves, side } = firstMoves11(8);
   const inGap = await touchAfterEachMove(page, SPOKEN11, moves, side);
   expect(inGap, 'touches on the label that landed while some labels were still missing').toBeGreaterThanOrEqual(3);
   expectClean(faults);
