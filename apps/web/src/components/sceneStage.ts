@@ -10,6 +10,11 @@ import * as THREE from 'three';
  *
  * A new one is made only when the kept one is really gone: its context was lost and has not come back by the
  * time a scene is to be built (again).
+ *
+ * One play screen at a time has the stage: the one that took it, until it hands it back (`stageClosing`). Two
+ * scenes drawing with the one renderer would break both, so a second screen that asks while another has it
+ * (two play screens up at once, as a cross-fade between levels would make) is refused: with an error in
+ * development, and in a build for players by waiting its turn (`stageFree`).
  */
 export interface Stage {
   readonly canvas: HTMLCanvasElement;
@@ -35,6 +40,23 @@ const giveUp = new WeakMap<THREE.WebGLRenderer, () => void>();
 let made = 0;
 /** Set while the level that last drew on the stage is still being taken down. */
 let closing: Promise<void> | null = null;
+/** The play screen that has the stage, from `takeStage` until `stageClosing`. Null between levels. */
+let holder: object | null = null;
+/** What a second screen waits on while `holder` has the stage: kept when it is handed back. */
+let handedBack: { promise: Promise<void>; resolve(): void } | null = null;
+/** Development refuses a second claimant loudly; a build for players lets it wait. */
+const LOUD = import.meta.env.DEV;
+
+/** Thrown in development when a second play screen asks for the stage while another has it. */
+export class StageTaken extends Error {
+  constructor() {
+    super(
+      'Two play screens asked for the one 3D canvas at once. Only one level may be on the screen while its scene is up: ' +
+        'let the old play screen leave before the next one mounts (AnimatePresence mode="wait" in App.tsx). See docs/one-3d-context.md.',
+    );
+    this.name = 'StageTaken';
+  }
+}
 
 export const stagesMade = () => made;
 
@@ -132,13 +154,16 @@ function build(parts: StageParts): Stage {
 }
 
 /**
- * The stage to draw a level on. The same one every time, made on the first call; a new one only if none could be
- * made before, or the kept one's context is lost. Throws if the device gives no 3D context: nothing is kept
- * then, so the next call tries afresh.
+ * The stage to draw a level on, for the play screen `by`, which has it until it hands it back with
+ * `stageClosing`. The same one every time, made on the first call; a new one only if none could be made before,
+ * or the kept one's context is lost. Throws if the device gives no 3D context: nothing is kept then, so the next
+ * call tries afresh. Throws `StageTaken` if another screen has the stage: ask `stageFree` first.
  */
-export function takeStage(parts: StageParts = PARTS): Stage {
+export function takeStage(by: object, parts: StageParts = PARTS): Stage {
+  if (holder && holder !== by) throw new StageTaken();
   if (stage && lost(stage)) dropStage();
   if (!stage) stage = build(parts);
+  holder = by;
   return stage;
 }
 
@@ -157,11 +182,16 @@ export function dropStage() {
 }
 
 /**
- * A level that leaves hands in the promise of its scene being taken down; the next one waits for it
- * (`stageFree`), so that two scenes never draw with the one renderer at once. Afterwards the stage is left as a
- * new level expects it, and out of the page if no level has taken it up.
+ * A level that leaves hands the stage back, with the promise of its scene being taken down; the next one waits
+ * for that (`stageFree`), so that two scenes never draw with the one renderer at once. Afterwards the stage is
+ * left as a new level expects it, and out of the page if no level has taken it up.
  */
-export function stageClosing(s: Stage, done: Promise<void>) {
+export function stageClosing(s: Stage, done: Promise<void>, by: object) {
+  if (holder === by) {
+    holder = null;
+    handedBack?.resolve();
+    handedBack = null;
+  }
   const mine: Promise<void> = done.then(() => {
     if (closing === mine) closing = null;
     if (s !== stage) return;
@@ -180,12 +210,33 @@ export function stageClosing(s: Stage, done: Promise<void>) {
   closing = mine;
 }
 
-/** Null when the stage is free; else the wait for the level before to be gone. */
-export const stageFree = () => closing;
+/**
+ * Null when the play screen `by` may take the stage now; else what it waits for: the level before to be gone.
+ *
+ * Another screen that still has the stage is a fault of the app's: two play screens up at once. In development
+ * that throws `StageTaken`, so it is seen at once; a build for players warns and waits until that screen hands
+ * the stage back, so the player sees the new level a moment later rather than two broken ones.
+ */
+export function stageFree(by: object, loud = LOUD): Promise<void> | null {
+  if (holder && holder !== by) {
+    const refused = new StageTaken();
+    if (loud) throw refused;
+    if (!handedBack) {
+      console.warn(refused.message);
+      let resolve!: () => void;
+      const promise = new Promise<void>((r) => (resolve = r));
+      handedBack = { promise, resolve };
+    }
+    return handedBack.promise;
+  }
+  return closing;
+}
 
 /** For tests alone: forgets the stage without touching it. */
 export function forgetStage() {
   stage = null;
   closing = null;
+  holder = null;
+  handedBack = null;
   made = 0;
 }

@@ -163,6 +163,6 @@ export interface RiddleLevel<S = any, M = any> {
   restartWhenStuck?: boolean;
   /** A first-play guide, shown once ever, on the level's very first play. Level 1 has one. */
   guide?: FirstPlayGuide;
-  /** The 3D scene. Rendered inside the shell's <Canvas>. */
+  /** The 3D scene. Rendered in the play screen's SceneCanvas: a root of its own on the sitting's one kept canvas. */
   Scene: ComponentType<SceneProps<S, M>>;
 }

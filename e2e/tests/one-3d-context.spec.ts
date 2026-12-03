@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
+import { READ_SCENE } from '../taps/harness';
 import { expect, expectClean, mapButton, passRulesCard, playMove, test, waitForSession, type PageFaults } from './fixtures';
 
 /**
@@ -15,7 +16,8 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, test, waitForS
  * riddle in Endless Jugs, by the SD/HD button, or by "Try again" on a scene that was only slow.
  *
  * A context that is really gone (the device took it and did not give it back) is replaced by one new one,
- * and that one is kept in its turn.
+ * and that one is kept in its turn: lost while playing, on the map, while the page is hidden (an iPhone app in
+ * the background), or at the tap on "Next level". One handed back, also after the card has come, is drawn in again.
  *
  * The same scene at every phone size: one size is enough.
  */
@@ -387,5 +389,128 @@ test('a device that gives no 3D context is asked again at each try, and the firs
   expect(await read(page), 'a level later').toMatchObject({ made: 1, stages: 1, canvases: 1 });
 
   dropPlanted(faults);
+  expectClean(faults);
+});
+
+/** Takes the kept context away, as a device does; `handBack` gives it back. */
+const lose = (page: Page) => page.evaluate(() => ((window as any).__lose = (window as any).__stage.gl.getContext().getExtension('WEBGL_lose_context')).loseContext());
+const handBack = (page: Page) => page.evaluate(() => (window as any).__lose.restoreContext());
+
+/** Tells the page that it is hidden, or seen again, as an iPhone tells an app sent to the background and back. */
+async function hide(page: Page, hidden: boolean) {
+  await page.evaluate((h) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    window.dispatchEvent(new Event(h ? 'pagehide' : 'pageshow'));
+    if (!h) window.dispatchEvent(new Event('focus'));
+  }, hidden);
+}
+
+const movesMade = (page: Page) => page.evaluate(() => window.__riddle!.getState().moves.length);
+
+test('a context lost in a level and handed back only after the card has come: the card goes by itself, and the same context draws', async ({ page, faults }) => {
+  await countContexts(page);
+  await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+  await enter(page, one);
+  await playMove(page, one.moves[0], 1);
+
+  await lose(page);
+  await expect(message(page)).toBeVisible();
+  await handBack(page);
+  await expect(message(page), 'the card goes once the context is back').toHaveCount(0);
+  await expectSceneDrawn(page, 'level 1, in the handed-back context');
+  expect(await read(page), 'the handed-back context is drawn in').toMatchObject({ made: 1, stages: 1, canvases: 1 });
+  expect(await movesMade(page), 'the move made before the loss').toBe(1);
+  await playMove(page, one.moves[1], 2);
+
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+for (const back of ['while hidden', 'after the return', 'never'] as const) {
+  test(`a context lost while the page is hidden, in a level, and handed back ${back}`, async ({ page, faults }) => {
+    await countContexts(page);
+    await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+    await enter(page, one);
+    await playMove(page, one.moves[0], 1);
+
+    await hide(page, true);
+    await page.waitForTimeout(800);
+    await lose(page);
+    await page.waitForTimeout(1200);
+    if (back === 'while hidden') await handBack(page);
+    await page.waitForTimeout(1200);
+    await hide(page, false);
+    await page.waitForTimeout(600);
+    if (back === 'after the return') await handBack(page);
+
+    if (back === 'never') {
+      // Gone for good: the card, and "Try again" makes one new context.
+      await expect(message(page)).toBeVisible();
+      await message(page).getByRole('button', { name: 'Try again' }).tap();
+      await expect(message(page)).toHaveCount(0);
+      await expect(curtain(page)).toHaveCount(0, { timeout: 120_000 });
+    } else {
+      await expect(message(page), 'no card once the context is back').toHaveCount(0);
+    }
+    await expectSceneDrawn(page, `level 1, seen again (handed back ${back})`);
+    const want = back === 'never' ? 2 : 1;
+    expect(await read(page)).toMatchObject({ made: want, stages: want, canvases: 1 });
+    expect(await movesMade(page), 'the move made before the page was hidden').toBe(1);
+    await playMove(page, one.moves[1], 2);
+
+    dropPlanted(faults);
+    expectClean(faults);
+  });
+}
+
+test('a context lost at the tap on "Next level": the next level gets one new context, and draws', async ({ page, faults }) => {
+  await countContexts(page);
+  await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+  await enter(page, one);
+  await win(page);
+  await page.getByRole('button', { name: 'Next level' }).tap();
+  // While level 1's scene is being taken down, before level 2's is built.
+  await lose(page);
+  await enter(page, two);
+  await expect(message(page)).toHaveCount(0);
+  await expectSceneDrawn(page, 'level 2');
+  expect(await read(page)).toMatchObject({ made: 2, stages: 2, canvases: 1 });
+  await playMove(page, two.moves[0], 1);
+  expect(await page.evaluate(() => (window as any).__glLedger.read().contextsLive), 'contexts alive').toBe(1);
+
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+test("the real-tap harness reads the open level's scene, not an earlier level's, in a sitting of several levels", async ({ page, faults }) => {
+  // Every level's root shares the one canvas, so "a root whose canvas is in the page" is no longer enough to find it.
+  await countContexts(page);
+  await page.addInitScript(READ_SCENE);
+  await page.goto('?all&debug&quality=low#/');
+  const listening = async (what: string) => {
+    let ids: string[] = [];
+    await expect
+      .poll(
+        async () => {
+          ids = await page.evaluate(() => ((window as any).__taps.targets() as { uuid: string }[]).map((t) => t.uuid));
+          return ids.length;
+        },
+        { message: `${what}: the harness finds the scene's listening objects` },
+      )
+      .toBeGreaterThan(0);
+    return new Set(ids);
+  };
+  const seen: Set<string>[] = [];
+  for (const level of [one, two, one]) {
+    await mapButton(page, level.number, level.title).tap();
+    await enter(page, level);
+    const now = await listening(`level ${level.number}, entry ${seen.length + 1}`);
+    for (const before of seen) expect([...now].filter((id) => before.has(id)), `level ${level.number}: none of an earlier level's objects`).toEqual([]);
+    seen.push(now);
+    await page.getByRole('button', { name: 'Back to levels' }).tap();
+    await onMap(page, `after level ${level.number}`);
+  }
   expectClean(faults);
 });
