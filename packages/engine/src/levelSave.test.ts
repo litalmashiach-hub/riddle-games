@@ -223,11 +223,13 @@ describe('a save that can’t be brought back exactly is dropped', () => {
   });
 });
 
-describe('every level of the game saves and comes back exactly', () => {
-  const built = LEVELS.filter((l) => l.level);
-  it('has all 35 levels', () => expect(built).toHaveLength(35));
+// A level's code comes when it is asked for (apps/web/src/levels.ts): all of it is asked for here, before the tests are listed.
+const BUILT = await Promise.all(LEVELS.filter((l) => l.level).map((l) => l.level!.load()));
 
-  it.each(built.map((l) => [l.level!.number, l.level!.id, l.level!] as const))('level %i (%s)', (_n, _id, lvl) => {
+describe('every level of the game saves and comes back exactly', () => {
+  it('has all 35 levels', () => expect(BUILT).toHaveLength(35));
+
+  it.each(BUILT.map((l) => [l.number, l.id, l] as const))('level %i (%s)', (_n, _id, lvl) => {
     const r = lvl.rules as RiddleRules<unknown, unknown>;
     const solution = solve(r)!.moves;
     // Half the way to a win, then one move undone so that the redo list is kept too.

@@ -230,7 +230,10 @@ test('the website gives no touch response and carries none of the app-only parts
   expect(await page.evaluate(() => 'Capacitor' in window), 'the native bridge on the website').toBe(false);
   expect(await page.evaluate(() => document.documentElement.className)).not.toContain('app-shell');
   const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\.js(\?|$)/.test(n)));
-  expect(scripts.length, 'the website is still one script file').toBe(1);
+  // The website was one script file until levels came to load on demand (docs/level-loading.md). It still fetches
+  // none of the app-only parts, which the app build keeps in files of their own (Capacitor's plugins: dist-, esm-, web-).
+  expect(scripts.length, 'the scripts that the website fetched').toBeGreaterThan(0);
+  expect(scripts.filter((n) => /\/(dist|esm|web)-[\w-]+\.js(\?|$)/.test(n)), 'app-only scripts fetched by the website').toEqual([]);
 });
 
 // ---- The app build, with a stand-in for the native side of Capacitor's bridge ----
