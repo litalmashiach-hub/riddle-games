@@ -134,7 +134,10 @@ async function winByList(page: Page, n: number): Promise<Riddle & { par: number 
     await press(moves(page).getByRole('button', { name: step.label, exact: true }));
     const last = i === par - 1;
     await expect(said(page), `${where}: after move ${i + 1}, ${step.label}`).toHaveText(last ? `Solved in ${par} moves!` : line(riddle, step.to));
-    await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} moves?, best ${par}$`) }), `${where}: the move counter`).toHaveCount(1);
+    // The counter says the moves made. After the winning move the win card can come at once, and the shell then
+    // hides the top bar under it (still on the page, but out of sight): so the last count is read hidden or not.
+    // Before that the counter must be in view.
+    await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} moves?, best ${par}$`), includeHidden: last }), `${where}: the move counter`).toHaveCount(1);
     if (!last) await expect(moves(page).getByRole('button'), `${where}: the buttons after move ${i + 1}`).toHaveText(steps(riddle, step.to).map((s) => s.label));
   }
 
