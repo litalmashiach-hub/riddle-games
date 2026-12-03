@@ -300,6 +300,11 @@ final class ReviewPath: XCTestCase {
     tapButton("Row ", prefix: true)
     _ = waitProbe("a move", 20) { self.int($0, "moves") >= 1 }
     tapButton("Restart")
+    if int(waitProbe("Restart (first tap)", 8) { self.int($0, "moves") == 0 }, "moves") != 0 {
+      log("FAULT? the first tap on Restart was not taken; probe: \(probeEl.exists ? probeEl.label : "none")")
+      shot("level1-restart-not-taken")
+      tapButton("Restart")
+    }
     Thread.sleep(forTimeInterval: 2)
     let maybeConfirm = flat().filter { $0.type == .button }.map { $0.label }
     log("buttons after Restart: \(maybeConfirm.joined(separator: " | "))")

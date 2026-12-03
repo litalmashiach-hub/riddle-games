@@ -130,7 +130,7 @@
   w.addEventListener('pageshow', () => vis.push([Date.now(), 'pageshow']));
 
   // ---- fps cap (play mode only), as in the earlier harnesses: the hosted Macs have no GPU --------------------
-  if (cfg.mode === 'play' && cfg.fps > 0) {
+  if ((cfg.mode === 'play' || cfg.mode === 'review') && cfg.fps > 0) {
     const raf = w.requestAnimationFrame.bind(w), caf = w.cancelAnimationFrame.bind(w);
     const gap = 1000 / cfg.fps;
     let nextAt = 0, ids = 0;
@@ -601,11 +601,17 @@
     probe.setAttribute('aria-label', 'qa-probe starting');
     probe.style.cssText = 'position:fixed;left:0;top:0;width:12px;height:12px;z-index:99999;pointer-events:none;';
     document.body.appendChild(probe);
+    // What the page itself received of each touch: counts, and the last pointerdown's place and target.
+    const got = { pd: 0, pu: 0, ck: 0, last: 'none' };
+    const what = (t) => (t && t.closest ? ((t.closest('button') && (t.closest('button').getAttribute('aria-label') || t.closest('button').textContent || 'button')) || t.tagName) : '?');
+    document.addEventListener('pointerdown', (e) => { got.pd++; got.last = `${Math.round(e.clientX)},${Math.round(e.clientY)}:${String(what(e.target)).replace(/\s+/g, '_').slice(0, 24)}`; }, true);
+    document.addEventListener('pointerup', () => { got.pu++; }, true);
+    document.addEventListener('click', () => { got.ck++; }, true);
     const pt = (p) => (p ? `${Math.round(p.x)},${Math.round(p.y)}` : 'none');
     let n = 0;
     setInterval(() => {
       n++;
-      const parts = [`qa-probe n=${n}`, `view=${innerWidth}x${innerHeight}`, `hash=${location.hash || '#/'}`, `roots=${roots.size}`];
+      const parts = [`qa-probe n=${n}`, `view=${innerWidth}x${innerHeight}`, `hash=${location.hash || '#/'}`, `roots=${roots.size}`, `pd=${got.pd}`, `pu=${got.pu}`, `ck=${got.ck}`, `lastpd=${got.last}`];
       try { let k = 0; const st = three(); if (st) st.scene.traverse((o) => { if (listens(o).includes('onClick')) k++; }); parts.push(`scene=${st ? 1 : 0}`, `listeners=${k}`); } catch (e) { /* ignore */ }
       try {
         const s = session();

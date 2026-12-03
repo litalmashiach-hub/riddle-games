@@ -28,10 +28,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: ipad-mini-review
+          - label: ipad-13
+            device: 'iPad Air 13-inch (M3)|iPad Air 13-inch (M2)|iPad Pro 13-inch (M4)'
+            parts: 'launch,review,play,loadfail,audit,rating'
+          - label: ipad-mini-taps
             device: 'iPad mini (A17 Pro)|iPad mini (6th generation)'
-          - label: ipad-pro-13-review
-            device: 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)|iPad Air 13-inch (M3)'
+            parts: 'review'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +80,7 @@ jobs:
           SAMPLE_SECS: '5'
           GH_TOKEN: ${{ github.token }}
           PUBLISH: e2e/qaplay/publish.sh
+          PARTS: ${{ matrix.parts }}
         run: e2e/qaplay/run.sh "${{ matrix.label }}" "${{ matrix.device }}"
       - name: What happened
         if: always()

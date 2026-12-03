@@ -22,7 +22,7 @@ BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xc
 FAIL_LEVEL="${FAIL_LEVEL:-20}"
 PLAY_LEVELS="${PLAY_LEVELS:-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]}"
 # Which parts run: all, unless e2e/qaplay/parts.txt names some (a comma-separated list).
-PARTS=",$(cat "$HERE/parts.txt" 2> /dev/null || echo launch,review,play,loadfail,audit,rating),"
+PARTS=",${PARTS:-$(cat "$HERE/parts.txt" 2> /dev/null || echo launch,review,play,loadfail,audit,rating)},"
 want() { case "$PARTS" in *",$1,"*) return 0 ;; esac; say "part $1 skipped (parts: $PARTS)"; return 1; }
 ms() { python3 -c 'import time; print(int(time.time()*1000))'; }
 say() { echo "$(ms) $(date -u +%H:%M:%S) [run] $*" | tee -a "$OUT/events.txt"; }
@@ -45,6 +45,9 @@ xcrun simctl install "$UDID" "$APP"
 INST=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" app)
 BOX=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2> /dev/null)
 say "installed at $INST"
+# The Mac's and the simulator's memory, through every part (the large iPad's Mac was lost twice without it).
+"$HERE/sampler.sh" "$OUT" "$UDID" "$BUNDLE" &
+USEPID=$!
 # The device log: the app's own lines (RatingPlugin.swift writes "rating request handed to StoreKit") and what
 # StoreKit's side says about a review request (after test/qa-rating-ipad-6c2ee58).
 xcrun simctl spawn "$UDID" log stream --style compact --level debug \
@@ -138,7 +141,9 @@ fi
 
 # ---- 1b. a reviewer's path, by real taps --------------------------------------------------------------------------
 if want review; then
-config '{"name":"'"$LABEL"'","mode":"review"}'
+config '{"name":"'"$LABEL"'","mode":"review","fps":10}'
+( while sleep 240; do publish review-so-far; done ) &
+PUBPID=$!
 mkdir -p "$OUT/review"
 TEST_RUNNER_REVIEW_OUT="$OUT/review" TEST_RUNNER_REVIEW_BUNDLE_ID="$BUNDLE" \
 xcodebuild test -project "$HERE/A11yAudit/A11yAudit.xcodeproj" -scheme A11yAudit -derivedDataPath "$ROOT/build/a11yaudit" \
@@ -153,19 +158,17 @@ kill "$WD" 2> /dev/null || true
 tail -n 80 "$OUT/review/xcodebuild.log" > "$OUT/review/xcodebuild-tail.txt"
 rm -rf "$OUT/review/result.xcresult"
 for f in "$OUT"/review/shots/*.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 75 -Z 1400 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
+kill "$PUBPID" 2> /dev/null || true
 stop "end of the review part"
 publish review
 fi
 
 # ---- 2. play-through ---------------------------------------------------------------------------------------------
 if want play; then
-"$HERE/sampler.sh" "$OUT" "$UDID" "$BUNDLE" &
-USEPID=$!
 config '{"name":"'"$LABEL"'","mode":"play","part":"play","fps":6,"levels":'"$PLAY_LEVELS"',"endless":2,"bgAt":[9,31],"killAt":[14],"shotWait":5,"levelLimit":600}'
 launch "play-through"
 follow 'done' play 7200 || say "play-through did not finish"
 shot "end-of-play"
-kill "$USEPID" 2> /dev/null
 stop "end of the play part"
 publish play
 fi
@@ -251,5 +254,6 @@ mkdir -p "$OUT/crashes"
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/configs.txt" \( -name 'App*' -o -name '*WebKit*' -o -name '*WebContent*' -o -name 'JetsamEvent*' \) -exec cp {} "$OUT/crashes/" \; 2> /dev/null
 ls "$OUT/crashes" > "$OUT/crashes.txt"
 xcrun simctl shutdown "$UDID" 2> /dev/null; xcrun simctl delete "$UDID" 2> /dev/null
+kill "$USEPID" 2> /dev/null
 say "run over"
 publish end
