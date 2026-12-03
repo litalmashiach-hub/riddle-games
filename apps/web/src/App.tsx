@@ -1,11 +1,12 @@
 import { setMusicScene } from '@riddle/fx';
-import { hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type Progress } from '@riddle/engine';
+import { hasSeenGuide, loadProgress, markGuideSeen, saveProgress, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { finaleLine } from './hint';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
 import { LEVELS } from './levels';
+import { recordWin } from './rating';
 import { AboutScreen } from './screens/AboutScreen';
 import { LevelMap } from './screens/LevelMap';
 import { EndlessGate, LevelGate } from './screens/LevelGate';
@@ -93,7 +94,7 @@ export function App() {
 
   /**
    * Clears the stars, on the device and on screen, and with them the note that level 1's first-play guide was
-   * seen, so the guide shows again. The sound, music and graphics choices are kept apart and stay.
+   * seen, so the guide shows again, and, in the app, the two dates kept for the rating request (rating.ts). The sound, music and graphics choices are kept apart and stay.
    */
   const resetProgress = useCallback(() => {
     const empty: Progress = { stars: {} };
@@ -128,7 +129,8 @@ export function App() {
             onNext={nextBuilt ? () => open(nextBuilt.id) : undefined}
             finale={finale}
             onSolved={(stars) => {
-              setProgress((p) => recordStars(p, entry.id, stars));
+              // The stars; in the app also the first win's day, and the App Store rating request when its rule says so (rating.ts).
+              recordWin(setProgress, progress, entry.id, stars);
               // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
               preloadLevel(nextBuilt);
             }}
