@@ -1,0 +1,73 @@
+name: Level start with a lost 3D context (test only)
+
+# TEST ONLY, never for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac, twice: the side
+# branch as it is (3002505) and with the fix of claude/level-start-lost-context, each with a director in its page
+# that plays levels 1 to 6 by itself (e2e/levelstart). As levels 2 and 5 open, WebKit's graphics process is
+# stopped for 35 seconds, so the level's 3D scene is made while it does not answer: what the swamped test Mac did
+# when a 3D call threw at a level's start. Results go to test/level-start-loss-out/<variant>. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/level-start-loss-run']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: level-start-loss-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: ${{ matrix.variant }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [as-it-is, fixed]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - name: The variant's app code
+        run: |
+          git log -1 --format='%H %s'
+          if [ "${{ matrix.variant }}" = as-it-is ]; then
+            git fetch --depth=1 origin 3002505f2c7d77c52b9d421276c8db35c815fe18
+            git checkout 3002505f2c7d77c52b9d421276c8db35c815fe18 -- apps/web/src/components/SceneCanvas.tsx apps/web/src/components/SceneGuard.tsx apps/web/src/components/sceneStage.ts apps/web/src/screens/PlayScreen.tsx
+          fi
+          echo "== the app's code against the side branch as it is (3002505):"
+          git fetch --depth=1 origin 3002505f2c7d77c52b9d421276c8db35c815fe18
+          git diff --stat 3002505f2c7d77c52b9d421276c8db35c815fe18 -- apps packages levels
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the director, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.21.0 e2e/levelstart/prepare.ts
+          pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+      - name: The run in the simulator
+        timeout-minutes: 75
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: e2e/levelstart/job.sh "${{ matrix.variant }}" e2e/levelstart/parts.txt
+      - name: What happened
+        if: always()
+        run: cat out/*/events.txt || true; cat out/*/table.md || true; tail -n 80 out/*/device-log-webgl.txt || true
