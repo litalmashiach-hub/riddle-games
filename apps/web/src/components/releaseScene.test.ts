@@ -118,3 +118,89 @@ describe('settlePrograms', () => {
     expect(() => settlePrograms({ info: { programs: null }, debug } as unknown as Parameters<typeof settlePrograms>[0])).not.toThrow();
   });
 });
+
+describe('a geometry whose attributes the 3D layer took off before disposing it', () => {
+  /** As three.js's renderer does: it frees, at the geometry's "dispose", the attributes and index on it then. */
+  const renderer = (geometry: THREE.BufferGeometry) => {
+    const freed: unknown[] = [];
+    const onDispose = () => {
+      if (geometry.index !== null) freed.push(geometry.index);
+      for (const name in geometry.attributes) freed.push(geometry.attributes[name]);
+      geometry.removeEventListener('dispose', onDispose);
+    };
+    geometry.addEventListener('dispose', onDispose);
+    return freed;
+  };
+
+  it('still has every attribute and its index freed, as drei Sparkles leaving mid-level needs', () => {
+    const uploads = noteUploads();
+    const geometry = new THREE.BufferGeometry();
+    const position = new THREE.BufferAttribute(new Float32Array(12), 3);
+    const size = new THREE.BufferAttribute(new Float32Array(4), 1);
+    const index = new THREE.BufferAttribute(new Uint16Array(6), 1);
+    geometry.setAttribute('position', position);
+    geometry.setAttribute('size', size);
+    geometry.setIndex(index);
+    const freed = renderer(geometry);
+    // The 3D layer's detach: `delete` on each attached key, then the geometry is disposed a moment later.
+    delete (geometry.attributes as Record<string, unknown>).size;
+    delete (geometry.attributes as Record<string, unknown>).position;
+    delete (geometry as unknown as Record<string, unknown>).index;
+    geometry.dispose();
+    expect(new Set(freed)).toEqual(new Set([position, size, index]));
+    expect(freed).toHaveLength(3);
+    // Lent for the moment of the dispose only.
+    expect(Object.keys(geometry.attributes)).toEqual([]);
+    uploads.stop();
+  });
+
+  it('frees a replaced attribute too, and each buffer once', () => {
+    const uploads = noteUploads();
+    const geometry = new THREE.BufferGeometry();
+    const first = new THREE.BufferAttribute(new Float32Array(3), 3);
+    geometry.setAttribute('position', first);
+    const freed = renderer(geometry);
+    const second = new THREE.BufferAttribute(new Float32Array(3), 3);
+    geometry.setAttribute('position', second);
+    geometry.dispose();
+    expect(freed).toEqual([second, first]);
+    expect(geometry.attributes.position).toBe(second);
+    // A second dispose finds nothing noted, and nothing is lent.
+    geometry.dispose();
+    expect(freed).toHaveLength(2);
+    expect(Object.keys(geometry.attributes)).toEqual(['position']);
+    uploads.stop();
+  });
+
+  it('leaves a geometry the renderer never held as it is', () => {
+    const geometry = new THREE.BoxGeometry();
+    const keys = Object.keys(geometry.attributes);
+    expect(() => geometry.dispose()).not.toThrow();
+    expect(Object.keys(geometry.attributes)).toEqual(keys);
+  });
+});
+
+describe('a material disposed while its level is open', () => {
+  it("has its programs that this ends settled first, before the renderer lets them go, and not one another material shares", () => {
+    const order: string[] = [];
+    const debug = { checkShaderErrors: true };
+    const program = (name: string, usedTimes: number) => ({ usedTimes, getUniforms: () => void order.push(`${name} settled, check ${debug.checkShaderErrors}`) });
+    const material = new THREE.PointsMaterial();
+    const programs = new Map([
+      ['sd', program('own', 1)],
+      ['shared', program('shared', 2)],
+    ]);
+    const gl = { debug, properties: { get: (m: object) => (m === material ? { programs } : {}) } };
+    const uploads = noteUploads(gl as unknown as Parameters<typeof noteUploads>[0]);
+    // The renderer's own listener, hung as it first compiles for the material.
+    material.addEventListener('dispose', () => void order.push('renderer lets go'));
+    material.dispose();
+    expect(order).toEqual(['own settled, check false', 'renderer lets go']);
+    expect(debug.checkShaderErrors).toBe(true);
+    uploads.stop();
+    // With no level open nothing is asked.
+    order.length = 0;
+    material.dispose();
+    expect(order).toEqual(['renderer lets go']);
+  });
+});

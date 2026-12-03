@@ -13,7 +13,9 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, test, waitForS
  * process for each level a player opened. So the play screen draws every level in one canvas and one context,
  * made with the first level and kept. These tests count the contexts the page is handed, and fail when a
  * second one is made where the first was still good: from level to level, by "Next level", from riddle to
- * riddle in Endless Jugs, by the SD/HD button, or by "Try again" on a scene that was only slow.
+ * riddle in Endless Jugs, by the SD/HD button, or by "Try again" on a scene that was only slow. Between
+ * levels the kept context holds the same few objects of the renderer's own: a level leaves nothing in it, also
+ * what it took out of its scene while it was open.
  *
  * A context that is really gone (the device took it and did not give it back) is replaced by one new one,
  * and that one is kept in its turn: lost while playing, on the map, while the page is hidden (an iPhone app in
@@ -245,6 +247,34 @@ test('a sitting draws in one 3D context: map, levels, "Next level", SD and HD, E
   await playMove(page, one.moves[0], 1);
   expect(await read(page), 'at the end of the sitting').toMatchObject({ made: 1, stages: 1, canvases: 1 });
   expect(await page.evaluate(() => (window as any).__glLedger.read().contextsMade), 'contexts that ever held a 3D object').toBe(1);
+  expectClean(faults);
+});
+
+/** A level whose sparkles have more dots in HD: drei builds them anew at each press of the SD/HD button. */
+const sparkly = LEVELS.find((l) => l.dir === '04-tower-of-hanoi')!;
+
+test('SD and HD on a level whose sparkles change with them leave the kept context as it was', async ({ page, faults }) => {
+  // Each press took the old sparkles out of the open level: their 6 buffers, and the 2 shaders of the SD
+  // variant compiled ahead, stayed in the kept context for the rest of the sitting (docs/one-3d-context.md).
+  await countContexts(page);
+  await page.goto('?all&debug&quality=low#/');
+  await mapButton(page, one.number, one.title).tap();
+  await enter(page, one);
+  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  const kept = await onMap(page, 'after level 1');
+
+  await mapButton(page, sparkly.number, sparkly.title).tap();
+  await enter(page, sparkly);
+  const quality = page.getByRole('button', { name: /^(HD|SD) graphics$/ });
+  for (const [press, now] of [[1, 'HD'], [2, 'SD'], [3, 'HD'], [4, 'SD']] as const) {
+    await quality.tap();
+    await expect(quality).toHaveAccessibleName(`${now} graphics`);
+    await page.waitForTimeout(1500);
+    await expectSceneDrawn(page, `level ${sparkly.number} in ${now}, press ${press}`);
+  }
+  expect(await read(page), 'after four presses').toMatchObject({ made: 1, stages: 1, canvases: 1 });
+  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  expect(await onMap(page, `after level ${sparkly.number} in SD and HD`), 'the kept context holds what it held before this level').toEqual(kept);
   expectClean(faults);
 });
 
@@ -514,3 +544,162 @@ test("the real-tap harness reads the open level's scene, not an earlier level's,
   }
   expectClean(faults);
 });
+
+/**
+ * As an iPhone's WebKit loses a context when a call to its graphics process gets no answer in time (15 seconds;
+ * seen in the iPhone simulator on a swamped test Mac): the context goes in the middle of the `n`-th shader the
+ * page makes, that call hands back null, so does every object made while the context stays away, and WebKit's
+ * strict argument checks throw on the nulls. Chromium is lenient there, so those checks are planted too. The
+ * context is handed back `back` ms later, as WebKit does by itself. `sceneThrows` also makes the scene's own
+ * making throw while the context is away (any code of a scene that reads the lost context as it is made).
+ */
+function iphoneLoss({ n, back, sceneThrows }: { n: number; back: number; sceneThrows?: boolean }) {
+  const w = window as any;
+  const plant = (w.__plant = { lost: false, back: false, sawCard: false });
+  w.__sceneWaitMs = 20_000;
+  new MutationObserver(() => {
+    if (document.querySelector('[role="alertdialog"]')) plant.sawCard = true;
+  }).observe(document, { childList: true, subtree: true });
+  const P = WebGL2RenderingContext.prototype as any;
+  let left = n;
+  const createShader = P.createShader;
+  P.createShader = function (this: WebGL2RenderingContext, type: number) {
+    if (--left === 0 && !this.isContextLost()) {
+      const ext = this.getExtension('WEBGL_lose_context')!;
+      ext.loseContext();
+      plant.lost = true;
+      setTimeout(() => {
+        ext.restoreContext();
+        plant.back = true;
+      }, back);
+      return null;
+    }
+    return this.isContextLost() ? null : createShader.call(this, type);
+  };
+  for (const name of ['createProgram', 'createFramebuffer', 'createRenderbuffer', 'createTexture', 'createBuffer', 'createVertexArray']) {
+    const real = P[name];
+    P[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+      return this.isContextLost() ? null : real.apply(this, args);
+    };
+  }
+  for (const [name, kind] of [['shaderSource', 'WebGLShader'], ['compileShader', 'WebGLShader'], ['attachShader', 'WebGLProgram'], ['linkProgram', 'WebGLProgram']] as const) {
+    const real = P[name];
+    P[name] = function (this: WebGL2RenderingContext, first: unknown, ...rest: unknown[]) {
+      if (first == null) throw new TypeError(`Argument 1 to WebGL2RenderingContext.${name} must be an instance of ${kind}`);
+      return real.call(this, first, ...rest);
+    };
+  }
+  if (sceneThrows) {
+    const attributes = P.getContextAttributes;
+    P.getContextAttributes = function (this: WebGL2RenderingContext) {
+      if (this.isContextLost()) throw new Error('planted: the scene read its lost context');
+      return attributes.call(this);
+    };
+  }
+}
+
+const plant = (page: Page) => page.evaluate(() => (window as any).__plant as { lost: boolean; back: boolean; sawCard: boolean });
+
+for (const [at, n] of [
+  ['the first shader of its scene', 1],
+  ['a shader of its first drawing', 4],
+  ['a shader late in its making', 24],
+] as const) {
+  test(`a context lost at ${at} as a level opens, as an iPhone loses it, and handed back a second later: the level shows by itself`, async ({ page, faults }) => {
+    await countContexts(page);
+    await page.addInitScript(iphoneLoss, { n, back: 1000 });
+    await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+    await expect.poll(async () => (await plant(page)).back, { message: 'the context was taken, and handed back' }).toBe(true);
+    await enter(page, one);
+    await expectSceneDrawn(page, 'level 1, after the context came back');
+    expect((await plant(page)).sawCard, 'no "can\'t be shown" card, not even for a moment').toBe(false);
+    expect(await read(page), 'drawn in the context that came back').toMatchObject({ made: 1, stages: 1, canvases: 1 });
+    await playMove(page, one.moves[0], 1);
+    // No page error: nothing that the loss caused gets out (sceneStage.ts, holdWhileLost).
+    expectClean(faults);
+  });
+}
+
+test("a level whose scene throws as it is made, since its context was taken, is made again by itself when the context is back", async ({ page, faults }) => {
+  await countContexts(page);
+  await page.addInitScript(iphoneLoss, { n: 1, back: 1000, sceneThrows: true });
+  await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+  await expect.poll(async () => (await plant(page)).back, { message: 'the context was taken, and handed back' }).toBe(true);
+  await enter(page, one);
+  await expectSceneDrawn(page, 'level 1, made again');
+  expect((await plant(page)).sawCard, 'no "can\'t be shown" card, not even for a moment').toBe(false);
+  expect(await read(page), 'made again in the context that came back').toMatchObject({ made: 1, stages: 1, canvases: 1 });
+  await playMove(page, one.moves[0], 1);
+  faults.pageErrors = faults.pageErrors.filter((t) => !/planted: the scene read its lost context/.test(t));
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+test('a level whose scene throws as it is made, since its context was taken, and the context comes back only after the card: the card goes by itself', async ({ page, faults }) => {
+  await countContexts(page);
+  // Longer than the game's patience of 2.5 seconds for a lost context.
+  await page.addInitScript(iphoneLoss, { n: 1, back: 6000, sceneThrows: true });
+  await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+  await expect(message(page)).toBeVisible();
+  await expect.poll(async () => (await plant(page)).back, { message: 'the context is handed back' }).toBe(true);
+  await expect(message(page), 'the card goes once the context is back').toHaveCount(0);
+  await enter(page, one);
+  await expectSceneDrawn(page, 'level 1, made again');
+  expect(await read(page), 'made again in the context that came back').toMatchObject({ made: 1, stages: 1, canvases: 1 });
+  await playMove(page, one.moves[0], 1);
+  faults.pageErrors = faults.pageErrors.filter((t) => !/planted: the scene read its lost context/.test(t));
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+/**
+ * Takes the context away while three.js sets itself up in it, as the iPhone simulator's WebKit did when its graphics
+ * process went away just then ("null is not an object (evaluating '...getShaderPrecisionFormat(...).precision')"),
+ * and hands it back `back` ms later.
+ */
+function lostAtBirth({ back }: { back: number }) {
+  const w = window as any;
+  const plant = (w.__plant = { lost: false, back: false, sawCard: false });
+  w.__sceneWaitMs = 20_000;
+  new MutationObserver(() => {
+    if (document.querySelector('[role="alertdialog"]')) plant.sawCard = true;
+  }).observe(document, { childList: true, subtree: true });
+  const P = WebGL2RenderingContext.prototype as any;
+  const precision = P.getShaderPrecisionFormat;
+  P.getShaderPrecisionFormat = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+    if (!plant.lost) {
+      const ext = this.getExtension('WEBGL_lose_context')!;
+      ext.loseContext();
+      plant.lost = true;
+      setTimeout(() => {
+        ext.restoreContext();
+        plant.back = true;
+      }, back);
+    }
+    return this.isContextLost() ? null : precision.apply(this, args);
+  };
+}
+
+for (const [when, back] of [
+  ['a second later', 1000],
+  ['only after the card', 6000],
+] as const) {
+  test(`a context lost as it is made, as the simulator's graphics process went away, and handed back ${when}: the level shows by itself`, async ({ page, faults }) => {
+    await countContexts(page);
+    await page.addInitScript(lostAtBirth, { back });
+    await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+    if (back > 2500) await expect(message(page), 'the card, after the game\'s patience of 2.5 seconds').toBeVisible();
+    await expect.poll(async () => (await plant(page)).back, { message: 'the context was taken, and handed back' }).toBe(true);
+    await expect(message(page), 'no card once the context is back').toHaveCount(0);
+    await enter(page, one);
+    await expectSceneDrawn(page, 'level 1, made on a new canvas');
+    if (back < 2500) expect((await plant(page)).sawCard, 'no "can\'t be shown" card, not even for a moment').toBe(false);
+    // The context that was lost as it was made is given up when it is back: one stage, one canvas in the page.
+    expect(await read(page), 'made on a new canvas once the old context was back').toMatchObject({ made: 2, stages: 1, canvases: 1 });
+    await playMove(page, one.moves[0], 1);
+    // three.js says in the console why it could not set itself up; the game takes it from there.
+    faults.consoleErrors = faults.consoleErrors.filter((t) => !/reading 'precision'/.test(t));
+    dropPlanted(faults);
+    expectClean(faults);
+  });
+}

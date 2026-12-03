@@ -2,7 +2,7 @@ import { createRoot, events as createPointerEvents, extend, unmountComponentAtNo
 import { Component, Suspense, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import * as THREE from 'three';
 import { hasTestFlag } from '../appShell';
-import { stageClosing, stageFree, stagesMade, takeStage, type Stage } from './sceneStage';
+import { stageClosing, stageFree, stagesMade, takeStageFor, type Stage } from './sceneStage';
 
 // The 3D layer's own <Canvas> lists three.js's classes for its elements (<mesh>, <group>) when it mounts.
 // This file stands in for it, so it does the same.
@@ -113,15 +113,17 @@ export function SceneCanvas({ children, dpr, camera, events = createPointerEvent
         };
       }
       try {
-        const stage = takeStage(me);
-        // `?debug` shows the stage to the play-through tests: its renderer, and how many contexts were made.
-        if (hasTestFlag('debug')) (window as any).__stage = { gl: stage.gl, made: stagesMade };
-        // In the page before the scene is made: the levels' labels look for the canvas's parent.
-        into.appendChild(stage.canvas);
-        const handle = document.createElement('canvas');
-        let tellGone!: () => void;
-        const gone = new Promise<void>((resolve) => (tellGone = resolve));
-        h = held.current = { stage, handle, root: createRoot(handle), gone, tellGone };
+        // A throw before the stage is held here hands it straight back (takeStageFor): nothing would hand it back later.
+        h = held.current = takeStageFor(me, (stage) => {
+          // `?debug` shows the stage to the play-through tests: its renderer, and how many contexts were made.
+          if (hasTestFlag('debug')) (window as any).__stage = { gl: stage.gl, made: stagesMade };
+          // In the page before the scene is made: the levels' labels look for the canvas's parent.
+          into.appendChild(stage.canvas);
+          const handle = document.createElement('canvas');
+          let tellGone!: () => void;
+          const gone = new Promise<void>((resolve) => (tellGone = resolve));
+          return { stage, handle, root: createRoot(handle), gone, tellGone };
+        });
       } catch (thrown) {
         setError({ thrown });
         return;
