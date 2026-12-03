@@ -75,6 +75,11 @@ need another layout then. At the standard size every one of them is as before.
   and the "Pick" button between them), its words shrink, 2 points at a time, until a place clears them all, and never
   below the standard size (`fitClear`). While one hint is up its words only shrink, so the toast does not flicker.
   Each new hint starts at full size.
+- **Hint, over a scene's readout:** a level marks words that are read, not tapped, with `data-hint-avoid` (level 5's
+  torch clock). The toast first looks for a place, at any size down to the standard size, that clears every button
+  and every such readout; only where there is none does it place itself round the buttons alone, so a button is never
+  covered to spare a readout. Lifted and stepped aside on a 667 by 375 phone at the largest size, it once lay over
+  level 5's "Torch time" clock; it now keeps clear of it.
 - **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
   they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at
   least 44 by 44 points. Up to the largest ordinary size they keep their whole words; at the accessibility sizes each
