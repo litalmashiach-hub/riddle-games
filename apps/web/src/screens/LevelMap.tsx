@@ -6,7 +6,8 @@ import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
 import { upNext } from '../journey';
-import { ENDLESS_TAGLINE, ENDLESS_TITLE } from '../endless/jugRiddles';
+import { ENDLESS_TAGLINE, ENDLESS_TITLE } from '../endless/card';
+import { preloadEndless, preloadLevel } from '../levelPreload';
 import { LEVELS, WORLD_ORDER, type LevelEntry } from '../levels';
 import { GearIcon } from './AboutScreen';
 import { SHOWN_NAME } from '../about/shown';
@@ -173,6 +174,9 @@ function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry
       whileHover={playable ? { y: compact ? -3 : -6, rotate: -0.6 } : undefined}
       whileTap={playable ? { scale: 0.97 } : undefined}
       onClick={() => (playable ? onPlay(entry.id) : sfx.denied())}
+      // A finger down on an open card, or the focus on it, is most likely a tap to come: its level is fetched already.
+      onPointerDown={playable ? () => preloadLevel(entry) : undefined}
+      onFocus={playable ? () => preloadLevel(entry) : undefined}
       className={`group relative overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'} ${current && compact ? 'ring-[3px] ring-amber-200' : ''} ${playable ? 'cursor-pointer' : 'cursor-default'}`}
       style={{ background: look.uiGradient }}
       aria-label={levelCardName(entry, stars, unlocked)}
@@ -246,6 +250,9 @@ function EndlessSection({ compact, onPlay }: { compact?: boolean; onPlay: () => 
       whileHover={{ y: compact ? -3 : -6, rotate: -0.6 }}
       whileTap={{ scale: 0.97 }}
       onClick={onPlay}
+      // As a level's card does: a finger down or the focus on it fetches what it opens.
+      onPointerDown={preloadEndless}
+      onFocus={preloadEndless}
       className={`group relative cursor-pointer overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'}`}
       style={{ background: look.uiGradient }}
       aria-label={`${ENDLESS_TITLE}: ${ENDLESS_TAGLINE}`}
