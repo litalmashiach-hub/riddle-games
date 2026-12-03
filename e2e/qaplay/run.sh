@@ -19,7 +19,7 @@ APP="$ROOT/build/ios/Build/Products/Release-iphonesimulator/App.app"
 BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xcconfig" | tr -d ' ')
 FAIL_LEVEL="${FAIL_LEVEL:-20}"
 PARTS="${PARTS:-tryagain}"
-TRY_LEVELS="${TRY_LEVELS:-[20,21,23]}"
+TRY_LEVELS="${TRY_LEVELS:-[20,22,23]}"
 PLAY_LEVELS="${PLAY_LEVELS:-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]}"
 ms() { python3 -c 'import time; print(int(time.time()*1000))'; }
 say() { echo "$(ms) $(date -u +%H:%M:%S) [run] $*" | tee -a "$OUT/events.txt"; }
