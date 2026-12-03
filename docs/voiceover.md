@@ -25,6 +25,9 @@ The game's round glass buttons show icons only, so each one carries a name of it
   hint's `describeMove` where a level has none; two moves that lead to the same position are one button. A press is
   `play(move)`, as a tap in the scene is, and does nothing while a move still plays out (`aria-disabled`). It
   is `sr-only`, so a touch player sees no change; a keyboard user who tabs into it sees it as a small panel.
+  The panel is never taller than the screen below the top bar, and a long list scrolls inside it: left to grow
+  past the bottom of an iPhone held sideways, the focus scrolled the whole play screen up, and the next touch on
+  Undo was lost (`e2e/tests/moves-list-fits-screen.spec.ts`).
   It has no buttons while a card is up. Its words live in `apps/web/src/movesList.ts`, the list in
   `components/MovesList.tsx`. Level 1 names its buttons "Take the wolf across", not the hint's "Row the wolf
   across", as its scene already has a "Row across" button; level 2 does the same, and level 6 says "Take two
