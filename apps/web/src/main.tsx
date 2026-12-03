@@ -1,3 +1,5 @@
+// First: in the app, a cancelled Web Animation must let go of its screen (freeCancelledAnimations.ts).
+import './freeCancelledAnimations';
 import '@fontsource/fredoka/latin-500.css';
 import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/fredoka/latin-700.css';
