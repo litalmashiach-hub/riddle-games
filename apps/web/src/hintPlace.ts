@@ -101,6 +101,11 @@ export const FIT_STEP = 2;
  * at a time, from `size` down to no less than `floor`, the standard size, until a place clears them all. `measure`
  * lays the toast out at a size and gives its own place there. If none clears them all, it keeps the floor, where it
  * covers least. Nothing changes where the toast fits at its own size.
+ *
+ * `readouts` are words the level lays over its scene that the player reads but doesn't tap, such as level 5's
+ * "Torch time" clock. The toast keeps clear of them too where it can: it first looks for a place, at any size down
+ * to the floor, that covers neither a button nor a readout. Only where there is none does it place itself as if
+ * they weren't there, so a button is never covered to spare a readout.
  */
 export function fitClear(
   measure: (size: number) => Box,
@@ -110,12 +115,21 @@ export function fitClear(
   highest: number,
   room: { left: number; right: number },
   gap = CLEAR_GAP,
+  readouts: Box[] = [],
 ): { size: number; own: Box; lift: number; shift: number } {
-  for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
-    const own = measure(s);
-    const p = placeClear(own, buttons, highest, room, gap);
-    if (clearOf(own, p, buttons) || s <= floor) return { size: s, own, ...p };
+  const fit = (avoid: Box[]) => {
+    for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
+      const own = measure(s);
+      const p = placeClear(own, avoid, highest, room, gap);
+      if (clearOf(own, p, avoid) || s <= floor) return { size: s, own, ...p };
+    }
+  };
+  if (readouts.length) {
+    const all = [...buttons, ...readouts];
+    const placed = fit(all);
+    if (clearOf(placed.own, placed, all)) return placed;
   }
+  return fit(buttons);
 }
 
 const seen = (e: Element) => {
@@ -142,7 +156,8 @@ function laidOut(el: HTMLElement): Box {
 
 /**
  * Keeps the toast `pill` clear of the scene's own buttons: the page elements that a level lays over its canvas,
- * inside `root`'s canvas holder. It lifts the pill's holder by its bottom margin, and writes the lift in pixels to
+ * inside `root`'s canvas holder. It keeps clear, too, where it can, of the readouts there that carry
+ * `data-hint-avoid` (`fitClear`). It lifts the pill's holder by its bottom margin, and writes the lift in pixels to
  * the holder's `data-hint-lift` for the tests. Checked when the toast comes up, before it is first drawn, and then
  * once a frame while it is up, since a scene button can follow the camera and the window. Where no lift clears
  * them all, it steps the holder aside (its left and right), and writes that to `data-hint-shift`. Where no place
@@ -184,6 +199,8 @@ export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLE
           return { left: box.left - nowShift, right: box.right - nowShift, top: box.top + now, bottom: box.bottom + now + HINT_SLIDE };
         };
         const buttons = [...scene.querySelectorAll('button')].filter(seen).map((b) => b.getBoundingClientRect());
+        // Words the level marks as read, not tapped (`data-hint-avoid`): kept clear of where a place allows it.
+        const readouts = [...scene.querySelectorAll('[data-hint-avoid]')].filter(seen).map((b) => b.getBoundingClientRect());
         const highest = (topBar.current?.getBoundingClientRect().bottom ?? 0) + CLEAR_GAP;
         const room = { left: CLEAR_GAP, right: window.innerWidth - CLEAR_GAP };
         // The size of its words now, and the standard size they never shrink below.
@@ -201,6 +218,8 @@ export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLE
           buttons,
           highest,
           room,
+          CLEAR_GAP,
+          readouts,
         );
         if (placed.size !== parseFloat(holder.dataset.hintFull!)) holder.dataset.hintFit = String(placed.size);
         const want = Math.round(placed.lift);

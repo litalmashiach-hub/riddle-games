@@ -618,8 +618,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           reported one element with no description in this level). */}
       {ready && (
       <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[3, 0]} style={{ pointerEvents: 'none' }}>
+        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts). */}
         <div
           ref={clockPanel}
+          data-hint-avoid
           role="img"
           aria-label={torchTimeSpoken(0)}
           data-testid="torch-clock"
