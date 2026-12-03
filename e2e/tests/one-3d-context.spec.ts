@@ -621,3 +621,55 @@ test('a level whose scene throws as it is made, since its context was taken, and
   dropPlanted(faults);
   expectClean(faults);
 });
+
+/**
+ * Takes the context away while three.js sets itself up in it, as the iPhone simulator's WebKit did when its graphics
+ * process went away just then ("null is not an object (evaluating '...getShaderPrecisionFormat(...).precision')"),
+ * and hands it back `back` ms later.
+ */
+function lostAtBirth({ back }: { back: number }) {
+  const w = window as any;
+  const plant = (w.__plant = { lost: false, back: false, sawCard: false });
+  w.__sceneWaitMs = 20_000;
+  new MutationObserver(() => {
+    if (document.querySelector('[role="alertdialog"]')) plant.sawCard = true;
+  }).observe(document, { childList: true, subtree: true });
+  const P = WebGL2RenderingContext.prototype as any;
+  const precision = P.getShaderPrecisionFormat;
+  P.getShaderPrecisionFormat = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+    if (!plant.lost) {
+      const ext = this.getExtension('WEBGL_lose_context')!;
+      ext.loseContext();
+      plant.lost = true;
+      setTimeout(() => {
+        ext.restoreContext();
+        plant.back = true;
+      }, back);
+    }
+    return this.isContextLost() ? null : precision.apply(this, args);
+  };
+}
+
+for (const [when, back] of [
+  ['a second later', 1000],
+  ['only after the card', 6000],
+] as const) {
+  test(`a context lost as it is made, as the simulator's graphics process went away, and handed back ${when}: the level shows by itself`, async ({ page, faults }) => {
+    await countContexts(page);
+    await page.addInitScript(lostAtBirth, { back });
+    await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+    if (back > 2500) await expect(message(page), 'the card, after the game\'s patience of 2.5 seconds').toBeVisible();
+    await expect.poll(async () => (await plant(page)).back, { message: 'the context was taken, and handed back' }).toBe(true);
+    await expect(message(page), 'no card once the context is back').toHaveCount(0);
+    await enter(page, one);
+    await expectSceneDrawn(page, 'level 1, made on a new canvas');
+    if (back < 2500) expect((await plant(page)).sawCard, 'no "can\'t be shown" card, not even for a moment').toBe(false);
+    // The context that was lost as it was made is given up when it is back: one stage, one canvas in the page.
+    expect(await read(page), 'made on a new canvas once the old context was back').toMatchObject({ made: 2, stages: 1, canvases: 1 });
+    await playMove(page, one.moves[0], 1);
+    // three.js says in the console why it could not set itself up; the game takes it from there.
+    faults.consoleErrors = faults.consoleErrors.filter((t) => !/reading 'precision'/.test(t));
+    dropPlanted(faults);
+    expectClean(faults);
+  });
+}

@@ -38,9 +38,10 @@ interface Props {
  * a card says so in plain words, with two ways out: build the scene again, or go back to the map.
  * The play session lives outside, so trying again keeps the moves.
  *
- * A scene that throws because its context was taken while it was made (an iPhone does so when its graphics
- * process answers too late, or the app is sent away as a level opens) is not a broken scene: it is made again
- * by itself when the context is back, as any lost context is waited for, and the card comes only if it stays away.
+ * A scene that throws because its context was taken while it, or the context itself, was made (an iPhone does so
+ * when its graphics process answers too late or goes away, or the app is sent away as a level opens) is not a
+ * broken scene: it is made again by itself when the context is back, as any lost context is waited for, and the
+ * card comes only if it stays away.
  */
 export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) {
   // A new attempt gets a new key: the boundary and the level's scene are thrown away and made afresh. The canvas
