@@ -33,11 +33,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 10
       - name: Which commit
         run: |
-          git log -2 --format='%H %s'
-          echo "GAME_SHA=$(git rev-parse HEAD^)" >> "$GITHUB_ENV"
+          git log -4 --format='%H %s'
+          echo "GAME_SHA=$(git log -1 --format=%H --invert-grep --grep='^TEST ONLY')" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
