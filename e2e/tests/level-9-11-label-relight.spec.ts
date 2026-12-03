@@ -46,18 +46,34 @@ async function open(page: Page, id: string, number: number, names: Record<string
   for (const n of Object.values(names)) await expect(page.getByRole('button', { name: n, exact: true })).toBeVisible();
   // Notes, at each touch, which labels were off or missing, so the test knows the touch landed in the gap.
   await page.evaluate((all) => {
-    const w = window as unknown as { __gap: { aim: string | null; offAtDown: string[] | null } };
-    w.__gap = { aim: null, offAtDown: null };
+    const w = window as unknown as { __gap: { aim: string | null; offAtDown: string[] | null; onAim: boolean; seen: string[] } };
+    w.__gap = { aim: null, offAtDown: null, onAim: false, seen: [] };
+    // Where the aimed label is drawn, and which element took the event: for a failure's message.
+    const where = (e: Event) => {
+      const p = e as PointerEvent;
+      const pill = w.__gap.aim ? document.querySelector(`button[aria-label="${w.__gap.aim}"] > span:not([aria-hidden])`) : null;
+      const r = pill?.getBoundingClientRect();
+      const to = (e.target as Element).closest('button')?.getAttribute('aria-label') ?? (e.target as Element).tagName.toLowerCase();
+      return `${e.type} at ${Math.round(p.clientX)},${Math.round(p.clientY)} to ${to}; aimed label ${r ? `${Math.round(r.left)}-${Math.round(r.right)} x ${Math.round(r.top)}-${Math.round(r.bottom)}` : 'gone'}`;
+    };
     window.addEventListener(
       'pointerdown',
-      () => {
+      (e) => {
         w.__gap.offAtDown = all.filter((n) => {
           const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
           return !b || b.disabled;
         });
+        // Was the finger on the aimed label's drawing? A label can slide (a walker still walking off, or the labels
+        // making room for one that came back) between the test's look and its touch.
+        const p = e as PointerEvent;
+        const pill = w.__gap.aim ? document.querySelector(`button[aria-label="${w.__gap.aim}"] > span:not([aria-hidden])`) : null;
+        const r = pill?.getBoundingClientRect();
+        w.__gap.onAim = !!r && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom;
+        w.__gap.seen.push(where(e));
       },
       true,
     );
+    window.addEventListener('click', (e) => w.__gap.seen.push(where(e)), true);
   }, Object.values(names));
 }
 
@@ -127,7 +143,8 @@ async function pickedOnceBack(page: Page, names: Record<string, string>) {
 
 /**
  * Plays `moves`; after each, touches a label of the side that may move next while labels are still coming back,
- * and expects its owner picked, or nobody. Returns how many touches landed while some label was still off.
+ * and expects its owner picked, or nobody. Returns how many touches landed on the label while some label was still
+ * off or missing.
  */
 async function touchAfterEachMove<K extends string>(page: Page, names: Record<K, string>, moves: unknown[], movers: (afterMove: number) => K[]) {
   let inGap = 0;
@@ -139,20 +156,29 @@ async function touchAfterEachMove<K extends string>(page: Page, names: Record<K,
       lines.push(`move ${i + 1}: every label was back before a touch`);
       continue;
     }
-    await page.evaluate(() => ((window as unknown as { __gap: { offAtDown: string[] | null } }).__gap.offAtDown = null));
+    await page.evaluate((who) => Object.assign((window as unknown as { __gap: object }).__gap, { aim: who, offAtDown: null, onAim: false, seen: [] }), aim.who);
     await page.touchscreen.tap(aim.x, aim.y);
-    const offAtDown = await page.evaluate(() => (window as unknown as { __gap: { offAtDown: string[] | null } }).__gap.offAtDown);
-    if (offAtDown && offAtDown.length > 0) inGap++;
+    const { offAtDown, onAim, seen } = await page.evaluate(
+      () => (window as unknown as { __gap: { offAtDown: string[] | null; onAim: boolean; seen: string[] } }).__gap,
+    );
     const who = (Object.keys(names) as K[]).find((k) => names[k] === aim.who)!;
     const picked = await pickedOnceBack(page, names);
-    lines.push(`move ${i + 1}: touched ${aim.who} (${aim.off ? 'drawn, still off' : 'just back'}); off at the touch: [${offAtDown?.join(', ') ?? 'no touch seen'}]; picked [${picked.join(', ')}]`);
-    expect(picked.filter((p) => p !== who), `after move ${i + 1}, a touch on ${aim.who}'s label picks no one else\n${lines.join('\n')}`).toEqual([]);
-    // Put the pick back, so the next move starts with nobody picked.
-    if (picked.includes(who)) {
-      await page.waitForTimeout(500);
-      await page.getByRole('button', { name: aim.who, exact: true }).tap();
-      await expect.poll(() => pickedNow(page, names)).toEqual([]);
+    lines.push(
+      `move ${i + 1}: touched ${aim.who} (${aim.off ? 'drawn, still off' : 'just back'})${onAim ? '' : ', but it had slid from under the finger'}; ` +
+        `off at the touch: [${offAtDown?.join(', ') ?? 'no touch seen'}]; picked [${picked.join(', ')}]; ${seen.join('; ')}`,
+    );
+    // A touch that missed the label (it slid away) is a touch on the scene, which picks the figure under the finger:
+    // only a touch on the label is judged here.
+    if (onAim) {
+      if (offAtDown && offAtDown.length > 0) inGap++;
+      expect(picked.filter((p) => p !== who), `after move ${i + 1}, a touch on ${aim.who}'s label picks no one else\n${lines.join('\n')}`).toEqual([]);
     }
+    // Put the picks back, so the next move starts with nobody picked.
+    for (const k of picked) {
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: names[k as K], exact: true }).tap();
+    }
+    await expect.poll(() => pickedNow(page, names)).toEqual([]);
   }
   console.log(lines.join('\n'));
   return inGap;
@@ -170,7 +196,7 @@ test('level 9: a touch on a time label as the labels come back after a move pick
     return n % 2 === 1 ? TRAVELLERS.filter((t) => there.has(t)) : TRAVELLERS.filter((t) => !there.has(t));
   };
   const inGap = await touchAfterEachMove(page, SPOKEN9, plan, lantern);
-  expect(inGap, 'touches that landed while some labels were still off').toBeGreaterThanOrEqual(3);
+  expect(inGap, 'touches on the label that landed while some labels were still off').toBeGreaterThanOrEqual(3);
   expectClean(faults);
 });
 
@@ -187,6 +213,6 @@ test('level 11: a touch on a name label as the labels come back after a move pic
   await open(page, level11.id, level11.number, SPOKEN11);
   const { moves, side } = firstMoves11(6);
   const inGap = await touchAfterEachMove(page, SPOKEN11, moves, side);
-  expect(inGap, 'touches that landed while some labels were still missing').toBeGreaterThanOrEqual(3);
+  expect(inGap, 'touches on the label that landed while some labels were still missing').toBeGreaterThanOrEqual(3);
   expectClean(faults);
 });
