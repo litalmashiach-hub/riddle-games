@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_INFO, releaseAsked, releaseBlockers, type AppInfo } from './appInfo';
+import { APP_INFO, ASK_FOR_RATING, releaseAsked, releaseBlockers, type AppInfo } from './appInfo';
 import { policyPhrases, privacyPolicy } from './privacyPolicy';
 import { STORED_KEYS } from '@riddle/engine';
 
@@ -89,6 +89,21 @@ describe('the privacy policy text', () => {
       'your choices for graphics quality, sound and music;',
       'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that it opens as you left it; the game erases them when you solve the riddle, restart it or leave it for another screen.',
     ]);
+  });
+
+  it('names the two dates of the App Store rating request when the app asks for one, and leaves them out when it does not', () => {
+    const points = (info: AppInfo) => privacyPolicy(info).sections.find((s) => s.heading === 'What is saved on your device')!.blocks.find((b): b is { points: string[] } => typeof b !== 'string')!.points;
+    const apple = (info: AppInfo) => privacyPolicy(info).sections.find((s) => s.heading === 'Apple')!.blocks;
+    const asks = { ...READY, asksForRating: true };
+    expect(points(asks)).toHaveLength(STORED_KEYS.length);
+    expect(points(asks)[0]).toBe('the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating;');
+    expect(points(asks).slice(1)).toEqual(points(READY).slice(1));
+    expect(apple(asks)).toHaveLength(2);
+    expect(apple(asks)[1]).toMatch(/^After you have solved a few riddles, the game may ask your device to show Apple's own request for an App Store rating\..*the game itself sends nothing\.$/);
+    expect(apple(READY)).toHaveLength(1);
+    expect(JSON.stringify(privacyPolicy(READY))).not.toMatch(/rating/i);
+    // The policy that the app shows follows the switch.
+    expect(APP_INFO.asksForRating).toBe(ASK_FOR_RATING);
   });
 
   it('gives the search of the built files words from every sentence, the name and the blanks cut out', () => {
