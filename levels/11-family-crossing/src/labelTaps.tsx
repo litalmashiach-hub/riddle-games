@@ -23,8 +23,9 @@ export interface LabelTaps<K extends string> {
   /** A press on the label of `id` with no finger (VoiceOver, a switch, a key): picks `id`. */
   press(id: K): void;
   /**
-   * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger; off every label's
-   * drawing, the figure drawn under the finger, or else the owner of the label nearest the finger.
+   * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger, also of one drawn but
+   * still switched off; off every label's drawing, the figure drawn under the finger, or else the owner of the label
+   * nearest the finger.
    */
   tap(id: K, x: number, y: number): void;
 }
@@ -114,6 +115,17 @@ export function useLabelTaps<K extends string>(
           }
           if (d === 0) onDrawing = true;
         }
+        // After a move the labels come back on one at a time, a frame or more apart (each is drawn by its own
+        // root), and the browser moves a touch on a label still off to the nearest one that is on ("touch
+        // adjustment"). The player aimed at the label under the finger, so its owner is picked: the game itself
+        // refuses while a move plays or the level is over, as it does for a label that is on.
+        if (!onDrawing) {
+          const off = offLabelAt(labels.current, ids, x, y);
+          if (off) {
+            best = off;
+            onDrawing = true;
+          }
+        }
         if (!onDrawing) {
           const { camera, gl } = getThree();
           best = figureAt(gl.domElement, camera, figures.current, x, y) ?? best;
@@ -155,6 +167,22 @@ function figureAt<K extends string>(canvas: HTMLElement, camera: THREE.Camera, f
     });
   }
   return best;
+}
+
+/**
+ * The owner of a label that is drawn under (x, y) but switched off, or null. A hidden label (`data-off` on its
+ * wrapper, or hidden by style) is not drawn, and is no aim.
+ */
+function offLabelAt<K extends string>(labels: Partial<Record<K, HTMLElement>>, ids: readonly K[], x: number, y: number): K | null {
+  for (const k of ids) {
+    const el = labels[k];
+    if (!el || !el.isConnected || takesTaps(el) || el.closest('[data-off]')) continue;
+    const b = el.closest('button');
+    if (!b || getComputedStyle(b).visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return k;
+  }
+  return null;
 }
 
 /** A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. */
