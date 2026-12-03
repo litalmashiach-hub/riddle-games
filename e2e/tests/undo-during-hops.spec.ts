@@ -28,7 +28,8 @@ import { expect, musicOff, passRulesCard, test, waitForSession } from './fixture
  * tells a test page of (`__hopsBegun`): a boing for each. Beside other browsers drawn in software (this file's own
  * tests in other workers did it), a frame here can take two seconds and the hops pass with none begun: the
  * machine is too busy. So the tests of this file take turns, one browser at a time whatever the number of workers
- * (see `oneAtATime`), and a loss left alone with no hop begun is played again.
+ * (see `oneAtATime`); before each loss the test waits until the page draws steadily again (frames, not a set time),
+ * and a loss left alone with no hop begun is played again, up to eight times.
  */
 
 const LEVELS = [
@@ -198,39 +199,51 @@ const framesInHops = (page: Page) =>
     [HOPS_FROM_MS, HOPS_MS],
   );
 
-/** Waits (at most a minute) until the page draws at least `fps` frames a second again. */
+/**
+ * Waits until the page draws at least `fps` frames a second, two seconds on end: the game's own frames, not a
+ * set time. Beside other browsers drawn in software, a page can draw nothing for seconds at a stretch, and a loss
+ * played then has its hops pass with no frame. Waits up to three minutes, as long as the others take; returns
+ * whether the page got there (a loss is still played if not, and judged as it comes).
+ */
 async function untilDrawing(page: Page, fps = ENOUGH_FRAMES) {
-  await page
+  return page
     .waitForFunction(
       (fps) => {
         const f = (window as any).__hops.frames as number[];
         const now = performance.now();
-        return f.filter((t) => t > now - 1000).length >= fps;
+        return f.filter((t) => t > now - 1000).length >= fps && f.filter((t) => t > now - 2000 && t <= now - 1000).length >= fps;
       },
       fps,
-      { polling: 250, timeout: 60_000 },
+      { polling: 250, timeout: 180_000 },
     )
-    .catch(() => {});
+    .then(
+      () => true,
+      () => false,
+    );
 }
+
+/** How often a loss left alone is played again when no hop of it was drawn. */
+const TRIES = 8;
 
 /**
  * Plays a loss left alone (by `start`, which makes the losing move), and judges it: one boing for each hop that the
  * scene began (it tells the page of each, see `arm`), no more and no fewer. Every try is judged, so a boing that
- * goes missing only once fails at once. A loss is played again (at most four times) only when no hop began at all:
- * on a busy machine the hops can go by without a frame, and there is then nothing to judge. The count of hops begun
- * is not held to the hops due: drawn slowly, the scene leaves out a last hop that would come after the slip, and
- * its boing with it. Returns the last try's boings, its hops begun, and how its hops were drawn.
+ * goes missing only once fails at once. A loss is played again (up to TRIES times) only when no hop began at all:
+ * on a busy machine the hops can go by without a frame, and there is then nothing to judge; before each try the
+ * test waits until the page draws again. The count of hops begun is not held to the hops due: drawn slowly, the
+ * scene leaves out a last hop that would come after the slip, and its boing with it. Returns the last try's
+ * boings, its hops begun, and how its hops were drawn.
  */
 async function lossLeftAlone(page: Page, start: () => Promise<unknown>, what: string) {
   let heard: Awaited<ReturnType<typeof boings>> | null = null;
   let begun = 0;
   const said: string[] = [];
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
     if (attempt > 1) {
       await page.evaluate(() => (window.__riddle as any).getState().undo());
       await page.waitForTimeout(2000);
     }
-    await untilDrawing(page);
+    const drawing = await untilDrawing(page);
     await arm(page);
     await start();
     await sceneBegun(page);
@@ -239,19 +252,20 @@ async function lossLeftAlone(page: Page, start: () => Promise<unknown>, what: st
     heard = await boings(page);
     begun = await page.evaluate(() => ((window as any).__hopsBegun as number[]).length);
     const drawn = await framesInHops(page);
-    said.push(`${begun} hops begun, ${heard.all.length} boings at [${heard.all}] ms, ${drawn.count} frames during the hops, the longest wait ${drawn.gap} ms`);
+    said.push(`${begun} hops begun, ${heard.all.length} boings at [${heard.all}] ms, ${drawn.count} frames during the hops, the longest wait ${drawn.gap} ms${drawing ? '' : ', played after 3 min of slow drawing'}`);
     expect(heard.all.length, `${what}: a boing for each hop begun, try ${attempt} (${said.join('; ')})`).toBe(begun);
     expect(together(heard.all), `${what}: no two boings at once (${heard.all} ms)`).toBe(false);
     if (begun > 0) break;
   }
   expect(begun, `${what}: a hop was drawn, else this machine is too busy to judge them (${said.join('; ')})`).toBeGreaterThan(0);
+  if (said.length > 1) test.info().annotations.push({ type: 'busy', description: `${what}: ${said.join('; ')}` });
   return { ...heard!, begun, said: said.join('; ') };
 }
 
 /**
  * The tests of this file take turns across workers, so that no two of them draw at once: on a machine that draws
  * in software, two browsers beside each other leave the hops without frames. A lock that a crashed run left is
- * taken after ten minutes.
+ * taken after twenty minutes, longer than any test of this file may run.
  */
 async function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
   const lock = join(tmpdir(), 'riddle-games-undo-during-hops.lock');
@@ -261,7 +275,7 @@ async function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
       break;
     } catch {
       try {
-        if (Date.now() - statSync(lock).mtimeMs > 10 * 60_000) rmSync(lock, { recursive: true, force: true });
+        if (Date.now() - statSync(lock).mtimeMs > 20 * 60_000) rmSync(lock, { recursive: true, force: true });
       } catch {
         // Gone in the meantime: try again.
       }
@@ -349,8 +363,9 @@ function undoDuringTheHops(level: (typeof LEVELS)[number]) {
   };
 }
 
-// Waiting for its turn counts against a test's time: up to five others before it, a minute or so each.
-test.describe.configure({ timeout: 900_000 });
+// Waiting for its turn counts against a test's time: up to five others before it, a minute or so each, and more
+// on a busy machine, where each waits for the page to draw again.
+test.describe.configure({ timeout: 1_140_000 });
 
 for (const level of LEVELS) {
   const nn = String(level.number).padStart(2, '0');
