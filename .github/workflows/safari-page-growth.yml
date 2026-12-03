@@ -1,0 +1,65 @@
+name: Website memory in iPhone Safari (test only)
+
+# TEST ONLY, not for merging. On a hosted Mac, builds the WEBSITE from the commit each job names, puts the memory
+# test's director first in its page (e2e/memtest), serves it from the Mac and plays levels 1 to 10 in Mobile Safari in
+# the iPhone simulator, with nothing attached to the page. Measures WebKit's processes from outside, and lists the
+# page's heap after the 4th level and around a memory warning at the end. Two jobs at once: the side branch as it
+# is (a70add1, the fix in the app build only), and the fix widened to the website (2b75b78).
+# Results go to test/safari-growth-out/<job>. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/safari-page-growth']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safari-page-growth-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: ${{ matrix.job }}
+    runs-on: macos-26
+    timeout-minutes: 200
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: safari-as-it-is
+            ref: a70add1d3f519c89b9d02a4342eab337c80bfc41
+          - job: safari-widened
+            ref: 2b75b7801feee987745de2939f4ca5331411f5e9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The website from ${{ matrix.ref }}, with the director first in its page
+        run: |
+          git fetch --depth=1 origin ${{ matrix.ref }}
+          git worktree add --detach src FETCH_HEAD
+          git -C src log -1 --format='%H %s'
+          npm install -g pnpm@10.28.0
+          (cd src && pnpm install --frozen-lockfile && pnpm build)
+          cp -R e2e/memtest src/e2e/
+          npm --prefix src/e2e/memtest install --no-audit --no-fund
+          src/e2e/memtest/node_modules/.bin/tsx src/e2e/memtest/prepare.ts "$PWD/src/apps/web/dist"
+          grep -o 'effect=null' src/apps/web/dist/assets/*.js | sort | uniq -c || echo "no effect=null in the website bundle"
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: The run in Safari
+        timeout-minutes: 180
+        env:
+          RENDER_MB: '2000'
+          SAMPLE_SECS: '3'
+          GH_TOKEN: ${{ github.token }}
+        run: e2e/memtest/job.sh "${{ matrix.job }}" "e2e/memtest/parts/${{ matrix.job }}.txt"
+      - name: What happened
+        if: always()
+        run: cat out/*/events.txt || true; grep -h WATCHDOG out/*/usage.txt || true
