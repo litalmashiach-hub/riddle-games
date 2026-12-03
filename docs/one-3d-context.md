@@ -64,7 +64,9 @@ check all levels for that.
 ## When the context is lost
 
 - Lost while a level is open and handed back within 2.5 seconds: three.js sets itself up again in the same
-  context, as before.
+  context, as before. The world's soft reflections, drawn once as the level opens, are lost with the context:
+  `WorldStage.tsx` makes and draws them again once for each return, and lets the old ones go
+  (`e2e/tests/reflections-after-lost-context.spec.ts`).
 - Lost and not handed back: the card "This level can't be shown" comes (`SceneGuard.tsx`). "Try again"
   builds the scene again; `takeStage()` sees that the kept context is lost, lets the stage go and makes one
   new one, which is then kept like the first.
