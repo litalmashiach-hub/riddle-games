@@ -21,7 +21,10 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, savedStars, se
  *
  * And when a file can't be fetched: a page left behind by a newer version of the website reloads itself, once,
  * and opens the level; with no network nothing reloads and the card stays; "Try again" fetches a fresh page
- * where one can be had; the app's build never reloads; and nothing saved is lost on any of these ways.
+ * where one can be had; a level's file that failed once is asked for under a new address, so that a browser
+ * that keeps the failure (Safari's engine) opens the level once the file is back, from the card and from the map;
+ * the app's build reloads only when a pressed "Try again" fails in place too; and nothing saved is lost on any
+ * of these ways.
  *
  * A file is held back, or refused, by the test: the game is the production build, unchanged.
  */
@@ -30,8 +33,13 @@ const WEB_BUILD = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app
 const APP_BUILD = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'apps', 'web', 'dist-app');
 
 const level = (n: number) => LEVELS.find((l) => l.number === n)!;
-/** The built file of a level's own code: assets/level-05-bridge-and-torch-<hash>.js. */
-const fileOf = (l: { dir: string }) => new RegExp(`/assets/level-${l.dir}-[\\w-]+\\.js$`);
+/**
+ * The built file of a level's own code: assets/level-05-bridge-and-torch-<hash>.js, also when a new try asks for
+ * it under a new address (…js?retry=1, freshImports.ts).
+ */
+const fileOf = (l: { dir: string }) => new RegExp(`/assets/level-${l.dir}-[\\w-]+\\.js(\\?retry=\\d+)?$`);
+/** The address of the app's build, served beside the website's. */
+const APP_URL = `http://127.0.0.1:${Number(process.env.E2E_APP_PORT ?? Number(process.env.E2E_PORT ?? 4173) + 1)}/`;
 
 const gate = (page: Page) => page.getByTestId('level-gate');
 const sign = (page: Page) => page.getByTestId('level-loading');
@@ -50,6 +58,32 @@ async function hold(page: Page, url: RegExp) {
     else await route.continue();
   });
   return { state, release: open };
+}
+
+/**
+ * A file that fails, and then is back, as Safari's engine (WebKit) sees it: once a module script has failed to
+ * load, the engine keeps that failure for the life of the page, and an import of the same address fails again
+ * without the file even being read. Chromium asks again, so the test plays the engine's part: while the file is
+ * away, every request for it fails; once it is `back()`, a request by its first address still fails as long as
+ * the page is the same one (a fresh page has a fresh engine memory), and only a new address, or a new page,
+ * reads it. `asked` lists every address asked for.
+ */
+async function failsAsWebKitKeepsIt(page: Page, url: RegExp) {
+  const state = { away: true, pages: 0, failedOn: new Set<number>(), asked: [] as string[] };
+  // A new page begins with its own navigation, which is asked for before any of its files.
+  page.on('request', (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) state.pages++;
+  });
+  await page.route(url, async (route) => {
+    const at = route.request().url();
+    state.asked.push(at);
+    const first = !/\?retry=\d+$/.test(at);
+    if (state.away || (first && state.failedOn.has(state.pages))) {
+      if (first) state.failedOn.add(state.pages);
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  return { state, back: () => void (state.away = false) };
 }
 
 /** Everything the page keeps on the device, as text. */
@@ -437,31 +471,159 @@ test('a level left unfinished whose file cannot be fetched keeps its moves throu
   expectClean(faults);
 });
 
-test("the app's build never reloads: a new try asks for the file again in place", async ({ page, faults }) => {
+for (const [name, base] of [['website', ''], ['app', APP_URL]] as const) {
+  test(`${name}: a level whose file failed once opens from the map once the file is back, though the browser keeps the failure`, async ({ page, faults }) => {
+    if (name === 'app') test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
+    const five = level(5);
+    // Unlocked by stars, as a player would have it (the app build has no `?all`), so the map also fetches level 5 ahead.
+    await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < five.number).map((l) => [l.id, 3])));
+    const file = await failsAsWebKitKeepsIt(page, fileOf(five));
+    await page.goto(`${base}?quality=low`);
+    const tab = await watchReloads(page);
+    const kept = await stored(page);
+    await mapButton(page, five.number, five.title).tap();
+    await expect(failedCard(page)).toBeVisible();
+    await failedCard(page).getByRole('button', { name: 'All levels' }).tap();
+    await expect(mapButton(page, five.number, five.title)).toBeVisible();
+
+    // The file is back. Its first address stays failed in this page, as Safari's engine keeps it: the card on the
+    // map asks for the file under a new address, and the level opens, in this very page.
+    file.back();
+    const before = file.state.asked.length;
+    await mapButton(page, five.number, five.title).tap();
+    await passRulesCard(page, five.title);
+    await expect(gate(page)).toHaveCount(0);
+    await expect(page.locator('canvas')).toBeVisible();
+    expect(file.state.asked.slice(before), 'one new address, read once').toEqual([expect.stringMatching(/\?retry=\d+$/)]);
+    expect(await tab.samePage(), 'the same page, never reloaded').toBe(true);
+    expect(tab.count.loads).toBe(0);
+    expect(JSON.parse(await stored(page)).filter(([k]: [string]) => k !== 'riddle-games:level:v1'), 'nothing else kept on the device changed').toEqual(
+      JSON.parse(kept).filter(([k]: [string]) => k !== 'riddle-games:level:v1'),
+    );
+
+    dropRefused(faults, fileOf(five));
+    if (name === 'app') faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(APP_URL));
+    expectClean(faults);
+  });
+}
+
+test("the app's build: \"Try again\" asks for the level's file under a new address, and opens it in place once it can be read", async ({ page, faults }) => {
   test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
   const five = level(5);
-  const app = `http://127.0.0.1:${Number(process.env.E2E_APP_PORT ?? Number(process.env.E2E_PORT ?? 4173) + 1)}/`;
-  // Unlocked by stars, as a player would have it: the app build has no `?all`.
   await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < five.number).map((l) => [l.id, 3])));
-  const file = await hold(page, fileOf(five));
-  file.state.refuse = true;
-  file.release();
-  await page.goto(`${app}?quality=low`);
+  const file = await failsAsWebKitKeepsIt(page, fileOf(five));
+  await page.goto(`${APP_URL}?quality=low`);
   const tab = await watchReloads(page);
   await mapButton(page, five.number, five.title).tap();
   await expect(failedCard(page)).toBeVisible();
-  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
-  await expect.poll(() => file.state.asked, 'the file is asked for anew').toBeGreaterThanOrEqual(2);
-  await expect(failedCard(page)).toBeVisible();
-  file.state.refuse = false;
+
+  // The file is back, its first address still failed in this page (Safari's engine): "Try again" opens the level
+  // in place, from a new address, with no reload.
+  file.back();
+  const before = file.state.asked.length;
   await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
   await passRulesCard(page, five.title);
   await expect(gate(page)).toHaveCount(0);
+  await expect(page.locator('canvas')).toBeVisible();
+  expect(file.state.asked.slice(before), 'one new address, read once').toEqual([expect.stringMatching(/\?retry=\d+$/)]);
   expect(await tab.samePage(), 'the page was never reloaded').toBe(true);
   expect(tab.count.loads).toBe(0);
 
   dropRefused(faults, fileOf(five));
-  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(app));
+  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(APP_URL));
+  expectClean(faults);
+});
+
+/** A level left unfinished, three moves in, as the website's build saves it: the app's build keeps the very same save. */
+async function unfinishedSave(page: Page, l: (typeof LEVELS)[number]) {
+  await page.goto(`?debug&quality=low#/level/${l.id}`);
+  await waitForSession(page, l.id);
+  await passRulesCard(page, l.title);
+  for (const [i, move] of l.moves.slice(0, 3).entries()) await playMove(page, move, i + 1);
+  const saved = await page.evaluate(() => localStorage.getItem('riddle-games:level:v1'));
+  expect(saved).toContain(`"level":"${l.id}"`);
+  await page.goto('about:blank');
+  return saved!;
+}
+
+/** Opens the app's build with a level left unfinished: it opens that level at once, as the app does after iOS ended it. */
+async function openAppWithSave(page: Page, saved: string) {
+  await page.addInitScript((text) => {
+    // Once, as the device had it before this start; later loads find what the game itself kept.
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('riddle-games:level:v1', text);
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, saved);
+  await page.goto(`${APP_URL}?quality=low`);
+}
+
+test("the app's build: a \"Try again\" that fails in place too brings a fresh page, once for the press, with the level and its moves kept", async ({ page, faults }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
+  const two = level(2);
+  const saved = await unfinishedSave(page, two);
+  const save = () => page.evaluate(() => localStorage.getItem('riddle-games:level:v1'));
+  const file = await failsAsWebKitKeepsIt(page, fileOf(two));
+  await openAppWithSave(page, saved);
+  await expect(failedCard(page)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#/level/${two.id}$`));
+  const tab = await watchReloads(page);
+
+  // The file is still away: the new try in place fails, and the press brings a fresh page, which says so again.
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await expect.poll(() => tab.count.loads, 'one fresh page for the press').toBe(1);
+  await expect(failedCard(page)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#/level/${two.id}$`));
+  expect(await save(), 'the moves, kept on the device').toBe(saved);
+  expect(file.state.asked.some((u) => /\?retry=\d+$/.test(u)), 'the try in place asked for a new address').toBe(true);
+  // Never by itself: the card stays.
+  await page.waitForTimeout(3000);
+  expect(tab.count.loads, 'no more reloads by itself').toBe(1);
+  await expect(failedCard(page)).toBeVisible();
+
+  // The file is back: "Try again" opens the level in place, with its moves.
+  file.back();
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await passRulesCard(page, two.title);
+  await expect(gate(page)).toHaveCount(0);
+  expect(tab.count.loads, 'opened in place').toBe(1);
+  expect(await save(), 'the moves, as they were left').toBe(saved);
+
+  dropRefused(faults, fileOf(two));
+  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(APP_URL));
+  expectClean(faults);
+});
+
+test("the app's build: a file that several levels share, failed once, is mended by the fresh page that \"Try again\" brings", async ({ page, faults }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
+  const two = level(2);
+  // A file that level 2's own file imports outright, other than the first script, the play screen and the 3D library.
+  const own = readdirSync(join(APP_BUILD, 'assets')).find((f) => fileOf(two).test(`/assets/${f}`))!;
+  const shared = [...readFileSync(join(APP_BUILD, 'assets', own), 'utf8').matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([\w.-]+\.js)["']/g)]
+    .map((m) => m[1])
+    .find((f) => !/^(index|three|PlayScreen)-/.test(f));
+  expect(shared, 'level 2 imports a shared file').toBeTruthy();
+  const sharedUrl = new RegExp(`/assets/${shared!.replace(/[.-]/g, '\\$&')}$`);
+  const saved = await unfinishedSave(page, two);
+  const save = () => page.evaluate(() => localStorage.getItem('riddle-games:level:v1'));
+
+  // The shared file fails once and is back at once; but this page keeps the failure (Safari's engine), and a new
+  // address for level 2's own file still imports the shared one by its first address.
+  const file = await failsAsWebKitKeepsIt(page, sharedUrl);
+  await openAppWithSave(page, saved);
+  await expect(failedCard(page)).toBeVisible();
+  file.back();
+  const tab = await watchReloads(page);
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  // The try in place can't mend it; the fresh page can, and opens the level with its moves.
+  await passRulesCard(page, two.title);
+  await expect(gate(page)).toHaveCount(0);
+  expect(tab.count.loads, 'one fresh page for the press').toBe(1);
+  expect(await save(), 'the moves, as they were left').toBe(saved);
+
+  dropRefused(faults, sharedUrl);
+  dropRefused(faults, fileOf(two));
+  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(APP_URL));
   expectClean(faults);
 });
 
@@ -568,7 +730,7 @@ test.describe('the website published again under an open page', () => {
       // The test's own doing: another address than the suite's, and the old files that are gone.
       faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(site.url));
       const gone = new Set(readdirSync(join(WEB_BUILD, 'assets')).filter((f) => f.endsWith('.js')));
-      faults.badRequests = faults.badRequests.filter((t) => !(t.startsWith(`${site.url}assets/`) && gone.has(t.split(' ')[0].split('/').pop()!)));
+      faults.badRequests = faults.badRequests.filter((t) => !(t.startsWith(`${site.url}assets/`) && gone.has(t.split(' ')[0].split('/').pop()!.split('?')[0])));
       faults.consoleErrors = faults.consoleErrors.filter((t) => !/Failed to load resource/.test(t));
       expectClean(faults);
     });

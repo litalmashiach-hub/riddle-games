@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Button } from '../components/Button';
 import { HomeIcon, RestartIcon } from '../components/Icons';
 import { ENDLESS_TITLE } from '../endless/card';
-import { reloadIfPublishedAgain, reloadToTryAgain } from '../freshPage';
+import { reloadAsLastResort, reloadIfPublishedAgain, reloadToTryAgain } from '../freshPage';
 import { endlessLoaded, loadEndless, loadPlayScreen, playScreenLoaded } from '../levelPreload';
 import type { LevelEntry } from '../levels';
 // The type alone: the play screen's code is fetched below, when a level is opened.
@@ -37,6 +37,9 @@ function here(entry: LevelEntry): Ready | null {
  * loading sign; then the play screen, which the level's saved moves come back into as before. If the code
  * can't be fetched, a card says so, with a way to try again and a way back to the map: never a blank screen.
  * On the website, a page left behind by a newer version of the game reloads itself instead, once (freshPage.ts).
+ * A new try, from the card or from the map, asks for the level's file under a new address, so that Safari's
+ * engine fetches it again (freshImports.ts); in the app, a pressed new try that fails all the same reloads the
+ * page, as the last resort.
  *
  * Give it a `key` per level, so that each level opened is a new gate.
  */
@@ -92,6 +95,8 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
   });
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
+  /** The number of the last try that "Try again" asked for in place. */
+  const pressedTry = useRef(-1);
   const waiting = !ready;
   /** False once the gate has left the screen. */
   const shown = useRef(true);
@@ -104,6 +109,7 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
   useEffect(() => {
     if (!waiting) return;
     let live = true;
+    const asked = pressedTry.current === tries;
     load().then(
       (got) => {
         if (live) setReady({ got });
@@ -111,6 +117,8 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
       (e) => {
         // Kept in the console for whoever looks into it; the player gets the card.
         console.warn(`${opening}: the code could not be loaded.`, e);
+        // A new try that the player asked for failed too: in the app, a fresh page (freshPage.ts).
+        if (asked && reloadAsLastResort(() => live)) return;
         // If the game was published again under this open page, its files are gone for good: the new page is
         // fetched, and opens this level. Otherwise the card (freshPage.ts).
         void reloadIfPublishedAgain(() => live).then((reloading) => {
@@ -136,7 +144,8 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
             // The loading sign again; then a fresh page where one can be had, else a new try in place.
             setFailed(false);
             void reloadToTryAgain(() => shown.current).then((reloading) => {
-              if (!reloading) setTries((n) => n + 1);
+              if (reloading) return;
+              setTries((n) => (pressedTry.current = n + 1));
             });
           }}
         />

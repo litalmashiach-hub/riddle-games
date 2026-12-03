@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { freshLevelImports } from './freshImports';
 import { releaseChecks } from './releaseChecks';
 import { nameForMode, withShownName } from './src/about/pageName';
 
@@ -80,7 +81,7 @@ export default defineConfig(({ mode }) => {
   return {
     // Relative base so the build works on GitHub Pages, Vercel or any static host.
     base: './',
-    plugins: [shownNameInPage(mode), react(), tailwindcss(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks()],
+    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks()],
     build: {
       outDir: appShell ? 'dist-app' : 'dist',
       chunkSizeWarningLimit: 2000,
