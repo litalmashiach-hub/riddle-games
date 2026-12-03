@@ -1,0 +1,73 @@
+name: Rating prompt in the iPhone simulator (test only)
+
+# TEST ONLY, never for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac from the game as this
+# branch's parent commit has it, with a director in its page (e2e/ratingsim) that wins levels with nothing attached,
+# and shows when the app asks iOS for an App Store rating: not on the day of the first win, once on a later day over
+# the fifth-or-later new riddle's win card, and not again the same day. Results go to the branch
+# test/rating-prompt-out/<label>. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/rating-prompt-mac-test']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rating-prompt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rating:
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iphone
+            device: 'iPhone 17 Pro|iPhone 16 Pro|iPhone 17'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: |
+          git log -4 --format='%H %s'
+          echo "GAME_SHA=$(git log -1 --format=%H --invert-grep --grep='^TEST ONLY')" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the director, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/ratingsim/prepare.ts
+          pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 30
+          ls build/ios/Build/Products/Release-iphonesimulator/App.app
+      - name: The rating request in the simulator
+        timeout-minutes: 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: e2e/ratingsim/publish.sh
+        run: e2e/ratingsim/run.sh "${{ matrix.label }}" "${{ matrix.device }}"
+      - name: What happened
+        if: always()
+        run: |
+          cat out/*/events.txt || true
+          cat out/*/summary.txt || true
+          cat out/*/rating-lines.txt || true
+          tail -n 60 out/*/device-log.txt || true
