@@ -25,6 +25,12 @@ WebKit to keep.
   does nothing.
 - A level that opens while the one before is still being taken down ("Next level", the next Endless Jugs
   riddle) waits for that, a few milliseconds, so two scenes never draw with one renderer.
+- One play screen at a time has the stage: the one that took it, until it hands it back as it closes. Today two
+  play screens are never up together, since `App.tsx` lets the old screen leave before the next one comes
+  (`AnimatePresence mode="wait"`; a unit test pins it). Should that change (a cross-fade between levels), a
+  second screen that asks for the stage while another has it is refused: in development with an error and the
+  "can't be shown" card, in a build for players with a warning, and it waits until the first screen hands the
+  stage back, so the new level is drawn a moment later.
 
 ## What a level must free
 

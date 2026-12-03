@@ -38,10 +38,10 @@ it replaced a live geometry's attribute (see `docs/one-3d-context.md`): `Release
 A heap that rises by a steady step with each entry means something keeps the old level alive: take two heap
 snapshots a few entries apart and look at what holds the extra objects.
 
+That is how the renderer leak fixed by `apps/web/src/components/ReleaseOnLeave.tsx` was found.
+
 To check every level once, each played to its win:
 
 ```bash
 MEM_LEVELS=all MEM_ENTRIES=1 MEM_SOAK=0 MEM_WIN=1 pnpm test:e2e:memory
 ```
-
-That is how the renderer leak fixed by `apps/web/src/components/ReleaseOnLeave.tsx` was found.

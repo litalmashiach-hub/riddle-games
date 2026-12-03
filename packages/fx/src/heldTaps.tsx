@@ -122,7 +122,7 @@ export function takeHeldTap(queue: TapQueue, now: ReturnType<HeldTapsSession['ge
 const HeldTapsContext = createContext<TapQueue | null>(null);
 
 /**
- * Around a level's scene, inside its <Canvas>. `animating` is the session's own busy flag, passed so that this
+ * Around a level's scene, inside the play screen's SceneCanvas. `animating` is the session's own busy flag, passed so that this
  * draws again when a move ends; `blocked` is true while the rules card or the loading curtain is up.
  */
 export function HeldTaps({

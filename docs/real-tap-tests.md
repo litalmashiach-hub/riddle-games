@@ -72,7 +72,9 @@ to another host.
 To learn where things are, the run reads the 3D scene of the untouched build: it puts a
 devtools-style hook on the page before the game starts, to which React hands the 3D root
 (`READ_SCENE` in `e2e/taps/harness.ts`). Nothing in the game was changed for this run, and nothing
-was added to the `?debug` hook.
+was added to the `?debug` hook. Every level of a sitting has a root of its own on the one kept canvas
+(`docs/one-3d-context.md`), so the hook reads the newest root that is still active: the open level's,
+also in a run that plays several levels in one page (`one-3d-context.spec.ts` checks this).
 
 ## When a touch fails
 

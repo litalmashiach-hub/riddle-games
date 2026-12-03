@@ -8,7 +8,7 @@ import { takesTaps, tapFeedback } from './haptics';
 let missed = false;
 
 /**
- * For the level's <Canvas>: its usual pointer events, plus a tick when a tap lands on something in the scene
+ * For the play screen's SceneCanvas: the 3D layer's usual pointer events, plus a tick when a tap lands on something in the scene
  * that listens for taps. A tap on plain scenery, a drag of the camera, and a tap while the scene is busy with
  * an animation (when it takes none) give no tick. On the website this is empty and the canvas is as it was.
  */
