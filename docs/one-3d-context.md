@@ -70,7 +70,10 @@ check all levels for that.
   While the context is lost the stage's renderer draws and sets up nothing (`holdWhileLost()` in
   `sceneStage.ts`), the level compiles its scene again once the context is handed back (`FirstFrames` in
   `PlayScreen.tsx`), and a scene that threw while the context was lost is built again when it comes back, with
-  the card only if that takes longer than 2.5 seconds (`SceneGuard.tsx`).
+  the card only if that takes longer than 2.5 seconds (`SceneGuard.tsx`). If the graphics process goes away
+  just as the stage's context is made (the simulator's did, as the music started), three.js cannot set itself
+  up in it and lets the canvas go: the stage asks for that context back itself, and once it is back gives it up
+  and builds the scene on a new canvas (`waitForBirth()` in `sceneStage.ts`).
 - Lost while no level is open (an iPhone may take it from an app in the background): the next level draws in
   it if it was handed back, and gets one new one if not.
 - The device gives no context at all: nothing is kept, and each "Try again" asks afresh.

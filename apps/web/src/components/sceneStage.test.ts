@@ -364,6 +364,104 @@ describe('stageLost and whenStageBack: a scene that failed while its context was
     await new Promise((r) => setTimeout(r, 5));
     expect(back).toBe(1);
   });
+
+  /**
+   * Stages whose renderer throws while it is set up, as three.js does when the context is lost under it then.
+   * `lostAtBirth` says whether the canvases' contexts are lost (else they came but were no use).
+   */
+  function failingParts(lostAtBirth: boolean) {
+    const canvases: { heard: Set<() => void>; onLost: Set<(e: { preventDefault(): void }) => void>; givenBack: number; lost: boolean }[] = [];
+    let fail = true;
+    const p: StageParts = {
+      canvas: () => {
+        const c = { heard: new Set<() => void>(), onLost: new Set<(e: { preventDefault(): void }) => void>(), givenBack: 0, lost: lostAtBirth };
+        canvases.push(c);
+        const context = {
+          isContextLost: () => c.lost,
+          getExtension: (name: string) => (name === 'WEBGL_lose_context' ? { loseContext: () => void c.givenBack++ } : null),
+        };
+        return {
+          style: {},
+          isConnected: false,
+          remove: () => {},
+          getContext: () => context,
+          addEventListener: (type: string, f: () => void) => (type === 'webglcontextrestored' ? c.heard.add(f) : type === 'webglcontextlost' && c.onLost.add(f)),
+          removeEventListener: (_type: string, f: () => void) => c.heard.delete(f),
+        } as unknown as HTMLCanvasElement;
+      },
+      renderer: () => {
+        if (fail) throw new TypeError("null is not an object (evaluating 'r.getShaderPrecisionFormat(r.VERTEX_SHADER,r.HIGH_FLOAT).precision')");
+        return { getContext: () => ({ isContextLost: () => false }), forceContextLoss: () => {} } as unknown as THREE.WebGLRenderer;
+      },
+    };
+    return {
+      p,
+      canvases,
+      mend: () => void (fail = false),
+      /** "Context lost" comes: whether the page asked for the context back. */
+      lostEvent: (i: number) => {
+        let asked = false;
+        for (const f of canvases[i].onLost) f({ preventDefault: () => void (asked = true) });
+        return asked;
+      },
+      handBack: (i: number) => {
+        const c = canvases[i];
+        c.lost = false;
+        for (const f of [...c.heard]) {
+          c.heard.delete(f);
+          f();
+        }
+      },
+    };
+  }
+
+  it('counts a context lost as the stage was made as lost, and waits for it to come back', () => {
+    const f = failingParts(true);
+    expect(() => takeStage(screen, f.p)).toThrow(/getShaderPrecisionFormat/);
+    expect(stagesMade()).toBe(0);
+    expect(stageLost()).toBe(true);
+    expect(f.canvases[0].givenBack, 'kept until it is back').toBe(0);
+    expect(f.lostEvent(0), 'asks for the context back: three.js no longer does').toBe(true);
+    let back = 0;
+    whenStageBack(() => back++);
+    expect(back).toBe(0);
+
+    f.mend();
+    f.handBack(0);
+    expect(back).toBe(1);
+    expect(stageLost()).toBe(false);
+    expect(f.canvases[0].givenBack, 'then given up').toBe(1);
+    // The scene is made again on a new canvas.
+    const s = takeStage(screen, f.p);
+    expect(f.canvases).toHaveLength(2);
+    expect(stagesMade()).toBe(1);
+    expect(stageLost()).toBe(false);
+    expect(s.gl.getContext().isContextLost()).toBe(false);
+  });
+
+  it('lets a context that was lost as it was made go once another stage is made', () => {
+    const f = failingParts(true);
+    expect(() => takeStage(screen, f.p)).toThrow();
+    expect(stageLost()).toBe(true);
+    // "Try again" while it is away: the next canvas's context is fine.
+    f.mend();
+    takeStage(screen, f.p);
+    expect(stageLost()).toBe(false);
+    f.handBack(0);
+    expect(f.canvases[0].givenBack, 'given up when it comes back').toBe(1);
+    expect(stageLost()).toBe(false);
+  });
+
+  it('gives a context that came but was no use straight back, and does not wait for it', async () => {
+    const f = failingParts(false);
+    expect(() => takeStage(screen, f.p)).toThrow();
+    expect(stageLost()).toBe(false);
+    expect(f.canvases[0].givenBack).toBe(1);
+    let back = 0;
+    whenStageBack(() => back++);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(back).toBe(1);
+  });
 });
 
 describe('freeWith: the blurred copy of a drawn reflection picture goes with the picture', () => {

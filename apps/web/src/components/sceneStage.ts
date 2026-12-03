@@ -34,6 +34,8 @@ const PARTS: StageParts = {
 };
 
 let stage: Stage | null = null;
+/** The canvas of the last stage to be made, while its context, lost as it was made, is not back (`waitForBirth`). */
+let bornLost: HTMLCanvasElement | null = null;
 /** The renderer's own way to give its context up, by renderer: the stage's copy of it does nothing (see `build`). */
 const giveUp = new WeakMap<THREE.WebGLRenderer, () => void>();
 /** How many contexts this page has made so far. One, in a sitting where nothing goes wrong. */
@@ -136,14 +138,18 @@ function build(parts: StageParts): Stage {
   try {
     gl = parts.renderer(canvas);
   } catch (e) {
-    // A context that came but was no use (the iPhone simulator has handed out dead ones) is given back at once.
+    let context: WebGL2RenderingContext | null = null;
     try {
-      (canvas.getContext('webgl2') as WebGL2RenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext();
+      context = canvas.getContext('webgl2') as WebGL2RenderingContext | null;
     } catch {
       /* it never came */
     }
+    if (context?.isContextLost()) waitForBirth(canvas, context);
+    // A context that came but was no use (the iPhone simulator has handed out dead ones) is given back at once.
+    else giveBack(context);
     throw e;
   }
+  bornLost = null;
   made++;
   // The 3D layer ends each level's root by telling the renderer to lose its context, also a renderer it was
   // handed. That is the very thing the stage exists to avoid, so on this renderer the call does nothing;
@@ -152,6 +158,37 @@ function build(parts: StageParts): Stage {
   gl.forceContextLoss = () => {};
   holdWhileLost(gl);
   return { canvas, gl };
+}
+
+function giveBack(context: WebGL2RenderingContext | null) {
+  try {
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    /* already gone */
+  }
+}
+
+/**
+ * A stage whose context was lost while it was being made: three.js could not set itself up in it and threw
+ * ("null is not an object (evaluating '...getShaderPrecisionFormat(...).precision')"). An iPhone's WebKit does
+ * that when its graphics process goes away just then (the simulator's did, on a swamped test Mac, as the music
+ * started). three.js lets go of the canvas when it throws, so the stage asks for the context back itself ("context
+ * lost" comes a moment later, and only a page that asks for it is handed its context back), and WebKit hands it
+ * back once a new graphics process is up. Until then `stageLost()` says so, and `whenStageBack` waits for it. That
+ * context is then given up, and the scene is built again on a new canvas: the old context's memory went with the
+ * old graphics process.
+ */
+function waitForBirth(canvas: HTMLCanvasElement, context: WebGL2RenderingContext) {
+  bornLost = canvas;
+  canvas.addEventListener('webglcontextlost', (event) => event.preventDefault(), { once: true });
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      if (bornLost === canvas) bornLost = null;
+      giveBack(context);
+    },
+    { once: true },
+  );
 }
 
 /**
@@ -200,22 +237,22 @@ export function holdWhileLost(gl: THREE.WebGLRenderer) {
   context.getContextAttributes = () => attributes() ?? asMade;
 }
 
-/** True when the kept stage's context is lost now. */
-export const stageLost = () => !!stage && lost(stage);
+/** True when the kept stage's context is lost now, or, with none kept, the last one was lost as it was made. */
+export const stageLost = () => (stage ? lost(stage) : !!bornLost);
 
 /**
- * Calls `back` once the kept stage's context has been handed back (at once if it is not lost). Returns what stops
- * the wait. The canvas is told even while it is out of the page, as after a scene that failed.
+ * Calls `back` once the context `stageLost` speaks of has been handed back (at once if none is lost). Returns
+ * what stops the wait. The canvas is told even while it is out of the page, as after a scene that failed.
  */
 export function whenStageBack(back: () => void): () => void {
-  const s = stage;
-  if (!s || !lost(s)) {
+  const canvas = stage ? (lost(stage) ? stage.canvas : null) : bornLost;
+  if (!canvas) {
     const soon = setTimeout(back, 0);
     return () => clearTimeout(soon);
   }
   const restored = () => back();
-  s.canvas.addEventListener('webglcontextrestored', restored, { once: true });
-  return () => s.canvas.removeEventListener('webglcontextrestored', restored);
+  canvas.addEventListener('webglcontextrestored', restored, { once: true });
+  return () => canvas.removeEventListener('webglcontextrestored', restored);
 }
 
 /**
@@ -315,6 +352,7 @@ export function stageFree(by: object, loud = LOUD): Promise<void> | null {
 /** For tests alone: forgets the stage without touching it. */
 export function forgetStage() {
   stage = null;
+  bornLost = null;
   closing = null;
   holder = null;
   handedBack = null;
