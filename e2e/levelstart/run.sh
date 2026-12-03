@@ -65,8 +65,22 @@ while :; do
   S=$(count stall-ask)
   if [ "${S:-0}" -gt "$STALLS" ]; then
     STALLS=$S
+    ASK=$(grep '"phase": "stall-ask"' "$OUT/marks.jsonl" | tail -n 1)
+    FAULT=$(echo "$ASK" | python3 -c "import json,sys; print(json.loads(sys.stdin.read()).get('fault', 'stop'))")
+    if [ "$FAULT" = kill ]; then
+      # Killed `after` seconds after the director opens the level: the graphics process goes away as the level's
+      # scene, or the stage's context itself, is made. WebKit starts a new one by itself.
+      echo "$ASK" | python3 -c "import json,sys,time; m=json.loads(sys.stdin.read()); time.sleep(max(0, m['t']/1000 + m.get('lead', 25) + m.get('after', 0) - time.time()))"
+      GPU=$(pids 'com\.apple\.WebKit\.GPU' | tr '\n' ' ')
+      for p in $GPU; do kill -KILL "$p" 2> /dev/null; done
+      say "KILL-$S: graphics process(es) $GPU killed, $(echo "$ASK" | python3 -c "import json,sys; m=json.loads(sys.stdin.read()); print(m.get('after'), 's after level', m.get('level'), 'opened')"); load $(sysctl -n vm.loadavg)"
+      for i in 1 2 3 4 5; do sleep 3; shot "kill-$S"; done
+      say "KILL-$S: graphics process(es) now $(pids 'com\.apple\.WebKit\.GPU' | tr '\n' ' ')"
+      marks; keep
+      continue
+    fi
     # Stopped one second before the director opens the level, so the map before it is drawn as usual.
-    AT=$(grep '"phase": "stall-ask"' "$OUT/marks.jsonl" | tail -n 1 | python3 -c "import json,sys; m=json.loads(sys.stdin.read()); print(int(m['t']/1000 + m.get('lead', 25) - 1))")
+    AT=$(echo "$ASK" | python3 -c "import json,sys; m=json.loads(sys.stdin.read()); print(int(m['t']/1000 + m.get('lead', 25) - 1))")
     while [ "$(date +%s)" -lt "${AT:-0}" ]; do sleep 0.5; done
     GPU=$(pids 'com\.apple\.WebKit\.GPU' | tr '\n' ' ')
     say "STALL-$S: graphics process(es) $GPU stopped for $STOP s; load $(sysctl -n vm.loadavg)"

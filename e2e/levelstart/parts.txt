@@ -1,3 +1,4 @@
 # label|device|fall-back device|limit seconds|stop seconds|director config
-# Levels 1 to 6; WebKit's graphics process is stopped for 35 seconds as levels 2 and 5 open (25 s after the ask).
-S|iPhone 17 Pro Max|iPhone 16 Pro Max|3600|35|{"name":"S","levels":[1,2,3,4,5,6],"stallAt":[2,5],"stallLead":25,"fps":6,"rest":20}
+# Levels 1 to 7. As levels 1 to 6 open, WebKit's graphics process is killed, at 1, 0.7, 1.5, 3, 5 and 8 seconds
+# after the level opens: while the stage's context, or a level's scene in it, is being made. WebKit starts a new one.
+K|iPhone 17 Pro Max|iPhone 16 Pro Max|3600|0|{"name":"K","levels":[1,2,3,4,5,6,7],"stallAt":[1,2,3,4,5,6],"fault":"kill","killAfter":[1,0.7,1.5,3,5,8],"stallLead":15,"fps":6,"rest":15}

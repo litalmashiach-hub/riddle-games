@@ -3,12 +3,14 @@
 // and before each level named in `stallAt` it asks the run script outside (run.sh) to stop WebKit's graphics
 // process for a while ("stall-ask" mark), waits `stallLead` seconds, and then opens the level: the level's 3D scene
 // is made while the graphics process does not answer, as on the swamped test Mac where a 3D call threw.
+// With `fault: 'kill'` the run script kills that process instead, `killAfter[i]` seconds after the i-th such level
+// opens, as when it crashed on the swamped test Mac just as a level's 3D context was made.
 // It notes every page error with its message and stack, every "context lost" and "context restored", whether the
 // "This level can't be shown" card came up (even for a moment), and how long the loading curtain stayed.
 // What it did goes out through Capacitor's Preferences store and localStorage, which run.sh reads from outside.
 (() => {
   const cfg = Object.assign(
-    { name: '?', levels: [], stallAt: [], stallLead: 25, fps: 0, rest: 20, startDelay: 15, levelLimit: 600, unlockSound: true },
+    { name: '?', levels: [], stallAt: [], stallLead: 25, fault: 'stop', killAfter: [], fps: 0, rest: 20, startDelay: 15, levelLimit: 600, unlockSound: true },
     window.__levelstartConfig || {},
   );
   const MOVES = window.__levelstartMoves || {};
@@ -106,7 +108,7 @@
     status.pos = pos;
     const stall = cfg.stallAt.includes(pos);
     if (stall) {
-      mark('stall-ask', { id: l.id, lead: cfg.stallLead });
+      mark('stall-ask', { id: l.id, lead: cfg.stallLead, fault: cfg.fault || 'stop', after: (cfg.killAfter || [])[cfg.stallAt.indexOf(pos)] || 0 });
       await sleep(cfg.stallLead * 1000);
     }
     const t1 = Date.now();

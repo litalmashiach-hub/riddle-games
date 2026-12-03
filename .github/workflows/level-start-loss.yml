@@ -2,9 +2,10 @@ name: Level start with a lost 3D context (test only)
 
 # TEST ONLY, never for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac, twice: the side
 # branch as it is (3002505) and with the fix of claude/level-start-lost-context, each with a director in its page
-# that plays levels 1 to 6 by itself (e2e/levelstart). As levels 2 and 5 open, WebKit's graphics process is
-# stopped for 35 seconds, so the level's 3D scene is made while it does not answer: what the swamped test Mac did
-# when a 3D call threw at a level's start. Results go to test/level-start-loss-out/<variant>. No signing, no secrets.
+# that plays levels 1 to 7 by itself (e2e/levelstart). As levels 1 to 6 open, WebKit's graphics process is killed,
+# at a different moment of each level's making, as it crashed on the swamped test Mac just as a level's 3D context
+# was made (e2e/levelstart/parts.txt). The first run stopped it for 35 seconds instead (results in
+# test/level-start-loss-out/<variant>); this one's go to test/level-start-loss-out/kill-<variant>. No signing, no secrets.
 
 on:
   push:
@@ -67,7 +68,7 @@ jobs:
         timeout-minutes: 75
         env:
           GH_TOKEN: ${{ github.token }}
-        run: e2e/levelstart/job.sh "${{ matrix.variant }}" e2e/levelstart/parts.txt
+        run: e2e/levelstart/job.sh "kill-${{ matrix.variant }}" e2e/levelstart/parts.txt
       - name: What happened
         if: always()
         run: cat out/*/events.txt || true; cat out/*/table.md || true; tail -n 80 out/*/device-log-webgl.txt || true
