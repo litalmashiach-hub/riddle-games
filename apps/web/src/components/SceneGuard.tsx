@@ -38,7 +38,9 @@ interface Props {
  * The play session lives outside, so trying again keeps the moves.
  */
 export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) {
-  // A new attempt gets a new key: the boundary and the whole canvas are thrown away and made afresh.
+  // A new attempt gets a new key: the boundary and the level's scene are thrown away and made afresh. The canvas
+  // and its 3D context are the sitting's own (sceneStage.ts): the new scene is drawn in them again, unless the
+  // context is lost, in which case one new canvas with a new context takes their place.
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [lost, setLost] = useState(false);
