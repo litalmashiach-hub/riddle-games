@@ -102,7 +102,7 @@ test('a level: its rules card, the play screen and the scene', async ({ page }) 
   const play = await expectAllNamed(page, cdp, 'play screen');
   const names = play.map((c) => c.name);
   for (const want of ['Back to levels', 'Sound', 'Rules', 'Undo', 'Redo', 'Restart', 'Hint']) expect(names, `the play screen has "${want}"`).toContain(want);
-  expect(names.some((n) => /^(HD|SD) graphics$/.test(n)), 'the graphics button says HD or SD').toBe(true);
+  expect(names, 'the graphics switch has the About screen\'s name').toContain('HD graphics');
   expect(names, 'the scene is named after the level').toContain(`Level ${one.number}: ${one.title}, the riddle's scene`);
   // A name alone is not enough for what is no button: without its role VoiceOver skips the scene and the counter.
   await expect(page.locator('canvas'), 'the scene is a picture to VoiceOver').toHaveRole('img');
@@ -271,8 +271,8 @@ test('when the rules card closes, the focus goes to a button, with no ring or sc
   expect(await scrolled(page), 'nothing scrolled').toBe(false);
 
   // Opened by a button: back to that button. A tap elsewhere first, so that the focus has to be given back, not kept.
-  await page.getByRole('button', { name: /^(HD|SD) graphics$/ }).tap();
-  await page.getByRole('button', { name: /^(HD|SD) graphics$/ }).tap();
+  await page.getByRole('switch', { name: 'HD graphics' }).tap();
+  await page.getByRole('switch', { name: 'HD graphics' }).tap();
   await page.getByRole('button', { name: 'Rules' }).tap();
   await expect(rules).toBeFocused();
   await rules.getByRole('button', { name: "Let's go!" }).tap();
