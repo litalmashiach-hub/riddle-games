@@ -122,7 +122,7 @@ async function winByList(page: Page, n: number): Promise<Riddle & { par: number 
   expect(par, `${where} is no trivial riddle`).toBeGreaterThanOrEqual(3);
   expect(par, `${where} is not too long`).toBeLessThanOrEqual(10);
   // The card's own promise, held to the test's search.
-  await expect(page.getByText(`Solve it in ${par} moves for three stars.`), `${where}: the par on the rules card`).toBeVisible();
+  await expect(page.getByText(`Solve it in ${par} moves, with no hint, for three stars.`), `${where}: the par on the rules card`).toBeVisible();
 
   await press(page.getByRole('button', { name: "Let's go!" }));
   await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 180_000 });

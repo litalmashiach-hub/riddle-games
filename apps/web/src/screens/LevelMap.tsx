@@ -1,11 +1,11 @@
 import type { Progress } from '@riddle/engine';
 import { WORLDS, sfx, useSettings } from '@riddle/fx';
-import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
-import { upNext } from '../journey';
+import { lockedLine, upNext } from '../journey';
 import { ENDLESS_TAGLINE, ENDLESS_TITLE } from '../endless/card';
 import { preloadEndless, preloadLevel } from '../levelPreload';
 import { LEVELS, WORLD_ORDER, type LevelEntry } from '../levels';
@@ -58,6 +58,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
   // The level the player is up to: the first open one without a star. With every level solved there is none,
   // and no card is ringed: the game is finished, and the map opens at its start.
   const current = upNext(LEVELS, progress, (l) => isUnlocked(l, progress));
+  const locked = useLockedNote(progress);
   const currentCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
     currentCard.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -99,7 +100,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
               <div className="flex min-h-0 flex-1 gap-3">
                 {LEVELS.filter((l) => l.world === w).map((entry) => (
                   <div key={entry.id} ref={entry.id === current?.id ? currentCard : undefined} className="h-full w-[10.5rem] shrink-0 grown:w-[calc(10.5rem*var(--text-grow))]">
-                    <LevelCard entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} current={entry.id === current?.id} onPlay={onPlay} compact />
+                    <LevelCard entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} current={entry.id === current?.id} onPlay={onPlay} onLocked={locked.show} compact />
                   </div>
                 ))}
               </div>
@@ -108,6 +109,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
         })}
         <EndlessSection compact onPlay={onEndless} />
       </div>
+      <LockedNote note={locked.note} />
     </div>
   );
 }
@@ -115,6 +117,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
 function TallMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
+  const locked = useLockedNote(progress);
   return (
     <div className="relative h-full overflow-y-auto overflow-x-hidden" style={{ background: MAP_BACKGROUND }}>
       <Backdrop />
@@ -150,7 +153,7 @@ function TallMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress;
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 {levels.map((entry) => (
-                  <LevelCard key={entry.id} entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} onPlay={onPlay} />
+                  <LevelCard key={entry.id} entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} onPlay={onPlay} onLocked={locked.show} />
                 ))}
               </div>
             </motion.section>
@@ -158,11 +161,12 @@ function TallMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress;
         })}
         <EndlessSection onPlay={onEndless} />
       </div>
+      <LockedNote note={locked.note} />
     </div>
   );
 }
 
-function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry: LevelEntry; stars: number; unlocked: boolean; onPlay: (id: string) => void; compact?: boolean; current?: boolean }) {
+function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current }: { entry: LevelEntry; stars: number; unlocked: boolean; onPlay: (id: string) => void; onLocked?: (entry: LevelEntry) => void; compact?: boolean; current?: boolean }) {
   const look = WORLDS[entry.world];
   const grown = useTextGrown();
   const playable = !!entry.level && unlocked;
@@ -173,7 +177,15 @@ function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry
     <motion.button
       whileHover={playable ? { y: compact ? -3 : -6, rotate: -0.6 } : undefined}
       whileTap={playable ? { scale: 0.97 } : undefined}
-      onClick={() => (playable ? onPlay(entry.id) : sfx.denied())}
+      onClick={(e) => {
+        if (playable) return onPlay(entry.id);
+        sfx.denied();
+        // A built level that is still locked also answers on the screen: a shake, and a note that says what opens it.
+        if (entry.level && !unlocked) {
+          shake(e.currentTarget);
+          onLocked?.(entry);
+        }
+      }}
       // A finger down on an open card, or the focus on it, is most likely a tap to come: its level is fetched already.
       onPointerDown={playable ? () => preloadLevel(entry) : undefined}
       onFocus={playable ? () => preloadLevel(entry) : undefined}
@@ -305,6 +317,60 @@ function EndlessSection({ compact, onPlay }: { compact?: boolean; onPlay: () => 
       </div>
       <div className="grid gap-4 sm:grid-cols-3">{card}</div>
     </motion.section>
+  );
+}
+
+/** How long the note on a locked level stays up, in ms. */
+export const LOCKED_NOTE_MS = 3200;
+
+/** The note a tap on a locked level brings up: its words, and a count, so a second tap keeps it up afresh. */
+function useLockedNote(progress: Progress) {
+  const [note, setNote] = useState<{ text: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), LOCKED_NOTE_MS);
+    return () => clearTimeout(t);
+  }, [note]);
+  const show = useCallback(
+    (entry: LevelEntry) => {
+      const upTo = upNext(LEVELS, progress, (l) => isUnlocked(l, progress));
+      setNote((was) => ({ text: lockedLine(LEVELS, entry, upTo), n: (was?.n ?? 0) + 1 }));
+    },
+    [progress],
+  );
+  return { note, show };
+}
+
+/** A small side-to-side shake of a locked card, as a "no". Left out under Reduce Motion, as the map's other moves are. */
+function shake(el: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof el.animate !== 'function') return;
+  el.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '-4px' }, { translate: '3px' }, { translate: '0' }], { duration: 360, easing: 'ease-out' });
+}
+
+/**
+ * The note on a locked level, low over the map and clear of its header. It takes no taps, and it is a live
+ * region, so VoiceOver reads it too. It is fixed to the screen, so the tall map's scrolling doesn't carry it off.
+ */
+function LockedNote({ note }: { note: { text: string; n: number } | null }) {
+  return (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-6">
+      <AnimatePresence>
+        {note && (
+          // One note at a time: a second tap changes its words in place and keeps it up longer, never stacks a second.
+          <motion.div
+            key="note"
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            data-testid="locked-note"
+            className="flex max-w-lg items-center gap-2 rounded-2xl bg-[rgb(15_34_54/0.94)] px-4 py-2 text-center font-display text-base font-semibold text-white shadow-xl ring-1 ring-white/25"
+          >
+            <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4" aria-hidden><LockIcon /></span>
+            <span>{note.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

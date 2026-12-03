@@ -342,7 +342,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             wide
             aside={
               <>
-                <HowTo controls={level.controls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun} for three stars.`} />
+                <HowTo controls={level.controls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun}, with no hint, for three stars.`} />
                 <Button tone="gold" className="mt-4 w-full !py-3 text-lg short:mt-3" onClick={() => setShowRules(false)}>Let's go!</Button>
                 {/* As tall as its words, which wrap when grown: never a fixed box they could spill from, and never squeezed
                     (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
