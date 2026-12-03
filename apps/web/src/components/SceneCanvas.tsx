@@ -23,7 +23,12 @@ interface Props {
   onCreated?: (state: RootState) => void;
 }
 
-/** A level's scene is given this long to be taken down before the next one stops waiting for it. It takes a few milliseconds. */
+/**
+ * A level's scene is given this long to be taken down before the next one stops waiting for it. It takes a few
+ * milliseconds; the wait runs out only if the scene never got as far as being drawn (no context, a root that
+ * could not be set up). It is a backstop, so it is left long: cut short, a slow phone's cleanups of a large scene
+ * could still be running when the next level starts to draw.
+ */
 const CLOSE_WAIT_MS = 1000;
 
 interface Held {
@@ -60,6 +65,8 @@ export function SceneCanvas({ children, dpr, camera, events = createPointerEvent
   const box = useRef<HTMLDivElement>(null);
   const size = useBounds(box);
   const held = useRef<Held | null>(null);
+  /** What the stage knows this screen by while it has it: the same object for the screen's whole life. */
+  const [me] = useState(() => ({}));
   const [, lookAgain] = useReducer((n: number) => n + 1, 0);
 
   // The latest callbacks, behind ones that never change: a new function is no new configuration.
@@ -76,12 +83,13 @@ export function SceneCanvas({ children, dpr, camera, events = createPointerEvent
       const h = held.current;
       held.current = null;
       if (!h) return;
-      // The 3D layer finishes with a root half a second after it is unmounted (it would lose the context then;
-      // not this one). The next level need not wait for that, only for the scene's own parts to be gone.
+      // The 3D layer takes the root down once the scene's last cleanups have run, and then tells the renderer to
+      // lose its context (not this one: see sceneStage.ts). The next level waits for the scene's own parts to be
+      // gone, and no longer than CLOSE_WAIT_MS.
       unmountComponentAtNode(h.handle);
-      stageClosing(h.stage, Promise.race([h.gone, new Promise<void>((resolve) => setTimeout(resolve, CLOSE_WAIT_MS))]));
+      stageClosing(h.stage, Promise.race([h.gone, new Promise<void>((resolve) => setTimeout(resolve, CLOSE_WAIT_MS))]), me);
     },
-    [],
+    [me],
   );
 
   useLayoutEffect(() => {
@@ -89,7 +97,14 @@ export function SceneCanvas({ children, dpr, camera, events = createPointerEvent
     if (!into || !size || size.width <= 0 || size.height <= 0) return;
     let h = held.current;
     if (!h) {
-      const busy = stageFree();
+      let busy: Promise<void> | null;
+      try {
+        // Another play screen that still has the stage is refused here: loudly in development (sceneStage.ts).
+        busy = stageFree(me);
+      } catch (thrown) {
+        setError({ thrown });
+        return;
+      }
       if (busy) {
         let live = true;
         void busy.then(() => live && lookAgain());
@@ -98,7 +113,7 @@ export function SceneCanvas({ children, dpr, camera, events = createPointerEvent
         };
       }
       try {
-        const stage = takeStage();
+        const stage = takeStage(me);
         // `?debug` shows the stage to the play-through tests: its renderer, and how many contexts were made.
         if (hasTestFlag('debug')) (window as any).__stage = { gl: stage.gl, made: stagesMade };
         // In the page before the scene is made: the levels' labels look for the canvas's parent.
@@ -132,11 +147,15 @@ export function SceneCanvas({ children, dpr, camera, events = createPointerEvent
       })
       .catch((thrown: unknown) => setError({ thrown }));
     if (root.ready.status === 'fulfilled') {
+      // LastOut stands beside the scene's boundary, not in it: a scene that throws as it is made leaves the
+      // boundary empty, and LastOut must still be there to tell when the root is gone.
       root.render(
-        <SceneErrors report={(thrown) => setError({ thrown })}>
-          <Suspense fallback={null}>{children}</Suspense>
+        <>
+          <SceneErrors report={(thrown) => setError({ thrown })}>
+            <Suspense fallback={null}>{children}</Suspense>
+          </SceneErrors>
           <LastOut tell={tellGone} />
-        </SceneErrors>,
+        </>,
       );
     }
   });

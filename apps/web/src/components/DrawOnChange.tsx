@@ -5,8 +5,8 @@ import type { StoreApi } from 'zustand';
 import { hasTestFlag } from '../appShell';
 
 /**
- * Every level's Canvas uses frameloop="demand" with this component inside it, so a scene is drawn
- * at full rate only while something happens, and at IDLE_FPS while the player only thinks.
+ * SceneCanvas draws every level's scene on demand (frameloop="demand"), with this component inside it, so a scene
+ * is drawn at full rate only while something happens, and at IDLE_FPS while the player only thinks.
  */
 
 /**
@@ -38,7 +38,7 @@ export function DrawOnChange({ session, ready }: { session: StoreApi<SessionStat
   const invalidate = useThree((st) => st.invalidate);
   // Until when every frame is drawn. Shared by both effects below.
   const activeUntil = useRef(performance.now() + FLY_IN_MS);
-  // The fly-in starts when the scene has compiled, which on a slow phone can be seconds after the Canvas opens.
+  // The fly-in starts when the scene has compiled, which on a slow phone can be seconds after the level opens.
   useEffect(() => {
     if (!ready) return;
     activeUntil.current = Math.max(activeUntil.current, performance.now() + FLY_IN_MS);
