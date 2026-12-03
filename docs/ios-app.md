@@ -122,6 +122,58 @@ is fixed to an edge with `max(<its normal gap>, env(safe-area-inset-<edge>))`.
 app build with a stand-in for the native side of the bridge, that each kind of tap makes exactly one
 `Haptics.impact` call. The tick itself can only be felt on a real iPhone.
 
+## Asking for a rating
+
+The app asks iOS, now and then, to show Apple's own card for an App Store rating (the stars, with "Not Now"). The
+game draws no card of its own and asks nothing first: Apple's App Review Guidelines (5.6.1) allow only the system's
+prompt and "will disallow custom review prompts". Nothing is ever withheld from a player who doesn't rate.
+
+**When.** Over the win card of a riddle, about two seconds after the card has come up, and only if all of these hold
+(`apps/web/src/rating.ts`, `RATING_RULE`; `apps/web/src/rating.test.ts` checks each one):
+
+- the riddle was solved for the first time: a replay shows no new engagement;
+- it makes at least 5 riddles solved in all;
+- it is not the day of the first riddle solved on this device (the device's own calendar day);
+- the game has never asked, or asked at least 14 days ago and 5 more riddles have been solved since;
+- the player is still resting on the card: it is up, the game is in front, and nothing has been tapped or pressed
+  since it came (a tap on "Next level", "Play again" or "All levels" leaves it). Never during a riddle, never on the map.
+
+Why: Apple's Human Interface Guidelines, "Ratings and reviews", say to ask "after people have demonstrated engagement",
+for example "when they complete a game level", to avoid "asking for a rating on first launch or during onboarding",
+to look for "natural breaks or stopping points" and not to interrupt "while they're performing a task or playing a
+game", and to allow "at least a week or two between requests, prompting again after people demonstrate additional
+engagement". A won level's card is the game's natural break; five riddles and a second day are engagement shown. iOS
+itself then shows the card at most three times in 365 days, may show nothing at all, never shows it in a TestFlight
+build, and shows it every time in a build run from Xcode or in a simulator. So the game never knows whether it was
+shown, and its rule doesn't try to count iOS's three.
+
+**How.** `apps/mobile/ios/App/App/RatingPlugin.swift`, a Capacitor plugin of the app's own (about 30 lines),
+registered by `GameViewController.swift` before the page loads. Its one method hands the request to StoreKit's
+`AppStore.requestReview(in:)`, the iOS 16 call that replaces SKStoreReviewController's (deprecated in iOS 18), and
+only while the game's window is in front. No plugin package: the maintained ones (`@capacitor-community/in-app-review`
+8.0.0 and `@capawesome/capacitor-app-review` 8.x, both MIT) would add a dependency for these few lines, and the
+Credits page would grow by one. StoreKit is part of iOS, so the Credits page is unchanged. It writes a line to the
+device log, "rating request handed to StoreKit", which the simulator run reads.
+
+**What is kept.** Two dates in the stars' entry (`riddle-games:progress:v1`): `firstWin`, the day of the first riddle
+solved, and `ratingAsked`, the day of the last request with the number of riddles solved then. The number of riddles
+solved is read from the stars. Reset progress clears both with the stars; the app's second copy keeps them as it
+keeps the stars. The privacy policy names them in its first point, and says under "Apple" that a rating, if given,
+goes to Apple. Nothing is sent by the game: StoreKit's request is none of Apple's "required reason" APIs and collects
+nothing for the app, so the privacy manifest and the store's privacy answers ("Data Not Collected") are unchanged.
+
+**The one switch.** `ASK_FOR_RATING` in `apps/web/src/about/appInfo.ts`. Off, the app never asks, keeps neither
+date, and the privacy policy leaves both out (the native plugin stays, and is never called). Turn it off if the game
+goes into the App Store's **Kids Category**: guideline 1.3 says Kids apps "must not include links out of the app,
+purchasing opportunities, or other distractions to kids unless reserved for a designated area behind a parental gate",
+and Apple has published nothing on whether its own rating card is such a distraction.
+
+**Only in the app.** The website build holds none of it: it writes no date, loads no plugin and never asks.
+`e2e/tests/rating-prompt.spec.ts` checks the app build, with a stand-in for the native side of the bridge, at both
+iPhone sizes (one request, about two seconds after the fifth riddle's card, on a later day; none during the riddle,
+on the first day, after a replay or once the card is left), and checks that the website makes no call and that none
+of its scripts holds the request.
+
 ## The privacy manifest
 
 `apps/mobile/ios/App/App/PrivacyInfo.xcprivacy` is the app's privacy manifest. It is in the Xcode project's
@@ -134,8 +186,8 @@ resources, so it is copied to the top of the built `App.app`. It declares:
 
 Before the Preferences plugin the last list was empty, because that was true, not because it was skipped. Apple names five groups of such APIs:
 file timestamps, system boot time, disk space, active keyboards and `UserDefaults`. Apple asks an app to declare
-what its own code calls, and an SDK to declare its own calls in its own manifest. The app's three Swift files call
-none of them. Capacitor and Cordova 8.6.2 carry their own manifests inside their frameworks, also with nothing
+what its own code calls, and an SDK to declare its own calls in its own manifest. The app's four Swift files call
+none of them (the fourth, `RatingPlugin.swift`, calls StoreKit's rating request, which is not one of them). Capacitor and Cordova 8.6.2 carry their own manifests inside their frameworks, also with nothing
 declared, and their sources call none either. The game's stars, settings and unfinished level are kept by the web view's
 `localStorage`, which is WebKit's own storage and not a call to `UserDefaults` by the app.
 

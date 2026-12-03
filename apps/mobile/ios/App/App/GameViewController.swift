@@ -11,6 +11,9 @@ class GameViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // The app's own plugin, the request for an App Store rating (RatingPlugin.swift). Registered here,
+        // before the page loads, so that the page finds it as it finds the installed plugins.
+        bridge?.registerPluginInstance(RatingPlugin())
         guard let webView = webView else { return }
         // No rubber-band bounce, no page scroll, no pinch zoom of the page.
         // (The 3D view has its own pinch, handled inside the game.)
