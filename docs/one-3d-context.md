@@ -65,6 +65,12 @@ check all levels for that.
 - Lost and not handed back: the card "This level can't be shown" comes (`SceneGuard.tsx`). "Try again"
   builds the scene again; `takeStage()` sees that the kept context is lost, lets the stage go and makes one
   new one, which is then kept like the first.
+- Lost while a level's scene is being made (on an iPhone when WebKit's graphics process does not answer for 15
+  seconds, as on a swamped test Mac): WebKit hands back nothing for a new shader or buffer, and three.js throws.
+  While the context is lost the stage's renderer draws and sets up nothing (`holdWhileLost()` in
+  `sceneStage.ts`), the level compiles its scene again once the context is handed back (`FirstFrames` in
+  `PlayScreen.tsx`), and a scene that threw while the context was lost is built again when it comes back, with
+  the card only if that takes longer than 2.5 seconds (`SceneGuard.tsx`).
 - Lost while no level is open (an iPhone may take it from an app in the background): the next level draws in
   it if it was handed back, and gets one new one if not.
 - The device gives no context at all: nothing is kept, and each "Try again" asks afresh.

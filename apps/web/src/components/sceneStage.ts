@@ -150,7 +150,72 @@ function build(parts: StageParts): Stage {
   // `dropStage` keeps the real one.
   giveUp.set(gl, gl.forceContextLoss.bind(gl));
   gl.forceContextLoss = () => {};
+  holdWhileLost(gl);
   return { canvas, gl };
+}
+
+/**
+ * Draws nothing while the renderer's context is lost, and lets no error out that only the loss caused.
+ *
+ * A context can be lost in the middle of a call. An iPhone's WebKit marks it lost when a call to its graphics
+ * process gets no answer in time (15 seconds), and that call then hands back null where three.js expects a
+ * shader or a frame buffer. three.js stops drawing only when the "context lost" event comes, a moment later, and
+ * never stops a compile; until then its own code throws on the nulls ("shaderSource ... must be an instance of
+ * WebGLShader", "WeakMap keys must be objects"). Nothing can be drawn into a lost context anyway, and when it is
+ * handed back three.js builds everything anew, so these three calls skip their work while the context is lost,
+ * and a throw that the loss explains is dropped. Any other throw goes on as before.
+ */
+export function holdWhileLost(gl: THREE.WebGLRenderer) {
+  const lostNow = () => {
+    try {
+      return gl.getContext().isContextLost();
+    } catch {
+      return true;
+    }
+  };
+  const hold = <K extends 'render' | 'setRenderTarget' | 'compile'>(name: K, whileLost: () => ReturnType<THREE.WebGLRenderer[K]>) => {
+    const real = gl[name] as (...args: unknown[]) => ReturnType<THREE.WebGLRenderer[K]>;
+    if (typeof real !== 'function') return;
+    (gl as unknown as Record<K, unknown>)[name] = function (this: THREE.WebGLRenderer, ...args: unknown[]) {
+      if (lostNow()) return whileLost();
+      try {
+        return real.apply(this, args);
+      } catch (thrown) {
+        if (lostNow()) return whileLost();
+        throw thrown;
+      }
+    };
+  };
+  hold('render', () => undefined);
+  hold('setRenderTarget', () => undefined);
+  // Nothing compiled: whoever waits for the compile asks again when the context is back (FirstFrames).
+  hold('compile', () => new Set<THREE.Material>());
+
+  // A lost context names no attributes (null), and the effects' composer reads them as a level's scene is made
+  // ("null is not an object (evaluating '...getContextAttributes().alpha')"). They are the ones it was made with.
+  const context = gl.getContext() as WebGL2RenderingContext;
+  if (typeof context?.getContextAttributes !== 'function') return;
+  const asMade = context.getContextAttributes();
+  const attributes = context.getContextAttributes.bind(context);
+  context.getContextAttributes = () => attributes() ?? asMade;
+}
+
+/** True when the kept stage's context is lost now. */
+export const stageLost = () => !!stage && lost(stage);
+
+/**
+ * Calls `back` once the kept stage's context has been handed back (at once if it is not lost). Returns what stops
+ * the wait. The canvas is told even while it is out of the page, as after a scene that failed.
+ */
+export function whenStageBack(back: () => void): () => void {
+  const s = stage;
+  if (!s || !lost(s)) {
+    const soon = setTimeout(back, 0);
+    return () => clearTimeout(soon);
+  }
+  const restored = () => back();
+  s.canvas.addEventListener('webglcontextrestored', restored, { once: true });
+  return () => s.canvas.removeEventListener('webglcontextrestored', restored);
 }
 
 /**
@@ -165,6 +230,21 @@ export function takeStage(by: object, parts: StageParts = PARTS): Stage {
   if (!stage) stage = build(parts);
   holder = by;
   return stage;
+}
+
+/**
+ * Takes the stage for the play screen `by`, as `takeStage` does, and sets the level up on it with `setUp`. If
+ * `setUp` throws, the stage is handed straight back before the error goes on: else `by` would keep it, with no
+ * scene to take down, and every later level would wait for it in vain.
+ */
+export function takeStageFor<T>(by: object, setUp: (stage: Stage) => T, parts: StageParts = PARTS): T {
+  const s = takeStage(by, parts);
+  try {
+    return setUp(s);
+  } catch (thrown) {
+    stageClosing(s, Promise.resolve(), by);
+    throw thrown;
+  }
 }
 
 /** Lets the kept stage go for good: its renderer's caches, its context and its canvas. */

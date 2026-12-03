@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { dropStage, forgetStage, freeWith, StageTaken, stageClosing, stageFree, stagesMade, takeStage, type StageParts } from './sceneStage';
+import { dropStage, forgetStage, freeWith, holdWhileLost, StageTaken, stageClosing, stageFree, stageLost, stagesMade, takeStage, takeStageFor, whenStageBack, type StageParts } from './sceneStage';
 
 /** Stand-ins for the canvas and the renderer: what the stage asks of them, and a note of what it did. */
 function parts(fail?: () => boolean) {
@@ -175,6 +175,197 @@ describe('the stage has one play screen at a time', () => {
   });
 });
 
+describe('takeStageFor: a level set up on the stage', () => {
+  const other = { name: "level 2's play screen" };
+
+  it('keeps the stage for the screen when the setting up goes through', () => {
+    const { p } = parts();
+    const stage = takeStageFor(screen, (s) => s, p);
+    expect(() => stageFree(other, true)).toThrow(StageTaken);
+    expect(takeStage(screen, p)).toBe(stage);
+  });
+
+  it('hands the stage straight back when the setting up throws, so that the next level can take it', async () => {
+    const { p } = parts();
+    let taken: unknown = null;
+    expect(() =>
+      takeStageFor(
+        screen,
+        (s) => {
+          taken = s;
+          throw new Error('the page refused the canvas');
+        },
+        p,
+      ),
+    ).toThrow('the page refused the canvas');
+    expect(taken).not.toBeNull();
+    // Not refused, as a screen that still had it would be: at most the brief wait for a scene to be taken down.
+    const wait = stageFree(other, true);
+    await wait;
+    expect(stageFree(other, true)).toBeNull();
+    expect(takeStage(other, p)).toBe(taken);
+  });
+});
+
+/** A stand-in renderer whose context can be lost from outside, or in the middle of a call, as an iPhone loses one. */
+function lossyRenderer() {
+  const log = { drawn: 0, targets: 0, compiled: 0 };
+  let lost = false;
+  let loseInCall = false;
+  const attributes = { alpha: true, antialias: false };
+  const context = {
+    isContextLost: () => lost,
+    getContextAttributes: () => (lost ? null : attributes),
+  };
+  /** What a call does: its work, or, when the context goes in the middle of it, the throw three.js makes on the nulls. */
+  const work = (what: keyof typeof log) => {
+    if (loseInCall) {
+      lost = true;
+      throw new TypeError("Argument 1 ('shader') to WebGL2RenderingContext.shaderSource must be an instance of WebGLShader");
+    }
+    log[what]++;
+  };
+  const gl = {
+    getContext: () => context,
+    render: () => work('drawn'),
+    setRenderTarget: () => work('targets'),
+    compile: () => {
+      work('compiled');
+      return new Set(['a material']);
+    },
+  } as unknown as THREE.WebGLRenderer;
+  holdWhileLost(gl);
+  return {
+    gl,
+    log,
+    context: context as unknown as WebGL2RenderingContext,
+    lose: () => void (lost = true),
+    handBack: () => void ((lost = false), (loseInCall = false)),
+    loseInNextCall: () => void (loseInCall = true),
+  };
+}
+
+describe('holdWhileLost: the kept renderer and a context that is lost', () => {
+  it('draws and compiles as before while the context is there', () => {
+    const r = lossyRenderer();
+    r.gl.render(new THREE.Scene(), new THREE.PerspectiveCamera());
+    r.gl.setRenderTarget(null);
+    expect(r.gl.compile(new THREE.Scene(), new THREE.PerspectiveCamera()).size).toBe(1);
+    expect(r.log).toEqual({ drawn: 1, targets: 1, compiled: 1 });
+  });
+
+  it('does nothing while the context is lost, and compiles nothing', () => {
+    const r = lossyRenderer();
+    r.lose();
+    r.gl.render(new THREE.Scene(), new THREE.PerspectiveCamera());
+    r.gl.setRenderTarget(null);
+    expect(r.gl.compile(new THREE.Scene(), new THREE.PerspectiveCamera()).size).toBe(0);
+    expect(r.log).toEqual({ drawn: 0, targets: 0, compiled: 0 });
+    r.handBack();
+    r.gl.render(new THREE.Scene(), new THREE.PerspectiveCamera());
+    expect(r.log.drawn).toBe(1);
+  });
+
+  it('lets no error out that a context lost in the middle of the call caused', () => {
+    for (const call of ['render', 'setRenderTarget', 'compile'] as const) {
+      const r = lossyRenderer();
+      r.loseInNextCall();
+      const run = () => (r.gl[call] as (...a: unknown[]) => unknown)(new THREE.Scene(), new THREE.PerspectiveCamera());
+      expect(run, call).not.toThrow();
+      expect(r.context.isContextLost(), call).toBe(true);
+    }
+  });
+
+  it('lets every other error out', () => {
+    const r = lossyRenderer();
+    r.gl.render = (() => {
+      throw new Error('a fault of the scene');
+    }) as THREE.WebGLRenderer['render'];
+    holdWhileLost(r.gl);
+    expect(() => r.gl.render(new THREE.Scene(), new THREE.PerspectiveCamera())).toThrow('a fault of the scene');
+  });
+
+  it('names the attributes the context was made with while it is lost', () => {
+    const r = lossyRenderer();
+    r.lose();
+    expect(r.context.getContextAttributes()?.alpha).toBe(true);
+  });
+});
+
+describe('stageLost and whenStageBack: a scene that failed while its context was lost', () => {
+  /** A stage whose canvas hears "context restored". */
+  function lossyParts() {
+    let lost = false;
+    const heard = new Set<() => void>();
+    const p: StageParts = {
+      canvas: () =>
+        ({
+          style: {},
+          isConnected: false,
+          remove: () => {},
+          addEventListener: (type: string, f: () => void) => type === 'webglcontextrestored' && heard.add(f),
+          removeEventListener: (_type: string, f: () => void) => heard.delete(f),
+        }) as unknown as HTMLCanvasElement,
+      renderer: () => ({ getContext: () => ({ isContextLost: () => lost }), forceContextLoss: () => {} }) as unknown as THREE.WebGLRenderer,
+    };
+    return {
+      p,
+      lose: () => void (lost = true),
+      handBack: () => {
+        lost = false;
+        // Heard once: the stage listens with { once: true }.
+        for (const f of [...heard]) {
+          heard.delete(f);
+          f();
+        }
+      },
+      waiting: () => heard.size,
+    };
+  }
+
+  it('says whether the kept context is lost', () => {
+    expect(stageLost(), 'no stage yet').toBe(false);
+    const l = lossyParts();
+    takeStage(screen, l.p);
+    expect(stageLost()).toBe(false);
+    l.lose();
+    expect(stageLost()).toBe(true);
+  });
+
+  it('calls back when the context is handed back, once, and not before', () => {
+    const l = lossyParts();
+    takeStage(screen, l.p);
+    l.lose();
+    let back = 0;
+    whenStageBack(() => back++);
+    expect(back).toBe(0);
+    l.handBack();
+    expect(back).toBe(1);
+    expect(l.waiting()).toBe(0);
+  });
+
+  it('stops waiting when told to', () => {
+    const l = lossyParts();
+    takeStage(screen, l.p);
+    l.lose();
+    let back = 0;
+    const stop = whenStageBack(() => back++);
+    stop();
+    l.handBack();
+    expect(back).toBe(0);
+  });
+
+  it('calls back at once, after the moment, when the context is already back', async () => {
+    const l = lossyParts();
+    takeStage(screen, l.p);
+    let back = 0;
+    whenStageBack(() => back++);
+    expect(back).toBe(0);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(back).toBe(1);
+  });
+});
+
 describe('freeWith: the blurred copy of a drawn reflection picture goes with the picture', () => {
   const copy = () => {
     const c = { disposed: 0, dispose: () => void c.disposed++ };
@@ -268,7 +459,7 @@ describe('one 3D context: nothing in the game opens another', () => {
     const play = text(join(root, 'apps/web/src/screens/PlayScreen.tsx'));
     expect(play).toContain('<SceneCanvas');
     const canvas = text(join(root, 'apps/web/src/components/SceneCanvas.tsx'));
-    expect(canvas).toContain('takeStage(me)');
+    expect(canvas).toContain('takeStageFor(me,');
     expect(canvas).toContain('stageFree(me)');
   });
 
