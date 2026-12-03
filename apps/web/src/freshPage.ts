@@ -11,8 +11,12 @@ import { APP_SHELL } from './appShell';
  * kept by the browser, not by the page.
  *
  * A reload is only ever made when the game's own page has just been read from where it lives, so a page that
- * is cut off from the network stays as it is, with its card. The app never reloads: its files are in its
- * bundle and are not published under an open page.
+ * is cut off from the network stays as it is, with its card. The app never reloads by itself: its files are in
+ * its bundle and are not published under an open page. Only a "Try again" whose new try failed too reloads it,
+ * as the last resort (`reloadAsLastResort`).
+ *
+ * Before any of this, a new try already asks for a level's own file under a new address (freshImports.ts), so
+ * Safari's engine, which keeps a script that failed once, really fetches it again.
  */
 
 /** The first script's file name, as a page names it: index-<hash>.js. */
@@ -92,6 +96,23 @@ export async function reloadIfPublishedAgain(stillWanted: () => boolean): Promis
 export async function reloadToTryAgain(stillWanted: () => boolean): Promise<boolean> {
   const { reachable } = await readPageNow();
   if (!reachable || !stillWanted()) return false;
+  location.reload();
+  return true;
+}
+
+/**
+ * The app's last resort, after "Try again" was pressed and the new try in place failed too: a fresh page. In
+ * the app the page is always there (it is in the bundle), so this reloads, once for the one press, and the
+ * player lands on the same level, since the address names it; stars, settings and a level's moves are kept on
+ * the device, not by the page. A new page mends what a new try in place can't: a file shared by several levels,
+ * or the play screen's, that Safari's engine keeps as failed for the life of the page.
+ *
+ * Never by itself, so a file that is really missing brings the card back, never a page that reloads in circles.
+ * On the website the press itself has already reloaded where the page could be read (`reloadToTryAgain`),
+ * and with no network there is nothing to reload into, so this does nothing there.
+ */
+export function reloadAsLastResort(stillWanted: () => boolean): boolean {
+  if (!APP_SHELL || !stillWanted()) return false;
   location.reload();
   return true;
 }
