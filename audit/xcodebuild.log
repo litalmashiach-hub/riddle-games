@@ -1,0 +1,317 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test -project /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit/A11yAudit.xcodeproj -scheme A11yAudit -destination id=B63C1F6F-CC10-40F9-939D-B4B4BD2C62A1 -derivedDataPath /Users/runner/work/riddle-games/riddle-games/build/a11yaudit "-only-testing:A11yAuditUITests/A11yAudit/testAudit" -parallel-testing-enabled NO -disable-concurrent-destination-testing -resultBundlePath /Users/runner/work/riddle-games/riddle-games/out/iphone-pro-max/audit/result.xcresult
+
+Writing result bundle at path:
+	/Users/runner/work/riddle-games/riddle-games/out/iphone-pro-max/audit/result.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:B63C1F6F-CC10-40F9-939D-B4B4BD2C62A1, OS:26.5, name:qa-iphone-pro-max }
+{ platform:iOS Simulator, arch:x86_64, id:B63C1F6F-CC10-40F9-939D-B4B4BD2C62A1, OS:26.5, name:qa-iphone-pro-max }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'A11yAuditUITests' in project 'A11yAudit' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: ab418afddd8defccaed0e4fd38fe16c0
+Build description path: /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/XCBuildData/ab418afddd8defccaed0e4fd38fe16c0.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+    cd /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit/A11yAudit.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+
+ProcessInfoPlistFile /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Info.plist /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/empty-A11yAuditUITests.plist (in target 'A11yAuditUITests' from project 'A11yAudit')
+    cd /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit
+    builtin-infoPlistUtility /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/empty-A11yAuditUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Info.plist
+
+CopySwiftLibs /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest (in target 'A11yAuditUITests' from project 'A11yAudit')
+    cd /Users/runner/work/riddle-games/riddle-games/e2e/qaplay/A11yAudit
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/A11yAuditUITests --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Frameworks --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/PlugIns --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/SystemExtensions --scan-folder /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.QAp5gO/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Products/Debug-iphonesimulator/A11yAuditUITests-Runner.app/PlugIns/A11yAuditUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/riddle-games/riddle-games/build/a11yaudit/Build/Intermediates.noindex/A11yAudit.build/Debug-iphonesimulator/A11yAuditUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+2026-12-03 18:40:54.731903+0000 A11yAuditUITests-Runner[56161:364044] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-03 18:40:57.500.
+Test Suite 'A11yAuditUITests.xctest' started at 2026-12-03 18:40:57.501.
+Test Suite 'A11yAudit' started at 2026-12-03 18:40:57.501.
+Test Case '-[A11yAuditUITests.A11yAudit testAudit]' started.
+    t =     0.00s Start Test at 2026-12-03 18:40:57.502
+    t =     0.27s Set Up
+    t =     0.27s Setting device orientation to Landscape Left
+    t =     0.33s     Wait for com.apple.springboard to idle
+    t =     0.53s Open com.example.riddlegames
+    t =     0.53s     Launch com.example.riddlegames
+    t =     1.01s         Interface orientation changed to Landscape Right
+    t =     1.79s         Setting up automation session
+objc[56161]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106a5c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1069bc398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.44s         Wait for com.example.riddlegames to idle
+    t =     5.15s Setting device orientation to Landscape Left
+    t =     5.18s     Wait for com.example.riddlegames to idle
+    t =     7.34s Getting device orientation
+    t =     7.40s Find the Window (First Match)
+AUDITLOG orientation asked left, device reports 3, window (0.0, 0.0, 956.0, 440.0)
+    t =     8.23s Waiting 300.0s for Any (First Match) to exist
+    t =     9.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     9.30s         Checking existence of `Any (First Match)`
+    t =    10.07s         Capturing element debug description
+    t =    10.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.28s         Checking existence of `Any (First Match)`
+    t =    10.53s Checking existence of `Any (First Match)`
+    t =    10.73s Find the Any (First Match)
+AUDITLOG start: true audit-start
+    t =    10.95s Checking existence of `"audit-start" Image`
+    t =    11.18s Find the "audit-start" Image
+    t =    13.38s Checking existence of `"audit-start" Image`
+    t =    13.53s Find the "audit-start" Image
+AUDITLOG screen map: audit-map ok view=956x440 at 1796323271.170979
+    t =    16.63s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    18.91s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    28.63s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 5315019264.75)
+    t =    28.75s Find the "35 LEGENDARY PUZZLES" StaticText
+AUDITLOG map	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	35 LEGENDARY PUZZLES		48	254,31,176x14
+    t =    28.86s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 4576865472.24)
+    t =    28.96s Find the "WORLD 1" StaticText
+AUDITLOG map	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	WORLD 1		48	72,67,54x14
+    t =    29.03s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 4576868320.29)
+    t =    29.08s Find the "WORLD 2" StaticText
+AUDITLOG map	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	WORLD 2		48	624,67,56x14
+    t =    29.20s Checking existence of `"audit-map ok view=956x440" Image`
+    t =    29.36s Find the "audit-map ok view=956x440" Image
+AUDITLOG audit map: 3 issues in 10 s; marker after: same screen
+    t =    29.57s Checking existence of `"audit-map ok view=956x440" Image`
+    t =    29.74s Find the "audit-map ok view=956x440" Image
+    t =    29.94s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =    29.94s     Wait for com.example.riddlegames to idle
+    t =    29.97s     Find the Application 'com.example.riddlegames'
+    t =    30.05s     Check for interrupting elements affecting "Riddle Games" Application
+    t =    30.15s     Synthesize event
+    t =    30.16s         Find the Application 'com.example.riddlegames'
+    t =    30.26s         Find the Application 'com.example.riddlegames'
+    t =    30.35s         Find the Application 'com.example.riddlegames'
+    t =    30.80s     Wait for com.example.riddlegames to idle
+    t =    33.85s Checking existence of `"audit-map ok view=956x440" Image`
+    t =    33.92s Find the "audit-map ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-moving map touched
+    t =    33.97s Checking existence of `"audit-moving map touched" Image`
+    t =    34.00s Find the "audit-moving map touched" Image
+    t =    36.05s Checking existence of `"audit-moving map touched" Image`
+    t =    36.09s Find the "audit-moving map touched" Image
+AUDITLOG screen settings: audit-settings ok view=956x440 at 1796323293.629819
+    t =    38.52s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    38.80s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    42.33s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 5315024160.139)
+    t =    42.36s Find the "Riddlebrook · Version 1.0" StaticText
+AUDITLOG settings	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	Riddlebrook · Version 1.0		48	66,401,139x15
+    t =    42.40s Checking existence of `"audit-settings ok view=956x440" Image`
+    t =    42.44s Find the "audit-settings ok view=956x440" Image
+AUDITLOG audit settings: 1 issues in 3 s; marker after: same screen
+    t =    42.49s Checking existence of `"audit-settings ok view=956x440" Image`
+    t =    42.52s Find the "audit-settings ok view=956x440" Image
+    t =    42.69s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =    42.69s     Wait for com.example.riddlegames to idle
+    t =    42.69s     Find the Application 'com.example.riddlegames'
+    t =    42.73s     Check for interrupting elements affecting "Riddle Games" Application
+    t =    42.76s     Synthesize event
+    t =    42.77s         Find the Application 'com.example.riddlegames'
+    t =    42.80s         Find the Application 'com.example.riddlegames'
+    t =    42.84s         Find the Application 'com.example.riddlegames'
+    t =    43.20s     Wait for com.example.riddlegames to idle
+    t =    46.30s Checking existence of `"audit-settings ok view=956x440" Image`
+    t =    46.38s Find the "audit-settings ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-moving settings touched
+    t =    46.64s Checking existence of `"audit-moving settings touched" Image`
+    t =    46.71s Find the "audit-moving settings touched" Image
+    t =    48.82s Checking existence of `"audit-moving settings touched" Image`
+    t =    48.88s Find the "audit-moving settings touched" Image
+AUDITLOG screen rules-01: audit-rules-01 ok view=956x440 at 1796323306.456903
+    t =    51.49s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    52.40s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    57.15s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 5315074848.142)
+    t =    57.30s Find the "LEVEL 1 · MEADOW RIVER" StaticText
+AUDITLOG rules-01	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	LEVEL 1 · MEADOW RIVER		48	111,102,180x18
+    t =    57.32s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 5315083296.158)
+    t =    57.35s Find the "1" StaticText
+AUDITLOG rules-01	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	1		48	118,168,10x20
+    t =    57.40s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 5315070016.160)
+    t =    57.47s Find the "2" StaticText
+AUDITLOG rules-01	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	2		48	118,198,10x20
+    t =    57.58s Find the Any (Descendant with identity binding to AX element pid: 56210, elementOrHash.elementID: 5315082784.162)
+    t =    57.68s Find the "3" StaticText
+AUDITLOG rules-01	hitRegion	Hit area is too small	The size of this WebAccessibilityObjectWrapper is too small for user to interact.	3		48	118,228,10x20
+    t =    57.88s Checking existence of `"audit-rules-01 ok view=956x440" Image`
+    t =    57.96s Find the "audit-rules-01 ok view=956x440" Image
+AUDITLOG audit rules-01: 4 issues in 5 s; marker after: same screen
+    t =    58.10s Checking existence of `"audit-rules-01 ok view=956x440" Image`
+    t =    58.19s Find the "audit-rules-01 ok view=956x440" Image
+    t =    58.49s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =    58.49s     Wait for com.example.riddlegames to idle
+    t =    58.49s     Find the Application 'com.example.riddlegames'
+    t =    58.55s     Check for interrupting elements affecting "Riddle Games" Application
+    t =    58.60s     Synthesize event
+    t =    58.61s         Find the Application 'com.example.riddlegames'
+    t =    58.69s         Find the Application 'com.example.riddlegames'
+    t =    58.75s         Find the Application 'com.example.riddlegames'
+    t =    59.23s     Wait for com.example.riddlegames to idle
+    t =    62.71s Checking existence of `"audit-rules-01 ok view=956x440" Image`
+    t =    62.87s Find the "audit-rules-01 ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-moving rules-01 touched
+    t =    63.04s Checking existence of `"audit-moving rules-01 touched" Image`
+    t =    63.16s Find the "audit-moving rules-01 touched" Image
+    t =    65.51s Checking existence of `"audit-moving rules-01 touched" Image`
+    t =    65.57s Find the "audit-moving rules-01 touched" Image
+AUDITLOG screen level-01: audit-level-01 ok view=956x440 at 1796323323.143065
+    t =    68.37s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    69.61s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =    73.98s Checking existence of `"audit-level-01 ok view=956x440" Image`
+    t =    74.05s Find the "audit-level-01 ok view=956x440" Image
+AUDITLOG audit level-01: 0 issues in 4 s; marker after: same screen
+    t =    74.18s Checking existence of `"audit-level-01 ok view=956x440" Image`
+    t =    74.26s Find the "audit-level-01 ok view=956x440" Image
+    t =    74.51s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =    74.51s     Wait for com.example.riddlegames to idle
+    t =    74.54s     Find the Application 'com.example.riddlegames'
+    t =    74.73s     Check for interrupting elements affecting "Riddle Games" Application
+    t =    75.06s     Synthesize event
+    t =    75.07s         Find the Application 'com.example.riddlegames'
+    t =    75.11s         Find the Application 'com.example.riddlegames'
+    t =    75.13s         Find the Application 'com.example.riddlegames'
+    t =    75.53s     Wait for com.example.riddlegames to idle
+    t =    78.66s Checking existence of `"audit-level-01 ok view=956x440" Image`
+    t =    78.87s Find the "audit-level-01 ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-moving level-01 touched
+    t =    79.16s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    79.27s Find the "audit-moving level-01 touched" Image
+    t =    81.35s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    81.41s Find the "audit-moving level-01 touched" Image
+    t =    83.55s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    83.64s Find the "audit-moving level-01 touched" Image
+    t =    85.84s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    85.93s Find the "audit-moving level-01 touched" Image
+    t =    88.07s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    88.15s Find the "audit-moving level-01 touched" Image
+    t =    90.38s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    90.47s Find the "audit-moving level-01 touched" Image
+    t =    92.63s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    92.74s Find the "audit-moving level-01 touched" Image
+    t =    94.89s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    94.92s Find the "audit-moving level-01 touched" Image
+    t =    96.99s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    97.02s Find the "audit-moving level-01 touched" Image
+    t =    99.17s Checking existence of `"audit-moving level-01 touched" Image`
+    t =    99.27s Find the "audit-moving level-01 touched" Image
+    t =   101.50s Checking existence of `"audit-moving level-01 touched" Image`
+    t =   101.56s Find the "audit-moving level-01 touched" Image
+    t =   103.69s Checking existence of `"audit-moving level-01 touched" Image`
+    t =   103.78s Find the "audit-moving level-01 touched" Image
+AUDITLOG screen win-01: audit-win-01 ok view=956x440 at 1796323361.34303
+    t =   106.48s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =   107.36s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =   111.91s Checking existence of `"audit-win-01 ok view=956x440" Image`
+    t =   111.99s Find the "audit-win-01 ok view=956x440" Image
+AUDITLOG audit win-01: 0 issues in 4 s; marker after: same screen
+    t =   112.05s Checking existence of `"audit-win-01 ok view=956x440" Image`
+    t =   112.09s Find the "audit-win-01 ok view=956x440" Image
+    t =   112.17s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =   112.18s     Wait for com.example.riddlegames to idle
+    t =   112.18s     Find the Application 'com.example.riddlegames'
+    t =   112.24s     Check for interrupting elements affecting "Riddle Games" Application
+    t =   112.29s     Synthesize event
+    t =   112.30s         Find the Application 'com.example.riddlegames'
+    t =   112.34s         Find the Application 'com.example.riddlegames'
+    t =   112.39s         Find the Application 'com.example.riddlegames'
+    t =   112.88s     Wait for com.example.riddlegames to idle
+    t =   116.28s Checking existence of `"audit-win-01 ok view=956x440" Image`
+    t =   116.64s Find the "audit-win-01 ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-moving win-01 touched
+    t =   116.87s Checking existence of `"audit-moving win-01 touched" Image`
+    t =   117.00s Find the "audit-moving win-01 touched" Image
+    t =   119.60s Checking existence of `"audit-moving win-01 touched" Image`
+    t =   119.74s Find the "audit-moving win-01 touched" Image
+    t =   122.18s Checking existence of `"audit-moving win-01 touched" Image`
+    t =   122.32s Find the "audit-moving win-01 touched" Image
+    t =   124.88s Checking existence of `"audit-moving win-01 touched" Image`
+    t =   125.17s Find the "audit-moving win-01 touched" Image
+AUDITLOG screen level-33: audit-level-33 ok view=956x440 at 1796323382.8607988
+    t =   127.98s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =   130.17s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =   135.98s Checking existence of `"audit-level-33 ok view=956x440" Image`
+    t =   136.26s Find the "audit-level-33 ok view=956x440" Image
+AUDITLOG audit level-33: 0 issues in 5 s; marker after: same screen
+    t =   136.44s Checking existence of `"audit-level-33 ok view=956x440" Image`
+    t =   136.54s Find the "audit-level-33 ok view=956x440" Image
+    t =   136.77s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =   136.78s     Wait for com.example.riddlegames to idle
+    t =   136.85s     Find the Application 'com.example.riddlegames'
+    t =   136.92s     Check for interrupting elements affecting "Riddle Games" Application
+    t =   137.06s     Synthesize event
+    t =   137.10s         Find the Application 'com.example.riddlegames'
+    t =   137.16s         Find the Application 'com.example.riddlegames'
+    t =   137.26s         Find the Application 'com.example.riddlegames'
+    t =   137.74s     Wait for com.example.riddlegames to idle
+    t =   140.94s Checking existence of `"audit-level-33 ok view=956x440" Image`
+    t =   141.53s Find the "audit-level-33 ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-endless ok view=956x440
+    t =   152.05s Checking existence of `"audit-endless ok view=956x440" Image`
+    t =   152.12s Find the "audit-endless ok view=956x440" Image
+AUDITLOG screen endless: audit-endless ok view=956x440 at 1796323409.692445
+    t =   154.79s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =   155.83s Requesting snapshot of accessibility hierarchy for app with pid 56182
+    t =   160.36s Checking existence of `"audit-endless ok view=956x440" Image`
+    t =   160.44s Find the "audit-endless ok view=956x440" Image
+AUDITLOG audit endless: 0 issues in 4 s; marker after: same screen
+    t =   160.65s Checking existence of `"audit-endless ok view=956x440" Image`
+    t =   160.69s Find the "audit-endless ok view=956x440" Image
+    t =   160.81s Tap Application 'com.example.riddlegames'[0.00, 0.00] -> (239.0, 220.0)
+    t =   160.81s     Wait for com.example.riddlegames to idle
+    t =   160.84s     Find the Application 'com.example.riddlegames'
+    t =   160.98s     Check for interrupting elements affecting "Riddle Games" Application
+    t =   161.17s     Synthesize event
+    t =   161.18s         Find the Application 'com.example.riddlegames'
+    t =   161.21s         Find the Application 'com.example.riddlegames'
+    t =   161.24s         Find the Application 'com.example.riddlegames'
+    t =   161.69s     Wait for com.example.riddlegames to idle
+    t =   164.80s Checking existence of `"audit-endless ok view=956x440" Image`
+    t =   164.99s Find the "audit-endless ok view=956x440" Image
+AUDITLOG moved on after touch 1: audit-done
+    t =   165.16s Checking existence of `"audit-done" Image`
+    t =   165.31s Find the "audit-done" Image
+    t =   165.45s Checking existence of `"audit-done" Image`
+    t =   165.69s Find the "audit-done" Image
+AUDITLOG end: seen endless,level-01,level-33,map,rules-01,settings,win-01; marker audit-done
+    t =   165.88s Terminate com.example.riddlegames:56182
+    t =   167.22s     Interface orientation changed to Portrait
+    t =   172.93s Tear Down
+Test Case '-[A11yAuditUITests.A11yAudit testAudit]' passed (184.915 seconds).
+Test Suite 'A11yAudit' passed at 2026-12-03 18:44:02.421.
+	 Executed 1 test, with 0 failures (0 unexpected) in 184.915 (184.920) seconds
+Test Suite 'A11yAuditUITests.xctest' passed at 2026-12-03 18:44:02.426.
+	 Executed 1 test, with 0 failures (0 unexpected) in 184.915 (184.925) seconds
+Test Suite 'Selected tests' passed at 2026-12-03 18:44:02.431.
+	 Executed 1 test, with 0 failures (0 unexpected) in 184.915 (184.930) seconds
+2026-12-03 18:44:15.550 xcodebuild[53853:358355] [MT] IDETestOperationsObserverDebug: 209.298 elapsed -- Testing started completed.
+2026-12-03 18:44:15.550 xcodebuild[53853:358355] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 18:44:15.551 xcodebuild[53853:358355] [MT] IDETestOperationsObserverDebug: 209.298 sec, +209.298 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/riddle-games/riddle-games/out/iphone-pro-max/audit/result.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
