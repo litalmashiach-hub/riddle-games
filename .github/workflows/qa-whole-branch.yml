@@ -1,0 +1,98 @@
+name: QA whole-branch play-through (test only)
+
+# TEST ONLY, never for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac from the game as
+# this branch's parent commit has it, with a director in its page (e2e/qaplay) that plays it with nothing
+# attached, at a small and a large iPhone, one Mac each: cold launches, every level and Endless Jugs to a win,
+# background and end mid-level, a level whose file can't be read, and Apple's accessibility audit; in this copy
+# also the world's reflections around each lost 3D view (#186), and level 9's label taps by a real finger as the
+# labels relight (#185), then again with level 9's old label code as a control. Results go to the branches
+# test/qa-whole-out-7b209dd/<label>. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/qa-whole-branch-**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-whole-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iphone-se
+            device: 'iPhone SE (3rd generation)|iPhone 16e|iPhone 17'
+          - label: iphone-pro-max
+            device: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: |
+          git log -4 --format='%H %s'
+          echo "GAME_SHA=$(git log -1 --format=%H --invert-grep --grep='^TEST ONLY')" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: Control build with level 9's label code of before #185 (put into the installed app only at the end)
+        run: |
+          cp levels/09-bridge-five/src/labelTaps.tsx /tmp/labelTaps.fix.tsx
+          cp e2e/qaplay/old/labelTaps-05b08b1.tsx.txt levels/09-bridge-five/src/labelTaps.tsx
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          mv apps/web/dist-app apps/web/dist-app-old
+          npx --yes tsx@4.20.6 e2e/qaplay/prepare.ts apps/web/dist-app-old
+          cp /tmp/labelTaps.fix.tsx levels/09-bridge-five/src/labelTaps.tsx
+          git status --short
+          ls apps/web/dist-app-old/assets | grep level-09
+      - name: App content with the director, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          ls apps/web/dist-app/assets | grep level-09
+          npx --yes tsx@4.20.6 e2e/qaplay/prepare.ts
+          pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          ls build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - name: Build the accessibility audit's UI test (made with XcodeGen)
+        run: |
+          set -o pipefail
+          which xcodegen || brew install xcodegen
+          cd e2e/qaplay/A11yAudit
+          xcodegen generate
+          xcodebuild build-for-testing -project A11yAudit.xcodeproj -scheme A11yAudit \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/a11yaudit" 2>&1 | tail -n 20
+      - name: The QA pass in the simulator
+        timeout-minutes: 200
+        env:
+          RENDER_MB: '2000'
+          SAMPLE_SECS: '5'
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: e2e/qaplay/publish.sh
+        run: e2e/qaplay/run.sh "${{ matrix.label }}" "${{ matrix.device }}"
+      - name: What happened
+        if: always()
+        run: |
+          cat out/*/events.txt || true
+          grep -h '"phase": "\(win\|fail\|map-shown\|bg-back\|kill-back\|lost-[a-z-]*\|relight-[a-z-]*\|rating2-[a-z?-]*\|loadfail-[a-z-]*\|done\)"' out/*/marks.jsonl | cut -c1-400 || true
+          cat out/*/audit/test-log.txt || true
