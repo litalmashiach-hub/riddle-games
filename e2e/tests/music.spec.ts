@@ -149,8 +149,10 @@ async function tapNothing(page: Page) {
 const worldOf = (page: Page) => page.evaluate(() => window.__riddle!.getState().level.world as string);
 
 async function expectPlaying(page: Page, scene = 'map') {
-  await expect.poll(async () => (await view(page)).playing, { message: 'the music plays' }).toBe(true);
-  await expect.poll(async () => (await view(page)).piece, { message: `the piece is ${scene}` }).toBe(scene);
+  // The music starts, and changes piece, at a turn of its timer, which a busy page can hold up as long as it holds
+  // up the next notes (below): the same minute for each, not the 20 s that other checks get.
+  await expect.poll(async () => (await view(page)).playing, { message: 'the music plays', timeout: 60_000 }).toBe(true);
+  await expect.poll(async () => (await view(page)).piece, { message: `the piece is ${scene}`, timeout: 60_000 }).toBe(scene);
   const before = await view(page);
   // Notes are made a bar at a time (the slowest piece's bar is 4.4 seconds), by a timer that gets no turn
   // while a level's scene is built: seconds on a quiet machine, many more on a busy one. So this waits for the
