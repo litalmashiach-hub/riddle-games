@@ -171,18 +171,29 @@ function figureAt<K extends string>(canvas: HTMLElement, camera: THREE.Camera, f
 
 /**
  * The owner of a label that is drawn under (x, y) but switched off, or null. A hidden label (`data-off` on its
- * wrapper, or hidden by style) is not drawn, and is no aim.
+ * wrapper, or hidden by style) is not drawn, and is no aim. Where two such labels overlap under the finger, the one
+ * drawn on top is the one the player sees.
  */
 function offLabelAt<K extends string>(labels: Partial<Record<K, HTMLElement>>, ids: readonly K[], x: number, y: number): K | null {
+  const under: K[] = [];
   for (const k of ids) {
     const el = labels[k];
     if (!el || !el.isConnected || takesTaps(el) || el.closest('[data-off]')) continue;
     const b = el.closest('button');
     if (!b || getComputedStyle(b).visibility === 'hidden') continue;
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return k;
+    if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) under.push(k);
   }
-  return null;
+  if (under.length < 2) return under[0] ?? null;
+  // The page's own stack at the point, topmost first. A label it doesn't list (one that takes no pointer) keeps its
+  // place in the list order, behind any it does.
+  const stack = document.elementsFromPoint(x, y);
+  const depth = (k: K) => {
+    const el = labels[k]!;
+    const i = stack.findIndex((e) => e === el || el.contains(e));
+    return i < 0 ? Infinity : i;
+  };
+  return under.reduce((top, k) => (depth(k) < depth(top) ? k : top));
 }
 
 /** A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. */
