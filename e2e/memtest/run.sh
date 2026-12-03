@@ -2,6 +2,11 @@
 # TEST ONLY (branch test/memory-no-inspector), never for merging. One run of the memory test in one new simulator.
 #   run.sh <label> <device name[|fall-back]> <none|inspector> <limit seconds> '<director config json>'
 # "none": the app is launched by `simctl launch` and plays by itself (director.js); nothing attaches to its page.
+# "stacklog" (test/page-growth-run): as "none", but the simulator's launchd, the app and its XPC services get
+# MallocStackLogging=lite and Malloc=1, so WebKit uses the system's malloc (no libpas) and every live block has its
+# allocation stack; malloc_history then lists the page's live memory by stack.
+# test/page-growth-run: at each snapshot (a director 'snap' mark, and before and after each memory warning) the page's
+# process gets `heap` beside `vmmap`, and in "stacklog" mode `malloc_history` too.
 # "inspector": the same app and director, but launched by an Appium session that attaches WebKit's Web Inspector to
 # the page and reads it twice a second (attach.ts). In both, sampler.sh measures the processes from outside.
 # When the director holds on the map (after the levels named in holdAfter, and at the end), the simulator is sent a
@@ -11,7 +16,7 @@ LABEL="$1"; NAME="$2"; MODE="$3"; LIMIT="$4"; CONFIG="$5"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$ROOT/e2e/memtest"
 OUT="$ROOT/out/$LABEL"
-mkdir -p "$OUT/shots" "$OUT/vmmap"
+mkdir -p "$OUT/shots" "$OUT/vmmap" "$OUT/heap"
 APP="$ROOT/build/ios/Build/Products/Release-iphonesimulator/App.app"
 BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xcconfig" | tr -d ' ')
 say() { echo "$(date +%s) $(date -u +%H:%M:%S) [run] $*" | tee -a "$OUT/events.txt"; }
@@ -47,18 +52,72 @@ vm() {
     done
   done
 }
+# capped <seconds> <out file> <command...>: runs the command with its output in the file; stops it after the seconds.
+capped() {
+  local secs="$1" out="$2"; shift 2
+  local t0; t0=$(date +%s)
+  ( "$@" > "$out" 2>&1; echo "exit $?" > "$out.status" ) &
+  local bg=$!
+  while kill -0 "$bg" 2> /dev/null; do
+    if [ $(( $(date +%s) - t0 )) -gt "$secs" ]; then
+      pkill -TERM -P "$bg" 2> /dev/null; sleep 3; kill "$bg" 2> /dev/null
+      echo "stopped after $secs s" > "$out.status"; break
+    fi
+    sleep 2
+  done
+  wait "$bg" 2> /dev/null
+  echo "$(cat "$out.status" 2> /dev/null), $(( $(date +%s) - t0 )) s, $(wc -c < "$out" | tr -d ' ') bytes"
+  rm -f "$out.status"
+}
+# keep: send what is in out/ so far to the results branch (job.sh sets MEMTEST_JOB).
+keep() { [ -n "${MEMTEST_JOB:-}" ] && "$HERE/publish.sh" "$MEMTEST_JOB" > /dev/null 2>&1; true; }
+ENVSEEN=""
+# snap <label>: vmmap of both WebKit processes; heap of the page's process; malloc_history in "stacklog" mode.
+snap() {
+  vm "$1"
+  for pid in $(pids "com.apple.WebKit.WebContent"); do
+    local base; base="$OUT/heap/$(date +%s)-$1-WebContent-$pid"
+    if [ -z "$ENVSEEN" ]; then
+      ENVSEEN=1
+      { echo "== ps -wwE of the page's process"; ps -wwE -o pid=,command= -p "$pid" | tr ' ' '\n' | grep -E '^(Malloc|__XPC_|DYLD_)' ; echo "== ps -wwE of the app"; ps -wwE -o pid=,command= -p "$(pids 'App\\.app/App( |$)' | head -n 1)" | tr ' ' '\n' | grep -E '^(Malloc|__XPC_|DYLD_)'; } > "$OUT/heap/env.txt" 2>&1
+    fi
+    say "SNAP $1 heap $pid: $(capped 900 "$base-heap.txt" heap -sortBySize -showSizes "$pid")"
+    if ! grep -q CLASS_NAME "$base-heap.txt" 2> /dev/null; then
+      mv "$base-heap.txt" "$base-heap-first-try.txt" 2> /dev/null
+      say "SNAP $1 heap -s $pid: $(capped 900 "$base-heap.txt" heap -s "$pid")"
+    fi
+    gzip -f "$base-heap"*.txt 2> /dev/null
+    if [ "$MODE" = stacklog ]; then
+      say "SNAP $1 malloc_history -allBySize $pid: $(capped 1200 "$TMPDIR/mh.txt" malloc_history "$pid" -allBySize)"
+      head -n 15000 "$TMPDIR/mh.txt" | gzip > "$base-mh-allBySize.txt.gz"; head -c 3000 "$TMPDIR/mh.txt" | head -n 5 >> "$OUT/events.txt"
+      say "SNAP $1 malloc_history -callTree -invert $pid: $(capped 1200 "$TMPDIR/mh2.txt" malloc_history "$pid" -callTree -invert -collapseRecursion -chargeSystemLibraries)"
+      head -n 40000 "$TMPDIR/mh2.txt" | gzip > "$base-mh-callTree-invert.txt.gz"
+      rm -f "$TMPDIR/mh.txt" "$TMPDIR/mh2.txt"
+    fi
+  done
+}
 shot() { xcrun simctl io "$UDID" screenshot --type=jpeg "$OUT/shots/$(date +%s)-$1.jpg" > /dev/null 2>&1 || true; }
 warn() {
-  say "WARN-BEFORE $1"; vm "before-$1"; shot "before-$1"
+  say "WARN-BEFORE $1"; snap "before-$1"; shot "before-$1"
   xcrun simctl spawn "$UDID" notifyutil -p org.WebKit.lowMemory 2>&1 | tee -a "$OUT/events.txt"
   say "WARN-WEBKIT $1 (notifyutil -p org.WebKit.lowMemory sent)"
   sleep 40
   xcrun simctl spawn "$UDID" notifyutil -p UISimulatedMemoryWarningNotification 2>&1 | tee -a "$OUT/events.txt"
   say "WARN-UIKIT $1 (notifyutil -p UISimulatedMemoryWarningNotification sent)"
   sleep 40
-  vm "after-$1"; say "WARN-AFTER $1"
+  snap "after-$1"; say "WARN-AFTER $1"; keep
 }
 
+launch() {
+  if [ "$MODE" = stacklog ]; then
+    SIMCTL_CHILD_MallocStackLogging=lite SIMCTL_CHILD___XPC_MallocStackLogging=lite SIMCTL_CHILD_Malloc=1 SIMCTL_CHILD___XPC_Malloc=1 \
+      xcrun simctl launch "$UDID" "$BUNDLE"
+  else
+    xcrun simctl launch "$UDID" "$BUNDLE"
+  fi
+}
+TMPDIR="${TMPDIR:-/tmp}"
+{ echo "== heap"; heap -h; echo "== malloc_history"; malloc_history -h; } > "$OUT/heap/tools-help.txt" 2>&1
 "$HERE/sampler.sh" "$OUT" "$UDID" "$BUNDLE" &
 USEPID=$!
 sudo -n renice -n -20 -p "$USEPID" > /dev/null 2>&1 && say "sampler at top priority" || say "sampler priority unchanged"
@@ -82,11 +141,16 @@ print(json.dumps({
   ATTACHPID=$!
   say "Appium started; its session launches the app and attaches the inspector"
 else
-  xcrun simctl launch "$UDID" "$BUNDLE" | tee -a "$OUT/events.txt"
-  say "app launched by simctl; nothing attaches to its page"
+  if [ "$MODE" = stacklog ]; then
+    xcrun simctl spawn "$UDID" launchctl setenv MallocStackLogging lite 2>&1 | tee -a "$OUT/events.txt"
+    xcrun simctl spawn "$UDID" launchctl setenv Malloc 1 2>&1 | tee -a "$OUT/events.txt"
+    say "simulator launchd: MallocStackLogging=$(xcrun simctl spawn "$UDID" launchctl getenv MallocStackLogging 2>&1) Malloc=$(xcrun simctl spawn "$UDID" launchctl getenv Malloc 2>&1)"
+  fi
+  launch | tee -a "$OUT/events.txt"
+  say "app launched by simctl ($MODE); nothing attaches to its page"
 fi
 
-T0=$(date +%s); HOLDS=0; RELAUNCH=0; LASTSHOT=0; LASTVM=$T0; LASTN=0; STALE=$T0; ENDED=""
+T0=$(date +%s); SNAPS=0; HOLDS=0; RELAUNCH=0; LASTSHOT=0; LASTVM=$T0; LASTN=0; STALE=$T0; ENDED=""
 while :; do
   sleep 5
   NOW=$(date +%s)
@@ -95,6 +159,8 @@ while :; do
   if [ "$N" != "$LASTN" ]; then LASTN=$N; STALE=$NOW; tail -n 1 "$OUT/marks.jsonl" | cut -c1-260; fi
   if [ $((NOW - LASTSHOT)) -ge 120 ]; then LASTSHOT=$NOW; shot loop; fi
   if [ $((NOW - LASTVM)) -ge 600 ]; then LASTVM=$NOW; vm loop; fi
+  S=$(count snap)
+  if [ "${S:-0}" -gt "$SNAPS" ]; then SNAPS=$S; sleep 15; say "SNAP-START snap-$S"; snap "snap-$S"; say "SNAP-DONE snap-$S"; keep; fi
   H=$(count hold)
   if [ "${H:-0}" -gt "$HOLDS" ]; then HOLDS=$H; sleep 20; warn "hold-$H"; fi
   if [ "$(count done)" != 0 ]; then ENDED="done"; break; fi
@@ -104,7 +170,7 @@ while :; do
     say "the app is not running (stopped by the watchdog, or gone): launch $RELAUNCH"
     [ "$RELAUNCH" -gt 25 ] && { ENDED="too many relaunches"; break; }
     cp ~/Library/Logs/DiagnosticReports/*WebKit* ~/Library/Logs/DiagnosticReports/App* "$OUT/" 2> /dev/null || true
-    xcrun simctl launch "$UDID" "$BUNDLE" >> "$OUT/events.txt" 2>&1
+    launch >> "$OUT/events.txt" 2>&1
     sleep 10
   fi
   # No new mark for 25 minutes: the page is stuck or the door is shut; say so and go on to the end steps.

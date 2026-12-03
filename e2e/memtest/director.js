@@ -1,4 +1,7 @@
-// TEST ONLY (branch test/memory-no-inspector), never for merging.
+// TEST ONLY (branch test/memory-no-inspector, here test/page-growth-run), never for merging.
+// test/page-growth-run: `levels` is the order of play and may repeat a level; holdAfter and snapAfter count
+// positions in that order (the k-th level played), not level numbers. A 'snap' hold is a rest on the map with no
+// memory warning, while run.sh takes vmmap and heap listings. Every mark also counts the page's elements and CSS rules.
 // The first script of the app's page in the memory test build. It plays the levels by itself, through the game's
 // debug hook, on a timer: no Appium, no XCUITest, no Safari Web Inspector touches the page. What it did and when
 // goes out through three doors that need no inspector: Capacitor's Preferences store (a file in the app's data
@@ -7,7 +10,7 @@
 // window.__memtestConfig comes from memtest-config.js, which run.sh writes into the built app before each run.
 (() => {
   const cfg = Object.assign(
-    { name: '?', levels: [], fps: 0, music: true, rest: 30, holdAfter: [], holdSecs: 150, endHoldSecs: 600, startDelay: 15, waitForGo: 0, levelLimit: 600, unlockSound: true },
+    { name: '?', levels: [], fps: 0, music: true, rest: 30, holdAfter: [], holdSecs: 150, snapAfter: [], snapSecs: 300, endHoldSecs: 600, startDelay: 15, waitForGo: 0, levelLimit: 600, unlockSound: true },
     window.__memtestConfig || {},
   );
   const MOVES = window.__memtestMoves || {};
@@ -63,7 +66,7 @@
   let lines = [];
   try { lines = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { lines = []; }
   let banner = null;
-  const status = { phase: 'boot', level: 0, marks: 0 };
+  const status = { phase: 'boot', level: 0, pos: 0, marks: 0 };
   function gl() {
     try {
       const r = w.__glLedger && w.__glLedger.read();
@@ -71,8 +74,18 @@
       return { mb: r.mb, tex: r.live.Texture, ctx: r.contextsLive, made: r.contextsMade, fps: r.fps };
     } catch (e) { return null; }
   }
+  function page() {
+    const o = {};
+    try { o.dom = document.getElementsByTagName('*').length; o.canv = document.getElementsByTagName('canvas').length; } catch (e) { /* none */ }
+    try {
+      let rules = 0;
+      for (const sh of Array.from(document.styleSheets)) { try { rules += sh.cssRules.length; } catch (e) { /* closed sheet */ } }
+      o.sheets = document.styleSheets.length; o.css = rules;
+    } catch (e) { /* none */ }
+    return o;
+  }
   function mark(phase, extra) {
-    const m = Object.assign({ t: Date.now(), run: cfg.name, phase, level: status.level, gl: gl(), audio: audio.map((a) => a.state).join(',') || 'none', faults: faults.length, hidden: document.visibilityState === 'hidden' ? 1 : 0 }, extra || {});
+    const m = Object.assign({ t: Date.now(), run: cfg.name, phase, level: status.level, pos: status.pos || 0, pg: page(), gl: gl(), audio: audio.map((a) => a.state).join(',') || 'none', faults: faults.length, hidden: document.visibilityState === 'hidden' ? 1 : 0 }, extra || {});
     lines.push(m);
     status.phase = phase; status.marks = lines.length;
     const text = JSON.stringify(lines);
@@ -118,12 +131,13 @@
     if (secs > 0) { await sleep(secs * 1000); mark(label + '-map-rest', { secs }); }
   }
 
-  async function playLevel(l) {
+  async function playLevel(l, pos) {
     const t0 = Date.now();
     const limit = t0 + cfg.levelLimit * 1000;
     const left = () => Math.max(1000, limit - Date.now());
     status.level = l.number;
-    try { localStorage.setItem(NEXT, String(l.number + 1)); } catch (e) { /* ignore */ }
+    status.pos = pos;
+    try { localStorage.setItem(NEXT, String(pos)); } catch (e) { /* ignore */ }
     mark('open', { id: l.id });
     location.hash = '#/level/' + l.id;
     const there = await until(() => session() && session().level.id === l.id, Math.min(left(), 240000));
@@ -162,12 +176,21 @@
     if (cfg.unlockSound) key('Enter');
     await sleep(1000);
     mark('map-start');
-    const order = (MOVES.order || []).filter((l) => cfg.levels.includes(l.number) && l.number >= from);
-    for (const l of order) {
+    // The order of play, by position; a relaunched app goes on after the level it was in.
+    const byNumber = new Map((MOVES.order || []).map((l) => [l.number, l]));
+    const seq = cfg.levels.map((n) => byNumber.get(n)).filter(Boolean);
+    for (let i = from; i < seq.length; i++) {
+      const l = seq[i], pos = i + 1;
       let won = false;
-      try { won = await playLevel(l); } catch (e) { mark('fail', { why: String(e).slice(0, 200) }); }
+      try { won = await playLevel(l, pos); } catch (e) { mark('fail', { why: String(e).slice(0, 200) }); }
       await toMap(cfg.rest, 'after');
-      if (cfg.holdAfter.includes(l.number)) {
+      if (cfg.snapAfter.includes(pos)) {
+        // The shell script sees this mark and takes vmmap and heap listings of the page's process; no warning.
+        mark('snap', { secs: cfg.snapSecs, won });
+        await sleep(cfg.snapSecs * 1000);
+        mark('snap-end');
+      }
+      if (cfg.holdAfter.includes(pos)) {
         // The shell script sees this mark and sends the simulator a memory warning; the app just sits on the map.
         mark('hold', { secs: cfg.holdSecs, won });
         await sleep(cfg.holdSecs * 1000);
@@ -175,7 +198,7 @@
       }
     }
     status.level = 99;
-    try { localStorage.setItem(NEXT, '99'); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(NEXT, '999'); } catch (e) { /* ignore */ }
     mark('done', { faultList: faults.slice(0, 10) });
     // Sits on the map while the shell script watches memory, sends warnings, and (in the inspector run) detaches.
     for (let i = 0; i < cfg.endHoldSecs / 30; i++) { await sleep(30000); mark('end-hold', { n: i + 1 }); }
