@@ -9,7 +9,7 @@
  * showed it in the iPhone simulator, and showed that with this change the screens left are freed in the app; only the
  * small, empty animation objects stay. The website in Safari runs on the same engine and kept the same animations and
  * keyframe tracks; with this change they go there too (about 48 MB less after ten levels in the simulator), though
- * Safari still kept the screens' elements by some other link.
+ * Safari still kept the screens' elements by some other link (its Reader check: freeLeftScreens.ts).
  *
  * motion cancels an animation when it is done with it (at its end, or when it stops it or its element goes), and
  * nothing in the game plays a cancelled one again, so nothing on screen changes. Nothing else in the game uses Web
