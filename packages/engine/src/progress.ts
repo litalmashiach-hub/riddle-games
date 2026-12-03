@@ -9,6 +9,14 @@ export interface Progress {
    * Kept in the same entry as the stars: resetting progress brings the guide back.
    */
   guidesSeen?: string[];
+  /**
+   * The app only (apps/web/src/rating.ts), for when to ask for an App Store rating: the day of the first riddle
+   * solved, as YYYY-MM-DD on the device's own calendar. Kept here, beside the stars, so that Reset progress clears
+   * it with them. The website never writes it.
+   */
+  firstWin?: string;
+  /** The app only, with firstWin: the last time the game asked iOS for a rating, and how many riddles were solved then. */
+  ratingAsked?: { day: string; solved: number };
 }
 
 const KEY = 'riddle-games:progress:v1';
