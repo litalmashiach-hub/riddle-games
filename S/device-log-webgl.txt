@@ -111,3 +111,27 @@ Timestamp               Ty Process[PID:TID]
 2026-12-03 12:04:12.647 Df com.apple.WebKit.GPU[11833:a04a] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::createGPUConnectionToWebProcess: processIdentifier=3
 2026-12-03 12:04:12.805 Df App[5753:590f] [com.apple.WebKit:Process] 0x11211c3c0 - GPUProcessProxy::didCreateContextForVisibilityPropagation: webPageProxyID: 7, pagePID: 8, contextID: 3
 2026-12-03 12:04:12.812 Df App[5753:5a38] [com.apple.WebKit:Process] WebContent[5773] 0x10d0eaa00 - GPUProcessConnection::didInitialize
+2026-12-03 12:08:00.916 Df App[5753:5a38] [com.apple.WebKit:RemoteLayerBuffers] WebContent[5773] [renderingBackend=11] RemoteRenderingBackendProxy::didBecomeUnresponsive
+2026-12-03 12:08:00.933 E  App[5753:590f] [com.apple.WebKit:Process] 0x1120e40c0 - [PID=5773] WebProcessProxy::gpuProcessConnectionDidBecomeUnresponsive
+2026-12-03 12:08:00.934 E  App[5753:590f] [com.apple.WebKit:Process] 0x11211c3c0 - GPUProcessProxy::childConnectionDidBecomeUnresponsive:
+2026-12-03 12:08:00.934 E  App[5753:590f] [com.apple.WebKit:Process] 0x11211c3c0 - GPUProcessProxy::didBecomeUnresponsive: GPUProcess with PID 11833 became unresponsive, terminating it
+2026-12-03 12:08:01.002 E  App[5753:590f] [com.apple.WebKit:Process] 0x11211c3c0 - GPUProcessProxy::gpuProcessExited: reason=Unresponsive
+2026-12-03 12:08:01.003 Df App[5753:590f] [com.apple.WebKit:Process] 0x105d34a08 - WebProcessPool::gpuProcessDidExit: PID=0, reason=Unresponsive
+2026-12-03 12:08:01.003 E  App[5753:590f] [com.apple.WebKit:Process] 0x1120e40c0 - [PID=5773] WebProcessProxy::gpuProcessExited: reason=Unresponsive
+2026-12-03 12:08:01.007 Df App[5753:590f] [com.apple.WebKit:ProcessSuspension] 0x11211c3c0 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-03 12:08:01.008 Df App[5753:e27a] [com.apple.WebKit:ProcessSuspension] 0x11215c300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Background Assertion' for process with PID=0
+2026-12-03 12:08:01.036 E  App[5753:e27a] [com.apple.WebKit:ProcessSuspension] 0x11215c300 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'GPUProcess Background Assertion' for process with PID=0, error: (null)
+2026-12-03 12:08:01.036 Df App[5753:590f] [com.apple.WebKit:ProcessSuspension] 0x11215c180 - ~ProcessAssertion: Releasing process assertion 'GPUProcess Foreground Assertion' for process with PID=11833
+2026-12-03 12:08:01.036 Df App[5753:590f] [com.apple.WebKit:ProcessSuspension] 0x11215c300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess Background Assertion' for process with PID=0
+2026-12-03 12:08:01.078 E  App[5753:5a38] [com.apple.WebKit:Process] WebContent[5773] 0x10d0eaa00 - GPUProcessConnection::didClose
+2026-12-03 12:08:01.083 Df App[5753:5a38] [com.apple.WebKit:Process] WebContent[5773] GPUProcessConnection::create - 0x10d0e8a80
+2026-12-03 12:08:01.108 Df App[5753:590f] [com.apple.WebKit:ProcessSuspension] 0x11211c1e0 - GPUProcessProxy is taking a background assertion because a web process is requesting a connection
+2026-12-03 12:08:03.377 Df App[5753:590f] [com.apple.WebKit:Process] 0x11211c1e0 - GPUProcessProxy::didFinishLaunching:
+2026-12-03 12:08:03.377 F  App[5753:590f] [com.apple.WebKit:Process] GPU process (0x11211c1e0) took 2.277585 seconds to launch
+2026-12-03 12:08:03.377 Df App[5753:590f] [com.apple.WebKit:Process] 0x11211c1e0 - GPUProcessProxy::connectionWillOpen:
+2026-12-03 12:08:03.378 Df App[5753:f2d2] [com.apple.WebKit:ProcessSuspension] 0x11215c180 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Foreground Assertion' for process with PID=20423
+2026-12-03 12:08:03.385 Df com.apple.WebKit.GPU[20423:f343] (WebKit) 0x1f3ee7e98 - GPUProcess::GPUProcess:
+2026-12-03 12:08:03.407 Df com.apple.WebKit.GPU[20423:f343] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::initializeGPUProcess:
+2026-12-03 12:08:03.624 Df com.apple.WebKit.GPU[20423:f343] [com.apple.WebKit:Process] 0x1f3ee7e98 - GPUProcess::createGPUConnectionToWebProcess: processIdentifier=3
+2026-12-03 12:08:03.745 Df App[5753:590f] [com.apple.WebKit:Process] 0x11211c1e0 - GPUProcessProxy::didCreateContextForVisibilityPropagation: webPageProxyID: 7, pagePID: 8, contextID: 3
+2026-12-03 12:08:03.812 Df App[5753:5a38] [com.apple.WebKit:Process] WebContent[5773] 0x10d0e8a80 - GPUProcessConnection::didInitialize
