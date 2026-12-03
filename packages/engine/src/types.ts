@@ -85,7 +85,7 @@ export interface SceneProps<S, M> {
   onPick?(id: string | null): void;
 }
 
-/** One step of a first-play guide: a calm ring over one thing in the scene, and a few words. */
+/** What a first-play guide shows: a calm ring over one thing in the scene, and a few words. */
 export interface GuideStep {
   /** The point to ring, in scene coordinates. */
   at: [number, number, number];
@@ -93,26 +93,28 @@ export interface GuideStep {
   radius: number;
   /** A few words, e.g. "Tap the wolf". */
   say: string;
-  /**
-   * The step lasts until the scene reports this pick through `onPick`, and the next step shows.
-   * A step with none lasts until the first move, which ends the guide.
-   */
-  pick?: string;
 }
 
 /**
- * A light first-play guide: on the very first play of the level, the shell rings the first thing to tap.
- * It is a screen overlay that takes no taps (bar its Skip button), shown once ever on a device.
+ * A light first-play guide: on the level's very first play, the shell rings the next thing to tap and says it in
+ * a few words. It is a screen overlay that takes no taps (bar its Skip button). It follows what the player does:
+ * the level says what to show for the position on screen and what the player has picked, and the guide stays
+ * with the player, through a loss and an Undo or a Restart, until they have made the move it teaches. Skip, that
+ * move, or leaving the level ends it, and it never shows again on that device.
  */
-export interface FirstPlayGuide {
-  steps: GuideStep[];
+export interface FirstPlayGuide<S = any, M = any> {
+  /**
+   * What to show at `state`, with `picked` put in the boat or held (see `SceneProps.onPick`), or null for nothing
+   * here. The shell asks only while no move is animating and no card is up.
+   */
+  stepFor(state: S, picked: string | null): GuideStep | null;
+  /** True for the move the guide teaches, played from `before`: once it is made, the guide is done. */
+  learned(move: M, before: S): boolean;
 }
 
-/** Which step of a guide shows while the player has `picked` this (see `GuideStep.pick`). */
-export function guideStepFor(guide: FirstPlayGuide, picked: string | null): number {
-  let k = 0;
-  while (k < guide.steps.length - 1 && guide.steps[k].pick != null && guide.steps[k].pick === picked) k++;
-  return k;
+/** True once one of the moves made so far is the one the guide teaches (`history[i]` is the position before `moves[i]`). */
+export function guideLearned<S, M>(guide: FirstPlayGuide<S, M>, moves: readonly M[], history: readonly S[]): boolean {
+  return moves.some((m, i) => history[i] !== undefined && guide.learned(m, history[i]));
 }
 
 export type WorldId = 'meadow' | 'temple' | 'sky' | 'citadel' | 'lagoon' | 'hollow';
@@ -161,8 +163,8 @@ export interface RiddleLevel<S = any, M = any> {
    * Restart its main button. Opt-in, as it asks the solver once per loss. Level 20 uses it.
    */
   restartWhenStuck?: boolean;
-  /** A first-play guide, shown once ever, on the level's very first play. Level 1 has one. */
-  guide?: FirstPlayGuide;
+  /** A first-play guide, shown on the level's very first play only. Level 1 has one. */
+  guide?: FirstPlayGuide<S, M>;
   /** The 3D scene. Rendered in the play screen's SceneCanvas: a root of its own on the sitting's one kept canvas. */
   Scene: ComponentType<SceneProps<S, M>>;
 }
