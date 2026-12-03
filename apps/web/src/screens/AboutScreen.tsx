@@ -6,6 +6,7 @@ import { LICENCE_NAMES, LICENCE_TEXTS, type LicenceId } from '../about/licenceTe
 import { LICENCES_IN_USE, NOTICES } from '../about/notices';
 import { PAGES, SHOWN_NAME, type PageId } from '../about/shown';
 import { APP_SHELL } from '../appShell';
+import { GRAPHICS_SWITCH, graphicsOn, nextQuality } from '../graphicsSwitch';
 import { ContactPage, PageTitle, PrivacyPage } from './AboutStorePages';
 import { Button } from '../components/Button';
 import { Stars } from '../components/Stars';
@@ -144,7 +145,8 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
         <Switch label="Sound" hint="Sound effects and music." on={sound} onChange={toggleSound} />
         <Switch label="Music" hint={sound ? 'Calm, for thinking.' : 'Plays when Sound is on.'} on={music} onChange={toggleMusic} />
       </div>
-      <Switch label="HD graphics" hint="Sharper picture and glow. Turn it off if the game feels slow." on={quality === 'high'} onChange={() => setQuality(quality === 'high' ? 'low' : 'high')} />
+        {/* The same switch as the top bar's, by the same name (graphicsSwitch.ts). */}
+        <Switch label={GRAPHICS_SWITCH.label} hint={GRAPHICS_SWITCH.hint} on={graphicsOn(quality)} onChange={() => setQuality(nextQuality(quality))} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-white/[0.07] px-4 py-3 short:py-2.5">
         <div className="min-w-0 flex-1 basis-56">

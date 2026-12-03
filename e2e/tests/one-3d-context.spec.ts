@@ -13,7 +13,7 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, test, waitForS
  * process for each level a player opened. So the play screen draws every level in one canvas and one context,
  * made with the first level and kept. These tests count the contexts the page is handed, and fail when a
  * second one is made where the first was still good: from level to level, by "Next level", from riddle to
- * riddle in Endless Jugs, by the SD/HD button, or by "Try again" on a scene that was only slow. Between
+ * riddle in Endless Jugs, by the HD graphics switch, or by "Try again" on a scene that was only slow. Between
  * levels the kept context holds the same few objects of the renderer's own: a level leaves nothing in it, also
  * what it took out of its scene while it was open.
  *
@@ -208,17 +208,17 @@ test('a sitting draws in one 3D context: map, levels, "Next level", SD and HD, E
   expect(kept.Program, 'programs kept between levels').toBeLessThan(12);
   expect(kept.Framebuffer, 'frame buffers kept between levels').toBeLessThan(12);
 
-  // A third level, with the SD/HD button pressed twice while it is open.
+  // A third level, with the HD graphics switch pressed twice while it is open.
   await mapButton(page, three.number, three.title).tap();
   await enter(page, three);
-  const quality = page.getByRole('button', { name: /^(HD|SD) graphics$/ });
-  await expect(quality).toHaveAccessibleName('SD graphics');
+  const quality = page.getByRole('switch', { name: 'HD graphics' });
+  await expect(quality).not.toBeChecked();
   await quality.tap();
-  await expect(quality).toHaveAccessibleName('HD graphics');
+  await expect(quality).toBeChecked();
   await page.waitForTimeout(1500);
   await expectSceneDrawn(page, 'level 3 in HD');
   await quality.tap();
-  await expect(quality).toHaveAccessibleName('SD graphics');
+  await expect(quality).not.toBeChecked();
   await page.waitForTimeout(1500);
   await expectSceneDrawn(page, 'level 3 back in SD');
   expect(await read(page), 'after SD, HD and SD').toMatchObject({ made: 1, stages: 1, canvases: 1 });
@@ -250,7 +250,7 @@ test('a sitting draws in one 3D context: map, levels, "Next level", SD and HD, E
   expectClean(faults);
 });
 
-/** A level whose sparkles have more dots in HD: drei builds them anew at each press of the SD/HD button. */
+/** A level whose sparkles have more dots in HD: drei builds them anew at each press of the HD graphics switch. */
 const sparkly = LEVELS.find((l) => l.dir === '04-tower-of-hanoi')!;
 
 test('SD and HD on a level whose sparkles change with them leave the kept context as it was', async ({ page, faults }) => {
@@ -265,10 +265,11 @@ test('SD and HD on a level whose sparkles change with them leave the kept contex
 
   await mapButton(page, sparkly.number, sparkly.title).tap();
   await enter(page, sparkly);
-  const quality = page.getByRole('button', { name: /^(HD|SD) graphics$/ });
+  const quality = page.getByRole('switch', { name: 'HD graphics' });
   for (const [press, now] of [[1, 'HD'], [2, 'SD'], [3, 'HD'], [4, 'SD']] as const) {
     await quality.tap();
-    await expect(quality).toHaveAccessibleName(`${now} graphics`);
+    if (now === 'HD') await expect(quality).toBeChecked();
+    else await expect(quality).not.toBeChecked();
     await page.waitForTimeout(1500);
     await expectSceneDrawn(page, `level ${sparkly.number} in ${now}, press ${press}`);
   }

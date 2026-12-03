@@ -9,7 +9,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   An icon alone is read as "button" and nothing more.
 - A toggle is named for what it switches, and says its state: the sound button is "Sound" with
   `aria-pressed`, the About screen's switches are `role="switch"` with `aria-checked`.
-- A button whose label is its state names it: the graphics button says "HD graphics" or "SD graphics", as it shows.
+- One setting has one name everywhere: the graphics switch is "HD graphics", `role="switch"` with `aria-checked`,
+  on the play screen's top bar (which shows the word HD beside a small switch) as on the About screen.
 - What a picture alone tells is said in words: a level card is "Level 7: Three Jealous Couples, 2 of 3 stars"
   (or "not solved yet", "locked"), the star total is "5 of 90 stars", the move counter is "3 moves, best 7".
   The words live in `apps/web/src/spoken.ts`. A label on a plain `div` is not read, so these carry `role="img"`.
