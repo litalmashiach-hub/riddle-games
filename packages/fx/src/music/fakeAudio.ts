@@ -29,6 +29,36 @@ export class FakeParam {
   cancelAndHoldAtTime(at: number) {
     return this.cancelScheduledValues(at);
   }
+  /**
+   * What the parameter is at `t`, as a browser works it out: `value` until the first event, then each event in
+   * the order of its time. A ramp runs from the event before it to its own time; a target is approached from
+   * its time on, until the next event. `value` itself never moves with the events (as in the one browser
+   * that reads back only what was set by hand). A ramp with no event before it is not played out here.
+   */
+  valueAt(t: number) {
+    let v = this.value;
+    let from = -Infinity;
+    let target: Event | null = null;
+    const settle = (at: number) => {
+      if (target) v = target.value + (v - target.value) * Math.exp(-(at - target.at) / target.tc!);
+      target = null;
+    };
+    for (const e of [...this.events].sort((a, b) => a.at - b.at)) {
+      if (e.kind === 'ramp') {
+        settle(from);
+        if (t < e.at) return from === -Infinity ? v : v + ((e.value - v) * (t - from)) / (e.at - from);
+        v = e.value;
+      } else {
+        if (t < e.at) break;
+        settle(e.at);
+        if (e.kind === 'set') v = e.value;
+        else target = e;
+      }
+      from = e.at;
+    }
+    settle(t);
+    return v;
+  }
 }
 
 export class FakeNode {

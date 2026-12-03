@@ -27,6 +27,7 @@ export function Overlay({
   follow?: RefObject<THREE.Object3D | null>;
   children: ReactNode;
   zIndex?: number;
+  /** The HTML takes touches, where it is drawn. Without this, touches pass through it to the scene. */
   interactive?: boolean;
   /** 'bottom' puts the point under the HTML instead of at its middle. */
   anchor?: 'center' | 'bottom';
@@ -46,7 +47,10 @@ export function Overlay({
     const parent = gl.domElement.parentNode as HTMLElement | null;
     if (!parent) return;
     const div = document.createElement('div');
-    div.style.cssText = `position:absolute;top:0;left:0;z-index:${zIndex};pointer-events:${interactive ? 'auto' : 'none'};will-change:transform;visibility:hidden;`;
+    // This root only carries the HTML to its point. Its own box is as large as the HTML but lies down and to the right
+    // of the point (the HTML is drawn shifted up and left, to sit on the point), over the scene, where nothing is drawn:
+    // so it never takes a touch. An `interactive` overlay's HTML takes them itself (below).
+    div.style.cssText = `position:absolute;top:0;left:0;z-index:${zIndex};pointer-events:none;will-change:transform;visibility:hidden;`;
     parent.appendChild(div);
     const r = createRoot(div);
     el.current = div;
@@ -58,10 +62,11 @@ export function Overlay({
       // Unmount after React finishes the current render.
       setTimeout(() => r.unmount(), 0);
     };
-  }, [gl, zIndex, interactive]);
+  }, [gl, zIndex]);
 
   useEffect(() => {
-    root.current?.render(<div style={{ transform: `${anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)'}${shrink ? ` scale(${Math.min(1, Math.max(0.62, size.width / 760))})` : ''}`, transformOrigin: anchor === 'bottom' ? '50% 100%' : '50% 50%' }}>{children}</div>);
+    // Touches go to the HTML where it is drawn, and only if it is `interactive`: everywhere else they reach the scene.
+    root.current?.render(<div style={{ transform: `${anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)'}${shrink ? ` scale(${Math.min(1, Math.max(0.62, size.width / 760))})` : ''}`, transformOrigin: anchor === 'bottom' ? '50% 100%' : '50% 50%', pointerEvents: interactive ? 'auto' : 'none' }}>{children}</div>);
   });
 
   useFrame(() => {

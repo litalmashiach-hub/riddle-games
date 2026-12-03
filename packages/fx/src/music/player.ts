@@ -13,6 +13,11 @@ import { PIECES, type MusicScene } from './pieces';
  * - the AudioContext is running (not suspended, or interrupted by a call).
  * While any one of them fails, no timer runs and no note is made, except that a context that is not yet
  * running, with everything else in order, is looked at twice a second until it is.
+ *
+ * Two things reach the player from outside its timer, since the notes are planned twelve seconds ahead and half
+ * a second is long: `soundCut` when soundLife.ts has cut its planned notes (an interruption, however short),
+ * and `look` when the AudioContext stops or runs again. So the music is back as soon as the engine runs, and
+ * never believes in notes that are gone.
  */
 export interface PlayerDeps {
   /** The game's AudioContext, made on first use. Null where there is none. */
@@ -26,9 +31,19 @@ export interface PlayerDeps {
   clearTimer(handle: unknown): void;
 }
 
-/** How often the player looks ahead, and how far. */
+/**
+ * How often the player looks ahead, and how far.
+ *
+ * The notes are planned twelve seconds ahead on the sound clock. The timer that plans them runs on the page's
+ * main thread, and that thread is busy for seconds at a time while a level's scene is built: in a test browser
+ * slowed eight times the timer got no turn for up to 7.8 seconds. Notes that are already planned sound on time
+ * all the same, so the music goes on through a busy spell of up to about eleven seconds. They are cut at once,
+ * planned or sounding, when the music stops (MusicEngine.stop, and soundLife.ts for a hidden page or a call).
+ */
 export const TICK_MS = 500;
-export const AHEAD_S = 1.5;
+export const AHEAD_S = 12;
+/** The fade of a run whose notes are cut anyway: the engine is interrupted, the page hidden, or the moment after a return. */
+const CUT_FADE_S = 0.05;
 
 export class MusicPlayer {
   private readonly deps: PlayerDeps;
@@ -97,9 +112,34 @@ export class MusicPlayer {
       this.remember(engine);
       this.scene = scene;
       engine.change(PIECES[scene]);
+      // Planned now, not at the timer's next turn: a level is opening, and that turn may be seconds away.
+      engine.schedule(engine.ctx.currentTime + AHEAD_S);
     } else {
       this.scene = scene;
     }
+  }
+
+  /**
+   * The notes that were sounding or planned have been cut off under the music (soundLife.ts: the engine was
+   * interrupted, or the page hidden): this run is over, now. Left to the timer, an interruption that began
+   * and ended between two of its turns would go unseen, and nothing would play until the twelve seconds that
+   * the player believed planned had run out. `ctx` is the engine that was cut; none means every engine.
+   */
+  soundCut(ctx?: BaseAudioContext) {
+    const engine = this.engine;
+    if (!engine?.playing || (ctx && ctx !== engine.ctx)) return;
+    this.remember(engine);
+    engine.stop(CUT_FADE_S);
+  }
+
+  /**
+   * The AudioContext stopped or runs again (a call came in, or is over): the timer's turn is taken now, and
+   * not up to half a second on. Nothing while no timer runs: the music is off, or the page hidden.
+   */
+  look() {
+    if (this.timer === null) return;
+    this.deps.clearTimer(this.timer);
+    this.tick();
   }
 
   /** A sound of the game's started: the music dips under it. */
@@ -116,7 +156,8 @@ export class MusicPlayer {
   private remember(engine: MusicEngine) {
     const at = engine.position;
     const piece = engine.piece;
-    if (at && piece) this.lastBar.set(piece.id, at.bar);
+    // The bar after the one that sounds: the bars planned beyond it were never heard.
+    if (at && piece) this.lastBar.set(piece.id, at.heard + 1);
   }
 
   private halt() {
@@ -144,7 +185,7 @@ export class MusicPlayer {
     } else if (engine.playing) {
       // A call came in, or the moment after a return: what was to come is cut, and the music fades in again after.
       this.remember(engine);
-      engine.stop(0.05);
+      engine.stop(CUT_FADE_S);
     }
     this.timer = this.deps.setTimer(this.tick, TICK_MS);
   };

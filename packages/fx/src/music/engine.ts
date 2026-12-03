@@ -13,13 +13,15 @@ import type { Piece } from './pieces';
  *                    └─► echo (delay ⇄ feedback with a low-pass) ─► echo level ─┘
  *
  * Nothing is scheduled but on request: `schedule(until)` makes the notes of every bar that starts before
- * `until`, a bar at a time, and the live player (music.ts) asks for a second and a half ahead, twice a second,
- * only while music is wanted and can be heard. A stopped run's notes are cut at the end of its fade.
+ * `until`, a bar at a time, and the live player (music.ts) asks for twelve seconds ahead, twice a second,
+ * only while music is wanted and can be heard. The notes wait on the sound clock, which the browser runs on a
+ * thread of its own, so they sound on time while the page is busy (a level's scene being built) and its timers
+ * are held up. A stopped run's notes, the ones that have not begun too, are cut at the end of its fade.
  */
 
 /** Seconds the music takes to come in. */
 export const FADE_IN_S = 3;
-/** Seconds the music takes to go when it is turned off, the page is hidden, or a level of another world opens. */
+/** Seconds the music takes to go when it is turned off, or (the longer one) when a level of another world opens. */
 export const FADE_OUT_S = 0.6;
 export const CHANGE_FADE_S = 1.6;
 
@@ -37,11 +39,16 @@ export const MUSIC_LEVEL = 1;
 interface Run {
   piece: Piece;
   gain: GainNode;
+  /** When the fade-in begins, and the volume it ends at: a stop works the volume of the moment out from these. */
+  at: number;
+  level: number;
   padBus: BiquadFilterNode;
   bellBus: GainNode;
   echo: AudioNode[];
   bar: number;
   nextBarAt: number;
+  /** The bars planned and not yet over, oldest first: which one sounds now is read from it. */
+  planned: { bar: number; at: number }[];
   nodes: Set<AudioScheduledSourceNode>;
   stopped: boolean;
 }
@@ -62,6 +69,11 @@ export class MusicEngine {
   private run: Run | null = null;
   /** Notes made so far: for tests and the report. */
   notesMade = 0;
+  /**
+   * Times the sound clock overtook the planned notes, so that the music had a hole in it: the page was busy for
+   * longer than the notes were planned ahead. For tests and the report.
+   */
+  ranDry = 0;
 
   constructor(ctx: BaseAudioContext, opts: EngineOptions = {}) {
     this.ctx = ctx;
@@ -84,8 +96,13 @@ export class MusicEngine {
     if (this.run && !this.run.stopped) this.stop(FADE_OUT_S);
     const c = this.ctx;
     const gain = c.createGain();
+    // Silent from the moment it is made, not only from `at`. A gain is 1 until its first event: a run given up
+    // before `at` (a level of another world opened inside the cross-fade) would fade out from full volume,
+    // over the notes already planned for it, far louder than the music ever plays.
+    gain.gain.value = 0;
+    const level = MUSIC_LEVEL * piece.level;
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(MUSIC_LEVEL * piece.level, at + FADE_IN_S);
+    gain.gain.linearRampToValueAtTime(level, at + FADE_IN_S);
     gain.connect(this.duckGain);
 
     const padBus = c.createBiquadFilter();
@@ -112,7 +129,7 @@ export class MusicEngine {
     tone.connect(wet);
     wet.connect(gain);
 
-    this.run = { piece, gain, padBus, bellBus, echo: [delay, feedback, tone, wet], bar: fromBar, nextBarAt: at, nodes: new Set(), stopped: false };
+    this.run = { piece, gain, at, level, padBus, bellBus, echo: [delay, feedback, tone, wet], bar: fromBar, nextBarAt: at, planned: [], nodes: new Set(), stopped: false };
   }
 
   /** Fades the music out over `fade` seconds and cuts every note it still had to play. */
@@ -122,7 +139,13 @@ export class MusicEngine {
     run.stopped = true;
     const now = this.ctx.currentTime;
     const g = run.gain.gain;
-    holdAt(g, now);
+    // The run's volume of this moment is worked out from its own fade-in, the only thing that ever moved it,
+    // and not read back from the browser or left to it to hold: one browser reads back the value last set by
+    // hand (zero, since a run is made silent), and how a held value joins the next ramp differs among them.
+    // Zero before the fade-in began, so a run given up before then fades from silence to silence.
+    const held = run.level * Math.min(1, Math.max(0, (now - run.at) / FADE_IN_S));
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(held, now);
     g.linearRampToValueAtTime(0, now + fade);
     const end = now + fade + 0.05;
     for (const n of run.nodes) {
@@ -171,10 +194,15 @@ export class MusicEngine {
     const run = this.run;
     if (!run || run.stopped) return 0;
     const now = this.ctx.currentTime;
-    if (run.nextBarAt < now) run.nextBarAt = now + 0.05;
+    if (run.nextBarAt < now) {
+      run.nextBarAt = now + 0.05;
+      this.ranDry++;
+    }
+    while (run.planned.length > 1 && run.planned[1].at <= now) run.planned.shift();
     let made = 0;
     while (run.nextBarAt < until) {
       const at = run.nextBarAt;
+      run.planned.push({ bar: run.bar, at });
       for (const e of composeBar(run.piece, run.bar)) {
         this.play(run, e, at);
         made++;
@@ -186,9 +214,17 @@ export class MusicEngine {
     return made;
   }
 
-  /** The bar the run will play next, and when: for tests. */
+  /**
+   * Where the run is. `bar` is the next bar to be planned and `at` when it begins: the notes are planned up to
+   * there. `heard` is the bar that sounds now, which is some bars behind `bar` (the first one, before it begins).
+   */
   get position() {
-    return this.run ? { bar: this.run.bar, at: this.run.nextBarAt, live: this.run.nodes.size } : null;
+    const run = this.run;
+    if (!run) return null;
+    const now = this.ctx.currentTime;
+    let heard = run.planned.length ? run.planned[0].bar : run.bar;
+    for (const b of run.planned) if (b.at <= now) heard = b.bar;
+    return { bar: run.bar, at: run.nextBarAt, heard, live: run.nodes.size };
   }
 
   private source<T extends AudioScheduledSourceNode>(run: Run, node: T, start: number, stop: number): T {
