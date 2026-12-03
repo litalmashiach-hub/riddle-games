@@ -11,6 +11,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { reloadSettings } from '@riddle/fx';
 import { App } from './App';
+import { freeLeftScreens } from './freeLeftScreens';
 import { hasTestFlag } from './appShell';
 import { restoreBackup } from './backup';
 import './index.css';
@@ -22,6 +23,8 @@ lockZoom();
 registerPwa();
 startNativeFeel();
 startTextSize();
+// A screen the player left is taken apart once it is out of the page, so Safari's Reader check can't keep it whole.
+freeLeftScreens(document.getElementById('root')!);
 startSoundLife();
 startMusic(hasTestFlag('debug'));
 
