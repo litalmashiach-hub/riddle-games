@@ -129,8 +129,8 @@ test.describe('the App Store rating request', () => {
 
     // Mid-riddle: nothing asked.
     const shownAt = await winLevelOne(page, async () => expect(await ratingCalls(page), 'calls during the riddle').toEqual([]));
-    // The card is up: nothing yet, then one request, a moment later, with the card still up.
-    expect(await ratingCalls(page), 'calls as the win card comes up').toEqual([]);
+    // One request, a moment after the card came up (by the page's own clock: the test's look at the page can come
+    // later than the moment itself on a loaded machine), with the card still up.
     await expect.poll(() => ratingCalls(page).then((c) => c.length), { timeout: 10_000 }).toBe(1);
     const [call] = await ratingCalls(page);
     expect(call.method).toBe('requestReview');
