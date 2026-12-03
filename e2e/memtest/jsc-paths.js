@@ -4,7 +4,7 @@
 //   node jsc-paths.js <jsc-heap.json> [groups=12]
 // Edges from the root straight to a DOM wrapper are left out of the search: WebKit keeps such wrappers alive
 // through their tree (opaque roots), which says nothing of who holds the tree. What is left is held by script.
-const fs = require('fs');
+import fs from 'node:fs';
 const snap = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const groups = Number(process.argv[3] || 12);
 const per = snap.type === 'GCDebugging' ? 7 : 4;
@@ -22,7 +22,7 @@ for (let e = 0; e < E; e++) {
   out[f].push([t, label]);
 }
 const isDom = (c) => /(Element|^Text|^Comment|^Document|DocumentFragment|^ShadowRoot)$/.test(c || '');
-const isEl = (c) => /Element$/.test(c || '');
+const isEl = (c) => new RegExp(process.env.ELEMENT_RE || 'Element$').test(c || '');
 const count = new Map();
 for (let i = 0; i < N; i++) if (isDom(cls[i])) count.set(cls[i], (count.get(cls[i]) || 0) + 1);
 console.log(`nodes ${N}, edges ${E}, type ${snap.type}`);
@@ -53,16 +53,20 @@ for (let i = 0; i < N; i++) {
 console.log(`\nroot edges straight to DOM wrappers: ${rootDom}; element wrappers held only that way: ${onlyTree}; held through script objects: ${held}`);
 const pathOf = (i) => { const p = []; for (let j = i; j !== root && j >= 0 && p.length < 60; j = parent[j]) p.push(`--${via[j]}--> ${cls[j]}#${ids[j]}`); return p.reverse(); };
 const propsOf = (i, n = 25) => out[i].filter(([, l]) => l !== '(internal)' && !/^\[/.test(l)).slice(0, n).map(([, l]) => l).join(', ');
-for (const [k, els] of [...byTop].sort((a, b) => b[1].length - a[1].length).slice(0, groups)) {
-  const kinds = new Map();
-  for (const i of els) kinds.set(cls[i], (kinds.get(cls[i]) || 0) + 1);
-  console.log(`\n=== ${els.length} element wrappers hang from root child ${cls[k]}#${ids[k]} (${[...kinds].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => `${n} ${c}`).join(', ')})`);
-  console.log(`    its properties: ${propsOf(k)}`);
-  // Distinct path shapes inside this group (by the first 6 hops), a sample of each.
-  const shapes = new Map();
-  for (const i of els) { const p = pathOf(i); const key = p.slice(0, 6).map((s) => s.replace(/#\d+/, '')).join(' '); if (!shapes.has(key)) shapes.set(key, { n: 0, p }); shapes.get(key).n++; }
-  for (const [, v] of [...shapes].sort((a, b) => b[1].n - a[1].n).slice(0, 4)) {
-    console.log(`  -- ${v.n} by this way:`);
-    console.log(v.p.map((s) => '     ' + s).join('\n'));
-  }
+// The root children that hold the most element wrappers, in short.
+for (const [k, els] of [...byTop].sort((a, b) => b[1].length - a[1].length).slice(0, 8)) {
+  console.log(`  ${els.length}\t from root child ${cls[k]}#${ids[k]} (properties: ${propsOf(k, 12)})`);
+}
+// Grouped by the last hops before the element: what holds the element wrappers, nearest first.
+const norm = (s) => s.replace(/#\d+/, '').replace(/\[\d+\]/, '[n]');
+const shapes = new Map();
+for (const ls of byTop.values()) for (const i of ls) {
+  const p = pathOf(i);
+  const key = p.slice(Math.max(0, p.length - 5)).map(norm).join(' ');
+  if (!shapes.has(key)) shapes.set(key, { n: 0, p, kinds: new Map() });
+  const v = shapes.get(key); v.n++; v.kinds.set(cls[i], (v.kinds.get(cls[i]) || 0) + 1);
+}
+for (const [, v] of [...shapes].sort((a, b) => b[1].n - a[1].n).slice(0, groups)) {
+  console.log(`\n=== ${v.n} element wrappers held this way (${[...v.kinds].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${n} ${c}`).join(', ')}); one whole path:`);
+  console.log(v.p.map((s) => '     ' + s).join('\n'));
 }
