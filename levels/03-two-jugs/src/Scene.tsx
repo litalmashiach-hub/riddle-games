@@ -32,7 +32,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   /** The jug the player has picked up (UI only, not a move). */
   const [selected, setSelected] = useState<JugId | null>(null);
   const [burst, setBurst] = useState(0);
-  const [settled, setSettled] = useState(true);
+  /** The last move whose animation has played out, by its id in `anim` (see `settled` below). */
+  const [settledId, setSettledId] = useState(0);
   /** A refused tap: which jug shakes "no", and the funny reason shown over it. */
   const [oops, setOops] = useState<{ n: number; jug: JugId | null; at: number; text: string; where: Vec3 } | null>(null);
   useEffect(() => {
@@ -72,11 +73,15 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     };
   }
 
+  // A move played forward has settled once its animation is over; any other change (a start, an undo, a restart) at once.
+  // Read during render from the move's own id, so the winning move's first drawing already knows its pour is still to
+  // come: a flag set false by an effect would come one drawing late, and the celebration would flash up before the pour.
+  const settled = !anim.current.forward || settledId === anim.current.id;
   useEffect(() => {
     setSelected(null);
     if (!anim.current.forward) return;
-    setSettled(false);
-    const t = setTimeout(() => setSettled(true), MOVE_MS);
+    const id = anim.current.id;
+    const t = setTimeout(() => setSettledId(id), MOVE_MS);
     return () => clearTimeout(t);
   }, [moveCount, resetCount]);
 
