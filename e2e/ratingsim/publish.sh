@@ -14,6 +14,6 @@ echo "Run $GITHUB_RUN_ID, job $LABEL, harness commit $GITHUB_SHA, game commit ${
 git add -A
 git commit -q -m "TEST ONLY: rating-prompt results of run $GITHUB_RUN_ID, $LABEL, after $PART" || true
 for i in 1 2 3 4; do
-  git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "results:refs/heads/test/rating-prompt-out/$LABEL" && break
+  git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "results:refs/heads/test/qa-rating-ipad-out/$LABEL" && break
   sleep $((i * 5))
 done

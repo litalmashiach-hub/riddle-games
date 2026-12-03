@@ -1,20 +1,22 @@
-name: Rating prompt in the iPhone simulator (test only)
+name: QA - rating prompt in the iPad simulator (test only)
 
 # TEST ONLY, never for merging. Builds the iPhone app unsigned for the simulator on a hosted Mac from the game as this
 # branch's parent commit has it, with a director in its page (e2e/ratingsim) that wins levels with nothing attached,
 # and shows when the app asks iOS for an App Store rating: not on the day of the first win, once on a later day over
 # the fifth-or-later new riddle's win card, and not again the same day. Results go to the branch
-# test/rating-prompt-out/<label>. No signing, no secrets.
+# test/qa-rating-ipad-out/<label> (QA's copy of test/rating-prompt-mac-test, for the iPad). No signing, no secrets.
 
 on:
   push:
-    branches: ['test/rating-prompt-mac-test']
+    branches: ['test/qa-rating-ipad-6c2ee58']
+  # Also by hand, in case a run is lost.
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: rating-prompt-${{ github.ref }}
+  group: qa-rating-ipad-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,8 +28,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: iphone
-            device: 'iPhone 17 Pro|iPhone 16 Pro|iPhone 17'
+          - label: ipad
+            device: 'iPad Air 13-inch (M3)|iPad Pro 13-inch (M4)|iPad Air 11-inch (M3)|iPad Air 11-inch (M2)|iPad (A16)'
     steps:
       - uses: actions/checkout@v4
         with:
