@@ -21,6 +21,9 @@ APP="$ROOT/build/ios/Build/Products/Release-iphonesimulator/App.app"
 BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xcconfig" | tr -d ' ')
 FAIL_LEVEL="${FAIL_LEVEL:-20}"
 PLAY_LEVELS="${PLAY_LEVELS:-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]}"
+# Which parts run: all, unless e2e/qaplay/parts.txt names some (a comma-separated list).
+PARTS=",$(cat "$HERE/parts.txt" 2> /dev/null || echo launch,review,play,loadfail,audit,rating),"
+want() { case "$PARTS" in *",$1,"*) return 0 ;; esac; say "part $1 skipped (parts: $PARTS)"; return 1; }
 ms() { python3 -c 'import time; print(int(time.time()*1000))'; }
 say() { echo "$(ms) $(date -u +%H:%M:%S) [run] $*" | tee -a "$OUT/events.txt"; }
 publish() { [ -n "${PUBLISH:-}" ] && "$PUBLISH" "$LABEL" "$1"; true; }
@@ -121,6 +124,7 @@ follow() {
 }
 
 # ---- 1. cold launches --------------------------------------------------------------------------------------------
+if want launch; then
 config '{"name":"'"$LABEL"'","mode":"launch"}'
 for k in 1 2 3; do
   [ "$k" -gt 1 ] && { stop "before cold launch $k"; sleep 10; }
@@ -130,8 +134,10 @@ for k in 1 2 3; do
 done
 stop "end of the launch part"
 publish launch
+fi
 
 # ---- 1b. a reviewer's path, by real taps --------------------------------------------------------------------------
+if want review; then
 config '{"name":"'"$LABEL"'","mode":"review"}'
 mkdir -p "$OUT/review"
 TEST_RUNNER_REVIEW_OUT="$OUT/review" TEST_RUNNER_REVIEW_BUNDLE_ID="$BUNDLE" \
@@ -149,8 +155,10 @@ rm -rf "$OUT/review/result.xcresult"
 for f in "$OUT"/review/shots/*.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 75 -Z 1400 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
 stop "end of the review part"
 publish review
+fi
 
 # ---- 2. play-through ---------------------------------------------------------------------------------------------
+if want play; then
 "$HERE/sampler.sh" "$OUT" "$UDID" "$BUNDLE" &
 USEPID=$!
 config '{"name":"'"$LABEL"'","mode":"play","part":"play","fps":6,"levels":'"$PLAY_LEVELS"',"endless":2,"bgAt":[9,31],"killAt":[14],"shotWait":5,"levelLimit":600}'
@@ -160,8 +168,10 @@ shot "end-of-play"
 kill "$USEPID" 2> /dev/null
 stop "end of the play part"
 publish play
+fi
 
 # ---- 3. a level whose script file can't be read --------------------------------------------------------------------
+if want loadfail; then
 for f in "$INST"/public/assets/level-"$(printf %02d "$FAIL_LEVEL")"-*.js; do mv "$f" "$f.hidden"; done
 say "LOADFAIL: level $FAIL_LEVEL's file hidden: $(ls "$INST"/public/assets/ | grep "level-$(printf %02d "$FAIL_LEVEL")-")"
 config '{"name":"'"$LABEL"'","mode":"loadfail","failLevel":'"$FAIL_LEVEL"',"shotWait":5}'
@@ -170,8 +180,10 @@ follow 'loadfail-done' loadfail 600 || say "load-failure part did not finish"
 for f in "$INST"/public/assets/level-"$(printf %02d "$FAIL_LEVEL")"-*.js.hidden; do [ -f "$f" ] && mv "$f" "${f%.hidden}"; done
 stop "end of the load-failure part"
 publish loadfail
+fi
 
 # ---- 4. Apple's accessibility audit --------------------------------------------------------------------------------
+if want audit; then
 config '{"name":"'"$LABEL"'","mode":"audit"}'
 mkdir -p "$OUT/audit"
 TEST_RUNNER_AUDIT_OUT="$OUT/audit" TEST_RUNNER_AUDIT_ORIENTATION=left TEST_RUNNER_AUDIT_BUNDLE_ID="$BUNDLE" \
@@ -189,8 +201,10 @@ rm -rf "$OUT/audit/result.xcresult"
 for f in "$OUT"/audit/shots/*.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 75 -Z 1400 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
 marks
 publish audit
+fi
 
 # ---- 5. the rating request, on a fresh install ---------------------------------------------------------------------
+if want rating; then
 stop "before the rating part"
 cp "$OUT/marks.jsonl" "$OUT/marks-main.jsonl"
 xcrun simctl uninstall "$UDID" "$BUNDLE"
@@ -230,6 +244,7 @@ for f in sys.argv[1:]:
 PY
 cat "$OUT/rating-summary.txt" "$OUT/rating-lines.txt"
 publish rating
+fi
 
 # ---- the end -----------------------------------------------------------------------------------------------------
 mkdir -p "$OUT/crashes"

@@ -30,17 +30,18 @@
   // ---- review mode: read the 3D scene of the game, read-only (after READ_SCENE in e2e/taps/harness.ts) --------
   // React hands every root it commits to a devtools hook if one is on the page; the 3D root's container holds the
   // scene and the camera. Installed only in review mode, before the game's own code runs.
-  const roots = new Set();
+  // Most recently committed last: a level played again gets a new 3D root, and the old one must not be read.
+  const roots = new Map();
   if (cfg.mode === 'review') {
     w.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
       renderers: new Map(), supportsFiber: true, isDisabled: false,
       inject(r) { const id = this.renderers.size + 1; this.renderers.set(id, r); return id; },
-      onCommitFiberRoot(_id, root) { roots.add(root); },
+      onCommitFiberRoot(_id, root) { roots.delete(root); roots.set(root, Date.now()); },
       onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, onScheduleFiberRoot() {}, checkDCE() {},
     };
   }
   const three = () => {
-    for (const r of roots) {
+    for (const r of Array.from(roots.keys()).reverse()) {
       const c = r.containerInfo;
       if (c && typeof c.getState === 'function' && c.getState().scene) {
         const st = c.getState();
@@ -604,7 +605,8 @@
     let n = 0;
     setInterval(() => {
       n++;
-      const parts = [`qa-probe n=${n}`, `view=${innerWidth}x${innerHeight}`, `hash=${location.hash || '#/'}`];
+      const parts = [`qa-probe n=${n}`, `view=${innerWidth}x${innerHeight}`, `hash=${location.hash || '#/'}`, `roots=${roots.size}`];
+      try { let k = 0; const st = three(); if (st) st.scene.traverse((o) => { if (listens(o).includes('onClick')) k++; }); parts.push(`scene=${st ? 1 : 0}`, `listeners=${k}`); } catch (e) { /* ignore */ }
       try {
         const s = session();
         const lvl1 = s && s.level && s.level.number === 1 && /#\/level\//.test(location.hash);

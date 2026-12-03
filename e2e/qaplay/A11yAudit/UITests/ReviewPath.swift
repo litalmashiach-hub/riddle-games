@@ -145,7 +145,7 @@ final class ReviewPath: XCTestCase {
       var picked = false
       for attempt in 1...2 {
         let q = probe()
-        guard let at = q[next] else { log("no point for \(next)"); break }
+        guard let at = q[next], at != "none" else { log("no point for \(next): \(probeEl.exists ? probeEl.label : "no probe")"); break }
         _ = tapPage(at, "the \(next) (attempt \(attempt))")
         let r = waitProbe("the Row button to say \(want)", 6) { ($0["row"] ?? "").contains(want) }
         if (r["row"] ?? "").contains(want) { picked = true; break }
@@ -205,7 +205,7 @@ final class ReviewPath: XCTestCase {
     let all = flat()
     let win = app.windows.firstMatch.frame
     func frameOf(_ label: String) -> CGRect? {
-      all.filter { $0.type == .button && $0.label == label && $0.frame.width > 0 && $0.frame.minX >= win.minX && $0.frame.maxX <= win.maxX + 1 }.map { $0.frame }.first
+      all.filter { ($0.type == .button || $0.type == .toggle || $0.type == .switch) && $0.label == label && $0.frame.width > 0 && $0.frame.minX >= win.minX && $0.frame.maxX <= win.maxX + 1 }.map { $0.frame }.first
     }
     let bottom = ["Undo", "Redo", "Restart", "Hint"].map { ($0, frameOf($0)) }
     log("bottom controls: \(bottom.map { "\($0.0) \($0.1.map(f) ?? "missing")" }.joined(separator: "; "))")
@@ -278,7 +278,7 @@ final class ReviewPath: XCTestCase {
     // 8. Some levels can be lost: level 1 again, a sheep across first, "Oh no!", Undo, Restart.
     card1.tap()
     if exists("Let's go!", timeout: 120) { tapButton("Let's go!") }
-    p = waitProbe("level 1 again", 60) { $0["level"] == "1" && $0["status"] == "playing" && $0["busy"] == "0" && $0["sheepA"] != nil }
+    p = waitProbe("level 1 again", 60) { $0["level"] == "1" && $0["status"] == "playing" && $0["busy"] == "0" && $0["sheepA"] != nil && $0["sheepA"] != "none" }
     check(p["guide"] == nil, "no guide the second time")
     if let at = p["sheepA"] { _ = tapPage(at, "a sheep") }
     p = waitProbe("a sheep in the boat", 8) { ($0["row"] ?? "").contains("with_sheep") }
@@ -291,7 +291,7 @@ final class ReviewPath: XCTestCase {
     shot("level1-lost")
     record("level1-lost")
     tapButton("Undo")
-    p = waitProbe("Undo from the loss", 20) { $0["status"] == "playing" }
+    p = waitProbe("Undo from the loss", 20) { $0["status"] == "playing" && $0["wolf"] != nil && $0["wolf"] != "none" }
     check(p["status"] == "playing" && int(p, "moves") == 0, "Undo steps back from the loss (status \(p["status"] ?? "?"), moves \(p["moves"] ?? "?"))")
     Thread.sleep(forTimeInterval: 2)
     shot("level1-after-undo")
