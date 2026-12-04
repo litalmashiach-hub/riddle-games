@@ -1,13 +1,13 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePhases, type Vec3 } from '@riddle/fx';
-import { HintRing } from '@riddle/props';
+import { HintRing, PlaceLabels } from '@riddle/props';
 import { useEffect, useRef, useState } from 'react';
 import { Fireflies, type Phase } from './Fireflies';
 import { Frog } from './Frog';
 import { JarRow, Raft } from './Jars';
 import { Lagoon } from './Lagoon';
 import { useJars } from './context';
-import { EMOJI, GLOW, HOVER_Y, JAR_R, MOVE_MS } from './layout';
+import { EMOJI, GLOW, HOVER_Y, JAR_LABEL_TILT, JAR_R, MOVE_MS, jarLabels } from './layout';
 import { Overlay, Pill } from './Overlay';
 import { CAPACITY, SHAPES, canMove, type Color, type Move, type State } from './rules';
 import { flySound, grumbleSound, jarDoneSound, landSound, liftSound, swarmSound } from './audio';
@@ -135,6 +135,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
       <group>
         <Lagoon />
         <Raft />
+        {/* The jars' numbers that the moves list names them by. */}
+        <PlaceLabels labels={jarLabels(JAR_POS)} size={0.44} rotation={JAR_LABEL_TILT} />
         <JarRow jars={state.jars} selected={selected} targets={targets} disabled={locked} won={celebrate} onJar={tapJar} />
         <Fireflies
           jars={state.jars}

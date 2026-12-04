@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { JamContext, MOVE_MS, Scene as JamScene, type Move, type State } from '@riddle/level-18-log-jam';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { JamContext, MOVE_MS, SIZE, Scene as JamScene, type Move, type State } from '@riddle/level-18-log-jam';
 import { createElement } from 'react';
 
 import { PATIENCE, PIECES, START, jam, rules } from './rules';
@@ -28,6 +28,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: 4200,
   camera: { position: [1.2, 9.2, 7.4], target: [1.2, 0, 0.2], fov: 44 },
+  // Level 18's row and column numbers on the bank.
+  drawnLabels: { row: countTo(SIZE), column: countTo(SIZE) },
   Scene,
 };
 

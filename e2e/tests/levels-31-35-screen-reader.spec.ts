@@ -14,7 +14,7 @@ type Plan = { number: number; noun: string; start: string; first: string[]; step
 
 const acorns = (nutkin: string, top: number, middle: number, bottom: number) => `Nutkin took 1 from the ${nutkin} row. Top row: ${top}. Middle row: ${middle}. Bottom row: ${bottom}.`;
 const row = (things: string, left: number) => `From the left: ${things.replace(/O/g, 'pumpkin').replace(/I/g, 'pear').replace(/_/g, 'gap').split(' ').join(', ')}. ${left} moves left.`;
-const lanterns = (lit: string) => `Lanterns 1 to 5: ${[...lit].map((c) => (c === '1' ? 'lit' : 'dark')).join(', ')}.`;
+const lanterns = (lit: string) => `From the left: ${[...lit].map((c) => (c === '1' ? 'lit' : 'dark')).join(', ')}.`;
 
 const PLANS: Plan[] = [
   {
@@ -90,30 +90,30 @@ const PLANS: Plan[] = [
     number: 35,
     noun: 'switches',
     start: lanterns('00000'),
-    first: ['Light lantern 1'],
+    first: ['Light the first lantern'],
     // The old ring puzzle's there-and-back: each lantern further right needs the one before it lit and the rest dark.
     steps: [
-      ['Light lantern 1', lanterns('10000')],
-      ['Light lantern 2', lanterns('11000')],
-      ['Put out lantern 1', lanterns('01000')],
-      ['Light lantern 3', lanterns('01100')],
-      ['Light lantern 1', lanterns('11100')],
-      ['Put out lantern 2', lanterns('10100')],
-      ['Put out lantern 1', lanterns('00100')],
-      ['Light lantern 4', lanterns('00110')],
-      ['Light lantern 1', lanterns('10110')],
-      ['Light lantern 2', lanterns('11110')],
-      ['Put out lantern 1', lanterns('01110')],
-      ['Put out lantern 3', lanterns('01010')],
-      ['Light lantern 1', lanterns('11010')],
-      ['Put out lantern 2', lanterns('10010')],
-      ['Put out lantern 1', lanterns('00010')],
-      ['Light lantern 5', lanterns('00011')],
-      ['Light lantern 1', lanterns('10011')],
-      ['Light lantern 2', lanterns('11011')],
-      ['Put out lantern 1', lanterns('01011')],
-      ['Light lantern 3', lanterns('01111')],
-      ['Light lantern 1', 'Solved in 21 switches!'],
+      ['Light the first lantern', lanterns('10000')],
+      ['Light the second lantern', lanterns('11000')],
+      ['Put out the first lantern', lanterns('01000')],
+      ['Light the third lantern', lanterns('01100')],
+      ['Light the first lantern', lanterns('11100')],
+      ['Put out the second lantern', lanterns('10100')],
+      ['Put out the first lantern', lanterns('00100')],
+      ['Light the fourth lantern', lanterns('00110')],
+      ['Light the first lantern', lanterns('10110')],
+      ['Light the second lantern', lanterns('11110')],
+      ['Put out the first lantern', lanterns('01110')],
+      ['Put out the third lantern', lanterns('01010')],
+      ['Light the first lantern', lanterns('11010')],
+      ['Put out the second lantern', lanterns('10010')],
+      ['Put out the first lantern', lanterns('00010')],
+      ['Light the fifth lantern', lanterns('00011')],
+      ['Light the first lantern', lanterns('10011')],
+      ['Light the second lantern', lanterns('11011')],
+      ['Put out the first lantern', lanterns('01011')],
+      ['Light the third lantern', lanterns('01111')],
+      ['Light the first lantern', 'Solved in 21 switches!'],
     ],
   },
 ];

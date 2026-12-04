@@ -1,3 +1,4 @@
+import type { PlaceLabel } from '@riddle/props';
 import { COLS, LAYOUT, ROWS, trace, type Layout, type State } from './rules';
 
 /** Distance between lily pad centres. */
@@ -12,6 +13,24 @@ export type V3 = [number, number, number];
 export const cellX = (c: number) => (c - (COLS - 1) / 2) * S;
 export const cellZ = (r: number) => (r - (ROWS - 1) / 2) * S;
 export const cellPos = (c: number, r: number, y = 0): V3 => [cellX(c), y, cellZ(r)];
+
+/** How far out from the outer pads' centres the row and column numbers sit: just past a pad's rim, on open water. */
+const LABEL_OUT = 1.02;
+
+/**
+ * The row and column numbers round the pond, as the hint and the moves list count them: columns 1 to 5 from the
+ * left, rows 1 (the back) to 5 (the front). The columns' numbers lie along the front edge, the rows' along the side
+ * the moonbeam doesn't come in from, so neither sits under the moonstone lantern. Drawn by the scene (PlaceLabels).
+ */
+export function gridLabels(layout: Layout): PlaceLabel[] {
+  const y = PAD_Y + 0.02;
+  const rowsX = layout.source.c < 0 ? cellX(COLS - 1) + LABEL_OUT : cellX(0) - LABEL_OUT;
+  const colsZ = layout.source.r >= ROWS ? cellZ(0) - LABEL_OUT : cellZ(ROWS - 1) + LABEL_OUT;
+  return [
+    ...Array.from({ length: COLS }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellX(c), y, colsZ] })),
+    ...Array.from({ length: ROWS }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [rowsX, y, cellZ(r)] })),
+  ];
+}
 
 /** Where the moonstone lantern sits (one cell outside the grid, where the beam enters). */
 export const sourcePos = (layout: Layout): V3 => cellPos(layout.source.c - 0.4, layout.source.r, 0);

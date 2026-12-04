@@ -30,11 +30,14 @@ export const canSwitch = (lit: boolean[], i: number) => i === 0 || (lit[i - 1] &
 
 export const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
 
-/** Why lantern `i` can't be switched, in a few words, for the scene's refusal note. */
+/**
+ * Why lantern `i` can't be switched, in a few words, for the scene's refusal note. The lanterns carry no numbers, so
+ * the words say which by its place in the row, as the rules card does.
+ */
 export function whyNot(lit: boolean[], i: number): string {
-  if (!lit[i - 1]) return `Light lantern ${i} first`;
+  if (!lit[i - 1]) return 'The lantern on its left must be lit';
   const on = lit.slice(0, i - 1).lastIndexOf(true);
-  return `Put out lantern ${on + 1} first`;
+  return `The ${ORDINAL[on]} lantern must be dark`;
 }
 
 export const rules: RiddleRules<State, Move> = {
@@ -43,8 +46,9 @@ export const rules: RiddleRules<State, Move> = {
   apply: (s, m) => ({ lit: s.lit.map((on, i) => (i === m.i ? !on : on)) }),
   status: (s) => (s.lit.every((on) => on) ? { kind: 'won' } : { kind: 'playing' }),
   key: (s) => s.lit.map((on) => (on ? '1' : '0')).join(''),
-  describeMove: (m, s) => (s.lit[m.i] ? `Put out lantern ${m.i + 1}` : `Light lantern ${m.i + 1}`),
+  // A lantern by its place in the row, from the left: no number is drawn on the gate.
+  describeMove: (m, s) => (s.lit[m.i] ? `Put out the ${ORDINAL[m.i]} lantern` : `Light the ${ORDINAL[m.i]} lantern`),
   // The moves list's words (apps/web/src/movesList.ts), for VoiceOver. Spoken after every switch: each lantern from
   // the left, lit or dark.
-  describeState: (s) => `Lanterns 1 to 5: ${s.lit.map((on) => (on ? 'lit' : 'dark')).join(', ')}.`,
+  describeState: (s) => `From the left: ${s.lit.map((on) => (on ? 'lit' : 'dark')).join(', ')}.`,
 };

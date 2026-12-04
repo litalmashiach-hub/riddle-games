@@ -193,7 +193,7 @@ describe('the moves list, in words written out by hand', () => {
       '12 bunnies up. Empty burrows: 2, 5 and 6.',
       '11 bunnies up. Empty burrows: 1, 2, 3 and 5.',
     ]);
-    expect(r.describeMap!(r.initialState)).toContain('Row 3: burrows 4, 5 and 6.');
+    expect(r.describeMap!(r.initialState)).toContain('The third row: burrows 4, 5 and 6.');
     // Stuck: the loss line says who is left and where; the card says that none can leap.
     const { ended } = positions(r);
     const lost = ended.filter((s) => r.status(s).kind === 'lost');
@@ -203,16 +203,16 @@ describe('the moves list, in words written out by hand', () => {
 
   it('level 35: each lantern, lit or dark, and never more than two buttons', () => {
     const r = lanternLock.rules;
-    expect(r.describeState!(r.initialState)).toBe('Lanterns 1 to 5: dark, dark, dark, dark, dark.');
-    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual(['Light lantern 1']);
-    expect(playByLabels(r, ['Light lantern 1', 'Light lantern 2', 'Put out lantern 1', 'Light lantern 3'], 'switches')).toEqual([
-      'Lanterns 1 to 5: lit, dark, dark, dark, dark.',
-      'Lanterns 1 to 5: lit, lit, dark, dark, dark.',
-      'Lanterns 1 to 5: dark, lit, dark, dark, dark.',
-      'Lanterns 1 to 5: dark, lit, lit, dark, dark.',
+    expect(r.describeState!(r.initialState)).toBe('From the left: dark, dark, dark, dark, dark.');
+    expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual(['Light the first lantern']);
+    expect(playByLabels(r, ['Light the first lantern', 'Light the second lantern', 'Put out the first lantern', 'Light the third lantern'], 'switches')).toEqual([
+      'From the left: lit, dark, dark, dark, dark.',
+      'From the left: lit, lit, dark, dark, dark.',
+      'From the left: dark, lit, dark, dark, dark.',
+      'From the left: dark, lit, lit, dark, dark.',
     ]);
     const s = [0, 1, 0].reduce((st, i) => r.apply(st, { i }), r.initialState);
-    expect(moveChoices(r, s).map((c) => c.label)).toEqual(['Light lantern 1', 'Light lantern 3']);
+    expect(moveChoices(r, s).map((c) => c.label)).toEqual(['Light the first lantern', 'Light the third lantern']);
     for (const p of positions(r).playing) expect(moveChoices(r, p).length).toBeLessThanOrEqual(2);
   });
 });

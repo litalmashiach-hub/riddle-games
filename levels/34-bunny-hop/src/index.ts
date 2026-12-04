@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { rules, type Move, type State } from './rules';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { BURROWS, rules, type Move, type State } from './rules';
 import { END_DELAY_MS, MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -23,6 +23,8 @@ const level: RiddleLevel<State, Move> = {
   endDelayMs: END_DELAY_MS,
   restartWhenStuck: true,
   camera: { position: [0, 9.6, 6.2], target: [0, 0.2, 0.25], fov: 37, fitAspect: 1.75 },
+  // The burrows' numbers on the ground (layout.ts, BURROW_LABELS), as the hint and the moves list name burrows.
+  drawnLabels: { burrow: countTo(BURROWS) },
   Scene,
 };
 

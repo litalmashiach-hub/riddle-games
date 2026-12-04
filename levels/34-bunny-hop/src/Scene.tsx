@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, sfx, tapPadRaycast, usePhases } from '@riddle/fx';
-import { HINT_GOLD, HintRing, PLAY_MARK, RefusalMark, noHit, toon, useRefusal } from '@riddle/props';
+import { HINT_GOLD, HintRing, PLAY_MARK, PlaceLabels, RefusalMark, noHit, toon, useRefusal } from '@riddle/props';
 import { Glide, Hollow, Nutkin, type NutkinMood } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { BED_SCALE, BURROW_R, NUTKIN, SPACING, bedPos, burrowPos } from './layout';
+import { BED_SCALE, BURROW_LABELS, BURROW_R, NUTKIN, SPACING, bedPos, burrowPos } from './layout';
 import { BURROWS, has, leapsFrom, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every bunny's own shape. */
@@ -137,6 +137,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   return (
     <group>
       <Hollow clearing={6.2} earth="#b7c46e" />
+      {/* The burrows' numbers that the hint names them by. */}
+      <PlaceLabels labels={BURROW_LABELS} size={0.44} rotation={[-Math.PI / 2 + 0.35, 0, 0]} />
       {/* the burrows: a ring of earth and a dark hole each */}
       {Array.from({ length: BURROWS }, (_, i) => (
         <group key={i} position={burrowPos(i)}>

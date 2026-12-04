@@ -25,6 +25,10 @@ See `packages/engine/src/types.ts`. State and Move are plain data.
   player-facing reason / playing), `key(state)` (unique string; merge symmetric states like identical sheep),
   `describeMove(move, state)` (used by the Hint button, e.g. "Row the goat across").
 - The engine's BFS `solve(rules)` must find a solution of exactly `bestMoves` moves. The test enforces it.
+- Name places by what the screen shows: "the left pillar", "the back middle lily pad", "the third lantern". Where
+  the words name a place by number or letter ("row 3", "pad 5", "burrow 4", "D1"), the board must paint that name:
+  list it in the level's `drawnLabels` and draw it with `PlaceLabels` from `@riddle/props`, from the same list.
+  `apps/web/src/placeNames.test.ts` reads every hint and moves-list line and fails on a name the board doesn't paint.
 - If a move is not legal, don't offer it in the scene (or play `sfx.denied()`); `play()` trusts the scene.
 
 ## 3. Build the scene (`SceneProps<State, Move>`)

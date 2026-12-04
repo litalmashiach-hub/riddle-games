@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, sfx, tapPadRaycast } from '@riddle/fx';
-import { HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { Glide, Hollow, Nutkin } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { BRANCH, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, WATCHED_TOP, perchPos, stumpPos } from './layout';
+import { BRANCH, FIELD_LABELS, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, WATCHED_TOP, perchPos, stumpPos } from './layout';
 import { FIXED, SIZE, cellName, hasOwl, watcher, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every stump's and owl's own shape. */
@@ -140,6 +140,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   return (
     <group>
       <Hollow clearing={5.6} earth="#b9a565" />
+      {/* The field's letters and numbers that the hint names stumps by. */}
+      <PlaceLabels labels={FIELD_LABELS} size={0.56} />
       {Array.from({ length: SIZE * SIZE }, (_, cell) => {
         const owl = hasOwl(state, cell);
         return (

@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { rules, type Move, type State } from './rules';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { COINS, rules, type Move, type State } from './rules';
 import { MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -30,6 +30,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: 2200,
   camera: { position: [0, 6.3, 8.6], target: [0, 0.75, -0.1], fov: 45 },
+  // Each coin wears its number (art.ts), as the hint and the moves list name it.
+  drawnLabels: { coin: countTo(COINS) },
   Scene,
 };
 

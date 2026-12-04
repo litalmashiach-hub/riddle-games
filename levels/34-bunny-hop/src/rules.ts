@@ -83,11 +83,11 @@ export const rules: RiddleRules<State, Move> = {
   },
   describeMap: () => [
     'Fifteen burrows in a triangle, numbered row by row from the top, left to right.',
-    'Row 1: burrow 1.',
-    'Row 2: burrows 2 and 3.',
-    'Row 3: burrows 4, 5 and 6.',
-    'Row 4: burrows 7, 8, 9 and 10.',
-    'Row 5: burrows 11, 12, 13, 14 and 15.',
+    'The top row: burrow 1.',
+    'The second row: burrows 2 and 3.',
+    'The third row: burrows 4, 5 and 6.',
+    'The fourth row: burrows 7, 8, 9 and 10.',
+    'The bottom row: burrows 11, 12, 13, 14 and 15.',
     'A leap goes along a row, or along a slanted line: 1, 2, 4, 7, 11 is one, and 1, 3, 6, 10, 15 another.',
   ],
 };

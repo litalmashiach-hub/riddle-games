@@ -1,4 +1,4 @@
-import type { RiddleLevel } from '@riddle/engine';
+import { countTo, type RiddleLevel } from '@riddle/engine';
 import { FAIL_MS, JarsContext, MOVE_MS, Scene as JarsScene, jarRow, type JarsPuzzle, type Move, type State } from '@riddle/level-16-firefly-jars';
 import { createElement } from 'react';
 
@@ -29,6 +29,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: FAIL_MS,
   camera: { position: [0, 3.9, 7.6], target: [0, 1.3, 0], fov: 45 },
+  // Level 16's jar numbers on the raft, one for each of these jars.
+  drawnLabels: { jar: countTo(START.length) },
   Scene,
 };
 

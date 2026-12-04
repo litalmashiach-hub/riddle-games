@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { MAX_MOVES, rules, type Move, type State } from './rules';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { MAX_MOVES, SLOTS, rules, type Move, type State } from './rules';
 import { END_DELAY_MS, MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -20,7 +20,9 @@ const level: RiddleLevel<State, Move> = {
   moveNoun: 'moves',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,
-  camera: { position: [0, 4.5, 7.4], target: [0, 0.8, -0.2], fov: 40, fitAspect: 1.75 },
+  camera: { position: [0, 4.5, 7.4], target: [0, 0.8, -0.2], fov: 40, fitAspect: 2 },
+  // The places' numbers along the bench (layout.ts, PLACE_LABELS), as the hint names places.
+  drawnLabels: { place: countTo(SLOTS) },
   Scene,
 };
 
