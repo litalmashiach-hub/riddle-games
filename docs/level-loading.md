@@ -37,7 +37,8 @@ Most levels open at once, because their code was fetched before the tap:
 - On the map (and the About screen), once the screen has settled: the play screen, and then the level the
   player is up to, the first one without a star. One file at a time, each in an idle moment.
 - A finger down on an open level card, or the keyboard's focus on it: that level.
-- The tap itself: the load starts with the tap, while the map still fades out.
+- The tap itself: the load starts with the tap. The level's screen comes at once, over the map as it fades
+  out, so its scene is built during the fade, not after it.
 - A win: the next level, while the win is celebrated.
 - A start that opens a level directly (an address that names one, or a level left unfinished): at once, before
   the first screen is drawn.

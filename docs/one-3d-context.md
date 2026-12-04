@@ -27,7 +27,9 @@ WebKit to keep.
   riddle) waits for that, a few milliseconds, so two scenes never draw with one renderer.
 - One play screen at a time has the stage: the one that took it, until it hands it back as it closes. Today two
   play screens are never up together, since `App.tsx` lets the old screen leave before the next one comes
-  (`AnimatePresence mode="wait"`; a unit test pins it). Should that change (a cross-fade between levels), a
+  (`AnimatePresence mode="wait"` around the levels, Endless Jugs and the About screen; a unit test pins it).
+  Only the map fades on a layer of its own, under them, so that a level opened from it is built while it
+  fades: the map holds no scene. Should that change (a cross-fade between levels), a
   second screen that asks for the stage while another has it is refused: in development with an error and the
   "can't be shown" card, in a build for players with a warning, and it waits until the first screen hands the
   stage back, so the new level is drawn a moment later.
