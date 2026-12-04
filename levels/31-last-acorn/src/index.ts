@@ -19,6 +19,9 @@ const level: RiddleLevel<State, Move> = {
   moveNoun: 'turns',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,
+  // Nutkin never misses a winning reply, so after a slip every later turn is lost too, and one Undo from the loss
+  // card only reaches another lost turn: there the card leads with Restart (apps/web/src/hint.ts, restartLeads).
+  restartWhenStuck: true,
   camera: { position: [-0.3, 6.9, 7.6], target: [-0.3, 0.5, 0.15], fov: 38, fitAspect: 1.75 },
   Scene,
 };

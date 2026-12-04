@@ -1,7 +1,7 @@
 import type { Progress } from '@riddle/engine';
 import { WORLDS, sfx, useSettings } from '@riddle/fx';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
 import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
@@ -55,8 +55,8 @@ export function LevelMap(props: { progress: Progress; onPlay: (id: string) => vo
 function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
-  // The level the player is up to: the first open one without a star. With every level solved there is none,
-  // and no card is ringed: the game is finished, and the map opens at its start.
+  // The level the player is up to: the first open one without a star. With every level solved there is none:
+  // the game is finished, and the map opens on Endless Jugs instead, ringed, as what there is still to play.
   const current = upNext(LEVELS, progress, (l) => isUnlocked(l, progress));
   const locked = useLockedNote(progress);
   const currentCard = useRef<HTMLDivElement>(null);
@@ -107,7 +107,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
             </section>
           );
         })}
-        <EndlessSection compact onPlay={onEndless} />
+        <EndlessSection compact onPlay={onEndless} current={!current} anchor={current ? undefined : currentCard} />
       </div>
       <LockedNote note={locked.note} />
     </div>
@@ -248,7 +248,11 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
  * After the last world: the one way into Endless Jugs (apps/web/src/endless), riddles made in code, one after
  * another. Always open, and it keeps no stars: its card shows an endless sign where a level's shows its number.
  */
-function EndlessSection({ compact, onPlay }: { compact?: boolean; onPlay: () => void }) {
+/**
+ * The Endless Jugs card, after the last world. `current` rings it as the sideways map rings the level the player
+ * is up to: once every level is solved, it is what is left to play. `anchor` marks its place for the map to open on.
+ */
+function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolean; onPlay: () => void; current?: boolean; anchor?: Ref<HTMLDivElement> }) {
   const look = WORLDS.meadow;
   const grown = useTextGrown();
   const words = (
@@ -265,7 +269,7 @@ function EndlessSection({ compact, onPlay }: { compact?: boolean; onPlay: () => 
       // As a level's card does: a finger down or the focus on it fetches what it opens.
       onPointerDown={preloadEndless}
       onFocus={preloadEndless}
-      className={`group relative cursor-pointer overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'}`}
+      className={`group relative cursor-pointer overflow-hidden text-left ${current && compact ? 'ring-[3px] ring-amber-200 ' : ''}${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'}`}
       style={{ background: look.uiGradient }}
       aria-label={`${ENDLESS_TITLE}: ${ENDLESS_TAGLINE}`}
       data-testid="endless-card"
@@ -305,7 +309,7 @@ function EndlessSection({ compact, onPlay }: { compact?: boolean; onPlay: () => 
           </div>
         </div>
         <div className="flex min-h-0 flex-1 gap-3">
-          <div className="h-full w-[10.5rem] shrink-0 grown:w-[calc(10.5rem*var(--text-grow))]">{card}</div>
+          <div ref={anchor} className="h-full w-[10.5rem] shrink-0 grown:w-[calc(10.5rem*var(--text-grow))]">{card}</div>
         </div>
       </section>
     );

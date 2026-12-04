@@ -1,16 +1,37 @@
 import { solve, type SessionState } from '@riddle/engine';
 
-/** What Hint says when no move from here leads to a win. Shell text, the same in every level. */
+/** What Hint says when no move from here leads to a win, and one step back there is one. Shell text, the same in every level. */
 export const NO_WIN_LEFT = "No way to win from here. Undo a step, or restart!";
 
 /**
- * The line for the hint toast. The session's hint, when there is one. When the level is still being
- * played but the solver finds no win from here, a line that says so: a silent Hint button looks broken.
- * That line costs nothing: the session only counts a hint that it could give.
+ * What Hint says when no move from here leads to a win, by how many steps back the last position with a win
+ * lies (`back`), out of the `made` moves made so far. "Undo a step" only helps when the slip was the last move:
+ * in a level where a slip can be played on for a while (Nutkin's acorns, the bunnies, the crystals), one Undo
+ * leads to another lost position, and the player who trusts the line is stuck again. So the line says how far.
  */
-export function hintLine(s: Pick<SessionState, 'askHint' | 'status'>): string | null {
+export function noWinLine(back: number, made: number): string {
+  if (back <= 1) return NO_WIN_LEFT;
+  if (back >= made) return 'No way to win since your first move. Restart, and try another way!';
+  return `No way to win from here. Undo ${back} times, or restart!`;
+}
+
+/** How many steps back from the current position the nearest one with a win lies: 1 for the one just before. */
+export function stepsBackToWin(s: Pick<SessionState, 'history' | 'level'>): number {
+  const { history, level } = s;
+  for (let back = 1; back < history.length; back++) {
+    if (solve(level.rules, history[history.length - 1 - back])) return back;
+  }
+  return history.length - 1;
+}
+
+/**
+ * The line for the hint toast. The session's hint, when there is one. When the level is still being
+ * played but the solver finds no win from here, a line that says so, and how far back to go: a silent Hint
+ * button looks broken. That line costs nothing: the session only counts a hint that it could give.
+ */
+export function hintLine(s: Pick<SessionState, 'askHint' | 'status' | 'history' | 'level'>): string | null {
   if (s.status.kind !== 'playing') return null;
-  return s.askHint() ?? NO_WIN_LEFT;
+  return s.askHint() ?? noWinLine(stepsBackToWin(s), s.history.length - 1);
 }
 
 /**
