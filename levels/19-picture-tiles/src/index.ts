@@ -1,4 +1,4 @@
-import type { RiddleLevel } from '@riddle/engine';
+import { countTo, type RiddleLevel } from '@riddle/engine';
 import { MAX_SLIDES, rules, type Move, type State } from './rules';
 import { MOVE_MS, Scene } from './Scene';
 
@@ -22,6 +22,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: 3600,
   camera: { position: [0, 6.5, 6.4], target: [0, 0.85, -0.35], fov: 45 },
+  // Each stone but the last has its number in a corner (art.ts), as the hint names it.
+  drawnLabels: { tile: countTo(8) },
   Scene,
 };
 

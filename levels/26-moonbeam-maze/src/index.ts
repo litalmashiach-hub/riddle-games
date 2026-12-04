@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { LayoutContext, MOVE_MS, Scene as MirrorScene, type Move, type State } from '@riddle/level-17-moonbeam-mirrors';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { COLS, LayoutContext, MOVE_MS, ROWS, Scene as MirrorScene, type Move, type State } from '@riddle/level-17-moonbeam-mirrors';
 import { createElement } from 'react';
 
 import { LAYOUT, rules } from './rules';
@@ -31,6 +31,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: 3600,
   camera: { position: [0, 8.6, 7.4], target: [0, 0, 0.55], fov: 45 },
+  // Level 17's row and column numbers round the pond.
+  drawnLabels: { row: countTo(ROWS), column: countTo(COLS) },
   Scene,
 };
 

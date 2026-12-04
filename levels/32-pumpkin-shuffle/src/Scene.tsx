@@ -1,9 +1,9 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, sfx, tapPadRaycast, usePhases } from '@riddle/fx';
-import { HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { Glide, Hollow, Nutkin, type NutkinMood } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
-import { BENCH_TOP, NUTKIN, NUTKIN_SCALE, SNACK_LOG_Z, SPACING, slotPos, slotX, snackPos } from './layout';
+import { BENCH_TOP, NUTKIN, NUTKIN_SCALE, PLACE_LABELS, PLACE_LABEL_TILT, SNACK_LOG_Z, SPACING, slotPos, slotX, snackPos } from './layout';
 import { MAX_MOVES, SLOTS, THINGS, gapAt, kindOf, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every thing's own shape. */
@@ -134,6 +134,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
     <group>
       <Hollow clearing={6.4} />
       <Furniture snacks={MAX_MOVES - state.moves} />
+      {/* The places' numbers that the hint counts by. */}
+      <PlaceLabels labels={PLACE_LABELS} size={0.36} rotation={PLACE_LABEL_TILT} />
       {Array.from({ length: THINGS }, (_, id) => {
         const slot = state.row.indexOf(id);
         return (

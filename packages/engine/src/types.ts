@@ -123,6 +123,10 @@ export type WorldId = 'meadow' | 'temple' | 'sky' | 'citadel' | 'lagoon' | 'holl
  * Everything the game shell needs to show one level.
  * Each `levels/NN-name` package default-exports one of these.
  */
+/** The words a level puts before a place's number or letter ("row 3", "pad 5"): see RiddleLevel.drawnLabels. */
+export const PLACE_WORDS = ['row', 'column', 'pad', 'jar', 'place', 'burrow', 'stump', 'coin', 'tile', 'lantern'] as const;
+export type PlaceWord = (typeof PLACE_WORDS)[number];
+
 export interface RiddleLevel<S = any, M = any> {
   /** Kebab-case id, e.g. "wolf-two-sheep". */
   id: string;
@@ -164,6 +168,15 @@ export interface RiddleLevel<S = any, M = any> {
    * must ask for it: packages/engine/src/levels.test.ts finds them.
    */
   restartWhenStuck?: boolean;
+  /**
+   * The names the scene paints on the board for its places, by the word that goes before them in the level's
+   * words: `{ row: ['1', …], column: ['1', …] }` for a grid with numbered edges, `{ burrow: ['1', …, '15'] }`.
+   * Every hint, moves-list line, rules card and loss line that names a place by number or letter ("row 5",
+   * "burrow 4", "D1") must use one of these, so the words name what the player can see
+   * (apps/web/src/placeNames.test.ts). The scene draws them from this same list (PlaceLabels in @riddle/props).
+   * A level whose places are things with names of their own (the left pillar, the lantern islet) needs none.
+   */
+  drawnLabels?: Partial<Record<PlaceWord, readonly string[]>>;
   /** A first-play guide, shown on the level's very first play only. Level 1 has one. */
   guide?: FirstPlayGuide<S, M>;
   /** The 3D scene. Rendered in the play screen's SceneCanvas: a root of its own on the sitting's one kept canvas. */

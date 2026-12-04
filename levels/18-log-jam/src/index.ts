@@ -1,6 +1,6 @@
-import type { RiddleLevel } from '@riddle/engine';
+import { countTo, type RiddleLevel } from '@riddle/engine';
 import { MOVE_MS } from './layout';
-import { PATIENCE, rules, type Move, type State } from './rules';
+import { PATIENCE, SIZE, rules, type Move, type State } from './rules';
 import { Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -23,6 +23,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: 4200,
   camera: { position: [1.2, 9.2, 7.4], target: [1.2, 0, 0.2], fov: 44 },
+  // The row and column numbers on the bank (layout.ts, GRID_LABELS), as the hint and the moves list name logs.
+  drawnLabels: { row: countTo(SIZE), column: countTo(SIZE) },
   Scene,
 };
 

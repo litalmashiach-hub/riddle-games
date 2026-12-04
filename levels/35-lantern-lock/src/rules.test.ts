@@ -73,16 +73,16 @@ describe('Lantern Lock', () => {
   });
 
   it('says why a lantern only rattles', () => {
-    expect(whyNot(lit('00000'), 1)).toBe('Light lantern 1 first');
-    expect(whyNot(lit('11000'), 2)).toBe('Put out lantern 1 first');
-    expect(whyNot(lit('10100'), 3)).toBe('Put out lantern 1 first');
-    expect(whyNot(lit('01010'), 4)).toBe('Put out lantern 2 first');
-    expect(whyNot(lit('00100'), 4)).toBe('Light lantern 4 first');
+    expect(whyNot(lit('00000'), 1)).toBe('The lantern on its left must be lit');
+    expect(whyNot(lit('11000'), 2)).toBe('The first lantern must be dark');
+    expect(whyNot(lit('10100'), 3)).toBe('The first lantern must be dark');
+    expect(whyNot(lit('01010'), 4)).toBe('The second lantern must be dark');
+    expect(whyNot(lit('00100'), 4)).toBe('The lantern on its left must be lit');
   });
 
   it('gives a hint a player can follow', () => {
-    expect(rules.describeMove({ i: 0 }, rules.initialState)).toBe('Light lantern 1');
-    expect(rules.describeMove({ i: 0 }, { lit: lit('10000') })).toBe('Put out lantern 1');
-    expect(rules.describeState!({ lit: lit('10100') })).toBe('Lanterns 1 to 5: lit, dark, lit, dark, dark.');
+    expect(rules.describeMove({ i: 0 }, rules.initialState)).toBe('Light the first lantern');
+    expect(rules.describeMove({ i: 0 }, { lit: lit('10000') })).toBe('Put out the first lantern');
+    expect(rules.describeState!({ lit: lit('10100') })).toBe('From the left: lit, dark, lit, dark, dark.');
   });
 });

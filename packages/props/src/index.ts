@@ -7,3 +7,4 @@ export * from './Bubble';
 export * from './HintHalo';
 export * from './hintMark';
 export * from './RefusalMark';
+export * from './PlaceLabels';

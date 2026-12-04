@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, ComicWord, DizzyStars, FocusCam, Shake, clickGuard, reducedMotion, sfx, useHeldTap, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, RefusalMark, useRefusal } from '@riddle/props';
+import { Bubble, HintRing, PlaceLabels, RefusalMark, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { pond } from './audio';
 import {
   CELL,
   DROP_MS,
+  GRID_LABELS,
   REACT_MS,
   TEETER_MS,
   UNDER_MS,
@@ -224,6 +225,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   return (
     <Shake trigger={shake} intensity={0.1}>
       <Pond onPick={onPick} water={water} drifts={drifts} eaten={ate} />
+      {/* The row and column numbers that the moves list counts by. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} rotation={[-Math.PI / 2 + 0.45, 0, 0]} />
       <Particles ref={particles} />
       <RefusalMark refusal={refusal.refusal} />
 

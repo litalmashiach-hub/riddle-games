@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { rules, type Move, type State } from './rules';
+import { countTo, lettersTo, type RiddleLevel } from '@riddle/engine';
+import { SIZE, rules, type Move, type State } from './rules';
 import { MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -20,6 +20,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   // From well above, so no owl hides the stump behind it.
   camera: { position: [0, 9.4, 5.4], target: [0, 0.2, 0.15], fov: 36, fitAspect: 1.75 },
+  // The field's letters and numbers (layout.ts, FIELD_LABELS), as the hint and the moves list name stumps.
+  drawnLabels: { column: lettersTo(SIZE), row: countTo(SIZE) },
   Scene,
 };
 

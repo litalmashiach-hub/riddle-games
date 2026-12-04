@@ -1,12 +1,12 @@
 import type { SceneProps } from '@riddle/engine';
 import { useFrame } from '@react-three/fiber';
 import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, reducedMotion, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing } from '@riddle/props';
+import { Bubble, HintRing, PlaceLabels } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Bonk, Splash } from './Effects';
 import { Frog, type FrogMood, type FrogTeam } from './Frog';
-import { Lagoon, PAD_TOP, padX } from './Lagoon';
+import { Lagoon, PAD_LABEL_TILT, PAD_TOP, padLabels, padX } from './Lagoon';
 import { noseToNose, target, type Move, type State } from './rules';
 import { frogSfx } from './sounds';
 
@@ -151,6 +151,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       ))}
 
+      {/* The pads' numbers that the hint and the moves list count by. */}
+      <PlaceLabels labels={padLabels(pads)} size={0.52} rotation={PAD_LABEL_TILT} />
       {hint && !busy && !over && <HintRing position={[padX(hint.from, pads), PAD_TOP + 0.04, 0]} radius={0.68} />}
       {nope && <Bubble position={[padX(nope.pad, pads), 1.25, 0]} tone="white">Can't hop!</Bubble>}
 

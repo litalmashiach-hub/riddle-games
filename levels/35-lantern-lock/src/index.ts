@@ -11,7 +11,7 @@ const level: RiddleLevel<State, Move> = {
   instructions: [
     'Light all five lanterns on the gate.',
     'The first lantern, on the left, can always be switched: lit if it is dark, put out if it is lit.',
-    'Any other lantern can be switched only when the lantern just to its left is lit and every lantern further left is dark.',
+    'To switch any other lantern, the one just left of it must be lit, and every lantern further left must be dark. So the third needs the second lit and the first dark.',
     'A lantern that can be switched lets its golden pull hang low. One that can\'t only rattles.',
   ],
   controls: ['Tap a lantern to light it or put it out.'],

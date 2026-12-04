@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, ComicWord, FocusCam, Shake, sfx, usePhases } from '@riddle/fx';
-import { HintRing } from '@riddle/props';
+import { HintRing, PlaceLabels } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { moonSfx, useSoundUnlock } from './audio';
@@ -10,7 +10,7 @@ import { Beam } from './Beam';
 import { TurnPreview } from './Preview';
 import { Fireflies, LagoonShore, NightWater } from './Lagoon';
 import { useLayout } from './context';
-import { PAD_Y, beamPath, cellPos, cellZ, sharedLength, sourcePos, type V3 } from './layout';
+import { PAD_Y, beamPath, cellPos, cellZ, gridLabels, sharedLength, sourcePos, type V3 } from './layout';
 import { Crystal, MoonFlower, MoonLantern, MossRock, Toad, type ToadMode } from './Pieces';
 import type { Move, State } from './rules';
 
@@ -209,6 +209,8 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       <LagoonShore />
       <Fireflies swarm={party} />
       <MoonLantern position={sourcePos(LAYOUT)} />
+      {/* The row and column numbers that the hint and the moves list count by. */}
+      <PlaceLabels labels={gridLabels(LAYOUT)} size={0.58} />
 
       {LAYOUT.rocks.map((k, i) => (
         <MossRock key={i} c={k.c} r={k.r} />

@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { BEST, PATIENCE, rules, type Move, type State } from './rules';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { BEST, PATIENCE, START, rules, type Move, type State } from './rules';
 import { FAIL_MS, MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -22,6 +22,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: FAIL_MS,
   camera: { position: [0, 3.9, 7.6], target: [0, 1.3, 0], fov: 45 },
+  // The jars' numbers on the raft (layout.ts, jarLabels), as the moves list names the jars.
+  drawnLabels: { jar: countTo(START.length) },
   Scene,
 };
 
