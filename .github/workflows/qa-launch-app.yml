@@ -64,11 +64,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Second run: the large iPhone's last two levels and the ending again, since the first run's final upload of
+        # them lost a race with its own checkpoint upload (run 47324738042; its log says all 35 were won by taps).
         include:
-          - label: iphone-se
-            sim: 'iPhone SE (3rd generation)'
-          - label: iphone-pro-max
+          - label: iphone-pro-max-ending
             sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+            levels: '34-35'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,7 +95,7 @@ jobs:
         env:
           CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
           OUT_BRANCH: test/qa-launch-app-out-6fcFz/${{ matrix.label }}
-        run: e2e/app/ios-play.sh "${{ matrix.label }}" "${{ matrix.sim }}" "-" "1-35" "0" "fps=6"
+        run: e2e/app/ios-play.sh "${{ matrix.label }}" "${{ matrix.sim }}" "-" "${{ matrix.levels }}" "0" "fps=6"
       - name: What happened
         if: always()
         run: |
@@ -110,4 +111,6 @@ jobs:
           git -C .. log -3 --format='%H %s' >> RUN.txt
           git add -A
           git commit -q -m "TEST ONLY: qa-launch-app results of run ${{ github.run_id }}, ${{ matrix.label }}"
+          pkill -f checkpoint.sh || true
+          sleep 20
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "results:refs/heads/test/qa-launch-app-out-6fcFz/${{ matrix.label }}"
