@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/reac
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { freeWhenLeft } from './freeLeftScreens';
 import { finaleLine } from './hint';
+import { ENDLESS_TITLE } from './endless/card';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
 import { LEVELS } from './levels';
@@ -160,7 +161,10 @@ export function App() {
             <LevelGate
               entry={level}
               onExit={() => open(null)}
-              onNext={nextBuilt ? () => open(nextBuilt.id) : undefined}
+              // The last level has no next level: its win card leads on to Endless Jugs, the one mode with no last
+              // riddle, which a player who has just finished the game would otherwise have to find at the far end of the map.
+              onNext={nextBuilt ? () => open(nextBuilt.id) : openEndless}
+              nextLabel={nextBuilt ? undefined : `Play ${ENDLESS_TITLE}`}
               finale={finale}
               onSolved={(stars) => {
                 // The stars; in the app also the first win's day, and the App Store rating request when its rule says so (rating.ts).

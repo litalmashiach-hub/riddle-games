@@ -1,7 +1,9 @@
 # Endless Jugs
 
 A mode that deals out two-jug measuring riddles one after another, made in code. It is reached from the level
-map by one card after the last world, and is always open. It is level 3 (Two Jugs) with other numbers: the same
+map by one card after the last world, and is always open. The last level's win card leads to it too: its gold
+button, where other levels have "Next level", is "Play Endless Jugs". Once every level is solved, the sideways map
+opens on this card, ringed in gold as the level a player is up to would be (e2e/tests/game-end.spec.ts). It is level 3 (Two Jugs) with other numbers: the same
 yard, pump, river, duck, moves and sounds.
 
 | File | What it holds |
