@@ -1,0 +1,119 @@
+name: QA launch app play by taps (test only)
+
+# TEST ONLY, never for merging. Branch test/qa-launch-app-Xexym: the launch version of the game as this branch's
+# parent commit has it, built unsigned as the iPhone app for the simulator on a hosted Mac, then every level won by
+# real touches placed live where the scene draws each thing (e2e/app, Appium with XCUITest), at the smallest and the
+# largest iPhone, one Mac each. Each level also gets a look at its rules card, its start, mid-play, its win card and
+# its hint, with a check of words that crowd the controls. Results go to the branches
+# test/qa-launch-app-out-Xexym/<label>. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/qa-launch-app-Xexym']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-launch-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: git log -4 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  play:
+    needs: [build]
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iphone-se
+            sim: 'iPhone SE (3rd generation)'
+          - label: iphone-pro-max
+            sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Runner, Appium and its iOS driver
+        run: |
+          mkdir -p build/ios/Build/Products/Release-iphonesimulator
+          tar -xzf app.tgz -C build/ios/Build/Products/Release-iphonesimulator
+          npm --prefix e2e/app install --no-audit --no-fund
+          export APPIUM_HOME="$PWD/e2e/app/.appium"
+          e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
+      - name: Play in the simulator
+        timeout-minutes: 280
+        env:
+          CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          OUT_BRANCH: test/qa-launch-app-out-Xexym/${{ matrix.label }}
+        run: e2e/app/ios-play.sh "${{ matrix.label }}" "${{ matrix.sim }}" "-" "1-35" "0" "fps=6"
+      - name: What happened
+        if: always()
+        run: |
+          grep -hE "won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped" out/*/run-log.txt | cut -c1-600 || true
+      - name: Keep the results on the branch test/qa-launch-app-out-Xexym/<label> (test only, overwritten each run)
+        if: always()
+        run: |
+          cd out
+          git init -q -b results
+          git config user.name "qa-launch-app run"
+          git config user.email "actions@users.noreply.github.com"
+          echo "Run ${{ github.run_id }}, job ${{ matrix.label }}, branch commit ${{ github.sha }}" > RUN.txt
+          git -C .. log -3 --format='%H %s' >> RUN.txt
+          git add -A
+          git commit -q -m "TEST ONLY: qa-launch-app results of run ${{ github.run_id }}, ${{ matrix.label }}"
+          # Run 47324738042 lost its final upload to a checkpoint upload still in flight: stop those first, wait, retry.
+          pkill -f checkpoint.sh || true
+          sleep 25
+          for i in 1 2 3; do
+            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "results:refs/heads/test/qa-launch-app-out-Xexym/${{ matrix.label }}" && break
+            sleep 20
+          done
