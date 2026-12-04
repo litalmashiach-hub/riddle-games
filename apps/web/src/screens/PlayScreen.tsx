@@ -87,7 +87,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const playRoot = useRef<HTMLDivElement>(null);
   const topBar = useRef<HTMLDivElement>(null);
   const hintPill = useRef<HTMLDivElement>(null);
-  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar);
+  // The bottom controls: held sideways, they sit beside the toast, and it keeps clear of them at its sides.
+  const bottomBar = useRef<HTMLDivElement>(null);
+  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar);
   const { quality, sound, toggleSound } = useSettings();
   const look = WORLDS[level.world];
   const stars = s.status.kind === 'won' ? starsFor(moveCount, level.bestMoves, s.hintsUsed) : 0;
@@ -300,7 +302,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
       )}
 
       {/* Bottom controls. Sideways on a phone they sit in the two bottom corners, under the thumbs, and leave the scene's lower edge clear. */}
-      <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-300 short:justify-between short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.75rem,env(safe-area-inset-left))] short:pr-[max(0.75rem,env(safe-area-inset-right))] ${cardOpen ? 'invisible opacity-0' : ''}`}>
+      <div ref={bottomBar} className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-300 short:justify-between short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.75rem,env(safe-area-inset-left))] short:pr-[max(0.75rem,env(safe-area-inset-right))] ${cardOpen ? 'invisible opacity-0' : ''}`}>
         <div className="glass pointer-events-auto flex gap-2 rounded-3xl p-2 short:flex-col short:gap-1.5 short:p-1.5">
           <Button onClick={s.undo} disabled={moveCount === 0} tone="readout" aria-label="Undo" className="short:!px-3"><UndoIcon /><span className="hidden sm:inline short:hidden">Undo</span></Button>
           <Button onClick={s.redo} disabled={s.future.length === 0} tone="readout" aria-label="Redo" className="short:!px-3"><RedoIcon /></Button>
@@ -314,6 +316,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
 
       {/* Hint toast, just above the bottom bar, which grows with the words (2.75rem of padding and 1.5rem of words). Its wrapper is always in the page, a live region, so VoiceOver reads each new hint; it adds no box of its own.
           Where it would cover a button of the scene (grown words on an iPad), it is lifted over it by its bottom margin; elsewhere the margin is 0.
+          Held sideways it sits between the bottom corners' controls. Its side padding here is the least room; where those controls reach further in
+          (a phone's safe area, Larger Text), the holder's padding grows to keep a gap from them, and long words wrap (hintPlace.ts, sideRoom).
           The refused-tap note (RefusalMark) steps aside from the words (data-refusal-avoid), as they are drawn above it. */}
       <div role="status" aria-live="polite" data-testid="hint-spoken">
       <AnimatePresence>
