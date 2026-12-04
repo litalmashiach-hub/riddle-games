@@ -1,7 +1,7 @@
 import { setMusicScene } from '@riddle/fx';
 import { hasSeenGuide, loadProgress, markGuideSeen, saveProgress, type Progress } from '@riddle/engine';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { finaleLine } from './hint';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
@@ -117,41 +117,69 @@ export function App() {
   // The last level, with every other one solved: its win finishes the game, and its card says so.
   const finale = entry && finishesGame(LEVELS, entry.id, progress) ? finaleLine(LEVELS.filter((l) => l.level).length) : undefined;
 
+  const level = entry?.level ? entry : undefined;
+  const onMap = !level && !endless && !about;
+
   // Reduce Motion on the device: Motion's moves, swells and spins on the page are left out, its fades kept.
+  //
+  // The map fades on its own layer, under the other screens, so a level opened from it starts at once: the
+  // level fades in over the map as the map fades out, and the scene is built meanwhile. Before, the level was
+  // only put on the screen once the map had faded away, which added 0.4 s to every start from the map.
+  // The screens over it come one after another (mode="wait"): two play screens never share the one 3D context
+  // (docs/one-3d-context.md), so a level leaves before the next one, or Endless Jugs, is built.
   return (
     <MotionConfig reducedMotion="user">
-    <AnimatePresence mode="wait">
-      {entry?.level ? (
-        <motion.div key={entry.id} className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-          <LevelGate
-            entry={entry}
-            onExit={() => open(null)}
-            onNext={nextBuilt ? () => open(nextBuilt.id) : undefined}
-            finale={finale}
-            onSolved={(stars) => {
-              // The stars; in the app also the first win's day, and the App Store rating request when its rule says so (rating.ts).
-              recordWin(setProgress, progress, entry.id, stars);
-              // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
-              preloadLevel(nextBuilt);
-            }}
-            guideSeen={hasSeenGuide(progress, entry.id)}
-            onGuideSeen={() => setProgress((p) => markGuideSeen(p, entry.id))}
-          />
-        </motion.div>
-      ) : endless ? (
-        <motion.div key="endless" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-          <EndlessGate onExit={() => open(null)} />
-        </motion.div>
-      ) : about ? (
-        <motion.div key="about" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-          <AboutScreen progress={progress} onBack={() => openAbout(false)} onReset={resetProgress} />
-        </motion.div>
-      ) : (
-        <motion.div key="map" className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-          <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} />
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div className="relative h-full">
+      <AnimatePresence>
+        {onMap && (
+          <Screen key="map" duration={0.4}>
+            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} />
+          </Screen>
+        )}
+      </AnimatePresence>
+      <AnimatePresence mode="wait">
+        {level ? (
+          <Screen key={level.id} duration={0.4}>
+            <LevelGate
+              entry={level}
+              onExit={() => open(null)}
+              onNext={nextBuilt ? () => open(nextBuilt.id) : undefined}
+              finale={finale}
+              onSolved={(stars) => {
+                // The stars; in the app also the first win's day, and the App Store rating request when its rule says so (rating.ts).
+                recordWin(setProgress, progress, level.id, stars);
+                // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
+                preloadLevel(nextBuilt);
+              }}
+              guideSeen={hasSeenGuide(progress, level.id)}
+              onGuideSeen={() => setProgress((p) => markGuideSeen(p, level.id))}
+            />
+          </Screen>
+        ) : endless ? (
+          <Screen key="endless" duration={0.4}>
+            <EndlessGate onExit={() => open(null)} />
+          </Screen>
+        ) : about ? (
+          <Screen key="about" duration={0.25}>
+            <AboutScreen progress={progress} onBack={() => openAbout(false)} onReset={resetProgress} />
+          </Screen>
+        ) : null}
+      </AnimatePresence>
+    </div>
     </MotionConfig>
+  );
+}
+
+/**
+ * One screen of the game: it fades in, and out when another takes its place. All of them fill the page, one
+ * over another. A screen on its way out takes no taps and is not read by VoiceOver (`inert`): the screen
+ * coming in is the one in use, also during the fade.
+ */
+function Screen({ children, duration }: { children: ReactNode; duration: number }) {
+  const present = useIsPresent();
+  return (
+    <motion.div className="absolute inset-0" inert={!present} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
+      {children}
+    </motion.div>
   );
 }

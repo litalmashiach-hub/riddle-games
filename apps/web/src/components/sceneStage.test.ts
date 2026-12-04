@@ -562,11 +562,18 @@ describe('one 3D context: nothing in the game opens another', () => {
   });
 
   it('the app lets a play screen leave before the next one comes (with the guard as a backstop)', () => {
-    // Two play screens up at once would need two scenes on the one stage. App.tsx's AnimatePresence waits for the
-    // old screen's exit before the new one mounts; a cross-fade (mode "sync" or "popLayout") would break that.
+    // Two play screens up at once would need two scenes on the one stage. App.tsx's AnimatePresence that holds the
+    // play screens (a level's gate and Endless Jugs') waits for the old screen's exit before the new one mounts; a
+    // cross-fade (mode "sync" or "popLayout") would break that. The map fades on a layer of its own, under them,
+    // and holds no play screen: a level opened from it starts while it fades.
     const app = text(join(root, 'apps/web/src/App.tsx'));
-    const presences = [...app.matchAll(/<AnimatePresence\b[^>]*>/g)].map((m) => m[0]);
-    expect(presences.length).toBeGreaterThan(0);
-    for (const tag of presences) expect(tag, 'every AnimatePresence of App.tsx waits').toContain('mode="wait"');
+    const presences = [...app.matchAll(/<AnimatePresence\b[^>]*>([\s\S]*?)<\/AnimatePresence>/g)].map((m) => ({ tag: m[0].slice(0, m[0].indexOf('>') + 1), body: m[1] }));
+    const holding = (name: string) => presences.filter((p) => p.body.includes(`<${name}`));
+    expect(holding('LevelGate'), 'one AnimatePresence holds the levels').toHaveLength(1);
+    expect(holding('EndlessGate'), 'and Endless Jugs, in the same one').toEqual(holding('LevelGate'));
+    expect(holding('LevelGate')[0].tag, 'the AnimatePresence of the play screens waits').toContain('mode="wait"');
+    for (const p of presences.filter((p) => !p.tag.includes('mode="wait"'))) {
+      expect(p.body, 'an AnimatePresence that does not wait holds no play screen').not.toMatch(/<(LevelGate|EndlessGate|PlayScreen|SceneCanvas)\b/);
+    }
   });
 });
