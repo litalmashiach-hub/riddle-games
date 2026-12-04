@@ -151,8 +151,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       ))}
 
-      {/* The pads' numbers that the hint and the moves list count by. */}
-      <PlaceLabels labels={padLabels(pads)} size={0.52} rotation={PAD_LABEL_TILT} />
+      {/* The pads' numbers that the hint and the moves list count by. The pad that Hint rings has its number on a solid disc, over the ring. */}
+      <PlaceLabels labels={padLabels(pads)} size={0.52} rotation={PAD_LABEL_TILT} strong={(l) => !!hint && !busy && !over && l.text === String(hint.from + 1)} />
       {hint && !busy && !over && <HintRing position={[padX(hint.from, pads), PAD_TOP + 0.04, 0]} radius={0.68} />}
       {nope && <Bubble position={[padX(nope.pad, pads), 1.25, 0]} tone="white">Can't hop!</Bubble>}
 

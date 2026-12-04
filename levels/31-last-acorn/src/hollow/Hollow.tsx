@@ -52,22 +52,43 @@ function Trees({ clearing }: { clearing: number }) {
   );
 }
 
-/** Fallen leaves and a few pumpkins outside the clearing: two draw calls. */
-function Litter({ clearing }: { clearing: number }) {
+/** A round patch of ground that no fallen leaf may lie on, such as the spot where a place's number is painted. */
+export interface ClearSpot {
+  x: number;
+  z: number;
+  r: number;
+}
+
+const NO_SPOTS: readonly ClearSpot[] = [];
+
+/** A fallen leaf: where it lies, its size (it reaches `s` * 1.6 from its middle at most), its turn and colour. */
+export interface FallenLeaf {
+  x: number;
+  z: number;
+  s: number;
+  r: number;
+  color: THREE.Color;
+}
+
+/** Where the fallen leaves and the pumpkins lie round a clearing `clearing` wide, always the same. No leaf lies on a spot of `keepClear`. */
+export function litter(clearing: number, keepClear: readonly ClearSpot[] = NO_SPOTS) {
+  const rnd = seeded(77);
+  const spot = (min: number, max: number) => {
+    const a = rnd() * Math.PI * 2;
+    const r = min + rnd() * (max - min);
+    return { x: Math.cos(a) * r * 1.2, z: Math.sin(a) * r * 0.8 - 1 };
+  };
+  const clear = (l: { x: number; z: number }) => keepClear.every((k) => Math.hypot(l.x - k.x, l.z - k.z) >= k.r);
+  const leaves: FallenLeaf[] = Array.from({ length: 70 }, (_, i) => ({ ...spot(clearing * 0.75, clearing + 9), s: 0.12 + rnd() * 0.12, r: rnd() * 6, color: new THREE.Color(LEAVES[i % LEAVES.length]) }));
+  const pumpkins = Array.from({ length: 9 }, () => ({ ...spot(clearing + 0.8, clearing + 7), s: 0.3 + rnd() * 0.3, r: rnd() * 6 })).filter((p) => p.z < 2.5);
+  return { leaves: leaves.filter(clear), pumpkins };
+}
+
+/** Fallen leaves and a few pumpkins outside the clearing: two draw calls. No leaf lies on a spot of `keepClear`. */
+function Litter({ clearing, keepClear = NO_SPOTS }: { clearing: number; keepClear?: readonly ClearSpot[] }) {
   const leaves = useRef<THREE.InstancedMesh>(null);
   const pumpkins = useRef<THREE.InstancedMesh>(null);
-  const items = useMemo(() => {
-    const rnd = seeded(77);
-    const spot = (min: number, max: number) => {
-      const a = rnd() * Math.PI * 2;
-      const r = min + rnd() * (max - min);
-      return { x: Math.cos(a) * r * 1.2, z: Math.sin(a) * r * 0.8 - 1 };
-    };
-    return {
-      leaves: Array.from({ length: 70 }, (_, i) => ({ ...spot(clearing * 0.75, clearing + 9), s: 0.12 + rnd() * 0.12, r: rnd() * 6, color: new THREE.Color(LEAVES[i % LEAVES.length]) })),
-      pumpkins: Array.from({ length: 9 }, () => ({ ...spot(clearing + 0.8, clearing + 7), s: 0.3 + rnd() * 0.3, r: rnd() * 6 })).filter((p) => p.z < 2.5),
-    };
-  }, [clearing]);
+  const items = useMemo(() => litter(clearing, keepClear), [clearing, keepClear]);
   useLayoutEffect(() => {
     const o = new THREE.Object3D();
     items.leaves.forEach((l, i) => {
@@ -107,7 +128,7 @@ function Litter({ clearing }: { clearing: number }) {
  * `clearing` wide in the middle (the puzzle goes on it, at y = 0), autumn trees behind and beside it, leaves and
  * pumpkins about. Light, sky and haze come from the world's stage. Six draw calls.
  */
-export function Hollow({ clearing = 6, earth = '#c9a86a' }: { clearing?: number; earth?: string }) {
+export function Hollow({ clearing = 6, earth = '#c9a86a', keepClear }: { clearing?: number; earth?: string; keepClear?: readonly ClearSpot[] }) {
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.02} material={toon('#93a04a', { rough: 0.95 })} receiveShadow>
@@ -117,7 +138,7 @@ export function Hollow({ clearing = 6, earth = '#c9a86a' }: { clearing?: number;
         <circleGeometry args={[clearing, 28]} />
       </mesh>
       <Trees clearing={clearing} />
-      <Litter clearing={clearing} />
+      <Litter clearing={clearing} keepClear={keepClear} />
     </group>
   );
 }

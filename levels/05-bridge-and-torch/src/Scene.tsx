@@ -11,7 +11,7 @@ import { ExplorerBody, torchGrip, type Motion } from './Explorers';
 import { BRIDGE_HALF, bridgehead, deckY, dipAt, groundY, sconce, sign, slot, TORCH_REST_Y } from './layout';
 import { Blackout, DarkEyes } from './LightsOut';
 import { Torch, type Flame } from './Torch';
-import { LABEL_WRAP, LabelStem, useLabelSpread } from './useLabelSpread';
+import { LABEL_WRAP, LabelStem, useLabelSpread, type LabelObstacle } from './useLabelSpread';
 import { crossingMinutes, EXPLORERS, MINUTES, NAMES, TORCH_MINUTES, torchTimeSpoken, type Explorer, type Move, type Side, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -28,6 +28,10 @@ const walkMs = (minutes: number) => 800 + minutes * 170;
 export const MOVE_MS = PREP_MS + walkMs(10) + STEP_MS;
 
 const FONT = 'Fredoka, system-ui, sans-serif';
+/** The name labels' stacking on the page: drei's <Html> gives each a z-index from 0 to this by its distance. */
+const NAME_Z = 4;
+/** The torch clock lies above every name label, so none is ever drawn over its minutes. */
+const CLOCK_Z = NAME_Z + 1;
 
 /** Head height of each explorer, for the eyes that glow in the dark. */
 const EYE_HEIGHT: Record<Explorer, number> = { pip: 0.75, juno: 0.86, bram: 0.97, mo: 0.84 };
@@ -119,13 +123,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const fizzle = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(fizzle.current), []);
   // The name labels step aside for each other when explorers stand close together, and stand clear of the other
-  // explorers' figures: a label drawn over a figure would take the touches meant for that explorer.
+  // explorers' figures: a label drawn over a figure would take the touches meant for that explorer. They also keep
+  // off the torch clock: mid-bridge, the walkers' labels would otherwise pass over the minutes the player watches.
   const getState = useThree((st) => st.get);
   const figurePoint = useMemo(() => new THREE.Vector3(), []);
   const spread = useLabelSpread(() => {
     const { camera, gl } = getState();
     const boxes = figureBoxes(groups.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
-    return Object.entries(boxes).map(([id, f]) => ({ id, box: { x: f.left, y: f.top, w: f.right - f.left, h: f.bottom - f.top } }));
+    const out: LabelObstacle[] = Object.entries(boxes).map(([id, f]) => ({ id, box: { x: f.left, y: f.top, w: f.right - f.left, h: f.bottom - f.top } }));
+    const clock = clockPanel.current?.getBoundingClientRect();
+    if (clock && clock.width > 0) out.push({ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } });
+    return out;
   });
   // drei's <Html> can come up empty if it mounts before the canvas has wired up its events,
   // so the 3D labels wait one frame.
@@ -490,7 +498,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 <sphereGeometry args={[0.5, 8, 8]} />
               </mesh>
             </Clickable>
-            {ready && !dark && <Html position={[0, e === 'pip' ? 1.0 : e === 'bram' ? 1.3 : 1.18, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+            {ready && !dark && <Html position={[0, e === 'pip' ? 1.0 : e === 'bram' ? 1.3 : 1.18, 0]} center zIndexRange={[NAME_Z, 0]} style={{ pointerEvents: 'none' }}>
               <div ref={spread.ref(e)} style={LABEL_WRAP}>
               <button
                 type="button"
@@ -612,12 +620,14 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </Html>
       )}
 
-      {/* Torch clock, pinned under the top bar. To a screen reader it is one picture with a spoken name, in the
+      {/* Torch clock, pinned under the top bar, and drawn over the name labels: they keep off it (useLabelSpread's
+          obstacles), and where one finds no room elsewhere it passes under the clock, never over its minutes.
+          To a screen reader it is one picture with a spoken name, in the
           moves list's own words ("Torch time: 0 of 17 minutes"), like the move counter in the top bar: not the
           pieces "0", "/", "17", "min" one by one, and no bar without a name (Apple's accessibility audit
           reported one element with no description in this level). */}
       {ready && (
-      <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[3, 0]} style={{ pointerEvents: 'none' }}>
+      <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[CLOCK_Z, CLOCK_Z]} style={{ pointerEvents: 'none' }}>
         {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts). */}
         <div
           ref={clockPanel}

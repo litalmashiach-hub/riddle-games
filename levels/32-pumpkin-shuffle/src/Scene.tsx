@@ -134,8 +134,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
     <group>
       <Hollow clearing={6.4} />
       <Furniture snacks={MAX_MOVES - state.moves} />
-      {/* The places' numbers that the hint counts by. */}
-      <PlaceLabels labels={PLACE_LABELS} size={0.36} rotation={PLACE_LABEL_TILT} />
+      {/* The places' numbers that the hint counts by. The two that Hint rings stand on solid discs, over the rings. */}
+      <PlaceLabels labels={PLACE_LABELS} size={0.36} rotation={PLACE_LABEL_TILT} strong={(l) => !!hinted && (l.text === String(hinted.at + 1) || l.text === String(hinted.at + 2))} />
       {Array.from({ length: THINGS }, (_, id) => {
         const slot = state.row.indexOf(id);
         return (

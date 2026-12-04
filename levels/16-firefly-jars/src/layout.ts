@@ -32,6 +32,8 @@ export const JAR_POS: Vec3[] = jarRow(JAR_COUNT);
 export const jarLabels = (row: Vec3[]): PlaceLabel[] => row.map(([x, y, z], i) => ({ text: String(i + 1), position: [x, y + 0.08, z + 1.0] }));
 /** The labels lean back this far from standing upright, toward the camera that looks down at about 19 degrees. */
 export const JAR_LABEL_TILT: [number, number, number] = [-1.1, 0, 0];
+/** After the jars' glass (2) and their glow (1): the numbers stand in front of the jars, so nothing of a jar is drawn over one. */
+export const JAR_LABEL_RENDER_ORDER = 3;
 
 export const slotPos = (jar: number, slot: number, row: Vec3[] = JAR_POS): Vec3 => {
   const [x, , z] = row[jar];
