@@ -430,6 +430,7 @@ async function main() {
             const anyKnown = (KNOWN_TAP_FAULTS[level.id] ?? [])[0];
             r.fault = { kind: fault.kind, step: fault.step, detail: fault.detail, known: !!known, knownReason: (known ?? anyKnown)?.reason };
             log(`L${nn(level.number)}: tap fault at step ${fault.step} (${fault.kind}, ${known ? 'known' : 'NEW'}): ${fault.detail}`);
+            log(`L${nn(level.number)}: page events before the fault: ${JSON.stringify(await page.evaluate(() => (window as any).__appEvents?.slice(-40) ?? null).catch((x: unknown) => String(x)))}`);
             r.shots.push(await shot(`L${nn(level.number)}-fault-step-${fault.step}`));
             await finishByHook(page, level);
             r.finishedByHook = true;
