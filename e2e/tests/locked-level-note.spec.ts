@@ -36,8 +36,9 @@ test('a new player taps locked levels: each answers with a note that names what 
   await expect(page, 'a locked level does not open').not.toHaveURL(/#\/level\//);
   await expect(page.getByRole('button', { name: "Let's go!" }), 'no rules card').toHaveCount(0);
   await expectNoteClear(page);
-  // The note is in a live region, so VoiceOver reads it.
+  // The note is in a live region, so VoiceOver reads it, once: the words that show are hidden from it, and a copy is read.
   await expect(page.getByRole('status').filter({ has: note(page) })).toHaveAttribute('aria-live', 'polite');
+  await expect(page.getByRole('status').filter({ has: note(page) })).toMatchAriaSnapshot('- status: Solve level 1 to open level 2.');
 
   // Further on, it says that the levels open one by one, and where the player is up to.
   await page.getByRole('button', { name: /^Level 5:/ }).tap();
@@ -50,6 +51,39 @@ test('a new player taps locked levels: each answers with a note that names what 
   await page.getByRole('button', { name: /^Level 1:/ }).tap();
   await expect(page).toHaveURL(new RegExp(`#/level/${one.id}$`));
   await expect(page.getByRole('button', { name: "Let's go!" })).toBeVisible();
+});
+
+test('a second tap on the same locked card, while its note is up, is read out again', async ({ page }) => {
+  await page.goto('');
+  const two = page.getByRole('button', { name: /^Level 2:/ });
+  const said = page.getByTestId('locked-note-said');
+  await two.tap();
+  await expect(note(page)).toHaveText('Solve level 1 to open level 2.');
+  await expect(said).toHaveText('Solve level 1 to open level 2.');
+
+  // Watch what the live region holds, and mark the note that shows, to see whether a sighted player sees any change.
+  await page.evaluate(() => {
+    const w = window as unknown as { saidLog: string[]; shownNote: Element };
+    w.saidLog = [];
+    w.shownNote = document.querySelector('[data-testid="locked-note"]')!;
+    const el = document.querySelector('[data-testid="locked-note-said"]')!;
+    new MutationObserver(() => w.saidLog.push(el.textContent ?? '')).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  for (let tap = 1; tap <= 2; tap++) {
+    await two.tap();
+    // The words are taken out, then put back: a change in the live region, so VoiceOver reads them again.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { saidLog: string[] }).saidLog)).toEqual(
+      Array.from({ length: tap }, () => ['', 'Solve level 1 to open level 2.']).flat(),
+    );
+  }
+
+  // A sighted player sees the same note: the same box, never taken down, with the same words.
+  expect(await page.evaluate(() => document.querySelector('[data-testid="locked-note"]') === (window as unknown as { shownNote: Element }).shownNote)).toBe(true);
+  await expect(note(page)).toHaveText('Solve level 1 to open level 2.');
+
+  // When the note goes, so do its spoken words.
+  await expect(note(page)).toHaveCount(0, { timeout: 6000 });
+  await expect(said).toHaveText('');
 });
 
 test('with level 1 solved, the note on level 3 names level 2', async ({ page }) => {

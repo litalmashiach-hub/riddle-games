@@ -347,13 +347,39 @@ function shake(el: HTMLElement) {
   el.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '-4px' }, { translate: '3px' }, { translate: '0' }], { duration: 360, easing: 'ease-out' });
 }
 
+/** How long the spoken copy of the locked note stays empty before its words come back, in ms. */
+const LOCKED_SAY_GAP_MS = 100;
+
 /**
- * The note on a locked level, low over the map and clear of its header. It takes no taps, and it is a live
- * region, so VoiceOver reads it too. It is fixed to the screen, so the tall map's scrolling doesn't carry it off.
+ * The words that VoiceOver reads for the note on a locked level. Each tap empties them, then puts them back
+ * a moment later, so that a second tap on the same card, while its note is still up, is read out again:
+ * left as it was, the text would not change, and a live region is only read when its text changes. Safari
+ * may weigh what a live region says against what it said before, so the words are taken out for a moment
+ * rather than swapped in the same frame. The gap is long enough for the screen reader to see the empty
+ * region, and too short to be heard.
+ */
+function useSpokenNote(note: { text: string; n: number } | null) {
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    setSaid('');
+    if (!note) return;
+    const t = setTimeout(() => setSaid(note.text), LOCKED_SAY_GAP_MS);
+    return () => clearTimeout(t);
+  }, [note]);
+  return said;
+}
+
+/**
+ * The note on a locked level, low over the map and clear of its header. It takes no taps. It is fixed to the
+ * screen, so the tall map's scrolling doesn't carry it off. VoiceOver reads it from a hidden copy of its words
+ * in the live region (useSpokenNote), so that every tap on a locked card is heard; the note that shows is
+ * hidden from VoiceOver, so it is not read twice. A sighted player sees the same note as before.
  */
 function LockedNote({ note }: { note: { text: string; n: number } | null }) {
+  const said = useSpokenNote(note);
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-6">
+      <span className="sr-only" data-testid="locked-note-said">{said}</span>
       <AnimatePresence>
         {note && (
           // One note at a time: a second tap changes its words in place and keeps it up longer, never stacks a second.
@@ -362,10 +388,11 @@ function LockedNote({ note }: { note: { text: string; n: number } | null }) {
             initial={{ y: 12, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ opacity: 0 }}
+            aria-hidden
             data-testid="locked-note"
             className="flex max-w-lg items-center gap-2 rounded-2xl bg-[rgb(15_34_54/0.94)] px-4 py-2 text-center font-display text-base font-semibold text-white shadow-xl ring-1 ring-white/25"
           >
-            <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4" aria-hidden><LockIcon /></span>
+            <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>
             <span>{note.text}</span>
           </motion.div>
         )}
