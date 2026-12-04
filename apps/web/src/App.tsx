@@ -1,7 +1,7 @@
 import { setMusicScene } from '@riddle/fx';
 import { hasSeenGuide, loadProgress, markGuideSeen, saveProgress, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { finaleLine } from './hint';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
@@ -50,6 +50,11 @@ export function App() {
   const [playing, setPlaying] = useState<string | null>(firstLevel);
   const [about, setAbout] = useState(aboutFromHash);
   const [endless, setEndless] = useState(endlessFromHash);
+  // Counts the screens opened. Each one opened is a new screen, also the same level opened again while it still
+  // fades out: never the old one brought back, with its old gate and session (the keys below).
+  const [opened, setOpened] = useState(0);
+  const shown = useRef({ playing, about, endless });
+  shown.current = { playing, about, endless };
 
   // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
   // opens fresh next time. Opening it again is a new start, as before.
@@ -60,9 +65,14 @@ export function App() {
 
   useEffect(() => {
     const onHash = () => {
-      setPlaying(levelFromHash());
-      setAbout(aboutFromHash());
-      setEndless(endlessFromHash());
+      const next = { playing: levelFromHash(), about: aboutFromHash(), endless: endlessFromHash() };
+      // A change of address made by the game itself (below) finds its screen already open; one made by the
+      // browser's back or forward buttons opens a new screen.
+      const now = shown.current;
+      if (next.playing !== now.playing || next.about !== now.about || next.endless !== now.endless) setOpened((n) => n + 1);
+      setPlaying(next.playing);
+      setAbout(next.about);
+      setEndless(next.endless);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -71,6 +81,8 @@ export function App() {
   const open = useCallback((id: string | null) => {
     // The level's code is asked for with the tap, so it loads while the screen before it fades.
     preloadLevel(LEVELS.find((l) => l.id === id));
+    setOpened((n) => n + 1);
+    shown.current = { playing: id, about: false, endless: false };
     location.hash = id ? `#/level/${id}` : '#/';
     setPlaying(id);
     setAbout(false);
@@ -79,6 +91,8 @@ export function App() {
 
   const openEndless = useCallback(() => {
     preloadEndless();
+    setOpened((n) => n + 1);
+    shown.current = { playing: null, about: false, endless: true };
     location.hash = '#/endless';
     setPlaying(null);
     setAbout(false);
@@ -86,6 +100,8 @@ export function App() {
   }, []);
 
   const openAbout = useCallback((show: boolean) => {
+    setOpened((n) => n + 1);
+    shown.current = { playing: null, about: show, endless: false };
     location.hash = show ? '#/about' : '#/';
     setPlaying(null);
     setAbout(show);
@@ -139,7 +155,7 @@ export function App() {
       </AnimatePresence>
       <AnimatePresence mode="wait">
         {level ? (
-          <Screen key={level.id} duration={0.4}>
+          <Screen key={`${level.id}:${opened}`} duration={0.4}>
             <LevelGate
               entry={level}
               onExit={() => open(null)}
@@ -156,11 +172,11 @@ export function App() {
             />
           </Screen>
         ) : endless ? (
-          <Screen key="endless" duration={0.4}>
+          <Screen key={`endless:${opened}`} duration={0.4}>
             <EndlessGate onExit={() => open(null)} />
           </Screen>
         ) : about ? (
-          <Screen key="about" duration={0.25}>
+          <Screen key={`about:${opened}`} duration={0.25}>
             <AboutScreen progress={progress} onBack={() => openAbout(false)} onReset={resetProgress} />
           </Screen>
         ) : null}
@@ -172,13 +188,13 @@ export function App() {
 
 /**
  * One screen of the game: it fades in, and out when another takes its place. All of them fill the page, one
- * over another. A screen on its way out takes no taps and is not read by VoiceOver (`inert`): the screen
- * coming in is the one in use, also during the fade.
+ * over another. A screen on its way out takes no taps and is hidden from VoiceOver (`inert`, and `aria-hidden`
+ * for tools that read the page by roles): the screen coming in is the one in use, also during the fade.
  */
 function Screen({ children, duration }: { children: ReactNode; duration: number }) {
   const present = useIsPresent();
   return (
-    <motion.div className="absolute inset-0" inert={!present} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
+    <motion.div className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
       {children}
     </motion.div>
   );
