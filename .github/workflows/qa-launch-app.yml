@@ -9,7 +9,7 @@ name: QA launch app play by taps (test only)
 
 on:
   push:
-    branches: ['test/qa-launch-app-Xexym']
+    branches: ['test/qa-launch-app-Xexym-l1']
 
 permissions:
   contents: write
@@ -64,11 +64,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Again on a fresh large iPhone: in run 47395113170 the first touch of level 1 (the wolf) made no move
+        # after a 9 s delivery on a just-started simulator, and "Play again" on its win card then did nothing.
         include:
-          - label: iphone-se
-            sim: 'iPhone SE (3rd generation)'
-          - label: iphone-pro-max
+          - label: iphone-pro-max-l1-again
             sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+            levels: '1-3'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,7 +95,7 @@ jobs:
         env:
           CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
           OUT_BRANCH: test/qa-launch-app-out-Xexym/${{ matrix.label }}
-        run: e2e/app/ios-play.sh "${{ matrix.label }}" "${{ matrix.sim }}" "-" "1-35" "0" "fps=6"
+        run: e2e/app/ios-play.sh "${{ matrix.label }}" "${{ matrix.sim }}" "-" "${{ matrix.levels }}" "0" "fps=6"
       - name: What happened
         if: always()
         run: |
