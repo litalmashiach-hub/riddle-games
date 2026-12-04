@@ -64,10 +64,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Second run: the large iPhone's last two levels and the ending again, since the first run's final upload of
-        # them lost a race with its own checkpoint upload (run 47324738042; its log says all 35 were won by taps).
+        # Third run: level 34 and the ending again on the large iPhone, since in the second run (47338149695) the first
+        # touch on level 34 led to no move while the page was stalled for 9 s, right after a fresh start.
         include:
-          - label: iphone-pro-max-ending
+          - label: iphone-pro-max-l34-again
             sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
             levels: '34-35'
     steps:
