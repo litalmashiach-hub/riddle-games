@@ -15,11 +15,14 @@ const level: RiddleLevel<State, Move> = {
     'The vault is cunning: a lucky guess never works. Only a plan that covers every case will open it.',
     'Weighing all 12 at once won’t tell you enough.',
   ],
+  // Kept short, so the line on stars below them shows without scrolling on the small iPhone (667 by 375). The panel
+  // under the balance says the rest as it is needed: "the pans need the same number", "Tap the coin you think is fake".
   controls: [
-    'Tap a coin to put it on the left pan. Tap again, on the coin or on its empty place, for the right pan, and once more to take it back.',
-    'Press Weigh when both pans hold the same number of coins.',
-    'Press Name the fake, tap a coin, then choose heavier or lighter.',
+    'Each tap on a coin moves it on: left pan, right pan, back.',
+    'Then press Weigh. When you know, press Name the fake.',
   ],
+  // A move is a weighing or the naming: a newcomer reading "4 moves" might count each coin put on a pan.
+  starLine: 'Solve it in 4 moves (3 weighings and 1 naming), with no hint, for three stars.',
   rules,
   bestMoves: 4,
   restartWhenStuck: true,

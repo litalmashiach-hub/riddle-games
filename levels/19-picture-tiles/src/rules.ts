@@ -74,7 +74,7 @@ export function makeRules(start: readonly number[], maxSlides: number): RiddleRu
 
     status(s) {
       if (isSolved(s.tiles)) return { kind: 'won' };
-      if (s.slides >= maxSlides) return { kind: 'lost', reason: `Shelly waited ${maxSlides} slides for her portrait and fell fast asleep. Splash!` };
+      if (s.slides >= maxSlides) return { kind: 'lost', reason: `Shelly waited ${maxSlides} slides for her portrait, nodded off, and rolled into the lagoon. Sploosh!` };
       return { kind: 'playing' };
     },
 

@@ -19,6 +19,7 @@ import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, UndoIco
 import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
 import { returnFocus } from '../focusReturn';
+import { useKeyboardLikely } from '../keyboard';
 import { useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { HINT_SLIDE, useLiftClear } from '../hintPlace';
@@ -342,7 +343,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             wide
             aside={
               <>
-                <HowTo controls={level.controls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun}, with no hint, for three stars.`} />
+                <HowTo controls={level.controls} keyControls={level.keyControls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun}, with no hint, for three stars.`} />
                 <Button tone="gold" className="mt-4 w-full !py-3 text-lg short:mt-3" onClick={() => setShowRules(false)}>Let's go!</Button>
                 {/* As tall as its words, which wrap when grown: never a fixed box they could spill from, and never squeezed
                     (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
@@ -399,13 +400,15 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
  * screen from a third of its height), and "Let's go!" stays in view below it. It then ends between two lines,
  * never through one, with a mark below it for "more" (wholeLines.ts).
  */
-function HowTo({ controls, starLine }: { controls: string[]; starLine: string }) {
+function HowTo({ controls, keyControls = [], starLine }: { controls: string[]; keyControls?: string[]; starLine: string }) {
   const lines = useWholeLines<HTMLDivElement>();
+  // Lines on keys only where a keyboard is likely: on an iPhone they would speak of keys the player doesn't have.
+  const keys = useKeyboardLikely();
   return (
     <>
       <div ref={lines.ref} onScroll={lines.onScroll} style={lines.fade} data-testid="rules-how-to" className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
         <div className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
-          {controls.map((t, i) => (<p key={i}>{t}</p>))}
+          {(keys ? [...controls, ...keyControls] : controls).map((t, i) => (<p key={i}>{t}</p>))}
         </div>
         <p className="mt-3 text-sm text-white/75">{starLine}</p>
       </div>
