@@ -64,7 +64,61 @@ describe('every level', () => {
       expectSearchable(LOADED.get(entry.id));
     }, 60_000);
   }
+
+  // A loss that one Undo can't save must not lead with Undo: the player takes the gold button, has no win left,
+  // and loses again at the next move (seen in level 14 by a first-time player: 8 of 9 lanterns lit, 1 tap left).
+  for (const entry of BUILT) {
+    it(`${entry.number} ${entry.id}: if a loss can come where no win is left, its loss card may lead with Restart`, () => {
+      const level = LOADED.get(entry.id)!;
+      const stuck = stuckLoss(level.rules as RiddleRules<unknown, unknown>);
+      if (stuck) expect(level.restartWhenStuck, `a loss that one Undo can't save: ${stuck}`).toBe(true);
+    }, 60_000);
+  }
 });
+
+/**
+ * A way to a loss from a position with no win left, in words, or null if the level has none. Two searches:
+ * every position the level has, by its own key; and, for a level whose key leaves out a count of moves (a level
+ * lost by running out of taps or slides), a long walk that never wins and takes a losing move once there is one.
+ */
+function stuckLoss(rules: RiddleRules<unknown, unknown>): string | null {
+  const { initialState, legalMoves, apply, status, key } = rules;
+  const index = new Map<string, number>();
+  const states: unknown[] = [];
+  const next: number[][] = [];
+  const add = (s: unknown) => {
+    const k = key(s);
+    if (!index.has(k)) (index.set(k, states.length), states.push(s), next.push([]));
+    return index.get(k)!;
+  };
+  add(initialState);
+  for (let i = 0; i < states.length; i++) {
+    if (status(states[i]).kind === 'playing') for (const m of legalMoves(states[i])) next[i].push(add(apply(states[i], m)));
+  }
+  const kind = states.map((s) => status(s).kind);
+  const wins = kind.map((k) => k === 'won');
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let i = 0; i < states.length; i++) {
+      if (!wins[i] && kind[i] === 'playing' && next[i].some((j) => wins[j])) changed = wins[i] = true;
+    }
+  }
+  for (let i = 0; i < states.length; i++) {
+    if (kind[i] === 'playing' && !wins[i] && next[i].some((j) => kind[j] === 'lost')) return `position ${key(states[i])} has no win, and a move from it loses`;
+  }
+  let state = initialState;
+  let seed = 7;
+  for (let i = 0; i < 400; i++) {
+    const moves = legalMoves(state).map((m) => apply(state, m));
+    const losing = moves.find((after) => status(after).kind === 'lost');
+    if (losing) return solve(rules, state) ? null : `after ${i} moves of a walk, no win is left, and a move loses`;
+    const going = moves.filter((after) => status(after).kind === 'playing');
+    if (!going.length) return null;
+    seed = (seed * 1103515245 + 12345) % 2 ** 31;
+    state = going[seed % going.length];
+  }
+  return null;
+}
 
 describe('the guard itself', () => {
   /** A counter from 0 that wins at `goal`: goal + 1 positions. */

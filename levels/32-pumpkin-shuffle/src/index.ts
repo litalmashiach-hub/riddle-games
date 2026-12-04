@@ -16,6 +16,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a pumpkin or a pear: it goes into the gap with its right-hand neighbour, or with its left-hand one if nobody stands on its right.'],
   rules,
   bestMoves: 4,
+  restartWhenStuck: true,
   moveNoun: 'moves',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,

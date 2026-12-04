@@ -16,6 +16,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a pancake to flip it and all the pancakes above it.'],
   rules,
   bestMoves: 7,
+  restartWhenStuck: true,
   moveNoun: 'flips',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,

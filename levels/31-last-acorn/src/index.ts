@@ -16,6 +16,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap an acorn to take it, together with every acorn to its right in that row.'],
   rules,
   bestMoves: 6,
+  restartWhenStuck: true,
   moveNoun: 'turns',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,

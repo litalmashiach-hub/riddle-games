@@ -26,6 +26,7 @@ const level: RiddleLevel<State, Move> = {
   ],
   rules,
   bestMoves: 9,
+  restartWhenStuck: true,
   moveNoun: 'turns',
   moveDurationMs: MOVE_MS,
   endDelayMs: 3600,

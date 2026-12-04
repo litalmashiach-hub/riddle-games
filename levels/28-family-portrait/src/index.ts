@@ -25,6 +25,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a stone next to the gap to slide it in. Glowing stones can move.', 'When the picture is whole, the last ★ piece jumps in by itself.'],
   rules,
   bestMoves: 24,
+  restartWhenStuck: true,
   moveNoun: 'slides',
   moveDurationMs: MOVE_MS,
   endDelayMs: 3600,
