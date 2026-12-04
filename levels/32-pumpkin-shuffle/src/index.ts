@@ -20,7 +20,7 @@ const level: RiddleLevel<State, Move> = {
   moveNoun: 'moves',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,
-  camera: { position: [0, 4.5, 7.4], target: [0, 0.8, -0.2], fov: 40, fitAspect: 1.75 },
+  camera: { position: [0, 4.5, 7.4], target: [0, 0.8, -0.2], fov: 40, fitAspect: 2 },
   // The places' numbers along the bench (layout.ts, PLACE_LABELS), as the hint names places.
   drawnLabels: { place: countTo(SLOTS) },
   Scene,
