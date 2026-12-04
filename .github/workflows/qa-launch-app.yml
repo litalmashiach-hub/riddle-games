@@ -67,7 +67,10 @@ jobs:
         # Again on a fresh large iPhone: in run 47395113170 the first touch of level 1 (the wolf) made no move
         # after a 9 s delivery on a just-started simulator, and "Play again" on its win card then did nothing.
         include:
-          - label: iphone-pro-max-l1-again
+          - label: iphone-pro-max-l1-log-a
+            sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+            levels: '1-2'
+          - label: iphone-pro-max-l1-log-b
             sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
             levels: '1-2'
     steps:
