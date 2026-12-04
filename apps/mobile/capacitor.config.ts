@@ -27,6 +27,8 @@ const config: CapacitorConfig = {
     scrollEnabled: false,
     contentInset: 'never',
     allowsLinkPreview: false,
+    // TEST ONLY (branch test/qa-launch-app-6fcFz, never for merging): lets the simulator run read the web view.
+    ...(process.env.CAP_TEST_INSPECTABLE === '1' ? { webContentsDebuggingEnabled: true } : {}),
   },
 };
 
