@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, liftClear, placeClear, type Box } from './hintPlace';
+import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, liftClear, placeClear, sideRoom, type Box } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -134,5 +134,25 @@ describe('fitClear', () => {
       expect(p).toEqual(fitClear(measure, 32, 16, buttons, 66, room));
       expect(clearOf(p.own, p, buttons)).toBe(true);
     });
+  });
+});
+
+describe('sideRoom', () => {
+  // The largest iPhone held sideways, 956 by 440, with its safe area of 62 points at each side: the toast's own
+  // rows, and the bottom corners' controls (Restart at the left, Hint at the right).
+  const band = { top: 388, bottom: 448 };
+  const restart = box(68, 368, 116, 412);
+  const hint = box(804, 368, 894, 420);
+
+  it('keeps the gap from the controls beside the toast on its rows', () => {
+    expect(sideRoom(band, [restart, hint], 956)).toEqual({ left: 116 + CLEAR_GAP, right: 956 - 804 + CLEAR_GAP });
+  });
+
+  it('asks no room for a control above or below the toast', () => {
+    expect(sideRoom(band, [box(68, 200, 116, 380), box(804, 450, 894, 500)], 956)).toEqual({ left: 0, right: 0 });
+  });
+
+  it('leaves out a control across the middle, which no room at the sides could clear', () => {
+    expect(sideRoom(band, [box(400, 380, 560, 430)], 956)).toEqual({ left: 0, right: 0 });
   });
 });

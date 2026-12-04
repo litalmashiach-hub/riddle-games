@@ -132,6 +132,28 @@ export function fitClear(
   return fit(buttons);
 }
 
+/**
+ * How much room the toast must leave at its left and right, in CSS pixels, so that it keeps `gap` from the play
+ * screen's own controls beside it. Held sideways on a phone, those sit in the two bottom corners (Undo, Redo and
+ * Restart on the left, Hint on the right), on the toast's own row. How far in they reach depends on the phone:
+ * on an iPhone with a notch or a Dynamic Island they stand in from the edge by its safe area (62 points on the
+ * largest iPhone), and with Larger Text they are wider. So the room is measured, not set: a long hint that fits on
+ * one line would else run up against the Hint button. Only `controls` whose height meets `band` (the toast's own
+ * rows as laid out) count; one on the left half of `width` sets the left room, one on the right half the
+ * right room. 0 where none does: the page's own padding stands.
+ */
+export function sideRoom(band: { top: number; bottom: number }, controls: Box[], width: number, gap = CLEAR_GAP): { left: number; right: number } {
+  const room = { left: 0, right: 0 };
+  for (const c of controls) {
+    if (Math.min(band.bottom, c.bottom) - Math.max(band.top, c.top) <= 0) continue;
+    // A control across the middle can't be cleared by room at the sides (none sits there on a phone held sideways).
+    if (c.left < width / 2 && c.right > width / 2) continue;
+    if (c.right <= width / 2) room.left = Math.max(room.left, Math.ceil(c.right + gap));
+    else room.right = Math.max(room.right, Math.ceil(width - c.left + gap));
+  }
+  return room;
+}
+
 const seen = (e: Element) => {
   const r = e.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
@@ -166,9 +188,18 @@ function laidOut(el: HTMLElement): Box {
  * up the words only ever shrink, so it does not flicker between two sizes as the camera moves. Each new hint starts
  * at full size (`asks` counts them: a second ask brings a new hint while the toast is still up), and so does a
  * change of the text size setting while it is up. The margin is set here, not through React, so each check sees
- * the place the last one gave. The toast rises no higher than just under `topBar`.
+ * the place the last one gave. The toast rises no higher than just under `topBar`. First, each check gives the
+ * holder room at its sides to clear the play screen's own `controls` beside the toast (`sideRoom`): its padding
+ * there, never less than the page's own, is written to `data-hint-sides`.
  */
-export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLElement | null>, root: RefObject<HTMLElement | null>, topBar: RefObject<HTMLElement | null>) {
+export function useLiftClear(
+  shown: boolean,
+  asks: number,
+  pill: RefObject<HTMLElement | null>,
+  root: RefObject<HTMLElement | null>,
+  topBar: RefObject<HTMLElement | null>,
+  controls?: RefObject<HTMLElement | null>,
+) {
   useLayoutEffect(() => {
     if (!shown) return;
     let frame = 0;
@@ -198,11 +229,26 @@ export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLE
           const box = laidOut(el);
           return { left: box.left - nowShift, right: box.right - nowShift, top: box.top + now, bottom: box.bottom + now + HINT_SLIDE };
         };
+        // Room at the sides first, clear of the play screen's own corner controls on the toast's row (`sideRoom`):
+        // the holder's padding, never less than the page gives it. The words wrap inside it.
+        holder.style.paddingLeft = '';
+        holder.style.paddingRight = '';
+        const corner = controls?.current ? [...controls.current.querySelectorAll('button')].filter(seen).map((b) => b.getBoundingClientRect()) : [];
+        const pad = getComputedStyle(holder);
+        // Its own rows as laid out, without the slide: below the toast, in the bar under it on a tall screen, the
+        // controls are no neighbours at its sides.
+        const rows = ownAt();
+        const side = sideRoom({ top: rows.top, bottom: rows.bottom - HINT_SLIDE }, corner, window.innerWidth);
+        const padLeft = Math.max(side.left, parseFloat(pad.paddingLeft) || 0);
+        const padRight = Math.max(side.right, parseFloat(pad.paddingRight) || 0);
+        if (side.left > (parseFloat(pad.paddingLeft) || 0)) holder.style.paddingLeft = `${padLeft}px`;
+        if (side.right > (parseFloat(pad.paddingRight) || 0)) holder.style.paddingRight = `${padRight}px`;
+        holder.dataset.hintSides = `${padLeft} ${padRight}`;
         const buttons = [...scene.querySelectorAll('button')].filter(seen).map((b) => b.getBoundingClientRect());
         // Words the level marks as read, not tapped (`data-hint-avoid`): kept clear of where a place allows it.
         const readouts = [...scene.querySelectorAll('[data-hint-avoid]')].filter(seen).map((b) => b.getBoundingClientRect());
         const highest = (topBar.current?.getBoundingClientRect().bottom ?? 0) + CLEAR_GAP;
-        const room = { left: CLEAR_GAP, right: window.innerWidth - CLEAR_GAP };
+        const room = { left: Math.max(CLEAR_GAP, side.left), right: window.innerWidth - Math.max(CLEAR_GAP, side.right) };
         // The size of its words now, and the standard size they never shrink below.
         const size = parseFloat(getComputedStyle(el).fontSize);
         const grow = Number(document.documentElement.dataset.textGrow) || 1;
@@ -238,5 +284,5 @@ export function useLiftClear(shown: boolean, asks: number, pill: RefObject<HTMLE
     };
     check();
     return () => cancelAnimationFrame(frame);
-  }, [shown, asks, pill, root, topBar]);
+  }, [shown, asks, pill, root, topBar, controls]);
 }

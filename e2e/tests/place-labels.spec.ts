@@ -15,30 +15,43 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * - nothing of Hint's or the scene's own runs through a label: where a ring of Hint's reaches a label on the screen,
  *   the label is drawn after the ring, on its solid disc, and no glow (a mesh whose light is added onto what lies
  *   under it, like the moonbeam) is drawn after a label;
- * - on the moonbeam pond, every label is big enough to read on the screen, the far rows' too.
+ * - on the moonbeam pond, every label is big enough to read on the screen, the far rows' too;
+ * - on the boards whose ringed places stand on solid discs, every place the hint names does too, ringed or not:
+ *   the bunnies' hint names the burrow it leaps over, which has no ring, and on the light grass a soft disc there
+ *   read at under 3 to 1.
  *
  * It looks at the start of the level and again halfway through it, each time with Hint taken.
  *
  * `?debug` for the session, the camera and the canvas's renderer, whose next drawn scene is read for the labels.
  */
 
-/** Each labelled level, how many labels its board paints, and the smallest a label may be on the screen (its narrower way), in page pixels. */
-const BOARDS: { number: number; labels: number; minPx?: number }[] = [
-  { number: 13, labels: 7 },
+/**
+ * Each labelled level, how many labels its board paints, and the smallest a label may be on the screen (its narrower
+ * way), in page pixels. `solid`: the board puts what Hint names on solid discs, and this gives the names its hint
+ * holds (by default the place names, `placeNames`).
+ */
+const BOARDS: { number: number; labels: number; minPx?: number; solid?: (hint: string) => string[] }[] = [
+  { number: 13, labels: 7, solid: named },
   { number: 15, labels: 14 },
-  { number: 16, labels: 6 },
+  { number: 16, labels: 6, solid: named },
   // LABEL_MIN_PX in levels/17-moonbeam-mirrors/src/layout.ts, less a pixel for rounding.
-  { number: 17, labels: 10, minPx: 21 },
+  { number: 17, labels: 10, minPx: 21, solid: named },
   { number: 18, labels: 12 },
-  { number: 23, labels: 9 },
+  { number: 23, labels: 9, solid: named },
   { number: 24, labels: 14 },
-  { number: 25, labels: 7 },
-  { number: 26, labels: 10, minPx: 21 },
+  { number: 25, labels: 7, solid: named },
+  { number: 26, labels: 10, minPx: 21, solid: named },
   { number: 27, labels: 12 },
-  { number: 32, labels: 10 },
+  { number: 32, labels: 10, solid: named },
   { number: 33, labels: 10 },
-  { number: 34, labels: 15 },
+  // "Leap from burrow 4 over 2 into 1": three burrows, though only "burrow" stands before the first.
+  { number: 34, labels: 15, solid: (hint) => [...hint.matchAll(/\b(?:burrows?|over|into)\s+(\d+)\b/g)].map((m) => m[1]) },
 ];
+
+/** The names of the places a hint names, as `placeNames` reads them. */
+function named(hint: string) {
+  return placeNames(hint).map((p) => p.name);
+}
 
 const hintButton = (page: Page) => page.getByRole('button', { name: 'Hint' }).filter({ visible: true });
 
@@ -187,6 +200,14 @@ async function checkBoard(page: Page, board: (typeof BOARDS)[number], when: stri
     if (board.minPx) expect(l.size, `label "${l.text}" is at least ${board.minPx} pixels across its narrower way at ${size}`).toBeGreaterThanOrEqual(board.minPx);
   }
   expect(glowsAfterLabels, `no glow is drawn over the labels at ${size}`).toEqual([]);
+  if (board.solid) {
+    // A jar's hint may name none ("Move a blue bubble into an empty jar"): then only its ring shows the way.
+    for (const name of board.solid(hint)) {
+      // A row and a column can share a number ("row 5, column 3" and column 5): one of them stands solid.
+      const label = seen.filter((l) => l.text === name);
+      expect(label.some((l) => l.strong), `label "${name}", named in "${hint}", stands on its solid disc at ${size}`).toBeTruthy();
+    }
+  }
   const texts = new Set(seen.map((l) => l.text));
   for (const { word, name } of [...placeNames(hint), ...placeNames(spoken)]) {
     expect(texts.has(name), `"${word} ${name}", named in "${hint}" or "${spoken}", is painted on the board`).toBe(true);
