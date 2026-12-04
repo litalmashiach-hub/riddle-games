@@ -5,7 +5,7 @@ import { HINT_GOLD, HintRing, PLAY_MARK, PlaceLabels, RefusalMark, noHit, toon, 
 import { Glide, Hollow, Nutkin, type NutkinMood } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { BED_SCALE, BURROW_LABELS, BURROW_R, NUTKIN, SPACING, bedPos, burrowPos } from './layout';
+import { BED_SCALE, BURROW_LABELS, BURROW_LABEL_SIZE, BURROW_LABEL_TILT, BURROW_R, LEAF_FREE, NUTKIN, SPACING, bedPos, burrowPos } from './layout';
 import { BURROWS, has, leapsFrom, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every bunny's own shape. */
@@ -136,9 +136,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
 
   return (
     <group>
-      <Hollow clearing={6.2} earth="#b7c46e" />
+      <Hollow clearing={6.2} earth="#b7c46e" keepClear={LEAF_FREE} />
       {/* The burrows' numbers that the hint names them by. */}
-      <PlaceLabels labels={BURROW_LABELS} size={0.44} rotation={[-Math.PI / 2 + 0.35, 0, 0]} />
+      {/* The two that Hint rings stand on solid discs, over the rings. */}
+      <PlaceLabels labels={BURROW_LABELS} size={BURROW_LABEL_SIZE} rotation={BURROW_LABEL_TILT} strong={(l) => !!hinted && (l.text === String(hinted.from + 1) || l.text === String(hinted.to + 1))} />
       {/* the burrows: a ring of earth and a dark hole each */}
       {Array.from({ length: BURROWS }, (_, i) => (
         <group key={i} position={burrowPos(i)}>

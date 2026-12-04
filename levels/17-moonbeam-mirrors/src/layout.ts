@@ -16,14 +16,29 @@ export const cellPos = (c: number, r: number, y = 0): V3 => [cellX(c), y, cellZ(
 
 /** How far out from the outer pads' centres the row and column numbers sit: just past a pad's rim, on open water. */
 const LABEL_OUT = 1.02;
+/**
+ * The numbers lean up from the water toward the camera by this much. Flat on the water, the far rows' numbers are
+ * seen so flattened that they come out about 11 pixels tall on the smallest iPhone held sideways.
+ */
+const LABEL_LEAN = 0.5;
+/** A number's width on the water. */
+export const LABEL_SIZE = 0.58;
+export const LABEL_TILT: [number, number, number] = [-Math.PI / 2 + LABEL_LEAN, 0, 0];
+/**
+ * The smallest a row or column number may be on the screen, across its narrower way, in page pixels: the far ones
+ * grow to it on a small screen. The front numbers are about 26 pixels there.
+ */
+export const LABEL_MIN_PX = 22;
 
 /**
  * The row and column numbers round the pond, as the hint and the moves list count them: columns 1 to 5 from the
  * left, rows 1 (the back) to 5 (the front). The columns' numbers lie along the front edge, the rows' along the side
- * the moonbeam doesn't come in from, so neither sits under the moonstone lantern. Drawn by the scene (PlaceLabels).
+ * the moonbeam doesn't come in from, so neither sits under the moonstone lantern. Each leans up toward the camera
+ * (LABEL_TILT). Drawn by the scene (PlaceLabels).
  */
 export function gridLabels(layout: Layout): PlaceLabel[] {
-  const y = PAD_Y + 0.02;
+  // High enough that a leaning number's front edge stays above the water.
+  const y = PAD_Y + 0.02 + (LABEL_SIZE / 2) * Math.sin(LABEL_LEAN);
   const rowsX = layout.source.c < 0 ? cellX(COLS - 1) + LABEL_OUT : cellX(0) - LABEL_OUT;
   const colsZ = layout.source.r >= ROWS ? cellZ(0) - LABEL_OUT : cellZ(ROWS - 1) + LABEL_OUT;
   return [
@@ -89,6 +104,30 @@ export function beamPath(state: State, layout: Layout = LAYOUT): BeamPath {
   const flowerAt = layout.flowers.map((f, i) => (t.lit.includes(i) ? along(cellX(f.c), cellZ(f.r)) : Infinity));
   const mirrorAt = layout.mirrors.map((m, i) => (t.bounced.includes(i) ? along(cellX(m.c), cellZ(m.r)) : Infinity));
   return { pts, dist, total, flowerAt, end: t.end, mirrorAt };
+}
+
+/** A number lies under the beam where the beam passes this near its middle, seen from above. */
+const UNDER_BEAM = 0.5;
+
+/** The column's number and the row's number of the pad at column `c`, row `r` (0 based), out of gridLabels' list. */
+export const cellLabels = (labels: PlaceLabel[], c: number, r: number): PlaceLabel[] => [labels[c], labels[COLS + r]];
+
+/**
+ * The row and column numbers that the beam passes over: where it leaves the pond, it shoots on across the water
+ * over that row's or column's number. The scene draws those on a solid disc, so the glow can't show through them.
+ */
+export function labelsUnderBeam(path: BeamPath, labels: PlaceLabel[]): PlaceLabel[] {
+  const near = ([x, , z]: [number, number, number]) => {
+    for (let i = 1; i < path.pts.length; i++) {
+      const [ax, az] = path.pts[i - 1];
+      const [bx, bz] = path.pts[i];
+      const len2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1;
+      const k = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / len2));
+      if (Math.hypot(x - (ax + (bx - ax) * k), z - (az + (bz - az) * k)) < UNDER_BEAM) return true;
+    }
+    return false;
+  };
+  return labels.filter((l) => near(l.position));
 }
 
 /** How much of the new beam is the same as the old one (so only the changed part regrows). */
