@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { freeLeftScreens, LEFT_SCREEN_WAIT_MS, takeApart } from './freeLeftScreens';
+import { freeWhenLeft, LEFT_SCREEN_WAIT_MS, takeApart } from './freeLeftScreens';
 
 /** Just enough of a DOM node for the tree walk: children in order, a parent, and whether it is in the page. */
 class FakeNode {
@@ -57,41 +57,25 @@ describe('takeApart', () => {
   });
 });
 
-describe('freeLeftScreens', () => {
-  let fire: ((records: { removedNodes: FakeNode[] }[]) => void) | undefined;
-  const watched: FakeNode[] = [];
-  class FakeObserver {
-    constructor(callback: typeof fire) { fire = callback; }
-    observe(target: FakeNode, options: MutationObserverInit) {
-      expect(options).toEqual({ childList: true });
-      watched.push(target);
-    }
-    disconnect() { fire = undefined; }
-  }
+describe('freeWhenLeft', () => {
+  afterEach(() => vi.useRealTimers());
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-    fire = undefined;
-    watched.length = 0;
-  });
-
-  function start() {
+  /** The page: its root, and the layer the screens sit in, one level down, as in App.tsx. */
+  function page() {
     vi.useFakeTimers();
-    vi.stubGlobal('MutationObserver', FakeObserver);
     const root = n('root');
     root.inPage = true;
-    const stop = freeLeftScreens(asNode(root));
-    expect(watched).toEqual([root]);
-    return { root, stop };
+    const stage = n('stage');
+    root.append(stage);
+    return stage;
   }
 
   it('takes a screen apart a moment after it leaves the page', () => {
-    const { root } = start();
+    const stage = page();
     const map = screen();
-    root.append(map);
-    root.removeChild(map);
-    fire!([{ removedNodes: [map] }]);
+    stage.append(map);
+    stage.removeChild(map);
+    freeWhenLeft(asNode(map));
     vi.advanceTimersByTime(LEFT_SCREEN_WAIT_MS - 1);
     expect(map.children).toHaveLength(2);
     vi.advanceTimersByTime(1);
@@ -99,34 +83,28 @@ describe('freeLeftScreens', () => {
   });
 
   it('leaves whole a screen that is back in the page, or put somewhere else, by then', () => {
-    const { root } = start();
+    const stage = page();
     const back = screen();
     const moved = screen();
-    root.append(back, moved);
-    root.removeChild(back);
-    root.removeChild(moved);
-    fire!([{ removedNodes: [back, moved] }]);
-    root.append(back);
+    stage.append(back, moved);
+    stage.removeChild(back);
+    stage.removeChild(moved);
+    freeWhenLeft(asNode(back));
+    freeWhenLeft(asNode(moved));
+    stage.append(back);
     n('elsewhere', moved);
     vi.advanceTimersByTime(LEFT_SCREEN_WAIT_MS);
     expect(back.children).toHaveLength(2);
     expect(moved.children).toHaveLength(2);
   });
 
-  it('takes nothing apart once it has stopped', () => {
-    const { root, stop } = start();
-    const map = screen();
-    root.append(map);
-    root.removeChild(map);
-    fire!([{ removedNodes: [map] }]);
-    stop();
+  it('leaves whole a screen that never left the page, as when StrictMode runs a cleanup once at the start', () => {
+    const stage = page();
+    const level = screen();
+    stage.append(level);
+    freeWhenLeft(asNode(level));
     vi.advanceTimersByTime(LEFT_SCREEN_WAIT_MS * 2);
-    expect(map.children).toHaveLength(2);
-    expect(fire).toBeUndefined();
-  });
-
-  it('does nothing where there is no MutationObserver', () => {
-    vi.stubGlobal('MutationObserver', undefined);
-    expect(() => freeLeftScreens(asNode(n('root')))()).not.toThrow();
+    expect(level.children).toHaveLength(2);
+    expect(level.parentNode).toBe(stage);
   });
 });

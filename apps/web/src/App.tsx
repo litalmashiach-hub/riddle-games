@@ -2,6 +2,7 @@ import { setMusicScene } from '@riddle/fx';
 import { hasSeenGuide, loadProgress, markGuideSeen, saveProgress, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { freeWhenLeft } from './freeLeftScreens';
 import { finaleLine } from './hint';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
@@ -193,8 +194,17 @@ export function App() {
  */
 function Screen({ children, duration }: { children: ReactNode; duration: number }) {
   const present = useIsPresent();
+  // Once it has faded out and left the page, the screen is taken apart, so that Safari's Reader check can't keep
+  // it whole (freeLeftScreens.ts). Each screen does this itself, so it holds wherever the screens sit.
+  const self = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const screen = self.current;
+    return () => {
+      if (screen) freeWhenLeft(screen);
+    };
+  }, []);
   return (
-    <motion.div className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
+    <motion.div ref={self} className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
       {children}
     </motion.div>
   );

@@ -13,7 +13,7 @@
  * The game can't reach Safari's list, but it can make what the list holds small: every node of a left screen is
  * taken out of its parent, so each one stands alone, and what nothing holds goes. Nothing is changed on screen:
  * React and motion are done with a screen when they take it out, and the screen is only taken apart a moment
- * later, when its last effects have run. main.tsx starts this before the first screen is drawn.
+ * later, when its last effects have run.
  */
 
 /** How long a screen that left the page waits before it is taken apart. What runs as it goes has finished by then. */
@@ -29,28 +29,13 @@ export function takeApart(top: Node) {
 }
 
 /**
- * Watches the screens' parent (the page's root, where the screens come and go) and takes apart each screen that
- * leaves it and is still out of the page after the wait. Returns a function that stops watching.
+ * Takes a screen apart once it has left the page: called by each screen as it leaves (`Screen` in App.tsx), so
+ * it holds wherever the screens sit in the page. It used to watch the page's root for screens leaving it, and the
+ * layer that the screens were later put in, one level down, hid every one of them from it. If the screen is back
+ * in the page by then, or put anywhere else, it is still in use and is left whole.
  */
-export function freeLeftScreens(parent: Node, waitMs = LEFT_SCREEN_WAIT_MS) {
-  if (typeof MutationObserver !== 'function') return () => {};
-  const timers = new Set<ReturnType<typeof setTimeout>>();
-  const observer = new MutationObserver((records) => {
-    for (const record of records) {
-      for (const node of record.removedNodes) {
-        const timer = setTimeout(() => {
-          timers.delete(timer);
-          // A node put back in the page, or anywhere else, is still in use and is left whole.
-          if (!node.isConnected && !node.parentNode) takeApart(node);
-        }, waitMs);
-        timers.add(timer);
-      }
-    }
-  });
-  observer.observe(parent, { childList: true });
-  return () => {
-    observer.disconnect();
-    for (const timer of timers) clearTimeout(timer);
-    timers.clear();
-  };
+export function freeWhenLeft(screen: Node, waitMs = LEFT_SCREEN_WAIT_MS) {
+  setTimeout(() => {
+    if (!screen.isConnected && !screen.parentNode) takeApart(screen);
+  }, waitMs);
 }
