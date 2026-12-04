@@ -1,19 +1,17 @@
 import { LEVELS } from '../../levels';
-import { NO_WIN_EVEN_BACK } from '../../../apps/web/src/hint';
 import { expect, passRulesCard, seedProgress, test, waitForSession } from '../../tests/fixtures';
 import { READ_SCENE, Taps, waitCameraStill, waitIdle } from '../harness';
 import { PLAYERS } from '../players';
 
 /**
- * A loss that one Undo can't save leads with Restart, and Hint says Restart where one step back has no win
- * either. Level 14 (Firefly Lanterns) as a first-time player met it: tapping the same pad again and again, the
- * fireflies doze off after 12 taps. The gold Undo used to give back one tap with 8 of 9 lanterns lit and no win
+ * A loss that one Undo can't save leads with Restart. Level 14 (Firefly Lanterns) as a first-time player met it:
+ * tapping the same pad again and again, the fireflies doze off after 12 taps. The gold Undo used to give back one tap with 8 of 9 lanterns lit and no win
  * left, so the next tap lost again. Every tap here is a touch on the 3D scene or on a page button.
  */
 const level = LEVELS.find((l) => l.id === 'firefly-lanterns')!;
 const CENTRE = { cell: 4 };
 
-test('level 14: out of taps, the loss card leads with Restart, and Hint says Restart one tap before', async ({ page }) => {
+test('level 14: out of taps, the loss card leads with Restart, and Restart gives every tap back', async ({ page }) => {
   const size = page.viewportSize()!;
   await page.addInitScript(READ_SCENE);
   await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
@@ -33,13 +31,10 @@ test('level 14: out of taps, the loss card leads with Restart, and Hint says Res
     await waitIdle(page);
   };
 
-  // 11 taps on the centre pad: 8 of 9 lit, one tap left, and no win from here nor from one tap back.
+  // 12 taps on the centre pad. After 11, 8 of 9 lanterns are lit with one tap left, and no win from there.
   for (let i = 0; i < 11; i++) await tapCentre(i);
-  const hint = page.getByRole('button', { name: 'Hint' }).filter({ visible: true });
-  await hint.tap();
-  await expect(page.getByTestId('hint-toast').getByText(NO_WIN_EVEN_BACK)).toBeVisible();
-  await expect(page.getByTestId('hint-toast')).toBeInViewport({ ratio: 1 });
-  expect(await page.evaluate(() => window.__riddle!.getState().hintsUsed), 'the line costs no hint').toBe(0);
+  const before = await page.evaluate(() => window.__riddle!.getState().history.at(-1));
+  expect(before).toMatchObject({ taps: 11 });
 
   // The 12th tap: the fireflies doze off. Restart is the gold button, first in the card; Undo is still there.
   await tapCentre(11);

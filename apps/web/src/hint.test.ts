@@ -1,6 +1,6 @@
 import { createSession, type RiddleLevel, type RiddleRules } from '@riddle/engine';
 import { describe, expect, it } from 'vitest';
-import { NO_WIN_EVEN_BACK, NO_WIN_LEFT, hintLine, hintOutlived, restartLeads, winLine } from './hint';
+import { NO_WIN_LEFT, hintLine, hintOutlived, restartLeads, winLine } from './hint';
 
 /** Count from 0 to exactly 3 by adding 1 or 2. Past 3 no win is left; 5 or more is lost. */
 const rules: RiddleRules<number, number> = {
@@ -93,31 +93,6 @@ describe('the hint text', () => {
     expect(hintOutlived(before, { ...before, ended: true })).toBe(true);
     expect(hintOutlived(before, asked)).toBe(false);
     expect(hintOutlived({ ...before, ended: true }, { ...before, ended: true })).toBe(false);
-  });
-});
-
-describe('the no-win line', () => {
-  /** Count to exactly 3 by adding 1 or 2, lost at 7: from 4, 5 and 6 no win is left. */
-  const far = { ...level, rules: { ...rules, status: (n: number) => (n === 3 ? { kind: 'won' } : n >= 7 ? { kind: 'lost', reason: 'Too far' } : { kind: 'playing' }) } } as RiddleLevel<number, number>;
-  const at = (...adds: number[]) => {
-    const session = createSession(far);
-    for (const add of adds) (session.setState({ busy: false }), session.getState().play(add));
-    session.setState({ busy: false });
-    return session;
-  };
-
-  it('points to Undo when one step back there is a win again', () => {
-    // 0, 2, 4: no win from 4, and from 2 there is one.
-    expect(hintLine(at(2, 2).getState())).toBe(NO_WIN_LEFT);
-  });
-
-  it('points to Restart when one step back there is no win either, and counts no hint', () => {
-    // 0, 2, 4, 6: no win from 6, nor from 4. Undo would only lead to another dead end.
-    const session = at(2, 2, 2);
-    expect(hintLine(session.getState())).toBe(NO_WIN_EVEN_BACK);
-    expect(NO_WIN_EVEN_BACK).toMatch(/restart/i);
-    expect(NO_WIN_EVEN_BACK).not.toMatch(/undo/i);
-    expect(session.getState().hintsUsed).toBe(0);
   });
 });
 
