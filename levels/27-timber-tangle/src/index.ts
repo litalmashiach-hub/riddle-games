@@ -23,6 +23,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Drag a log along the water to slide it.', 'Or tap a log, then tap a glowing ring to send it there.'],
   rules,
   bestMoves: 30,
+  restartWhenStuck: true,
   moveNoun: 'slides',
   moveDurationMs: MOVE_MS,
   endDelayMs: 4200,

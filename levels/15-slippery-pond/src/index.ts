@@ -18,6 +18,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a glowing arrow (or the ice in a straight line from Pip) to slide.', 'Arrow keys or WASD work too.'],
   rules,
   bestMoves: 7,
+  restartWhenStuck: true,
   moveNoun: 'slides',
   moveDurationMs: MOVE_MS,
   endDelayMs: FAIL_MS,

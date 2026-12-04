@@ -160,7 +160,8 @@ export interface RiddleLevel<S = any, M = any> {
   camera?: { position: [number, number, number]; target: [number, number, number]; fov?: number; fitAspect?: number; maxPolar?: number };
   /**
    * On a loss that one Undo can't save (no win from the position before the last move), the loss card makes
-   * Restart its main button. Opt-in, as it asks the solver once per loss. Level 20 uses it.
+   * Restart its main button. Opt-in, as it asks the solver once per loss. Every level where that can happen
+   * must ask for it: packages/engine/src/levels.test.ts finds them.
    */
   restartWhenStuck?: boolean;
   /** A first-play guide, shown on the level's very first play only. Level 1 has one. */

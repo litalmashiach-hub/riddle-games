@@ -24,6 +24,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a jar to lift out its top firefly.', 'Tap another jar to send it there, or the same jar to put it back.'],
   rules,
   bestMoves: BEST,
+  restartWhenStuck: true,
   moveNoun: 'moves',
   moveDurationMs: MOVE_MS,
   endDelayMs: FAIL_MS,
