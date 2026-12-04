@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
 import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
-import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
+import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
  * Spots where two things on the play screen crowded each other, found by the launch version's play on Apple's
@@ -12,6 +12,7 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  *   phone's safe area (the Dynamic Island's side), and a long hint that fit on one line ran into the Hint button
  *   (levels 21 and 29). The phone's safe area is played here as Safari gives it to the page.
  * - Level 26's sleeping toad: his "z Z z" never tuck under the red "!" over his head, the moonset pill or the top bar.
+ * - Nothing laid over a labelled board (level 17's snore passed over row 5's number) meets a place number's disc.
  *
  * (The third, the bunny burrow that the hint leaps over, is checked by place-labels.spec.ts.)
  *
@@ -167,3 +168,136 @@ for (const number of [26, 17]) {
     expect(letters, 'the snore was seen').toBeGreaterThan(30);
   });
 }
+
+/*
+ * Nothing that floats over a board drifts over one of its painted numbers or letters (PlaceLabels): the toad's
+ * snore in levels 17 and 26 passed over row 5's number at the right edge on the iPhone SE (level 17), and the
+ * hint and the moves list name places by those numbers. Every page element laid over the scene (drei's <Html>:
+ * the snore, the red "!", the moonset pill, Dottie's grumpy note, the bubbles and comic words) is looked at while
+ * it can be seen, against the disc of every label, at the start and after each move of the shortest win.
+ */
+
+/** The boards that paint place names (as place-labels.spec.ts lists them). */
+const LABELLED = [13, 15, 16, 17, 18, 23, 24, 25, 26, 27, 32, 33, 34];
+
+interface FloatLook {
+  /** A seen floating thing whose box meets a label's disc: what it says, where, and which label. */
+  hits: string[];
+  /** How many floating things were seen, and how many labels. */
+  floats: number;
+  labels: number;
+}
+
+/** Hooks the renderer so the level's own scene (the biggest one drawn) can be read. */
+async function watchScene(page: Page) {
+  await page.evaluate(() => {
+    const w = window as any;
+    const gl = w.__stage.gl;
+    if (gl.__floatWatched) return;
+    gl.__floatWatched = true;
+    const render = gl.render;
+    w.__floatScenes = new Set();
+    gl.render = function (scene: any, camera: any) {
+      if (scene?.isScene) w.__floatScenes.add(scene);
+      return render.call(this, scene, camera);
+    };
+  });
+  await page.waitForFunction(() => (window as any).__floatScenes.size > 0, null, { timeout: 20_000 });
+}
+
+/** Each seen element laid over the scene against each label's disc on the page. */
+async function floatsAgainstLabels(page: Page): Promise<FloatLook> {
+  return page.evaluate(() => {
+    const w = window as any;
+    const { camera } = w.__camera;
+    camera.updateMatrixWorld();
+    const canvas = document.querySelector('canvas')!;
+    const cr = canvas.getBoundingClientRect();
+    const count = (sc: any) => {
+      let n = 0;
+      sc.traverse(() => n++);
+      return n;
+    };
+    const scene = ([...w.__floatScenes] as any[]).reduce((a, b) => (count(b) > count(a) ? b : a));
+    scene.updateMatrixWorld();
+    const V = camera.position.constructor;
+    const toPage = (o: any, x: number, y: number) => {
+      const v = new V(x, y, 0).applyMatrix4(o.matrixWorld).project(camera);
+      return [cr.left + ((v.x + 1) / 2) * cr.width, cr.top + ((1 - v.y) / 2) * cr.height] as [number, number];
+    };
+    // Each label's painted disc (0.47 of the card each way from its middle), as the box it fills on the page.
+    const discs: { text: string; left: number; right: number; top: number; bottom: number }[] = [];
+    scene.traverse((o: any) => {
+      if (!o.isMesh || o.name !== 'place-label' || !o.visible) return;
+      const pts = Array.from({ length: 24 }, (_, i) => toPage(o, Math.cos((i / 24) * Math.PI * 2) * 0.47, Math.sin((i / 24) * Math.PI * 2) * 0.47));
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      discs.push({ text: o.userData.text, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) });
+    });
+    // drei's <Html> puts each of its roots beside the canvas's own holder.
+    const holder = canvas.parentElement!;
+    const roots = [...holder.parentElement!.children].filter((e) => e !== holder);
+    const seen = (el: Element, root: Element) => {
+      let o = 1;
+      for (let e: Element | null = el; e && e !== root.parentElement; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.display === 'none' || s.visibility === 'hidden') return 0;
+        o *= Number(s.opacity);
+      }
+      return o;
+    };
+    const hits: string[] = [];
+    let floats = 0;
+    for (const root of roots) {
+      for (const el of root.querySelectorAll('*')) {
+        if (el.tagName === 'STYLE') continue;
+        const own = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim());
+        if (!own || seen(el, root) < 0.1) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        floats++;
+        for (const d of discs) {
+          const across = Math.min(r.right, d.right) - Math.max(r.left, d.left);
+          const down = Math.min(r.bottom, d.bottom) - Math.max(r.top, d.top);
+          if (across > 0 && down > 0) {
+            hits.push(`"${(el.textContent ?? '').trim().slice(0, 30)}" at (${Math.round(r.left)}, ${Math.round(r.top)}) over label "${d.text}"`);
+          }
+        }
+      }
+    }
+    return { hits, floats, labels: discs.length };
+  });
+}
+
+test.describe('nothing floats over a board number', () => {
+  for (const number of LABELLED) {
+    const level = LEVELS.find((l) => l.number === number)!;
+    test(`level ${number} ${level.title}`, async ({ page }) => {
+      await phoneSafeArea(page);
+      await openLevel(page, number);
+      // The camera lands; the snore and the moonset pill come a moment after the scene.
+      await page.waitForTimeout(2500);
+      await watchScene(page);
+      const size = `${page.viewportSize()!.width} by ${page.viewportSize()!.height}`;
+      let floats = 0;
+      const look = async (when: string, times: number) => {
+        for (let i = 0; i < times; i++) {
+          const seen = await floatsAgainstLabels(page);
+          expect(seen.labels, `the board's labels are read at ${size}`).toBeGreaterThan(0);
+          expect(seen.hits, `at ${size}, ${when}, ${i * 100} ms on`).toEqual([]);
+          floats += seen.floats;
+          await page.waitForTimeout(100);
+        }
+      };
+      // A whole round of the snore's three letters (2.7 seconds), and more.
+      await look('at the start', 32);
+      // The moonbeam ponds: the snore, the "!" and the moonset pill were among what was looked at.
+      if (number === 17 || number === 26) expect(floats, 'things floating over the pond were seen').toBeGreaterThan(64);
+      // After each move of the shortest win but the last (the win card's own words come then).
+      for (let m = 0; m < level.moves.length - 1; m++) {
+        await playMove(page, level.moves[m], m + 1);
+        await look(`after move ${m + 1}`, 6);
+      }
+    });
+  }
+});

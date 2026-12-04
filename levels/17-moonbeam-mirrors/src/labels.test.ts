@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // Level 26 plays on this level's pond with a layout of its own; its numbers are drawn by this scene too.
 import { LAYOUT as MAZE } from '../../26-moonbeam-maze/src/rules';
 import type { PlaceLabel } from '@riddle/props';
-import { beamPath, cellLabels, gridLabels, labelsUnderBeam } from './layout';
+import { LABEL_SIZE, SNORE_OUT, beamPath, cellLabels, cellPos, gridLabels, labelsUnderBeam, snoreOut } from './layout';
 import { COLS, LAYOUT, ROWS, trace, type Layout, type State } from './rules';
 
 /** Every way the crystals can stand. */
@@ -52,5 +52,25 @@ describe.each([
     }
     // The case the scene draws a solid disc for does happen in play.
     expect(leavesOverANumber).toBeGreaterThan(0);
+  });
+});
+
+describe('the sleeping toad\'s snore starts clear of the numbers', () => {
+  /** Where the letters start, and the side they drift out on, as the toad works them out. */
+  const start = (layout: Layout) => {
+    const [x, , z] = cellPos(layout.toad.c, layout.toad.r);
+    const side: -1 | 1 = x < 0 ? -1 : 1;
+    return { x, z, side, out: snoreOut({ x, z }, side, gridLabels(layout)) };
+  };
+
+  it('in level 17, beside rows 4 and 5, starts out past the row numbers\' discs', () => {
+    const { x, side, out } = start(LAYOUT);
+    const rowsX = gridLabels(LAYOUT)[COLS].position[0];
+    expect(side).toBe(1);
+    expect(x + out * side).toBeGreaterThan(rowsX + LABEL_SIZE / 2);
+  });
+
+  it('in level 26, with no number on his side, starts just beside him as before', () => {
+    expect(start(MAZE).out).toBe(SNORE_OUT);
   });
 });

@@ -47,6 +47,27 @@ export function gridLabels(layout: Layout): PlaceLabel[] {
   ];
 }
 
+/** How far out from the toad's middle, in the scene's units, his snore letters start: past the red "!" over his head. */
+export const SNORE_OUT = 0.35;
+/** The open water kept between a row or column number's disc and the snore letters, in the scene's units. */
+const SNORE_LABEL_GAP = 0.15;
+
+/**
+ * How far out from the toad's middle, on `side`, his snore letters start. They rise about a cell's depth toward the
+ * back of the pond as they drift out. Where a row or column number stands in that reach on that side (level 17: he
+ * sleeps in the outer column, right beside the row numbers 4 and 5), the letters start past the number's disc, out
+ * on the open water, so they never pass over a number the hint and the moves list name.
+ */
+export function snoreOut(home: { x: number; z: number }, side: -1 | 1, labels: readonly PlaceLabel[]): number {
+  let out = SNORE_OUT;
+  for (const { position: [x, , z] } of labels) {
+    const away = (x - home.x) * side;
+    // Out on the snore's side, within the letters' drift across (about a cell), from his own row back about a cell.
+    if (away > 0 && away < S * 1.25 && z < home.z + S / 2 && z > home.z - S * 1.25) out = Math.max(out, away + LABEL_SIZE / 2 + SNORE_LABEL_GAP);
+  }
+  return out;
+}
+
 /** Where the moonstone lantern sits (one cell outside the grid, where the beam enters). */
 export const sourcePos = (layout: Layout): V3 => cellPos(layout.source.c - 0.4, layout.source.r, 0);
 export const SOURCE: V3 = sourcePos(LAYOUT);

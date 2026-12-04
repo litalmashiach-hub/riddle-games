@@ -230,7 +230,7 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       {LAYOUT.mirrors.map((m, i) => (
         <Crystal key={i} c={m.c} r={m.r} index={i} tilt={state.tilts[i]} lit={litMirrors} onClick={() => onCrystal(i)} disabled={busy || over} blown={blown} party={party} />
       ))}
-      <Toad c={LAYOUT.toad.c} r={LAYOUT.toad.r} mode={toadMode} facing={facing} fly={fly} />
+      <Toad c={LAYOUT.toad.c} r={LAYOUT.toad.r} mode={toadMode} facing={facing} fly={fly} labels={labels} />
 
       <Beam path={path} reveal={reveal} power={power} />
       <TurnPreview state={state} layout={LAYOUT} path={path} show={settled && !busy && !over} />
