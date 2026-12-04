@@ -5,7 +5,7 @@ import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/pr
 import { Glide, Hollow, Nutkin } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { FIELD_LABELS, FREE_TOP, PERCH_Y, SPACING, STUMP_R, WATCHED_TOP, perchPos, stumpPos } from './layout';
+import { BRANCH, FIELD_LABELS, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, WATCHED_TOP, perchPos, stumpPos } from './layout';
 import { FIXED, SIZE, cellName, hasOwl, watcher, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every stump's and owl's own shape. */
@@ -181,11 +181,11 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
         );
       })}
       {/* the branch they wait on, on two posts */}
-      <mesh position={[-4.35, PERCH_Y - 0.07, 0.22]} rotation-x={Math.PI / 2} material={toon('#6b4a30', { rough: 0.95 })} castShadow>
-        <cylinderGeometry args={[0.08, 0.1, 3.6, 6]} />
+      <mesh position={[PERCH_X, PERCH_Y - 0.07, (BRANCH.back + BRANCH.front) / 2]} rotation-x={Math.PI / 2} material={toon('#6b4a30', { rough: 0.95 })} castShadow>
+        <cylinderGeometry args={[0.08, 0.1, BRANCH.front - BRANCH.back + 0.3, 6]} />
       </mesh>
-      {[-1.45, 1.9].map((z) => (
-        <mesh key={z} position={[-4.35, (PERCH_Y - 0.1) / 2, z]} material={toon('#6b4a30', { rough: 0.95 })} castShadow>
+      {[BRANCH.back, BRANCH.front].map((z) => (
+        <mesh key={z} position={[PERCH_X, (PERCH_Y - 0.1) / 2, z]} material={toon('#6b4a30', { rough: 0.95 })} castShadow>
           <cylinderGeometry args={[0.09, 0.12, PERCH_Y - 0.1, 6]} />
         </mesh>
       ))}

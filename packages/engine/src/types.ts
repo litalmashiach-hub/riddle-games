@@ -140,6 +140,12 @@ export interface RiddleLevel<S = any, M = any> {
   instructions: string[];
   /** How to play (controls), one short sentence each. */
   controls: string[];
+  /**
+   * How to play by keys, one short sentence each. The rules card shows these after `controls`, and only where a
+   * keyboard is likely (a fine pointer, or a key already pressed): on an iPhone they would speak of keys the player
+   * doesn't have. Keep every word about keys here, never in `controls` (apps/web/src/keyboard.test.ts checks).
+   */
+  keyControls?: string[];
   rules: RiddleRules<S, M>;
   /** Optimal number of moves; the 3-star target. */
   bestMoves: number;
