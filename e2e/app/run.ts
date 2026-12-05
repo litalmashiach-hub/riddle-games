@@ -624,7 +624,11 @@ export async function waitCameraStill(page: FakePage, quietMs = 800, timeout = 6
   throw new Error('the camera never came to rest');
 }
 
-main().catch((e) => {
-  log(`run stopped: ${e?.stack ?? e}`);
-  process.exitCode = 1;
-});
+main().then(
+  () => process.exit(process.exitCode ?? 0),
+  (e) => {
+    log(`run stopped: ${e?.stack ?? e}`);
+    // The memory sampler's timer and the driver's session would keep the process, and its hosted Mac, for hours.
+    process.exit(1);
+  },
+);
