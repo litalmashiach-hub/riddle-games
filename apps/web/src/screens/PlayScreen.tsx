@@ -246,7 +246,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
               />
             </HeldTaps>
           </WorldStage>
-          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} maxPolar={cam.maxPolar} />
+          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} />
           {guideStep && <GuideTracker step={guideStep} ring={guideRing} />}
           <HintEyes into={stage} />
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
@@ -624,33 +624,38 @@ function LoadingCurtain({ gradient, number, quiet }: { gradient: string; number:
 
 /** Most dioramas are framed for a landscape screen about this wide. Narrower screens pull back to keep all of it. */
 const DESIGN_ASPECT = 1.7;
+/** Screens higher than this (CSS pixels) have the move counter at the top middle: the `tall` variant of index.css. */
+const TALL_FROM = 500;
 
 /**
  * How to frame the scene on this screen: `zoom` widens the lens a little, `pull` moves the camera back for the rest.
  * Together they keep the full width of the designed view visible on phones held upright.
  */
-export function fitFor(width: number, height: number, designAspect = DESIGN_ASPECT) {
+export function fitFor(width: number, height: number, designAspect = DESIGN_ASPECT, tallPull = 1) {
   const aspect = width / Math.max(height, 1);
   const need = Math.max(1, designAspect / aspect);
   const zoom = Math.max(1 / need, 0.62);
   // Short landscape phones lose a lot of height to the top and bottom buttons.
   const short = aspect > 1 && height < 480 ? 1.08 : 1;
+  // On a taller screen the move counter sits at the top middle (the `tall` screens of index.css): a level whose
+  // scene reaches up there asks for more room. Not upright, where the scene is pulled far back already.
+  const tall = aspect > 1 && height > TALL_FROM ? tallPull : 1;
   // Upright phones look down a little more steeply, so the tall screen is filled with the scene, not foreground.
   const tilt = Math.min(0.22, (need - 1) * 0.12);
-  return { zoom, pull: need * zoom * short, tilt };
+  return { zoom, pull: need * zoom * short * tall, tilt };
 }
 
 /**
  * Orbit within a small range around the target, with a short fly-in on start. Refits when the screen turns.
  * With Reduce Motion on there is no fly-in: the camera starts where the fly-in would end, and the loading curtain's fade is the only change.
  */
-function CameraRig({ position, target, fitAspect, maxPolar = 1.25 }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; maxPolar?: number }) {
+function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25 }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number }) {
   const controls = useRef<any>(null);
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
   const start = useRef(performance.now());
   const flown = useRef(false);
-  const fit = fitFor(size.width, size.height, fitAspect);
+  const fit = fitFor(size.width, size.height, fitAspect, tallPull);
   const goal = useMemo(() => new THREE.Vector3(...target), [target]);
   const end = useMemo(() => {
     const offset = new THREE.Vector3(...position).sub(goal);

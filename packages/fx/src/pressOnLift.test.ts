@@ -1,7 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { CLICK_ECHO_MS, ClickGuard, LiftPress, liftTapped, onLiftTap, PRESS_SLOP } from './pressOnLift';
+import { ClickGuard, LiftPress, liftTapped, onLiftTap, PRESS_SLOP } from './pressOnLift';
 
 const at = (x: number, y: number, pointerId = 1) => ({ pointerId, clientX: x, clientY: y });
+
+/** What a click carries besides its target: when it was made, by which pointer, and how many presses the browser counted for it. */
+interface ClickInit {
+  /** The event's own time stamp, in ms. iOS stamps a click it hands over late with the late time. */
+  at?: number;
+  /** The pointer that made it. Left out, the click carries none (an older browser's, or a script's). */
+  pointerId?: number;
+  /** 1 for a finger's or a mouse's click (the default here); 0 for one that no pointer made. */
+  detail?: number;
+}
+
+/** A click aimed at `target`, as the page's capture listeners see it. Says whether it got through. */
+function click(page: EventTarget, target: EventTarget, { at = 0, pointerId, detail = 1 }: ClickInit = {}) {
+  const e = new Event('click', { cancelable: true });
+  Object.defineProperty(e, 'timeStamp', { value: at });
+  Object.defineProperty(e, 'target', { value: target });
+  Object.defineProperty(e, 'detail', { value: detail });
+  if (pointerId !== undefined) Object.defineProperty(e, 'pointerId', { value: pointerId });
+  let reached = false;
+  const seen = () => (reached = true);
+  page.addEventListener('click', seen);
+  page.dispatchEvent(e);
+  page.removeEventListener('click', seen);
+  return { reached, stopped: e.defaultPrevented };
+}
+
+/** A click that a key, a screen reader or a script makes: no pointer, and no press counted (Chromium gives it pointer -1). */
+const KEY = { pointerId: -1, detail: 0 };
 
 /** A stand-in for a page element: it knows what it holds, as a DOM node does, and events on it reach the page. */
 class El extends EventTarget {
@@ -18,21 +46,13 @@ class El extends EventTarget {
   contains(other: unknown) {
     return other === this || this.inside.has(other as El);
   }
-  /** A click aimed at this element, as the page's capture listeners see it. Says whether it got through. */
-  click(timeStamp: number) {
-    const e = new Event('click', { cancelable: true });
-    Object.defineProperty(e, 'timeStamp', { value: timeStamp });
-    Object.defineProperty(e, 'target', { value: this });
-    let reached = false;
-    const seen = () => (reached = true);
-    this.page.addEventListener('click', seen);
-    this.page.dispatchEvent(e);
-    this.page.removeEventListener('click', seen);
-    return { reached, stopped: e.defaultPrevented };
+  /** A click aimed at this element. Says whether it got through. */
+  click(init?: ClickInit) {
+    return click(this.page, this, init);
   }
 }
 
-/** An event with a set time stamp, sent to a page stand-in. */
+/** A pointer event with a set time stamp, sent to a page stand-in. */
 function send(page: EventTarget, type: string, timeStamp: number, pointerId = 1) {
   const e = new Event(type, { cancelable: true });
   Object.defineProperty(e, 'timeStamp', { value: timeStamp });
@@ -45,6 +65,9 @@ function send(page: EventTarget, type: string, timeStamp: number, pointerId = 1)
   page.removeEventListener(type, seen);
   return { reached, stopped: e.defaultPrevented };
 }
+
+const GOT_THROUGH = { reached: true, stopped: false };
+const HELD_OFF = { reached: false, stopped: true };
 
 describe('LiftPress', () => {
   it('takes a press lifted where it went down as a tap', () => {
@@ -90,63 +113,137 @@ describe('LiftPress', () => {
 });
 
 describe('ClickGuard', () => {
-  it('stops the click that follows a tap counted on the lift, once', () => {
-    const page = new EventTarget();
-    const g = new ClickGuard(page);
-    g.holdOffClick({ timeStamp: 1000, target: page });
-    expect(send(page, 'click', 1010)).toEqual({ reached: false, stopped: true });
-    expect(send(page, 'click', 1020)).toEqual({ reached: true, stopped: false });
-  });
-
-  it('still stops it when the device hands it over late, by its own time stamp', () => {
-    const page = new EventTarget();
-    const g = new ClickGuard(page);
-    g.holdOffClick({ timeStamp: 1000, target: page });
-    expect(send(page, 'click', 1000 + CLICK_ECHO_MS - 1).reached).toBe(false);
-  });
-
-  it('lets a click through that comes long after (a key on a button)', () => {
-    const page = new EventTarget();
-    const g = new ClickGuard(page);
-    g.holdOffClick({ timeStamp: 1000, target: page });
-    expect(send(page, 'click', 1000 + CLICK_ECHO_MS).reached).toBe(true);
-  });
-
-  it('stops waiting at a new press: no click came for the last one (iOS after a long press)', () => {
-    const page = new EventTarget();
-    const g = new ClickGuard(page);
-    g.holdOffClick({ timeStamp: 1000, target: page });
-    send(page, 'pointerdown', 1200);
-    expect(send(page, 'click', 1300).reached).toBe(true);
-  });
-
-  it('holds off nothing until asked', () => {
-    const page = new EventTarget();
-    new ClickGuard(page);
-    expect(send(page, 'click', 5).reached).toBe(true);
-  });
-
-  it('holds off only the click on what the finger lifted on: a key on a button gets through at once', () => {
+  /** A page with the scene's canvas in its play area, and a button beside it. */
+  function scene() {
     const page = new EventTarget();
     const g = new ClickGuard(page);
     const play = new El(page);
     const canvas = new El(page, play);
     const undo = new El(page);
-    g.holdOffClick({ timeStamp: 1000, target: canvas });
+    /** One touch on the scene, taken on its lift: pointer down, then up `heldMs` later. */
+    const touch = (pointerId: number, at: number, heldMs = 60) => {
+      send(page, 'pointerdown', at, pointerId);
+      // The lift's event as the scene gets it, time stamp and all, before the page's own listeners.
+      const lift = { target: canvas, pointerId, timeStamp: at + heldMs };
+      g.holdOffClick(lift);
+      send(page, 'pointerup', lift.timeStamp, pointerId);
+      return lift.timeStamp;
+    };
+    return { page, g, play, canvas, undo, touch };
+  }
+
+  it('stops the click that follows a tap counted on the lift, once', () => {
+    const { canvas, touch } = scene();
+    const lift = touch(7, 1000);
+    expect(canvas.click({ at: lift + 10, pointerId: 7 })).toEqual(HELD_OFF);
+    expect(canvas.click({ at: lift + 20, pointerId: 7 })).toEqual(GOT_THROUGH);
+  });
+
+  // The iPad play's touch log: pointer down and up 67 ms apart, and the click 2964 ms after the lift, by the
+  // events' own time stamps. The click got through, and Pip, picked by the lift, was put back by it.
+  for (const lateMs of [999, 1000, 1500, 2964, 10_000, 600_000]) {
+    it(`stops it when the device hands it over ${lateMs} ms after the lift, stamped that late`, () => {
+      const { canvas, touch } = scene();
+      const lift = touch(167018658, 691033 - 67, 67);
+      expect(canvas.click({ at: lift + lateMs, pointerId: 167018658 })).toEqual(HELD_OFF);
+      expect(canvas.click({ at: lift + lateMs + 10, pointerId: 167018658 }), 'and only that one').toEqual(GOT_THROUGH);
+    });
+  }
+
+  it('stops a late click that carries no pointer of its own (an older browser, or a test that makes the click itself)', () => {
+    const { canvas, touch } = scene();
+    const lift = touch(41, 1000);
+    expect(canvas.click({ at: lift + 3000 })).toEqual(HELD_OFF);
+    expect(canvas.click({ at: lift + 3010 })).toEqual(GOT_THROUGH);
+  });
+
+  it('stops waiting at a new press: no click came for the last one (iOS after a long press)', () => {
+    const { page, canvas, touch } = scene();
+    touch(7, 1000, 900);
+    // The next finger goes down and is not taken on a lift (a figure that listens for the click alone).
+    send(page, 'pointerdown', 2500, 8);
+    send(page, 'pointerup', 2560, 8);
+    expect(canvas.click({ at: 2570, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it('counts two quick taps on one figure as two: each lift, and neither click', () => {
+    const { canvas, touch } = scene();
+    const first = touch(7, 1000);
+    expect(canvas.click({ at: first + 5, pointerId: 7 })).toEqual(HELD_OFF);
+    const second = touch(8, 1150);
+    expect(canvas.click({ at: second + 5, pointerId: 8 })).toEqual(HELD_OFF);
+    expect(canvas.click({ at: second + 400, pointerId: 9 }), 'nothing is owed after them').toEqual(GOT_THROUGH);
+  });
+
+  it('counts two quick taps as two when the first click comes after the second press (a busy device)', () => {
+    const { canvas, touch } = scene();
+    touch(7, 1000);
+    const second = touch(8, 1400);
+    // Both clicks are handed over once the device has caught up, in the order of their touches.
+    expect(canvas.click({ at: second + 2000, pointerId: 7 }), "the first touch's click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: second + 2001, pointerId: 8 }), "the second touch's click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: second + 2002, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it('counts a mouse click once, and the next one too: a mouse keeps its pointer number', () => {
+    const { canvas, touch } = scene();
+    for (const at of [1000, 1300, 5000]) {
+      const lift = touch(1, at);
+      expect(canvas.click({ at: lift, pointerId: 1 }), `the click at ${at}`).toEqual(HELD_OFF);
+    }
+    expect(canvas.click({ at: 6000, pointerId: 1 })).toEqual(GOT_THROUGH);
+  });
+
+  it('owes a mouse nothing from a press whose click never came', () => {
+    const { page, canvas, touch } = scene();
+    touch(1, 1000);
+    // No click. The mouse presses again, on a figure that listens for the click alone.
+    send(page, 'pointerdown', 2000, 1);
+    send(page, 'pointerup', 2050, 1);
+    expect(canvas.click({ at: 2050, pointerId: 1 })).toEqual(GOT_THROUGH);
+  });
+
+  it('holds off nothing until asked', () => {
+    const { canvas } = scene();
+    expect(canvas.click({ at: 5, pointerId: 7 })).toEqual(GOT_THROUGH);
+  });
+
+  it('lets a key, a screen reader or a switch press the scene itself, at once and later: no pointer made that click', () => {
+    const { canvas, play, touch } = scene();
+    const lift = touch(7, 1000, 900); // held long: iOS sends no click
+    expect(canvas.click({ at: lift + 100, ...KEY })).toEqual(GOT_THROUGH);
+    expect(play.click({ at: lift + 5000, ...KEY })).toEqual(GOT_THROUGH);
+    // WebKit gives such a click no pointer at all.
+    expect(canvas.click({ at: lift + 6000, detail: 0 })).toEqual(GOT_THROUGH);
+    // The touch's own click, if it still comes, is still stopped.
+    expect(canvas.click({ at: lift + 7000, pointerId: 7 })).toEqual(HELD_OFF);
+  });
+
+  it('holds off only the click on what the finger lifted on: a key on a button gets through at once', () => {
+    const { canvas, undo, touch } = scene();
+    const lift = touch(7, 1000, 900);
     // Enter on the focused Undo button, 100 ms after a long press on the scene that brought no click.
-    expect(undo.click(1100)).toEqual({ reached: true, stopped: false });
+    expect(undo.click({ at: lift + 100, ...KEY })).toEqual(GOT_THROUGH);
     // The scene's own click may still come, and is still stopped, once.
-    expect(canvas.click(1150)).toEqual({ reached: false, stopped: true });
-    expect(canvas.click(1160)).toEqual({ reached: true, stopped: false });
+    expect(canvas.click({ at: lift + 150, pointerId: 7 })).toEqual(HELD_OFF);
+    expect(canvas.click({ at: lift + 160, pointerId: 7 })).toEqual(GOT_THROUGH);
+  });
+
+  it('lets a tap on a button of the page through after a scene touch, with its own click', () => {
+    const { page, undo, canvas, touch } = scene();
+    touch(7, 1000, 900);
+    send(page, 'pointerdown', 2100, 8);
+    send(page, 'pointerup', 2160, 8);
+    expect(undo.click({ at: 2170, pointerId: 8 })).toEqual(GOT_THROUGH);
+    // And a click that a pointer made on the button without a press seen (it carries the button's own touch).
+    expect(undo.click({ at: 2300, pointerId: 9 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 2400, pointerId: 9 }), 'nothing is owed on the scene').toEqual(GOT_THROUGH);
   });
 
   it('holds off the click of a mouse that went down beside the canvas: it lands on what holds both', () => {
-    const page = new EventTarget();
-    const g = new ClickGuard(page);
-    const play = new El(page);
-    const canvas = new El(page, play);
-    g.holdOffClick({ timeStamp: 1000, target: canvas });
-    expect(play.click(1010).reached).toBe(false);
+    const { play, touch } = scene();
+    const lift = touch(1, 1000);
+    expect(play.click({ at: lift, pointerId: 1 })).toEqual(HELD_OFF);
   });
 
   it('holds off nothing that lies inside what the finger lifted on, or beside it', () => {
@@ -155,9 +252,140 @@ describe('ClickGuard', () => {
     const play = new El(page);
     const label = new El(page, play);
     const other = new El(page);
-    g.holdOffClick({ timeStamp: 1000, target: play });
-    expect(label.click(1010).reached).toBe(true);
-    expect(other.click(1020).reached).toBe(true);
+    const lift = { target: play, pointerId: 7, timeStamp: 1000 };
+    g.holdOffClick(lift);
+    expect(label.click({ at: 1010, pointerId: 7 })).toEqual(GOT_THROUGH);
+    expect(other.click({ at: 1020, pointerId: 7 })).toEqual(GOT_THROUGH);
+  });
+
+  it('owes nothing after a touch that was cancelled, or that slid off and lifted elsewhere: no lift was taken', () => {
+    const { page, g, canvas } = scene();
+    const p = new LiftPress();
+    // Cancelled (the system took the touch over).
+    send(page, 'pointerdown', 1000, 7);
+    p.press(at(100, 100, 7));
+    g.watch(p);
+    send(page, 'pointercancel', 1100, 7);
+    expect(p.lift(at(100, 100, 7)), 'the press is over').toBe('none');
+    // Slid off the figure and lifted on open ground.
+    send(page, 'pointerdown', 2000, 8);
+    p.press(at(100, 100, 8));
+    g.watch(p);
+    send(page, 'pointerup', 2300, 8);
+    expect(p.lift(at(100, 100, 8)), 'the press is over').toBe('none');
+    // A click that a pointer made on the scene, with no press seen since, and the next tap, on a figure that
+    // listens for the click alone: neither is swallowed.
+    expect(canvas.click({ at: 2400, pointerId: 8 })).toEqual(GOT_THROUGH);
+    send(page, 'pointerdown', 9000, 9);
+    send(page, 'pointerup', 9060, 9);
+    expect(canvas.click({ at: 9070, pointerId: 9 })).toEqual(GOT_THROUGH);
+  });
+
+  it('owes nothing to a later touch after a drag that was lifted on the figure: its click never comes, and the next press ends the wait', () => {
+    const { page, canvas, undo, touch } = scene();
+    const lift = touch(7, 1000, 400); // a drag, taken on its lift so that its click (a mouse sends one) is no tap
+    // A key on the scene, or on a button, long after.
+    expect(canvas.click({ at: lift + 20_000, ...KEY })).toEqual(GOT_THROUGH);
+    expect(undo.click({ at: lift + 20_100, ...KEY })).toEqual(GOT_THROUGH);
+    // The next touch, 30 s later, on a figure that listens for the click alone.
+    send(page, 'pointerdown', lift + 30_000, 8);
+    send(page, 'pointerup', lift + 30_060, 8);
+    expect(canvas.click({ at: lift + 30_070, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it('stops a click on another figure only if it is the same touch: the next touch has its own', () => {
+    const { page, canvas, touch } = scene();
+    // A touch on one figure, whose click is still on its way; then a tap on another figure of the same canvas,
+    // which listens for the click alone.
+    touch(7, 1000);
+    send(page, 'pointerdown', 1500, 8);
+    send(page, 'pointerup', 1560, 8);
+    expect(canvas.click({ at: 3000, pointerId: 7 }), "the first touch's late click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 3001, pointerId: 8 }), "the other figure's own click").toEqual(GOT_THROUGH);
+  });
+
+  it('still owes the first click when a second lift is taken with no press between (a mouse held while a finger taps)', () => {
+    const { page, g, canvas } = scene();
+    send(page, 'pointerdown', 1000, 1); // the mouse goes down on a figure, and stays down
+    send(page, 'pointerdown', 1200, 8); // a finger taps another figure
+    const tap = { target: canvas, pointerId: 8, timeStamp: 1260 };
+    g.holdOffClick(tap);
+    send(page, 'pointerup', 1260, 8);
+    const drag = { target: canvas, pointerId: 1, timeStamp: 1500 }; // the mouse lets go on its figure: a drag by now
+    g.holdOffClick(drag);
+    send(page, 'pointerup', 1500, 1);
+    expect(canvas.click({ at: 1500, pointerId: 1 }), "the mouse's click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 4200, pointerId: 8 }), "the finger's click, late").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 4300, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it("stops a click that carries the lifted pointer's own number even if the browser counted no press for it", () => {
+    const { canvas, touch } = scene();
+    // Not seen in any browser: a touch's click with `detail` 0. Its number still says whose it is.
+    const lift = touch(7, 1000);
+    expect(canvas.click({ at: lift + 3000, pointerId: 7, detail: 0 }), 'the last lift').toEqual(HELD_OFF);
+    touch(8, 10_000);
+    touch(9, 10_400);
+    expect(canvas.click({ at: 13_000, pointerId: 8, detail: 0 }), 'a lift that a press overtook').toEqual(HELD_OFF);
+    expect(canvas.click({ at: 13_001, pointerId: 9, detail: 0 })).toEqual(HELD_OFF);
+    // And one with another number, or none, is nobody's echo.
+    touch(10, 20_000);
+    expect(canvas.click({ at: 23_000, pointerId: 11, detail: 0 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 23_001, detail: 0 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 23_002, pointerId: 10 })).toEqual(HELD_OFF);
+  });
+
+  it('stops the first click when it comes while the second finger is still down', () => {
+    const { page, g, canvas, touch } = scene();
+    touch(7, 1000);
+    send(page, 'pointerdown', 1400, 8);
+    expect(canvas.click({ at: 1410, pointerId: 7 }), "the first touch's click").toEqual(HELD_OFF);
+    const lift = { target: canvas, pointerId: 8, timeStamp: 1460 };
+    g.holdOffClick(lift);
+    send(page, 'pointerup', 1460, 8);
+    expect(canvas.click({ at: 4000, pointerId: 8 }), "the second touch's click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 4001, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it('stops the second click of a double click too: the browser counts two presses for it', () => {
+    const { canvas, touch } = scene();
+    const first = touch(1, 1000);
+    expect(canvas.click({ at: first, pointerId: 1, detail: 1 })).toEqual(HELD_OFF);
+    const second = touch(1, 1200);
+    expect(canvas.click({ at: second, pointerId: 1, detail: 2 })).toEqual(HELD_OFF);
+  });
+
+  it('stops an overtaken click only on the scene it was lifted on, and keeps waiting for it', () => {
+    const { page, canvas, undo, touch } = scene();
+    touch(7, 1000);
+    send(page, 'pointerdown', 1400, 8);
+    send(page, 'pointerup', 1460, 8);
+    // A click with the first touch's number, aimed at a button of the page: not the scene's echo.
+    expect(undo.click({ at: 3000, pointerId: 7 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 3001, pointerId: 7 }), 'its own click on the scene').toEqual(HELD_OFF);
+    expect(canvas.click({ at: 3002, pointerId: 7 }), 'once').toEqual(GOT_THROUGH);
+  });
+
+  // A limit, written down so that it is seen: with no number on the clicks (an older browser), a click that a
+  // new press overtook is told from nothing. The first to come is taken for the last lift's; the next gets
+  // through, as it did under the old rule after its second.
+  it('where clicks carry no pointer number, stops only one of two that come after both touches', () => {
+    const { canvas, touch } = scene();
+    touch(7, 1000);
+    const second = touch(8, 1400);
+    expect(canvas.click({ at: second + 2000 }), 'the first to come').toEqual(HELD_OFF);
+    expect(canvas.click({ at: second + 2001 }), 'the second gets through: a known limit').toEqual(GOT_THROUGH);
+  });
+
+  it('remembers only the latest of many touches whose clicks never came', () => {
+    const { page, canvas, touch } = scene();
+    for (let id = 100; id < 120; id++) touch(id, id * 1000, 900);
+    // One more press, not taken on its lift.
+    send(page, 'pointerdown', 200_000, 200);
+    send(page, 'pointerup', 200_060, 200);
+    expect(canvas.click({ at: 200_100, pointerId: 100 }), 'long forgotten').toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 200_101, pointerId: 119 }), 'overtaken, and still known').toEqual(HELD_OFF);
+    expect(canvas.click({ at: 200_102, pointerId: 119 }), 'once').toEqual(GOT_THROUGH);
   });
 
   it('ends a watched press when its pointer lifts anywhere', () => {

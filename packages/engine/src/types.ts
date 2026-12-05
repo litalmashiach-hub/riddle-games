@@ -166,8 +166,11 @@ export interface RiddleLevel<S = any, M = any> {
    * On narrower screens, like phones held upright, the shell pulls the camera back to keep that width. Default 1.7.
    * `maxPolar`: how low the camera may go, as its angle from straight overhead (radians). Default 1.25, about 19 degrees
    * down onto the target. A level that is meant to be seen nearly from the side sets it at or above its own camera's angle.
+   * `tallPull`: how much further back the camera stands on a wide screen taller than a phone held sideways (an
+   * iPad held sideways, a desktop window), where the move counter sits at the top middle and not beside the home
+   * button. Default 1. For a scene that reaches the top middle of the picture, like level 22's stack.
    */
-  camera?: { position: [number, number, number]; target: [number, number, number]; fov?: number; fitAspect?: number; maxPolar?: number };
+  camera?: { position: [number, number, number]; target: [number, number, number]; fov?: number; fitAspect?: number; maxPolar?: number; tallPull?: number };
   /**
    * On a loss that one Undo can't save (no win from the position before the last move), the loss card makes
    * Restart its main button. Opt-in, as it asks the solver once per loss. Every level where that can happen
