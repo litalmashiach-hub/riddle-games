@@ -185,3 +185,20 @@ pulse (`HINT_SWELL` in `packages/props/src/hintMark.ts`), and the touch lands ab
 point is picked, at another moment of the pulse. So the point is picked where the band lies at both ends
 of the swell, not only at the size the mark has when it is picked. A point picked at the mark's size of the
 moment alone once missed level 6's ring at its rim, when the ring had swelled between the aim and the touch.
+
+## A click that comes late
+
+`e2e/taps/tests/late-click.spec.ts` runs with the commands above (about six minutes at one size; run it
+with one worker, `E2E_WORKERS=1`, as it is timed by the clock). A tap on the scene counts when the finger
+lifts, and the click that the browser sends afterwards for the same touch is held off
+(`packages/fx/src/pressOnLift.ts`). On an iPad the click of a level's first tap once came 2964 ms after
+the lift, stamped that late, got through, and undid the tap. The file checks that one touch is one tap
+however late its click comes, on level 1's wolf, level 5's Pip, a lily pad of level 14 (where taps can be
+counted as moves) and an arrow of level 15, and that nothing else is held off by mistake: two quick taps
+are two, a mouse click is one, a key on a button and a click that no pointer made get through long after
+a press, and a touch that was cancelled, or slid off, owes nothing.
+
+Chromium keeps the lift's time stamp on its own click even when the page was busy for seconds in
+between, so it cannot show the iPad's case by itself. The file takes the browser's real click off the
+page before the game sees it and gives it back later as a click of the same pointer at the same place,
+stamped with the late time, as iOS does. Each test's name says how its touches and clicks were made.

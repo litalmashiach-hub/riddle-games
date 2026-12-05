@@ -4,8 +4,8 @@
  * iOS sends no click for a press held a little long (and a busy device stretches every tap), and the 3D
  * layer passes a click only to what was under the finger when it went down. A press that goes down and
  * comes up on the same thing, without moving far, is a tap, whatever the browser does next. The click that
- * may still follow for the same touch is then held off, so that nothing in the scene acts on it a second
- * time. Level 15's arrows have done the same since #74.
+ * may still follow for the same touch is then held off, however late it comes, so that nothing in the scene
+ * acts on it a second time (see ClickGuard). Level 15's arrows have done the same since #74.
  */
 
 /**
@@ -15,14 +15,10 @@
 export const PRESS_SLOP = 12;
 
 /**
- * How long after a tap was counted on the lift the browser's own click for that touch may still come,
- * timed by the events' own time stamps, so a device that is slow to hand the click over still matches it.
- * The click comes straight after the lift when it comes at all; a new press ends the wait at once. Only a
- * click on what the finger lifted on (the scene's canvas) is held off, so a click with no press of its own
- * elsewhere on the page (a key or a screen reader on a button) always gets through; the bound ends the wait
- * for the scene itself.
+ * How many lifts that a later press overtook are still remembered by their pointer's number, for a click
+ * that comes after that press. No length of time: a row of fingers that outran their clicks is never longer.
  */
-export const CLICK_ECHO_MS = 1000;
+const OVERTAKEN_KEPT = 8;
 
 /** The fields of a pointer event that a press needs. */
 export interface PointerAt {
@@ -91,21 +87,50 @@ function isOrHolds(node: EventTarget | null, other: EventTarget | null): boolean
   return typeof holds === 'function' && holds.call(node, other as Node);
 }
 
+/** The click that a taken lift is still owed: where it will land, and whose it is. */
+interface Owed {
+  /** What the click is aimed at: where the lift landed. */
+  on: EventTarget | null;
+  /** The lifted pointer's number, where the lift's event gave one. */
+  id: number | undefined;
+}
+
+/** The number of the finger, pen or mouse behind an event, where it has one. A click that no pointer made has none (or -1). */
+function pointerOf(e: object): number | undefined {
+  const id = (e as { pointerId?: unknown }).pointerId;
+  return typeof id === 'number' && id >= 0 ? id : undefined;
+}
+
 /**
  * Watches the whole page for what no single target sees: the finger's way between press and lift; a second
  * finger put down meanwhile; a lift anywhere, which ends every press of that pointer; and the click that
  * follows a tap already counted, which it stops before the scene gets it.
  *
- * Only that click is stopped: the one aimed at what the finger lifted on. The browser aims a touch's click
- * at the element the touch began and ended on, and a mouse's at the nearest element that holds both ends,
- * so the click of a scene press lands on the scene's canvas or, at most, on something around it. A click
- * anywhere else (Enter or Space on a focused button, a screen reader's activation) is somebody's own press
- * and is never held off.
+ * Which click is that one? It is told by the order of things, never by the clock: a device that is busy
+ * after the lift hands the click over seconds later (iOS stamps it with that late time too), and a click
+ * let through then is a second tap on the same figure, which undoes the first. So:
+ *
+ * - After a lift was taken, the next click on the scene that a pointer made is that lift's own, however
+ *   late it comes. Nothing but a new press ends the wait: a finger or a mouse cannot click without one, so
+ *   whatever comes before the next press cannot be anybody else's.
+ * - A new press ends the wait at once: the last touch's click is not coming any more (iOS sends none after
+ *   a long press), or it is still on its way behind this press. For that case the lift is remembered by its
+ *   pointer's number, and a click that carries that number is still stopped. A touch's click carries the
+ *   touch's own number, new for each touch; a press with a number seen before (a mouse has one for good)
+ *   drops what was remembered for it, so two clicks of a mouse stay two.
+ * - Only a click aimed at what the finger lifted on is stopped. The browser aims a touch's click at the
+ *   element the touch began and ended on, and a mouse's at the nearest element that holds both ends, so the
+ *   click of a scene press lands on the scene's canvas or, at most, on something around it. A click anywhere
+ *   else is somebody's own press and is never held off.
+ * - A click that no pointer made (Enter or Space, a screen reader's or a switch's activation, a script's
+ *   `click()`: the browser counts no press for it, so its `detail` is 0, where a finger's or a mouse's click
+ *   has 1 or more) is never an echo, on the scene either, and leaves the wait as it is.
  */
 export class ClickGuard {
-  private until = -Infinity;
-  /** What the held-off click is aimed at: where the lift landed. */
-  private on: EventTarget | null = null;
+  /** The click owed to the last lift taken, until it comes or a new press begins. */
+  private last: Owed | null = null;
+  /** Lifts that a new press overtook before their click came: pointer number, and where the click will land. */
+  private readonly overtaken = new Map<number, EventTarget | null>();
   private readonly open = new Set<LiftPress>();
 
   constructor(win: Listen) {
@@ -113,10 +138,19 @@ export class ClickGuard {
     win.addEventListener(
       'click',
       (e) => {
-        if (e.timeStamp >= this.until) return;
-        // Not the scene's: a click of its own, on a button of the page. The scene's may still come.
-        if (!isOrHolds(e.target, this.on)) return;
-        this.release();
+        // Nobody's finger: a key, a screen reader or a script pressed. The scene's own click may still come.
+        if ((e as UIEvent).detail === 0) return;
+        const id = pointerOf(e);
+        if (id !== undefined && this.overtaken.has(id)) {
+          // The click of a touch that the next press overtook.
+          if (!isOrHolds(e.target, this.overtaken.get(id)!)) return;
+          this.overtaken.delete(id);
+        } else {
+          const owed = this.last;
+          // Not the scene's: a click of its own, on a button of the page. The scene's may still come.
+          if (!owed || !isOrHolds(e.target, owed.on)) return;
+          this.last = null;
+        }
         e.stopImmediatePropagation();
         e.preventDefault();
       },
@@ -125,11 +159,20 @@ export class ClickGuard {
     win.addEventListener(
       'pointerdown',
       (e) => {
-        // A new press: the click of the last touch is not coming any more.
-        this.release();
+        const id = pointerOf(e);
+        // This pointer presses again: whatever click it was owed is not coming any more.
+        if (id !== undefined) this.overtaken.delete(id);
+        // A new press ends the wait for the last lift's click. If that click is still on its way (a busy
+        // device, and a player who tapped again meanwhile), it is known by its pointer's number.
+        const owed = this.last;
+        this.last = null;
+        if (owed && owed.id !== undefined && owed.id !== id) {
+          this.overtaken.set(owed.id, owed.on);
+          if (this.overtaken.size > OVERTAKEN_KEPT) this.overtaken.delete(this.overtaken.keys().next().value!);
+        }
         // And a second finger beside one that is held: neither is tapping.
-        const id = (e as PointerEvent).pointerId;
-        for (const p of this.open) p.joined(id);
+        const pressing = (e as PointerEvent).pointerId;
+        for (const p of this.open) p.joined(pressing);
       },
       true,
     );
@@ -156,16 +199,11 @@ export class ClickGuard {
 
   /**
    * A lift was taken as a tap (or as the end of a drag): the click that the browser may send for the same
-   * touch is not a second one. `lift` is that lift's event; the click is known by where it lands.
+   * touch is not a second one, whenever it comes. `lift` is that lift's event; the click is known by where
+   * it lands and, once a new press has begun, by its pointer's number.
    */
-  holdOffClick(lift: Pick<Event, 'timeStamp' | 'target'>) {
-    this.until = lift.timeStamp + CLICK_ECHO_MS;
-    this.on = lift.target;
-  }
-
-  private release() {
-    this.until = -Infinity;
-    this.on = null;
+  holdOffClick(lift: { target: EventTarget | null; pointerId?: number }) {
+    this.last = { on: lift.target, id: pointerOf(lift) };
   }
 }
 
