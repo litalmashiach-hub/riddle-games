@@ -315,11 +315,23 @@ export class ChromiumBackend implements Backend {
     await this.page.touchscreen.tap(x, y);
   }
   async tapChain(points: Point[], gaps: number[]): Promise<string> {
+    // Local try only: touches by the browser's own input channel, set on a clock of this process (nothing waits for the page between them).
+    const cdp = await this.page.context().newCDPSession(this.page);
+    const sends: Promise<unknown>[] = [];
+    let at = 0;
+    const later = (ms: number, f: () => Promise<unknown>) => new Promise<void>((res) => setTimeout(() => { sends.push(f().catch(() => {})); res(); }, ms));
+    const timers: Promise<void>[] = [];
     for (const [i, p] of points.entries()) {
-      if (i > 0) await sleep(gaps[i - 1]);
-      await this.page.touchscreen.tap(p.x, p.y);
+      if (i > 0) at += gaps[i - 1];
+      const pt = { x: Math.round(p.x), y: Math.round(p.y), id: i + 1 };
+      timers.push(later(at, () => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] })));
+      at += 40;
+      timers.push(later(at, () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })));
     }
-    return 'Chromium touch-screen taps, one after another';
+    await Promise.all(timers);
+    await Promise.all(sends);
+    await cdp.detach();
+    return 'Chromium touches by its input channel, on a clock';
   }
   async drag(from: Point, to: Point, opts: { steps: number; stepMs: number; holdMs: number }) {
     const cdp = await this.page.context().newCDPSession(this.page);
