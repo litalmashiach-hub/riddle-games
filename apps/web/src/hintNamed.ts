@@ -1,4 +1,4 @@
-import { HINT_MARK, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import type { Box } from './hintPlace';
 import type { PlaceName } from './placeNames';
@@ -15,6 +15,9 @@ import type { PlaceName } from './placeNames';
  * - The board's painted numbers and letters that the hint's words name ("row 1, column 5", "burrow 4", "D1"):
  *   every PLACE_LABEL whose text is one of `names`. On a board whose rows and columns are both numbered, the
  *   labels say which they are (`userData.word`), so "row 1, column 5" picks two labels and not four.
+ * - What the words name that Hint draws no mark on: the flask a pour goes into ("Pour the 8 L flask into the 5 L
+ *   flask" rings the 8 L flask only), the pillar a cog goes to. The level says where it is with a `HintNamed`
+ *   (packages/props): every object named HINT_NAMED counts with the box it gives (`userData.size`).
  *
  * A mark's pulse is left out: each mark counts at the largest it swells to, so its box holds still.
  */
@@ -71,6 +74,21 @@ export function namedBoxes(stage: StageView, names: PlaceName[]): Box[] {
   if (page.width < 2 || page.height < 2) return [];
   const out: Box[] = [];
   scene.traverse((o) => {
+    if (o.name === HINT_NAMED) {
+      const size = (o.userData as { size?: [number, number, number] }).size;
+      if (!size || !shown(o)) return;
+      const [w, h, d] = size.map((n) => n / 2);
+      const corners: [number, number, number][] = [];
+      for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
+      // Its own place under its parent's, as for a mark: a box put in the scene since the last frame was drawn
+      // has no place of its own in the world yet.
+      local.compose(o.position, o.quaternion, o.scale);
+      if (o.parent) world.multiplyMatrices(o.parent.matrixWorld, local);
+      else world.copy(local);
+      const box = pageBox(corners, world, camera, page);
+      if (box) out.push(box);
+      return;
+    }
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || (o.name !== HINT_MARK && o.name !== PLACE_LABEL) || !shown(o)) return;
     if (o.name === PLACE_LABEL) {

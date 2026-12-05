@@ -345,6 +345,42 @@ export function seatHolds(kept: Box[], avoid: Box[], stillClear: () => boolean, 
 }
 
 /**
+ * How long what the toast keeps clear of must have stood still, in milliseconds, before words that shrank during
+ * this hint try their full size again.
+ */
+export const SETTLE = 400;
+
+/**
+ * How far something the toast keeps clear of must have moved, in CSS pixels, from where the words last began at
+ * their full size, for them to try it again: the scene was turned, the ring went on to another piece. Well over
+ * what a piece bobs by, so a bob can't make the words grow and shrink in turn.
+ */
+export const REGROW_MOVED = 4 * STEADY;
+
+/**
+ * True when what the toast keeps clear of stands otherwise now (`avoid`) than where its words last began at their
+ * full size (`begun`): one of them more than `REGROW_MOVED` away, or more or fewer of them. `begun` null: they
+ * never began anywhere.
+ */
+export function strayedFrom(begun: Box[] | null, avoid: Box[]): boolean {
+  return !begun || !sameBoxes(begun, avoid, REGROW_MOVED);
+}
+
+/**
+ * Whether the toast's words, smaller now than their full size, look for a place afresh from the full size.
+ *
+ * During one hint a search for a place begins at the size the words have, so a scene turned quickly under the
+ * toast shrinks them a step at a time as it runs after the ring, and they stayed small until the hint went, though
+ * the scene had long come to rest with room for them. So, once everything the toast keeps clear of has stood still
+ * for `SETTLE` (`stillFor`, milliseconds), the words begin once more at full size: but only if things have
+ * `strayed` since they last did (`strayedFrom`, at any moment since, so a scene turned away and back counts).
+ * Where nothing ever strayed, the same search would only find the same place again.
+ */
+export function regrowDue(shrunk: boolean, stillFor: number, strayed: boolean): boolean {
+  return shrunk && stillFor >= SETTLE && strayed;
+}
+
+/**
  * Keeps the toast `pill` clear of the scene's own buttons: the page elements that a level lays over its canvas,
  * inside `root`'s canvas holder. It keeps clear, too, where it can, of the readouts there that carry
  * `data-hint-avoid` (`fitClear`). It lifts the pill's holder by its bottom margin, and writes the lift in pixels to
@@ -352,8 +388,10 @@ export function seatHolds(kept: Box[], avoid: Box[], stillClear: () => boolean, 
  * once a frame while it is up, since a scene button can follow the camera and the window. Where no lift clears
  * them all, it steps the holder aside (its left and right), and writes that to `data-hint-shift`. Where no place
  * clears them all at the toast's size of words, the words shrink until one does, never below the standard size
- * (`fitClear`): the pill's font size is set, and `data-hint-fit` on the holder holds it in pixels. While one hint is
- * up the words only ever shrink, so it does not flicker between two sizes as the camera moves. Each new hint starts
+ * (`fitClear`): the pill's font size is set, and `data-hint-fit` on the holder holds it in pixels. While things move
+ * under one hint the words only ever shrink, so it does not flicker between two sizes as the camera moves; once they
+ * have strayed and come to rest, the words begin at full size again and take the largest size that fits there
+ * (`regrowDue`), keeping the place they have where that is no larger. Each new hint starts
  * at full size (`asks` counts them: a second ask brings a new hint while the toast is still up), and so does a
  * change of the text size setting while it is up. The margin is set here, not through React, so each check sees
  * the place the last one gave. The toast rises no higher than just under `topBar`. First, each check gives the
@@ -367,7 +405,9 @@ export function seatHolds(kept: Box[], avoid: Box[], stillClear: () => boolean, 
  * nothing it keeps clear of has moved more than `STEADY` from where the place was last seen clear, and then for as
  * long as it still covers nothing, so a mark's pulse or a piece that bobs can't make it hop. Covered (the player
  * drags the scene under it), it looks for a new place, at most every `SEEK_EVERY`; on a screen turned or resized
- * it looks afresh. Where no place clears them all, it stays where it was.
+ * it begins afresh, at full size. Once everything has stood still for `SETTLE`, the place is looked at once more:
+ * within `STEADY` a mark can slide a little way under the toast and stop there. If so, it takes a new place where
+ * one clears everything, and else stays. Where no place clears them all, it stays where it was.
  */
 export function useLiftClear(
   shown: boolean,
@@ -384,12 +424,22 @@ export function useLiftClear(
     // The place found clear of what the hint names, and what it kept clear of then.
     // `view` is the screen it was found on, `sought` when, `loose` that it spares no readout (none could be spared).
     let seat: { avoid: Box[]; at: Seat | null; view: string; sought: number; loose: boolean } | null = null;
+    // Where what the toast keeps clear of last moved to, and when (`looked`: the place was looked at once more since
+    // it came to rest there); where it stood when the words last began at their full size, and whether it has
+    // strayed from there at any moment since (`regrowDue`); and the screen the hint was last placed on.
+    let rest: { at: Box[]; since: number; looked: boolean } | null = null;
+    let begun: Box[] | null = null;
+    let strayed = false;
+    let screen: string | null = null;
     // Back to full size: the words as the page lays them out, and their full size measured afresh.
     const fresh = (el: HTMLElement, holder: HTMLElement) => {
       el.style.fontSize = '';
       delete holder.dataset.hintFull;
       delete holder.dataset.hintFit;
       seat = null;
+      rest = null;
+      begun = null;
+      strayed = false;
     };
     if (pill.current?.parentElement) fresh(pill.current, pill.current.parentElement);
     const check = () => {
@@ -401,6 +451,10 @@ export function useLiftClear(
         const growNow = document.documentElement.dataset.textGrow ?? '1';
         if (holder.dataset.hintGrow !== undefined && holder.dataset.hintGrow !== growNow) fresh(el, holder);
         holder.dataset.hintGrow = growNow;
+        // The screen was turned or resized: the words' own size and all the places are another screen's.
+        const screenNow = `${window.innerWidth} ${window.innerHeight}`;
+        if (screen !== null && screen !== screenNow) fresh(el, holder);
+        screen = screenNow;
       }
       if (el && holder && scene) {
         const now = Number(holder.dataset.hintLift) || 0;
@@ -437,23 +491,25 @@ export function useLiftClear(
         const readouts = [...scene.querySelectorAll('[data-hint-avoid]')].filter(seen).map((b) => b.getBoundingClientRect());
         const highest = (topBar.current?.getBoundingClientRect().bottom ?? 0) + CLEAR_GAP;
         const room = { left: Math.max(CLEAR_GAP, side.left), right: window.innerWidth - Math.max(CLEAR_GAP, side.right) };
-        // The size of its words now, and the standard size they never shrink below.
-        const size = parseFloat(getComputedStyle(el).fontSize);
+        // The size of its words now, their full size, and the standard size they never shrink below.
+        const now0 = parseFloat(getComputedStyle(el).fontSize);
         const grow = Number(document.documentElement.dataset.textGrow) || 1;
-        const floor = Math.min(size, Math.round(parseFloat(holder.dataset.hintFull ?? String(size)) / grow));
-        holder.dataset.hintFull ??= String(size);
+        holder.dataset.hintFull ??= String(now0);
         const full = parseFloat(holder.dataset.hintFull);
+        const least = Math.round(full / grow);
         const sized = (s: number) => void (el.style.fontSize = s === full ? '' : `${s}px`);
-        // The place round the buttons alone, as before the hint's own names counted.
-        const legacy = (): Seat => ({
+        // The place round the buttons alone, as before the hint's own names counted, with words of `size` at most.
+        const legacy = (size: number): Seat => ({
           lane: null,
           ...fitClear(
             (s) => {
               sized(s);
+              // In its whole room: a lane it has just left is not its width.
+              within(null);
               return ownAt();
             },
             size,
-            floor,
+            Math.min(size, least),
             buttons,
             highest,
             room,
@@ -481,19 +537,20 @@ export function useLiftClear(
         // A lane is in the screen's own pixels: turned or resized, the place is looked for afresh.
         const view = `${window.innerWidth} ${window.innerHeight}`;
         if (seat && seat.view !== view) seat = null;
-        let keep = false;
-        if (seat && names.length) {
-          const at = seat.at;
-          const spared = seat.loose ? [...buttons, ...names] : avoid;
-          const holds = seatHolds(seat.avoid, avoid, () => !!at && clearOf(lay(at.size, at.lane).own, at, spared), performance.now() - seat.sought);
-          keep = holds !== 'seek';
-          // Seen clear where things are now: from here they may move by `STEADY` again.
-          if (holds === 'clear') seat.avoid = avoid;
-        }
-        let placed: Seat;
-        if (keep && seat?.at) placed = { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };
-        else {
-          placed = legacy();
+        // The place for words of `size` at most: the one it has, while that holds, or a new one.
+        const seek = (size: number): Seat => {
+          const floor = Math.min(size, least);
+          let keep = false;
+          if (seat && names.length) {
+            const at = seat.at;
+            const spared = seat.loose ? [...buttons, ...names] : avoid;
+            const holds = seatHolds(seat.avoid, avoid, () => !!at && clearOf(lay(at.size, at.lane).own, at, spared), performance.now() - seat.sought);
+            keep = holds !== 'seek';
+            // Seen clear where things are now: from here they may move by `STEADY` again.
+            if (holds === 'clear') seat.avoid = avoid;
+          }
+          if (keep && seat?.at) return { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };
+          let placed = legacy(size);
           if (keep || (names.length && !clearOf(placed.own, placed, names))) {
             if (!keep) {
               const strict = seatClear(lay, size, floor, avoid, highest, room, CLEAR_GAP, full);
@@ -512,11 +569,48 @@ export function useLiftClear(
             sized(placed.size);
             within(null);
           }
+          return placed;
+        };
+        // A new search for words of `size` at most, taken only where `good` says so: else the place it had stays.
+        const retry = (size: number, good: (p: Seat) => boolean): Seat | null => {
+          const had = seat;
+          seat = null;
+          const p = seek(size);
+          if (good(p)) return p;
+          seat = had;
+          return null;
+        };
+        const at = performance.now();
+        if (!rest || !sameBoxes(rest.at, avoid, STEADY)) rest = { at: avoid, since: at, looked: false };
+        const stillFor = at - rest.since;
+        const hard = [...buttons, ...names];
+        let placed: Seat | null = null;
+        // Shrunk, and everything has strayed and come to rest: the words begin at full size again (`regrowDue`).
+        // The new place is taken only where the words are larger there and it covers no button and nothing the hint
+        // names, nor a readout that the place before spared: else the toast keeps the place it has and does not hop.
+        if (now0 >= full) {
+          begun = avoid;
+          strayed = false;
+        } else if (strayedFrom(begun, avoid)) strayed = true;
+        if (regrowDue(now0 < full, stillFor, strayed)) {
+          begun = avoid;
+          strayed = false;
+          const strict = !!seat?.at && !seat.loose;
+          placed = retry(full, (p) => p.size > now0 + 0.01 && clearOf(p.own, p, strict ? avoid : hard));
         }
+        // Come to rest: the place it keeps is looked at once more. The slack it is kept by lets a mark slide a
+        // little way under the toast unseen, and stop there (the scene held still in the middle of a turn). It
+        // leaves that place only for one that covers no button and nothing the hint names.
+        if (!placed && seat?.at && !rest.looked && stillFor >= SETTLE) {
+          rest.looked = true;
+          if (!clearOf(lay(seat.at.size, seat.at.lane).own, seat.at, seat.loose ? hard : avoid)) placed = retry(now0, (p) => clearOf(p.own, p, hard));
+        }
+        placed ??= seek(now0);
         if (placed.lane) holder.dataset.hintLane = `${placed.lane.left} ${placed.lane.right}`;
         else delete holder.dataset.hintLane;
         holder.dataset.hintSides = placed.lane ? `${placed.lane.left} ${window.innerWidth - placed.lane.right}` : `${padLeft} ${padRight}`;
         if (placed.size !== full) holder.dataset.hintFit = String(placed.size);
+        else delete holder.dataset.hintFit;
         const want = Math.round(placed.lift);
         const shift = Math.round(placed.shift);
         if (want !== now) {

@@ -22,7 +22,13 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * - it covers no board number or letter that its words name (the "place-label" discs; on a board that numbers both
  *   its rows and its columns, the one the words mean: column numbers stand in a line across, row numbers in a line
  *   from back to front);
- * - it covers no button, of the scene or of the play screen's bars, and stays whole on the screen, under the top bar;
+ * - it covers nothing else its words name that Hint draws no mark on: every box the level gives for such a thing
+ *   (the objects named "hint-named"), and in level 8, read from the scene as drawn, the glass of both flasks its
+ *   words name ("Pour the 8 L flask into the 5 L flask" rings the 8 L flask only), and the number plate in front
+ *   of each of the three flasks ("0 / 5 L"): the words tell the flasks apart by their litres, and only the plates
+ *   say which empty flask is which;
+ * - it covers no button, of the scene or of the play screen's bars, and stays whole on the screen, under the top bar
+ *   and inside the iPhone's safe area at the left, the right and the bottom;
  * - its words are no smaller than the standard size.
  *
  * What is read here is read from the scene and the page as drawn, not from what the game says it avoids: the file
@@ -36,12 +42,16 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * looks at the toast again where that brings a new mark.
  *
  * Runs at 667 by 375 (iPhone SE, no safe area), 852 by 393 and 956 by 440 (largest iPhone), each with its safe
- * area. Every move is played, so the whole file takes about as long as the play-through of every level.
+ * area. Every move is played, so the whole file takes about as long as the play-through of every level. Level 8 is
+ * played once more at 1133 by 744, an iPad mini held sideways: there the toast stands over the bottom bar, in the
+ * middle of the scene, and it lay over the plates of the 5 L and the 3 L flask.
  */
 
 /** The safe area that each iPhone size gives the page held sideways (Dynamic Island on the left), in points. */
 const SAFE: Record<number, { left: number; right: number; bottom: number }> = {
   667: { left: 0, right: 0, bottom: 0 },
+  // An iPad mini held sideways: its home bar.
+  1133: { left: 0, right: 0, bottom: 20 },
   852: { left: 59, right: 59, bottom: 21 },
   956: { left: 62, right: 62, bottom: 21 },
 };
@@ -82,6 +92,26 @@ function namesIn(text: string): { word: string; name: string }[] {
   }
   return out;
 }
+
+/**
+ * The flasks that the words of a hint of level 8 name, by the litres each holds: "Pour the 8 L flask into the 5 L
+ * flask (5 L)" names the 8 and the 5. Hint rings one of them only.
+ */
+const flasksIn = (text: string) => [...text.matchAll(/\bthe (\d+) L flask\b/g)].map((m) => Number(m[1]));
+
+/** What is looked at beside Hint's marks and the board's labels: the flasks level 8's words name (with them, all three plates), and this screen's safe area. */
+interface Beside {
+  flasks: number[];
+  safe: { left: number; right: number; bottom: number };
+}
+
+/**
+ * The levels that give a box of their own (a "hint-named" object) for something their hints name and Hint draws no
+ * mark on: level 8's flasks and plates, level 10's pillars, level 22's pancakes. Read here, those boxes are what
+ * the game itself keeps clear of, so they show that the toast keeps clear, not that a box is where its thing is:
+ * only level 8's are also read from the scene as drawn. Every hint of these levels must show one.
+ */
+const GIVES_BOXES: number[] = [8, 10, 22];
 
 /** How far one of Hint's marks swells at the top of its pulse (HINT_SWELL in packages/props), as a share of its size. */
 const SWELL = 0.08;
@@ -137,6 +167,10 @@ interface Look {
   /** How many of Hint's marks and named labels were looked at, and which marks (their ids in the scene). */
   marks: number;
   labels: number;
+  /** How many boxes the level itself gives for things the words name ("hint-named") were looked at. */
+  things: number;
+  /** How many of level 8's plates and flasks were found as drawn, and looked at. */
+  drawn: number;
   ids: string[];
   /** Where each of those marks is on the page. */
   boxes: { id: string; left: number; top: number; right: number; bottom: number }[];
@@ -153,8 +187,9 @@ interface Look {
  * (a green ring round what is held), not Hint's. Only the game can say which: a ring it marks as a pick's
  * (`userData.hintOwn === false`) is left out then. Before the hint kept clear of anything, no ring said so.
  */
-async function hintAgainstNamed(page: Page, names: { word: string; name: string }[], picked = false): Promise<Look | null> {
-  return page.evaluate(([names, swell, picked]) => {
+async function hintAgainstNamed(page: Page, names: { word: string; name: string }[], picked = false, flasks: number[] = []): Promise<Look | null> {
+  const beside: Beside = { flasks, safe: safeOf(page) };
+  return page.evaluate(([names, swell, picked, beside]) => {
     const w = window as any;
     const pill = document.querySelector('[data-testid="hint-toast"]') as HTMLElement | null;
     if (!pill) return null;
@@ -230,6 +265,52 @@ async function hintAgainstNamed(page: Page, names: { word: string; name: string 
       }
     }
     if (!ids.length) faults.push("none of Hint's marks is in the scene");
+    // What the words name that Hint draws no mark on. First the boxes the level itself gives for such things.
+    let things = 0;
+    let drawn = 0;
+    scene.traverse((o: any) => {
+      if (o.name !== 'hint-named' || !o.userData.size || !shown(o)) return;
+      const [hw, hh, hd] = (o.userData.size as number[]).map((n) => n / 2);
+      const pts: [number, number][] = [];
+      for (const x of [-hw, hw]) for (const y of [-hh, hh]) for (const z of [-hd, hd]) pts.push(toPage(o, x, y, z));
+      const box = boxOf(pts);
+      things++;
+      if (over(toast, box)) covers.push(`a thing the words name, at ${where(box)}`);
+    });
+    // Level 8's flasks, as drawn: the plates on the page that say "/ 8 L", "/ 5 L" and "/ 3 L", all three, and
+    // the glass that stands over the plate of each flask the words name (the only shapes in that scene turned on a lathe).
+    if (beside.flasks.length) {
+      const plates = [...document.querySelectorAll('span')]
+        .map((sp) => ({ litres: /^\/\s*(\d+)\s*L$/.exec((sp.textContent ?? '').trim())?.[1], plate: sp.parentElement! }))
+        .filter((pl) => pl.litres)
+        .map((pl) => ({ litres: Number(pl.litres), box: pl.plate.getBoundingClientRect() as B }));
+      const glass: B[] = [];
+      scene.traverse((o: any) => {
+        if (!o.isMesh || o.geometry.type !== 'LatheGeometry' || !shown(o)) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        const bb = o.geometry.boundingBox;
+        const pts: [number, number][] = [];
+        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) pts.push(toPage(o, x, y, z));
+        glass.push(boxOf(pts));
+      });
+      if (plates.length !== 3) faults.push(`${plates.length} flask plates are on the page, not three`);
+      for (const plate of plates) {
+        drawn++;
+        if (over(toast, plate.box)) covers.push(`the ${plate.litres} L flask's plate at ${where(plate.box)}`);
+      }
+      for (const litres of beside.flasks) {
+        const plate = plates.find((pl) => pl.litres === litres);
+        const mid = plate ? (plate.box.left + plate.box.right) / 2 : NaN;
+        const own = glass.filter((g) => g.left < mid && g.right > mid);
+        if (!plate || !own.length) {
+          faults.push(`the ${litres} L flask the words name was not found in the scene (${plate ? 'its plate only' : 'no plate'})`);
+          continue;
+        }
+        drawn++;
+        const flask = boxOf(own.flatMap((g) => [[g.left, g.top], [g.right, g.bottom]] as [number, number][]));
+        if (over(toast, flask)) covers.push(`the ${litres} L flask at ${where(flask)}`);
+      }
+    }
     for (const b of document.querySelectorAll('button')) {
       const r = b.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
@@ -242,24 +323,27 @@ async function hintAgainstNamed(page: Page, names: { word: string; name: string 
     }
     const bar = document.querySelector('button[aria-label="Rules"]')!.getBoundingClientRect();
     if (toast.left < 0 || toast.right > innerWidth || toast.bottom > innerHeight) faults.push('not whole on the screen');
+    else if (toast.left < beside.safe.left - 0.5 || toast.right > innerWidth - beside.safe.right + 0.5 || toast.bottom > innerHeight - beside.safe.bottom + 0.5)
+      faults.push(`outside the safe area (${beside.safe.left} at the left, ${beside.safe.right} at the right, ${beside.safe.bottom} at the bottom)`);
     if (toast.top < bar.bottom) faults.push(`under the top bar, which ends at ${Math.round(bar.bottom)}`);
     // How the game placed it, for the pictures only: in a lane, lifted, stepped aside, or with smaller words.
     const d = holder.dataset;
     const placed = [d.hintLane && `lane ${d.hintLane}`, Number(d.hintLift) && `lift ${d.hintLift}`, Number(d.hintShift) && `shift ${d.hintShift}`, d.hintFit && `words ${d.hintFit}`].filter(Boolean).join(', ');
-    return { text: pill.textContent ?? '', toast, px: parseFloat(getComputedStyle(pill).fontSize), rest, covers, faults, marks: ids.length, labels: named, ids, boxes, spot, placed };
-  }, [names, SWELL, picked] as const);
+    return { text: pill.textContent ?? '', toast, px: parseFloat(getComputedStyle(pill).fontSize), rest, covers, faults, marks: ids.length, labels: named, things, drawn, ids, boxes, spot, placed };
+  }, [names, SWELL, picked, beside] as const);
 }
 
-/** The toast once it has sprung in and held its place for three looks. Null if it went away before that. */
-async function hintAtRest(page: Page, names: { word: string; name: string }[], picked = false): Promise<Look | null> {
-  let look = await hintAgainstNamed(page, names, picked);
-  for (let same = 0, tries = 0; look && same < 3 && tries < 30; tries++) {
+/** The toast once it has sprung in and held its place for three looks. Null if it went away before that, or never held still. */
+async function hintAtRest(page: Page, names: { word: string; name: string }[], picked = false, flasks: number[] = []): Promise<Look | null> {
+  let look = await hintAgainstNamed(page, names, picked, flasks);
+  let same = 0;
+  for (let tries = 0; look && same < 3 && tries < 30; tries++) {
     await page.waitForTimeout(120);
-    const next = await hintAgainstNamed(page, names, picked);
+    const next = await hintAgainstNamed(page, names, picked, flasks);
     same = next && next.rest && JSON.stringify(next.toast) === JSON.stringify(look.toast) ? same + 1 : 0;
     look = next;
   }
-  return look?.rest ? look : null;
+  return look?.rest && same >= 3 ? look : null;
 }
 
 type Level = (typeof LEVELS)[number];
@@ -281,49 +365,82 @@ async function openLevel(page: Page, level: Level) {
 const sizeOf = (page: Page) => `${page.viewportSize()!.width} by ${page.viewportSize()!.height}`;
 const whereIs = (look: Look) => `toast at (${Math.round(look.toast.left)}, ${Math.round(look.toast.top)}) to (${Math.round(look.toast.right)}, ${Math.round(look.toast.bottom)})`;
 
+/**
+ * Plays the level at the largest text size on the screen the page has, Hint before each move of the win that Hint
+ * leads to, and fails with every cover and fault found on the way.
+ */
+async function playWithHints(page: Page, level: Level) {
+  await openLevel(page, level);
+  const found: string[] = [];
+  let hints = 0;
+  let looked = 0;
+  // A picture of each new way the toast was placed, and of each cover, up to eight a level.
+  const pictured = new Set<string>();
+  // On another screen than the project's own (the iPad mini's), the pictures go beside the project's.
+  const own = test.info().project.use.viewport?.width === page.viewportSize()!.width;
+  const shots = join(test.info().project.outputDir, 'hints', own ? test.info().project.name : `${test.info().project.name}-at-${page.viewportSize()!.width}`);
+  mkdirSync(shots, { recursive: true });
+  const picture = async (step: number, what: string) => {
+    if (pictured.has(what) || pictured.size >= 8) return;
+    pictured.add(what);
+    await page.screenshot({ path: join(shots, `${String(level.number).padStart(2, '0')}-before-move-${String(step + 1).padStart(2, '0')}.png`) });
+  };
+  for (let step = 0; step < 100; step++) {
+    const playing = await page.evaluate(() => window.__riddle!.getState().status.kind === 'playing');
+    if (!playing) break;
+    await noteMarks(page);
+    await hintButton(page).tap();
+    await expect(page.getByTestId('hint-toast')).toBeVisible();
+    const text = (await page.getByTestId('hint-toast').textContent()) ?? '';
+    // The toast springs in and takes its place: looked at once it has held still for three looks.
+    const flasks = level.number === 8 ? flasksIn(text) : [];
+    const look = await hintAtRest(page, namesIn(text), false, flasks);
+    if (!look) throw new Error(`the hint of move ${step + 1}, "${text}", went away before it came to rest, or never held still`);
+    hints++;
+    looked += look.marks + look.labels;
+    // Level 8: the words name two flasks, and the three plates and both flasks were found as drawn.
+    if (level.number === 8) {
+      expect(flasks, `before move ${step + 1}, "${text}": the two flasks the words name`).toHaveLength(2);
+      expect(look.drawn, `before move ${step + 1}, "${text}": the three plates and the two flasks were looked at`).toBe(5);
+    }
+    // The levels that give a box for what their words name and Hint doesn't ring: it was there to look at.
+    if (GIVES_BOXES.includes(level.number)) expect(look.things, `before move ${step + 1}, "${text}": the level's own boxes for what the words name`).toBeGreaterThan(0);
+    const when = `before move ${step + 1}, "${look.text}", ${whereIs(look)}`;
+    for (const c of look.covers) found.push(`${when}: covers ${c}`);
+    for (const f of look.faults) found.push(`${when}: ${f}`);
+    if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
+    if (look.covers.length || look.faults.length) await picture(step, 'cover');
+    else if (look.placed) await picture(step, look.placed.replace(/\d+/g, (n) => String(Math.round(Number(n) / 40))));
+    // On with the move that Hint showed.
+    const move = await page.evaluate(() => window.__riddle!.getState().hint);
+    expect(move, `Hint gave a move before move ${step + 1}`).not.toBeNull();
+    await playMove(page, move, step + 1);
+  }
+  expect(hints, 'hints were taken').toBeGreaterThan(0);
+  expect(looked, "Hint's marks and named labels were looked at").toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__riddle!.getState().status.kind), 'the hints led to the win').toBe('won');
+  expect(found, `level ${level.number} at ${sizeOf(page)}, at the largest text size`).toEqual([]);
+}
+
 test.describe('at the largest text size, the hint covers nothing it names', () => {
   for (const level of LEVELS) {
     test(`level ${level.number} ${level.title}`, async ({ page }) => {
-      await openLevel(page, level);
-      const found: string[] = [];
-      let hints = 0;
-      let looked = 0;
-      // A picture of each new way the toast was placed, and of each cover, up to eight a level.
-      const pictured = new Set<string>();
-      const shots = join(test.info().project.outputDir, 'hints', test.info().project.name);
-      mkdirSync(shots, { recursive: true });
-      const picture = async (step: number, what: string) => {
-        if (pictured.has(what) || pictured.size >= 8) return;
-        pictured.add(what);
-        await page.screenshot({ path: join(shots, `${String(level.number).padStart(2, '0')}-before-move-${String(step + 1).padStart(2, '0')}.png`) });
-      };
-      for (let step = 0; step < 100; step++) {
-        const playing = await page.evaluate(() => window.__riddle!.getState().status.kind === 'playing');
-        if (!playing) break;
-        await noteMarks(page);
-        await hintButton(page).tap();
-        await expect(page.getByTestId('hint-toast')).toBeVisible();
-        const text = (await page.getByTestId('hint-toast').textContent()) ?? '';
-        // The toast springs in and takes its place: looked at once it has held still for three looks.
-        const look = await hintAtRest(page, namesIn(text));
-        if (!look) throw new Error(`the hint of move ${step + 1}, "${text}", went away before it came to rest`);
-        hints++;
-        looked += look.marks + look.labels;
-        const when = `before move ${step + 1}, "${look.text}", ${whereIs(look)}`;
-        for (const c of look.covers) found.push(`${when}: covers ${c}`);
-        for (const f of look.faults) found.push(`${when}: ${f}`);
-        if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
-        if (look.covers.length || look.faults.length) await picture(step, 'cover');
-        else if (look.placed) await picture(step, look.placed.replace(/\d+/g, (n) => String(Math.round(Number(n) / 40))));
-        // On with the move that Hint showed.
-        const move = await page.evaluate(() => window.__riddle!.getState().hint);
-        expect(move, `Hint gave a move before move ${step + 1}`).not.toBeNull();
-        await playMove(page, move, step + 1);
-      }
-      expect(hints, 'hints were taken').toBeGreaterThan(0);
-      expect(looked, "Hint's marks and named labels were looked at").toBeGreaterThan(0);
-      expect(await page.evaluate(() => window.__riddle!.getState().status.kind), 'the hints led to the win').toBe('won');
-      expect(found, `level ${level.number} at ${sizeOf(page)}, at the largest text size`).toEqual([]);
+      await playWithHints(page, level);
+    });
+  }
+});
+
+/**
+ * Level 8 on an iPad mini held sideways (1133 by 744 points). On an iPad the toast stands over the bottom bar, in
+ * the middle of the scene, where the flasks' plates are: at the largest text size it lay over "0 / 5 L" and
+ * "0 / 3 L". Run once, on the iPhone project: the screen is set here.
+ */
+test.describe('at the largest text size on an iPad mini, the hint covers nothing it names', () => {
+  for (const level of LEVELS.filter((l) => l.number === 8)) {
+    test(`level ${level.number} ${level.title}`, async ({ page }) => {
+      test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set to the iPad mini here');
+      await page.setViewportSize({ width: 1133, height: 744 });
+      await playWithHints(page, level);
     });
   }
 });
@@ -342,9 +459,11 @@ test.describe('at the largest text size, the hint covers nothing it names once i
       await noteMarks(page);
       await hintButton(page).tap();
       await expect(page.getByTestId('hint-toast')).toBeVisible();
-      const names = namesIn((await page.getByTestId('hint-toast').textContent()) ?? '');
-      const first = await hintAtRest(page, names);
-      if (!first) throw new Error('the first hint went away before it came to rest');
+      const words = (await page.getByTestId('hint-toast').textContent()) ?? '';
+      const names = namesIn(words);
+      const flasks = level.number === 8 ? flasksIn(words) : [];
+      const first = await hintAtRest(page, names, false, flasks);
+      if (!first) throw new Error('the first hint went away before it came to rest, or never held still');
       expect(first.spot, "one of Hint's marks is in the scene").not.toBeNull();
       // The player taps what the hint rings.
       const moves = () => page.evaluate(() => window.__riddle!.getState().moves.length);
@@ -352,7 +471,7 @@ test.describe('at the largest text size, the hint covers nothing it names once i
       await page.touchscreen.tap(first.spot!.x, first.spot!.y);
       await page.waitForTimeout(400);
       const played = (await moves()) !== before;
-      const second = played ? null : await hintAtRest(page, names, true);
+      const second = played ? null : await hintAtRest(page, names, true, flasks);
       // A mark of Hint's that is new, or that has gone somewhere else (the same ring, now round the pump).
       const fresh = (second?.boxes ?? []).filter((b) => {
         const was = first.boxes.find((a) => a.id === b.id);
@@ -365,6 +484,120 @@ test.describe('at the largest text size, the hint covers nothing it names once i
       mkdirSync(shots, { recursive: true });
       await page.screenshot({ path: join(shots, `${String(level.number).padStart(2, '0')}-picked.png`) });
       expect([...second.covers.map((c) => `covers ${c}`), ...second.faults], `level ${level.number} at ${sizeOf(page)}, "${second.text}", once its piece is picked, ${whereIs(second)}`).toEqual([]);
+    });
+  }
+});
+
+/**
+ * The levels where a quick turn of the scene, a hint up, made the hint's words shrink and stay small: the toast
+ * runs after the ring, its words a step smaller at each search, and before, they stayed that small until the hint
+ * went, though the scene had long come to rest with room for more (level 30 at 852 by 393: 30 pixels down to 18).
+ */
+const QUICK_TURN: number[] = [30];
+
+/** How long the hint stays up in the group below, in milliseconds, in place of the game's five seconds. */
+const HINT_HELD = 60_000;
+
+test.describe("at the largest text size, the hint's words come back to the size that fits after a quick turn of the scene", () => {
+  for (const level of LEVELS.filter((l) => QUICK_TURN.includes(l.number))) {
+    test(`level ${level.number} ${level.title}`, async ({ page }) => {
+      // The hint leaves after five seconds, and a scene drawn in software is often still turning then: the turn
+      // takes as long as its frames do. So the play screen's five-second timer, the hint's, runs longer here.
+      // Nothing of how the toast is placed is touched.
+      await page.addInitScript((held) => {
+        const set = window.setTimeout;
+        (window as any).setTimeout = (fn: TimerHandler, ms?: number, ...rest: unknown[]) => set(fn, ms === 5000 ? held : ms, ...rest);
+      }, HINT_HELD);
+      await openLevel(page, level);
+      const cdp = await page.context().newCDPSession(page);
+      const toast = page.getByTestId('hint-toast');
+      await noteMarks(page);
+      await hintButton(page).tap();
+      await expect(toast).toBeVisible();
+      const names = namesIn((await toast.textContent()) ?? '');
+      const first = await hintAtRest(page, names);
+      if (!first) throw new Error('the hint went away before it came to rest, or never held still');
+      const { width, height } = page.viewportSize()!;
+      const turn = () => page.evaluate(() => (window as any).__camera.controls.current.getAzimuthalAngle() as number);
+      const moves = () => page.evaluate(() => window.__riddle!.getState().moves.length);
+      /** Remembers where the camera is, under `name`. */
+      const note = (name: string) => page.evaluate((name) => void ((window as any)[name] = (window as any).__camera.camera.position.clone()), name);
+      /**
+       * Puts the camera where it was noted under `name`, at once: the quickest turn there is. The controls ease a
+       * turn out over many frames, so it is put there again until it stays, and held there for `rest` milliseconds.
+       */
+      const put = async (name: string, angle: number, rest: number) => {
+        const place = () =>
+          page.evaluate((name) => {
+            const w = window as any;
+            w.__camera.camera.position.copy(w[name]);
+            w.__camera.controls.current.update();
+          }, name);
+        for (let held = 0, tries = 0; held < 3 && tries < 40; tries++) {
+          held = Math.abs((await turn()) - angle) < 2e-3 ? held + 1 : 0;
+          await place();
+          await page.waitForTimeout(300);
+        }
+        await page.waitForTimeout(rest);
+        expect(Math.abs((await turn()) - angle), 'the camera is where it was put, to within half a degree').toBeLessThan(0.01);
+      };
+      const [from, played] = [await turn(), await moves()];
+      await note('__cameraWas');
+      let least = first.px;
+      const watch = async () => {
+        const look = await hintAgainstNamed(page, names);
+        if (!look) throw new Error('the hint went away during the turn');
+        least = Math.min(least, look.px);
+        return look;
+      };
+      // One finger, over the sky above the board, 96 points to the right, a step a frame.
+      const x0 = width / 2;
+      const y0 = Math.round(height * 0.24);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0, id: 1 }] });
+      for (let i = 1; i <= 16; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + 6 * i, y: y0, id: 1 }] });
+        await page.waitForTimeout(30);
+        if (i % 4 === 0) await watch();
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      // Until the scene has come to rest: the camera where it was, three looks running.
+      for (let was = await turn(), same = 0, tries = 0; same < 3 && tries < 60; tries++) {
+        await page.waitForTimeout(250);
+        await watch();
+        const now = await turn();
+        same = Math.abs(now - was) < 1e-4 ? same + 1 : 0;
+        was = now;
+      }
+      const turned = await turn();
+      await note('__cameraTurned');
+      expect(Math.abs(turned - from), 'the drag turned the scene').toBeGreaterThan(0.2);
+      expect(await moves(), 'the drag played no move').toBe(played);
+      // And a good while longer than the words take to begin at full size again, on a slow machine too.
+      await page.waitForTimeout(2500);
+      const last = await hintAtRest(page, names);
+      if (!last) throw new Error('the hint did not hold still once the scene had come to rest');
+      least = Math.min(least, last.px);
+      console.log(`[turn] level ${level.number} at ${sizeOf(page)}: words of ${first.px} pixels before the turn, ${least} at the least, ${last.px} once the scene had come to rest`);
+      // The turn made the words smaller: else nothing below shows anything.
+      expect(least, `level ${level.number} at ${sizeOf(page)}: the words at the least during the turn, against the ${first.px} pixels before it`).toBeLessThan(first.px);
+      expect([...last.covers.map((c) => `covers ${c}`), ...last.faults], `level ${level.number} at ${sizeOf(page)}, "${last.text}", once the scene had come to rest after the turn, ${whereIs(last)}`).toEqual([]);
+      // And back, the same hint still up: the scene is the one the hint first came to rest in, so its words are as
+      // large again as they were. (They first shrank only a little way from here, which must not count as "here".)
+      await put('__cameraWas', from, 2500);
+      const back = await hintAtRest(page, names);
+      if (!back) throw new Error('the hint did not hold still once the scene was turned back');
+      console.log(`[turn] level ${level.number} at ${sizeOf(page)}: turned back, words of ${back.px} pixels, as against ${first.px} before the turn`);
+      expect(back.px, `level ${level.number} at ${sizeOf(page)}: the words once the scene was turned back to where the hint first stood, against its words then`).toBeGreaterThanOrEqual(first.px);
+      expect([...back.covers.map((c) => `covers ${c}`), ...back.faults], `level ${level.number} at ${sizeOf(page)}, "${back.text}", once the scene was turned back, ${whereIs(back)}`).toEqual([]);
+      // Last, what fits where the turn ended: the scene is put there again and a new hint asked, the toast still
+      // up. The hint that was turned under must have had words no smaller than this one's, once at rest there.
+      await put('__cameraTurned', turned, 600);
+      await hintButton(page).tap();
+      await page.waitForTimeout(600);
+      const fresh = await hintAtRest(page, names);
+      if (!fresh) throw new Error('the new hint went away before it came to rest, or never held still');
+      console.log(`[turn] level ${level.number} at ${sizeOf(page)}: a new hint where the turn ended has words of ${fresh.px} pixels, as against ${last.px}`);
+      expect(last.px, `level ${level.number} at ${sizeOf(page)}: the words once the scene had come to rest after the turn, against a new hint's in the same scene (${least} pixels at the least on the way)`).toBeGreaterThanOrEqual(fresh.px);
     });
   }
 });
