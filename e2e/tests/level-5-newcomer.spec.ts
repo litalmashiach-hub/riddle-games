@@ -239,6 +239,76 @@ test.describe('level 5: the name labels', () => {
   });
 });
 
+/**
+ * What the hint toast lies over, frame by frame, for its first `ms` on screen: its spring in included. Each drawn
+ * frame compares its box with the torch clock and with every visible button on the page (the scene's own and the
+ * game's bars). Gives the names it covered, the frames looked at, and the smallest size of its words.
+ */
+async function hintCoversOverTime(page: Page, ms: number) {
+  await expect(page.getByTestId('hint-toast')).toHaveCount(0, { timeout: 10_000 });
+  const look = page.evaluate(
+    (ms) =>
+      new Promise<{ covered: string[]; frames: number; size: number; clock: boolean }>((done) => {
+        const covered = new Set<string>();
+        let frames = 0;
+        let size = Infinity;
+        let clock = false;
+        let start = 0;
+        const hit = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+        const tick = () => {
+          const el = document.querySelector('[data-testid="hint-toast"]');
+          const r = el?.getBoundingClientRect();
+          if (el && r && r.width > 0 && r.height > 0 && Number(getComputedStyle(el.parentElement!).opacity) > 0.05) {
+            start ||= performance.now();
+            frames++;
+            size = Math.min(size, parseFloat(getComputedStyle(el).fontSize));
+            const torch = document.querySelector('[data-testid="torch-clock"]');
+            if (torch) {
+              clock = true;
+              if (hit(r, torch.getBoundingClientRect())) covered.add('the torch clock');
+            }
+            for (const b of document.querySelectorAll('button')) {
+              const q = b.getBoundingClientRect();
+              if (q.width > 1 && q.height > 1 && getComputedStyle(b).visibility !== 'hidden' && hit(r, q)) covered.add(b.getAttribute('aria-label') || (b.textContent ?? '').trim());
+            }
+          }
+          if (start && performance.now() - start > ms) return done({ covered: [...covered], frames, size, clock });
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    ms,
+  );
+  await page.keyboard.press('h');
+  return look;
+}
+
+for (const size of [
+  { name: 'the standard text size', body: SYSTEM_BODY.standard, words: 16 },
+  { name: 'the largest text size', body: SYSTEM_BODY.ax5, words: 16 },
+]) {
+  test(`level 5 at ${size.name}: the hint covers neither the torch clock nor a button, before the first crossing and after each`, async ({ page, faults }) => {
+    // At the largest text on a small phone held sideways, the toast once lifted and stepped aside to clear the
+    // labels and the "Pick" button, and landed on the torch clock (hintPlace.ts, readouts).
+    test.skip(test.info().project.name.startsWith('app-'), 'website build');
+    await setSystemBodySize(page, size.body);
+    await open(page);
+    const path: Move[] = [{ walkers: ['pip', 'juno'] }, { walkers: ['pip'] }, { walkers: ['bram', 'mo'] }, { walkers: ['juno'] }];
+    for (let i = 0; i <= path.length; i++) {
+      if (i > 0) await playMove(page, path[i - 1], i);
+      if (i === path.length) break;
+      await settledPills(page);
+      const where = i === 0 ? 'before the first crossing' : `after crossing ${i}`;
+      const { covered, frames, size: words, clock } = await hintCoversOverTime(page, 1500);
+      expect(clock, `${where}, the torch clock is on screen`).toBe(true);
+      expect(frames, `${where}, the hint was seen`).toBeGreaterThan(0);
+      expect(covered, `${where}, the hint covers nothing`).toEqual([]);
+      expect(words, `${where}, the hint's words keep the standard size or more`).toBeGreaterThanOrEqual(size.words);
+    }
+    expectClean(faults);
+  });
+}
+
 for (const size of [
   { name: 'the standard text size', body: SYSTEM_BODY.standard },
   { name: 'the largest text size', body: SYSTEM_BODY.ax5 },
@@ -250,7 +320,7 @@ for (const size of [
     const rules = page.getByRole('dialog', { name: `Rules: level ${level.number}, ${level.title}` });
     await expect(rules).toBeVisible();
     await expect(rules.getByText('Who carries the torch back matters most.')).toBeVisible();
-    await expect(rules.getByText('Get everyone over before the torch burns out for three stars.')).toBeAttached();
+    await expect(rules.getByText('Get everyone over before the torch burns out, with no hint, for three stars.')).toBeAttached();
     await expect(rules.getByText(/Solve it in/)).toHaveCount(0);
     await page.waitForTimeout(600);
     expect(await textFaults(page), 'rules card').toEqual([]);

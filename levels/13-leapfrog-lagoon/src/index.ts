@@ -1,5 +1,5 @@
-import type { RiddleLevel } from '@riddle/engine';
-import { rules, type Move, type State } from './rules';
+import { countTo, type RiddleLevel } from '@riddle/engine';
+import { START, rules, type Move, type State } from './rules';
 import { FAIL_MS, MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
@@ -22,6 +22,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: FAIL_MS,
   camera: { position: [0, 4.4, 8.2], target: [0, 0.35, -0.2], fov: 44 },
+  // The pads' numbers on the water (Lagoon.tsx, padLabels), as the hint and the moves list name the frogs' pads.
+  drawnLabels: { pad: countTo(START.length) },
   Scene,
 };
 

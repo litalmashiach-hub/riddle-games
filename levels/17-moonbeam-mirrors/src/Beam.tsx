@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { BEAM_Y, pointAt, type BeamPath } from './layout';
 
 const MAX_SEGS = 24;
+/** The beam's glow is drawn after the water, pads and crystals, and is added onto what lies under it. */
+export const BEAM_RENDER_ORDER = 3;
 const UP = new THREE.Vector3(0, 1, 0);
 
 function glow(r: number, g: number, b: number, opacity: number) {
@@ -148,12 +150,12 @@ export function Beam({ path, reveal, power }: { path: BeamPath; reveal: RefObjec
 
   return (
     <group>
-      <instancedMesh ref={core} args={[geos.core, mats.core, MAX_SEGS]} frustumCulled={false} renderOrder={3} />
-      <instancedMesh ref={halo} args={[geos.halo, mats.halo, MAX_SEGS]} frustumCulled={false} renderOrder={3} />
-      <instancedMesh ref={haze} args={[geos.haze, mats.haze, MAX_SEGS]} frustumCulled={false} renderOrder={3} />
-      <instancedMesh ref={flares} args={[geos.flare, mats.flare, MAX_SEGS]} frustumCulled={false} renderOrder={3} />
-      <instancedMesh ref={motes} args={[geos.mote, mats.mote, 90]} frustumCulled={false} renderOrder={3} />
-      <mesh ref={head} geometry={geos.flare} material={mats.flare} visible={false} renderOrder={3} />
+      <instancedMesh ref={core} args={[geos.core, mats.core, MAX_SEGS]} frustumCulled={false} renderOrder={BEAM_RENDER_ORDER} />
+      <instancedMesh ref={halo} args={[geos.halo, mats.halo, MAX_SEGS]} frustumCulled={false} renderOrder={BEAM_RENDER_ORDER} />
+      <instancedMesh ref={haze} args={[geos.haze, mats.haze, MAX_SEGS]} frustumCulled={false} renderOrder={BEAM_RENDER_ORDER} />
+      <instancedMesh ref={flares} args={[geos.flare, mats.flare, MAX_SEGS]} frustumCulled={false} renderOrder={BEAM_RENDER_ORDER} />
+      <instancedMesh ref={motes} args={[geos.mote, mats.mote, 90]} frustumCulled={false} renderOrder={BEAM_RENDER_ORDER} />
+      <mesh ref={head} geometry={geos.flare} material={mats.flare} visible={false} renderOrder={BEAM_RENDER_ORDER} />
     </group>
   );
 }

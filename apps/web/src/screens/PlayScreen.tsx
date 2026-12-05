@@ -1,24 +1,34 @@
-import { createSession, guideStepFor, starsFor, type RiddleLevel } from '@riddle/engine';
-import { HeldTaps, WORLDS, WorldStage, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
+import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
+import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import * as THREE from 'three';
-import { sceneTaps, watchMoves } from '../haptics';
+import { watchMoves } from '../haptics';
+import { sceneTaps } from '../sceneTaps';
 import { APP_SHELL, hasTestFlag } from '../appShell';
 import { Button } from '../components/Button';
 import { GuideOverlay, GuideTracker } from '../components/FirstPlayGuide';
+import { GraphicsSwitch } from '../components/GraphicsSwitch';
 import { ReleaseOnLeave } from '../components/ReleaseOnLeave';
+import { SceneCanvas } from '../components/SceneCanvas';
 import { SceneGuard, sceneWaitMs } from '../components/SceneGuard';
 import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, UndoIcon } from '../components/Icons';
 import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
 import { returnFocus } from '../focusReturn';
+import { useKeyboardLikely } from '../keyboard';
 import { useTextGrown } from '../textSize';
-import { HINT_SLIDE, useLiftClear } from '../hintPlace';
+import { useWholeLines } from '../wholeLines';
+import { HINT_SLIDE, useLiftClear, type Box } from '../hintPlace';
+import { namedBoxes, type StageView } from '../hintNamed';
+import { hintPlaceNames } from '../placeNames';
 import { DrawOnChange } from '../components/DrawOnChange';
+import { MovesList } from '../components/MovesList';
+import { hasMovesList } from '../movesList';
+import { keepLevelSaved, resumeLevel } from '@riddle/engine';
 
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
 const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
@@ -34,10 +44,24 @@ interface Props {
   guideSeen?: boolean;
   /** Called the moment the first-play guide shows, so it is never shown again. */
   onGuideSeen?: () => void;
+  /** What the screen calls this riddle, before its number: "Level", or "Riddle" in the endless mode. */
+  noun?: string;
+  /** The words on the win card's button to `onNext`. */
+  nextLabel?: string;
+  /**
+   * True for a riddle that must leave nothing on the device: the endless mode's (docs/endless-jugs.md).
+   * Its moves are not kept as a level's are (levelSave.ts in the engine), and no save is read for it. Whatever
+   * else the play screen comes to keep must be skipped when this is set; e2e/tests/endless-jugs.spec.ts holds that.
+   */
+  keepsNothing?: boolean;
 }
 
-export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen }: Props) {
-  const session = useMemo(() => createSession(level), [level]);
+export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
+  // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
+  // engine). The save follows every move from then on, and is cleared on a win, a loss, a restart or leaving.
+  // Not a riddle that keeps nothing (the endless mode's): it is neither read from a save nor written to one.
+  const session = useMemo(() => createSession(level, keepsNothing ? null : resumeLevel(level)), [level, keepsNothing]);
+  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session)), [session, keepsNothing]);
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;
@@ -65,23 +89,35 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const playRoot = useRef<HTMLDivElement>(null);
   const topBar = useRef<HTMLDivElement>(null);
   const hintPill = useRef<HTMLDivElement>(null);
-  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar);
-  const { quality, sound, toggleSound, setQuality } = useSettings();
+  // The bottom controls: held sideways, they sit beside the toast, and it keeps clear of them at its sides.
+  const bottomBar = useRef<HTMLDivElement>(null);
+  // What the hint names, on the page: its marks in the scene and the board numbers its words count by. The toast
+  // keeps clear of them too (hintNamed.ts). Read through HintEyes, inside the canvas, each time the toast is placed.
+  const stage = useRef<StageView | null>(null);
+  const hintNamed = useRef<(() => Box[]) | null>(null);
+  const hintPlaces = useMemo(() => hintPlaceNames(hintText ?? ''), [hintText]);
+  hintNamed.current = () => (stage.current ? namedBoxes(stage.current, hintPlaces) : []);
+  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar, hintNamed);
+  const { quality, sound, toggleSound } = useSettings();
   const look = WORLDS[level.world];
   const stars = s.status.kind === 'won' ? starsFor(moveCount, level.bestMoves, s.hintsUsed) : 0;
 
-  // First-play guide: only on a level that has one, only if it was never shown here, and only until the first
-  // move, a skip, or leaving the level. Decided once, on opening, so marking it seen does not take it away.
+  // First-play guide: only on a level that has one, only if it was never shown here, and only until the move it
+  // teaches, a skip, or leaving the level. Decided once, on opening, so marking it seen does not take it away.
+  // Between those it follows the player: the level says what to ring for the position on screen and what is
+  // picked, so it steps aside during play and comes back after a loss and an Undo, or a Restart.
   const [guideOn, setGuideOn] = useState(() => !!level.guide && !guideSeen);
   const [picked, setPicked] = useState<string | null>(null);
   const guideRing = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (moveCount > 0) setGuideOn(false);
-  }, [moveCount]);
+    if (level.guide && guideLearned(level.guide, s.moves, s.history)) setGuideOn(false);
+  }, [level.guide, s.moves, s.history]);
 
   // End-of-level sounds and saving.
   useEffect(() => {
     if (!s.ended) return;
+    // The music dips under the card's fanfare or trombone, and the level's own end scene.
+    musicLevelEnded();
     if (s.status.kind === 'won') {
       // Kept, not dropped, when the level ends in the first moment after the player comes back to the game.
       playWhenHeard(sfx.win);
@@ -131,7 +167,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // The HUD steps aside while a card (rules, win or lose) is up: the card has every button the player needs.
   const cardOpen = showRules || (s.ended && s.status.kind !== 'playing');
 
-  const guideStep = guideOn && level.guide && !cardOpen && sceneReady && !rotateTip && !s.busy && moveCount === 0 ? level.guide.steps[guideStepFor(level.guide, picked)] : null;
+  const guideStep = guideOn && level.guide && !cardOpen && sceneReady && !rotateTip && !s.busy && !s.ended ? level.guide.stepFor(state, picked) : null;
   const guideShown = guideStep != null;
   useEffect(() => {
     if (guideShown) onGuideSeen?.();
@@ -142,7 +178,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const grown = useTextGrown();
   const wonButtons = (
     <div className={`grid gap-2 ${grown ? 'mt-2' : 'mt-5 short:mt-3'}`}>
-      {onNext && <Button tone="gold" className="!py-3 text-lg short:!py-2.5" onClick={onNext}>Next level</Button>}
+      {onNext && <Button tone="gold" className="!py-3 text-lg short:!py-2.5" onClick={onNext}>{nextLabel}</Button>}
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={s.restart}>Play again</Button>
         <Button onClick={onExit}>All levels</Button>
@@ -175,13 +211,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
     <div ref={playRoot} className="relative h-full w-full select-none overflow-hidden" style={{ background: look.fog }}>
       {/* Never a blank level: a scene that can't be drawn, or loses its 3D context, says so and offers two ways out. */}
       <SceneGuard onExit={onExit} onRetry={() => { setSceneReady(false); setSceneStuck(false); }} stuck={sceneStuck && !sceneReady}>
-      <Canvas
-        // Drawn only when something changes, and at 30 frames a second at rest (see DrawOnChange).
-        frameloop="demand"
-        shadows
-        flat
+      {/* The sitting's one canvas and 3D context, put into this screen while the level is open (SceneCanvas.tsx). */}
+      <SceneCanvas
         dpr={quality === 'high' ? [1, TOUCH ? 1.5 : 2] : [1, 1.25]}
-        gl={{ antialias: false, powerPreference: 'high-performance' }}
         camera={{ position: cam.position, fov: cam.fov ?? 42, near: 0.1, far: 500 }}
         {...sceneTaps}
         // The scene itself is drawn, not made of controls: the canvas gets a name, so VoiceOver says where the player is.
@@ -189,7 +221,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           // Reduce Motion holds the scene's clock, so every level's ambient loops stand still (see reducedMotion.ts).
           steadyClock(clock);
           gl.domElement.setAttribute('role', 'img');
-          gl.domElement.setAttribute('aria-label', `Level ${level.number}: ${level.title}, the riddle's scene`);
+          gl.domElement.setAttribute('aria-label', `${noun} ${level.number}: ${level.title}, the riddle's scene`);
         }}
       >
         <DrawOnChange session={session} ready={sceneReady} />
@@ -214,12 +246,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
               />
             </HeldTaps>
           </WorldStage>
-          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} maxPolar={cam.maxPolar} />
+          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} />
           {guideStep && <GuideTracker step={guideStep} ring={guideRing} />}
+          <HintEyes into={stage} />
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
         </Suspense>
         </ReleaseOnLeave>
-      </Canvas>
+      </SceneCanvas>
       </SceneGuard>
 
       {/* Curtain while the scene builds */}
@@ -241,7 +274,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             <HomeIcon />
           </Button>
           <div data-hud-panel className="glass-readout hidden rounded-2xl px-4 py-1.5 sm:block short:hidden">
-            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">Level {level.number} · {look.name}</div>
+            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">{`${noun} ${level.number} · ${look.name}`}</div>
             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
           </div>
         </div>
@@ -250,9 +283,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
         </div>
         <div className="pointer-events-auto flex items-center gap-2 short:ml-auto">
-          <Button onClick={() => setQuality(quality === 'high' ? 'low' : 'high')} className="!px-3 text-xs" tone="readout" aria-label={quality === 'high' ? 'HD graphics' : 'SD graphics'}>
-            {quality === 'high' ? 'HD' : 'SD'}
-          </Button>
+          {/* The graphics switch: the word HD and a small switch, as tall as the round buttons and on their line (GraphicsSwitch.tsx). */}
+          <GraphicsSwitch />
           <Button onClick={toggleSound} className="!px-3" tone="readout" aria-label="Sound" aria-pressed={sound}>
             <SoundIcon on={sound} />
           </Button>
@@ -262,8 +294,24 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
         </div>
       </div>
 
+      {/* The moves list, for VoiceOver: every move as a button, and the state said after each one. Only in a level
+          whose rules can say their state (movesList.ts). Right after the top bar, so a swipe on from Rules finds it. */}
+      {hasMovesList(level.rules) && (
+        <MovesList
+          rules={level.rules}
+          state={state}
+          status={s.status}
+          moveCount={moveCount}
+          resetCount={s.resetCount}
+          moveNoun={level.moveNoun}
+          open={!cardOpen}
+          busy={s.busy || !sceneReady}
+          play={s.play}
+        />
+      )}
+
       {/* Bottom controls. Sideways on a phone they sit in the two bottom corners, under the thumbs, and leave the scene's lower edge clear. */}
-      <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-300 short:justify-between short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.75rem,env(safe-area-inset-left))] short:pr-[max(0.75rem,env(safe-area-inset-right))] ${cardOpen ? 'invisible opacity-0' : ''}`}>
+      <div ref={bottomBar} className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-300 short:justify-between short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.75rem,env(safe-area-inset-left))] short:pr-[max(0.75rem,env(safe-area-inset-right))] ${cardOpen ? 'invisible opacity-0' : ''}`}>
         <div className="glass pointer-events-auto flex gap-2 rounded-3xl p-2 short:flex-col short:gap-1.5 short:p-1.5">
           <Button onClick={s.undo} disabled={moveCount === 0} tone="readout" aria-label="Undo" className="short:!px-3"><UndoIcon /><span className="hidden sm:inline short:hidden">Undo</span></Button>
           <Button onClick={s.redo} disabled={s.future.length === 0} tone="readout" aria-label="Redo" className="short:!px-3"><RedoIcon /></Button>
@@ -277,6 +325,10 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
 
       {/* Hint toast, just above the bottom bar, which grows with the words (2.75rem of padding and 1.5rem of words). Its wrapper is always in the page, a live region, so VoiceOver reads each new hint; it adds no box of its own.
           Where it would cover a button of the scene (grown words on an iPad), it is lifted over it by its bottom margin; elsewhere the margin is 0.
+          Held sideways it sits between the bottom corners' controls. Its side padding here is the least room; where those controls reach further in
+          (a phone's safe area, Larger Text), the holder's padding grows to keep a gap from them, and long words wrap (hintPlace.ts, sideRoom).
+          Where it would cover what the hint itself names (Hint's marks in the scene, the board numbers its words count by), it takes a place
+          clear of them: beside them in a lane (the holder's padding again), with its words a little smaller, or lifted (hintPlace.ts, seatClear).
           The refused-tap note (RefusalMark) steps aside from the words (data-refusal-avoid), as they are drawn above it. */}
       <div role="status" aria-live="polite" data-testid="hint-spoken">
       <AnimatePresence>
@@ -302,26 +354,23 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
         {showRules && (
           <Modal
             key="rules"
-            label={`Rules: level ${level.number}, ${level.title}`}
+            label={`Rules: ${noun.toLowerCase()} ${level.number}, ${level.title}`}
             wide
             aside={
               <>
-                {/* With grown words this part scrolls if it must (on a tall screen from a third of its height), and "Let's go!" stays in view below it. */}
-                <div className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
-                  <div className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
-                    {level.controls.map((t, i) => (<p key={i}>{t}</p>))}
-                  </div>
-                  <p className="mt-3 text-sm text-white/75">{level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun} for three stars.`}</p>
-                </div>
+                <HowTo controls={level.controls} keyControls={level.keyControls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun}, with no hint, for three stars.`} />
                 <Button tone="gold" className="mt-4 w-full !py-3 text-lg short:mt-3" onClick={() => setShowRules(false)}>Let's go!</Button>
-                <div className={`mt-2 flex h-4 items-center justify-center gap-2 grown:h-auto text-xs font-bold uppercase tracking-widest text-white/60 transition-opacity duration-500 ${sceneReady ? 'opacity-0' : ''}`} aria-hidden={sceneReady}>
-                  <LoadingDots />
-                  Setting the scene
+                {/* As tall as its words, which wrap when grown: never a fixed box they could spill from, and never squeezed
+                    (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
+                    drawing (`invisible`), keeping its room so the card doesn't jump. */}
+                <div data-testid="rules-loading" className={`mt-2 flex min-h-4 shrink-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60 transition-[opacity,visibility] duration-500 ${sceneReady ? 'invisible opacity-0' : ''}`} aria-hidden={sceneReady}>
+                  <span className="shrink-0 leading-none"><LoadingDots /></span>
+                  <span>Setting the scene</span>
                 </div>
               </>
             }
           >
-            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>Level {level.number} · {look.name}</div>
+            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>{`${noun} ${level.number} · ${look.name}`}</div>
             <h2 className="mt-1 font-display text-3xl font-bold short:text-2xl">{level.title}</h2>
             <ul className="mt-4 space-y-2 text-left short:mt-3 short:space-y-1.5 short:text-15 short:leading-snug">
               {level.instructions.map((t, i) => (
@@ -336,7 +385,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
             <h2 className="font-display text-4xl font-bold short:text-3xl"><span aria-hidden className="block text-6xl short:mr-2 short:inline short:text-3xl">🎉</span>Solved!</h2>
             <div className="mt-3 flex justify-center short:mt-2"><Stars count={stars} size={48} animate /></div>
             <p className="mt-3 text-white/85 short:mt-2">
-              {moveCount} {level.moveNoun}{s.hintsUsed ? ` · ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}. {winLine(moveCount, level.bestMoves, s.hintsUsed)}
+              {`${moveCount} ${level.moveNoun}${s.hintsUsed ? ` · ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}. ${winLine(moveCount, level.bestMoves, s.hintsUsed)}`}
             </p>
             {finale && (
               // The end of the game. VoiceOver reads it as the card opens, after the card's name.
@@ -361,12 +410,45 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   );
 }
 
+/**
+ * The rules card's how-to box and the line on stars. With grown words this part scrolls if it must (on a tall
+ * screen from a third of its height), and "Let's go!" stays in view below it. It then ends between two lines,
+ * never through one, with a mark below it for "more" (wholeLines.ts).
+ */
+function HowTo({ controls, keyControls = [], starLine }: { controls: string[]; keyControls?: string[]; starLine: string }) {
+  const lines = useWholeLines<HTMLDivElement>();
+  // Lines on keys only where a keyboard is likely: on an iPhone they would speak of keys the player doesn't have.
+  const keys = useKeyboardLikely();
+  return (
+    <>
+      <div ref={lines.ref} onScroll={lines.onScroll} style={lines.fade} data-testid="rules-how-to" className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
+        <div className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
+          {(keys ? [...controls, ...keyControls] : controls).map((t, i) => (<p key={i}>{t}</p>))}
+        </div>
+        <p className="mt-3 text-sm text-white/75">{starLine}</p>
+      </div>
+      {lines.more && <MoreMark testid="rules-how-to-more" shown={lines.below} />}
+    </>
+  );
+}
+
+/** The mark for "more to read" under a box that shows whole lines only (wholeLines.ts). It goes at the end of the words. */
+function MoreMark({ testid, shown }: { testid: string; shown: boolean }) {
+  return (
+    <div data-testid={testid} aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${shown ? '' : 'opacity-0'}`}>
+      <svg width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2l7 6 7-6" /></svg>
+    </div>
+  );
+}
+
 /** The play screen's Rules button: where the focus goes from a closing card when nothing better is there. */
 const RULES_BUTTON = 'button[aria-label="Rules"]';
 
 /**
  * A card over the scene. It never grows past the screen: the body scrolls inside the card when it must,
  * and `aside` (the buttons) stays in view. On a phone held sideways a `wide` card puts `aside` in a second column.
+ * A body that scrolls ends between two lines of its words, never through one, with a mark below it for "more"
+ * (wholeLines.ts), as the rules card's how-to box does.
  */
 /** The id of the last win card's closing line, which describes the card to VoiceOver. */
 const FINALE_ID = 'finale-line';
@@ -383,6 +465,7 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   // And when it closes, VoiceOver reads on from the control that opened it, or from one of `returnTo` if that
   // control is gone or can't be used. This runs as the card starts to leave, when the buttons under it are back.
   const present = useIsPresent();
+  const words = useWholeLines<HTMLDivElement>();
   useEffect(() => {
     if (!present) returnFocus({ from: cover.current, opener: opener.current, root: cover.current?.parentElement, fallbacks: returnTo });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -408,7 +491,10 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
         transition={{ type: 'spring', stiffness: 260, damping: 20 }}
         className={`panel flex max-h-full w-full max-w-md grown:tall:max-w-xl flex-col outline-none overflow-hidden rounded-[2rem] text-center ${wide ? 'short:max-w-3xl short:flex-row' : ''} ${tone === 'red' ? 'panel-red' : ''}`}
       >
-        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 short:p-4 ${aside ? 'pb-3 sm:pb-3' : ''} ${wide ? 'short:pb-4 short:text-left' : ''}`}>{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div ref={words.ref} onScroll={words.onScroll} style={words.fade} data-testid="card-words" className={`min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 short:p-4 ${aside ? 'pb-3 sm:pb-3' : ''} ${wide ? 'short:pb-4 short:text-left' : ''}`}>{children}</div>
+          {words.more && <MoreMark testid="card-words-more" shown={words.below} />}
+        </div>
         {aside && (
           <div className={`shrink-0 px-5 pb-5 sm:px-6 sm:pb-6 ${wide ? 'short:flex short:w-[42%] short:flex-col short:justify-center short:overflow-y-auto short:border-l short:border-white/10 short:bg-black/15 short:p-4' : ''}`}>{aside}</div>
         )}
@@ -422,7 +508,28 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
  * skips what is not ready yet, so the first frames are empty: wait for the compile, then for two drawn frames.
  * The curtain is never lifted from a scene that is not drawn. After a long wait `onStuck` is called instead,
  * and the shell's card offers a new try or the map; a scene that is drawn later after all is still reported.
+ *
+ * A context lost during the compile cuts it short: an iPhone takes it when its graphics process answers too late,
+ * or when the app is sent away as a level opens. The compile is then made again once the context is back, and
+ * only that one lifts the curtain. Before, a compile that threw on the lost context was never waited for again,
+ * and the level stayed behind the "can't be shown" card although the context came back a moment later.
  */
+/** Inside the canvas: hands the scene, the camera and the canvas to the play screen, which reads what the hint names from them (hintNamed.ts). */
+function HintEyes({ into }: { into: React.RefObject<StageView | null> }) {
+  const scene = useThree((st) => st.scene);
+  const camera = useThree((st) => st.camera);
+  const gl = useThree((st) => st.gl);
+  useEffect(() => {
+    const view = { scene, camera, canvas: gl.domElement };
+    into.current = view;
+    // Only its own: a canvas built anew after a fault may have set its view before this one is cleared away.
+    return () => {
+      if (into.current === view) into.current = null;
+    };
+  }, [into, scene, camera, gl]);
+  return null;
+}
+
 function FirstFrames({ onReady, onStuck }: { onReady(): void; onStuck(): void }) {
   const gl = useThree((st) => st.gl);
   const scene = useThree((st) => st.scene);
@@ -434,15 +541,53 @@ function FirstFrames({ onReady, onStuck }: { onReady(): void; onStuck(): void })
   const stuck = useRef(onStuck);
   stuck.current = onStuck;
   useEffect(() => {
+    const canvas = gl.domElement;
+    const lostNow = () => gl.getContext().isContextLost();
+    let live = true;
+    let raf = 0;
+    /** Times the context was lost: a compile that saw one is made again. */
+    let losses = 0;
+    /** The latest compile: only it may lift the curtain. */
+    let latest = 0;
     const arm = () => {
       if (frames.current < 0) frames.current = 0;
     };
-    // One frame first, so everything the scene mounts in its effects is in the graph.
-    const raf = requestAnimationFrame(() => gl.compileAsync(scene, camera).then(arm, arm));
+    const compile = () => {
+      const mine = ++latest;
+      const at = losses;
+      const settled = () => {
+        if (!live || mine !== latest || frames.current >= 0) return;
+        if (losses === at && !lostNow()) return arm();
+        // Cut short by a lost context: made again when it is back, here if it is back already.
+        if (!lostNow()) compile();
+      };
+      cancelAnimationFrame(raf);
+      // One frame first, so everything the scene mounts in its effects is in the graph.
+      raf = requestAnimationFrame(() => {
+        let compiling: Promise<unknown>;
+        try {
+          compiling = gl.compileAsync(scene, camera);
+        } catch (thrown) {
+          if (losses === at && !lostNow()) throw thrown;
+          compiling = Promise.resolve();
+        }
+        compiling.then(settled, settled);
+      });
+    };
+    const onLost = () => void losses++;
+    const onRestored = () => {
+      if (live && frames.current < 0) compile();
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    compile();
     const giveUp = setTimeout(() => done.current || stuck.current(), sceneWaitMs());
     return () => {
+      live = false;
       cancelAnimationFrame(raf);
       clearTimeout(giveUp);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
     };
   }, [gl, scene, camera]);
   useFrame(() => {
@@ -479,33 +624,38 @@ function LoadingCurtain({ gradient, number, quiet }: { gradient: string; number:
 
 /** Most dioramas are framed for a landscape screen about this wide. Narrower screens pull back to keep all of it. */
 const DESIGN_ASPECT = 1.7;
+/** Screens higher than this (CSS pixels) have the move counter at the top middle: the `tall` variant of index.css. */
+const TALL_FROM = 500;
 
 /**
  * How to frame the scene on this screen: `zoom` widens the lens a little, `pull` moves the camera back for the rest.
  * Together they keep the full width of the designed view visible on phones held upright.
  */
-export function fitFor(width: number, height: number, designAspect = DESIGN_ASPECT) {
+export function fitFor(width: number, height: number, designAspect = DESIGN_ASPECT, tallPull = 1) {
   const aspect = width / Math.max(height, 1);
   const need = Math.max(1, designAspect / aspect);
   const zoom = Math.max(1 / need, 0.62);
   // Short landscape phones lose a lot of height to the top and bottom buttons.
   const short = aspect > 1 && height < 480 ? 1.08 : 1;
+  // On a taller screen the move counter sits at the top middle (the `tall` screens of index.css): a level whose
+  // scene reaches up there asks for more room. Not upright, where the scene is pulled far back already.
+  const tall = aspect > 1 && height > TALL_FROM ? tallPull : 1;
   // Upright phones look down a little more steeply, so the tall screen is filled with the scene, not foreground.
   const tilt = Math.min(0.22, (need - 1) * 0.12);
-  return { zoom, pull: need * zoom * short, tilt };
+  return { zoom, pull: need * zoom * short * tall, tilt };
 }
 
 /**
  * Orbit within a small range around the target, with a short fly-in on start. Refits when the screen turns.
  * With Reduce Motion on there is no fly-in: the camera starts where the fly-in would end, and the loading curtain's fade is the only change.
  */
-function CameraRig({ position, target, fitAspect, maxPolar = 1.25 }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; maxPolar?: number }) {
+function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25 }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number }) {
   const controls = useRef<any>(null);
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
   const start = useRef(performance.now());
   const flown = useRef(false);
-  const fit = fitFor(size.width, size.height, fitAspect);
+  const fit = fitFor(size.width, size.height, fitAspect, tallPull);
   const goal = useMemo(() => new THREE.Vector3(...target), [target]);
   const end = useMemo(() => {
     const offset = new THREE.Vector3(...position).sub(goal);

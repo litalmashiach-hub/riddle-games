@@ -3,20 +3,20 @@ import { Sparkles } from '@riddle/fx';
 import { useThree } from '@react-three/fiber';
 import { Burst, sfx, type Vec3 } from '@riddle/fx';
 import { Farmer, HintRing, RiverValley, Sheep, groundHeight } from '@riddle/props';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Jug } from './Jug';
 import { Overlay, Pill } from './Overlay';
 import { Pouring } from './Pouring';
 import { Duck } from './Duck';
 import { oopsSound } from './audio';
 import { DIMS, FILL_BASE, HOME, MOVE_MS, PIER_LIP_X, PIER_Y, PIER_Z, PUMP_POS, type Anim } from './layout';
-import { canDo, CAPACITY, GOAL, JUGS, otherJug, type JugId, type Move, type State } from './rules';
+import { canDo, JUGS, LEVEL_3, otherJug, type JugId, type JugSpec, type Move, type State } from './rules';
 import { Butterflies, Cobbles, GoalSign, Pump, RiverTarget, Well } from './Yard';
 
 export { MOVE_MS };
 
 /** A short, friendly reason a move would do nothing. */
-function whyNot(s: State, m: Move): string {
+function whyNot(s: State, m: Move, CAPACITY: Record<JugId, number>): string {
   const cap = CAPACITY[m.jug];
   if (m.kind === 'fill') return `It's already full! ${cap} of ${cap} L 🌊`;
   if (m.kind === 'empty') return "It's already empty! 🏜️";
@@ -26,11 +26,14 @@ function whyNot(s: State, m: Move): string {
 
 const sameMove = (a: Move | null, b: Move | null) => !!a && !!b && a.kind === b.kind && a.jug === b.jug;
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+/** `spec`: the riddle's numbers, level 3's when left out. The endless mode plays its riddles in this scene (see `makeScene`). */
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, spec = LEVEL_3 }: SceneProps<State, Move> & { spec?: JugSpec }) {
+  const { capacity: CAPACITY, goal: GOAL } = spec;
   /** The jug the player has picked up (UI only, not a move). */
   const [selected, setSelected] = useState<JugId | null>(null);
   const [burst, setBurst] = useState(0);
-  const [settled, setSettled] = useState(true);
+  /** The last move whose animation has played out, by its id in `anim` (see `settled` below). */
+  const [settledId, setSettledId] = useState(0);
   /** A refused tap: which jug shakes "no", and the funny reason shown over it. */
   const [oops, setOops] = useState<{ n: number; jug: JugId | null; at: number; text: string; where: Vec3 } | null>(null);
   useEffect(() => {
@@ -70,11 +73,15 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     };
   }
 
+  // A move played forward has settled once its animation is over; any other change (a start, an undo, a restart) at once.
+  // Read during render from the move's own id, so the winning move's first drawing already knows its pour is still to
+  // come: a flag set false by an effect would come one drawing late, and the celebration would flash up before the pour.
+  const settled = !anim.current.forward || settledId === anim.current.id;
   useEffect(() => {
     setSelected(null);
     if (!anim.current.forward) return;
-    setSettled(false);
-    const t = setTimeout(() => setSettled(true), MOVE_MS);
+    const id = anim.current.id;
+    const t = setTimeout(() => setSettledId(id), MOVE_MS);
     return () => clearTimeout(t);
   }, [moveCount, resetCount]);
 
@@ -104,9 +111,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   };
   const act = (m: Move) => {
     if (locked) return;
-    if (!canDo(state, m)) {
+    if (!canDo(state, m, CAPACITY)) {
       setSelected(null);
-      refuse(m.jug, whyNot(state, m));
+      refuse(m.jug, whyNot(state, m, CAPACITY));
       return;
     }
     play(m);
@@ -131,11 +138,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Cobbles />
       <Well position={[6.55, 0.22, -1.85]} />
       <Pump anim={anim} onClick={atPump} disabled={locked} />
-      <GoalSign position={[3.6, groundHeight(3.6, -2.0), -2.0]} rotation={0.3} />
+      <GoalSign position={[3.6, groundHeight(3.6, -2.0), -2.0]} rotation={0.3} goal={GOAL} />
       <RiverTarget onClick={atRiver} disabled={locked} />
       <Butterflies />
-      <Pouring anim={anim} />
-      <Duck anim={anim} />
+      <Pouring anim={anim} capacity={CAPACITY} />
+      <Duck anim={anim} capacity={CAPACITY} />
       {oops && (
         <Overlay key={oops.n} position={oops.where} zIndex={7}>
           <Pill>{oops.text}</Pill>
@@ -153,6 +160,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           disabled={locked}
           oops={oops?.jug === j ? oops.at : -1e9}
           onClick={() => pick(j)}
+          spec={spec}
         />
       ))}
 
@@ -164,7 +172,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </mesh>
       ))}
 
-      {selected && !busy && !over && <ActionMenu jug={selected} state={state} hint={hint} onAct={act} />}
+      {selected && !busy && !over && <ActionMenu jug={selected} state={state} hint={hint} onAct={act} capacity={CAPACITY} />}
       {selected && !busy && <HintRing position={[HOME[selected][0], HOME[selected][1] + 0.02, HOME[selected][2]]} radius={DIMS[selected].r + 0.2} color="#7ee0b0" />}
       {hintAt && <HintRing position={[hintAt.p[0], hintAt.p[1] + 0.03, hintAt.p[2]]} radius={hintAt.r} />}
 
@@ -181,7 +189,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {celebrate && winner && (
         <>
           <Overlay position={[HOME[winner][0], HOME[winner][1] + DIMS[winner].h + 0.85, HOME[winner][2]]}>
-            <Pill tone="gold">4 L! 🎉</Pill>
+            <Pill tone="gold">{GOAL} L! 🎉</Pill>
           </Overlay>
           <HintRing position={[HOME[winner][0], HOME[winner][1] + 0.03, HOME[winner][2]]} radius={DIMS[winner].r + 0.3} color="#ffd166" />
           <Sparkles count={40} scale={[1.2, 1.4, 1.2]} position={[HOME[winner][0], HOME[winner][1] + 0.6, HOME[winner][2]]} size={6} speed={0.8} color="#ffd166" />
@@ -192,10 +200,37 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   );
 }
 
+/** A jug button's least size, in points: what Apple asks of a touch target, here of the drawing itself. */
+const LEAST = 44;
+/**
+ * Up to this growth of the player's text size (iOS's largest setting short of the accessibility sizes) the buttons keep
+ * their whole words. Beyond it the words are cut to one each, so that three buttons at twice the size still stand in
+ * a row between the top bar and the jugs' own labels on a small iPhone held sideways.
+ */
+const WHOLE_WORDS_TO = 1.36;
+
+/**
+ * How much the player's text size setting grows the words: 1 at the standard size and on the website, up to 2.
+ * The shell writes it to <html> (`data-text-grow` and `--text-grow`, apps/web/src/textSize.ts).
+ */
+const textGrow = () => Number(document.documentElement.dataset.textGrow ?? 1) || 1;
+function watchTextGrow(changed: () => void) {
+  const watch = new MutationObserver(changed);
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-text-grow'] });
+  return () => watch.disconnect();
+}
+
 const btn = (on: boolean, glow: boolean): CSSProperties => ({
+  boxSizing: 'border-box',
+  // Drawn no smaller than a touch target, so nothing unseen is needed to take the touch.
+  minWidth: LEAST,
+  minHeight: LEAST,
   fontFamily: 'Fredoka, system-ui, sans-serif',
   fontWeight: 700,
-  fontSize: 15,
+  // Grows with the player's text size setting, as the shell's buttons do.
+  fontSize: 'calc(15px * var(--text-grow, 1))',
+  // A set line height: the emoji's own taller line would add 9 points at twice the size.
+  lineHeight: 1.2,
   padding: '7px 13px',
   borderRadius: 999,
   border: glow ? '2px solid #fff3b0' : '2px solid rgba(255,255,255,.8)',
@@ -210,33 +245,43 @@ const btn = (on: boolean, glow: boolean): CSSProperties => ({
 /**
  * Floating buttons above the held jug: fill, empty, pour. On a phone held sideways there is no room
  * for three of them one above the other between the top edge and the jug's own label, so they stand in a row.
+ * Each is drawn at least 44 by 44 points and grows with the player's text size setting.
  */
-function ActionMenu({ jug, state, hint, onAct }: { jug: JugId; state: State; hint: Move | null; onAct(m: Move): void }) {
+function ActionMenu({ jug, state, hint, onAct, capacity: CAPACITY }: { jug: JugId; state: State; hint: Move | null; onAct(m: Move): void; capacity: Record<JugId, number> }) {
   const row = useThree((s) => s.size.width > s.size.height && s.size.height <= 500);
+  const brief = useSyncExternalStore(watchTextGrow, () => textGrow() > WHOLE_WORDS_TO);
   const to = otherJug(jug);
+  const arrow = to === 'big' ? '➜' : '⬅';
   // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow".
-  const items: { m: Move; label: string; say: string }[] = [
-    { m: { kind: 'fill', jug }, label: '💧 Fill at pump', say: 'Fill at pump' },
-    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${to === 'big' ? '➜' : '⬅'}`, say: `Pour into the ${CAPACITY[to]} litre jug` },
-    { m: { kind: 'empty', jug }, label: '🌊 Empty in river', say: 'Empty in river' },
+  // `short` is the label at the accessibility text sizes.
+  const items: { m: Move; label: string; short: string; say: string }[] = [
+    { m: { kind: 'fill', jug }, label: '💧 Fill at pump', short: '💧 Fill', say: 'Fill at pump' },
+    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${arrow}`, short: `Pour ${arrow}`, say: `Pour into the ${CAPACITY[to]} litre jug` },
+    { m: { kind: 'empty', jug }, label: '🌊 Empty in river', short: '🌊 Empty', say: 'Empty in river' },
   ];
   const home = HOME[jug];
   // A row is wide enough to reach over the other jug, so it clears the taller jug's label.
   const top = row ? Math.max(DIMS.small.h, DIMS.big.h) : DIMS[jug].h;
   return (
     <Overlay position={[home[0], home[1] + top + 0.62, home[2]]} zIndex={6} interactive anchor="bottom" keepOnScreen>
-      {/* The buttons are drawn 40.5 points high. Each carries an unseen pad (its ::before), as wide as the button and 44 high about its middle, so that it takes touches over the 44 points Apple asks for. */}
-      <style>{`@keyframes jugs-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes jugs-pop{from{transform:scale(0)}to{transform:scale(1)}}.jugs-act{position:relative}.jugs-act::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}`}</style>
+      <style>{`@keyframes jugs-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes jugs-pop{from{transform:scale(0)}to{transform:scale(1)}}`}</style>
       <div style={{ display: 'flex', flexDirection: row ? 'row' : 'column', gap: row ? 8 : 6, alignItems: 'center', animation: 'jugs-pop .3s cubic-bezier(.34,1.56,.64,1)' }}>
-        {items.map(({ m, label, say }) => {
-          const on = canDo(state, m);
+        {items.map(({ m, label, short, say }) => {
+          const on = canDo(state, m, CAPACITY);
           return (
             <button key={m.kind} className="jugs-act" aria-label={say} aria-disabled={!on} style={btn(on, sameMove(hint, m))} onClick={() => onAct(m)}>
-              {label}
+              {brief ? short : label}
             </button>
           );
         })}
       </div>
     </Overlay>
   );
+}
+
+/** This scene for a riddle with other numbers than level 3's. */
+export function makeScene(spec: JugSpec) {
+  return function CustomScene(props: SceneProps<State, Move>) {
+    return <Scene {...props} spec={spec} />;
+  };
 }

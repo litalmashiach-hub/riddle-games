@@ -3,7 +3,7 @@ import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, PROGRESS_KEY, SETTINGS_KEY, test } from './fixtures';
+import { expect, expectCounter, passRulesCard, playMove, PROGRESS_KEY, SETTINGS_KEY, test, waitForSession } from './fixtures';
 
 /**
  * The app's second copy of the stars and settings (docs/ios-app.md, "Keeping progress safe"), in the app build
@@ -91,8 +91,35 @@ test('the app build: stars and settings come back after the web storage is wiped
   await expect(page.getByText(`0 / ${total}`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
   const prefCalls = await page.evaluate(() => (window as any).__native.filter((c: { plugin: string }) => c.plugin === 'Preferences').map((c: { method: string }) => c.method));
-  // This start only read the copy back: both entries were missing, and nothing else is ever asked of the store.
-  expect(prefCalls, 'the start asks the copy for the two entries').toEqual(['get', 'get']);
+  // This start only read the copy back: every entry was missing (stars, settings and an unfinished level's moves),
+  // and nothing else is ever asked of the store.
+  expect(prefCalls, 'the start asks the copy for the three entries').toEqual(['get', 'get', 'get']);
+});
+
+test('the app build: an unfinished level comes back from the app\'s copy, when the app opens with no address', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one] = LEVELS;
+  const LEVEL_KEY = 'riddle-games:level:v1';
+  // Two moves of level 1 on the website build (same address, so the same storage), to have a real save.
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  for (const [i, move] of one.moves.slice(0, 2).entries()) await playMove(page, move, i + 1);
+  const saved = await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY);
+  expect(saved).toContain(one.id);
+
+  // The worst case: iOS ended the app, and its web storage is gone too. Only the app's own copy holds the save.
+  await page.evaluate(([k, v]) => {
+    localStorage.clear();
+    sessionStorage.setItem('stand-in-userdefaults:' + k, v);
+  }, [LEVEL_KEY, saved!] as const);
+  await page.goto('about:blank');
+  await openAppBuild(page);
+  await page.goto('app-build/index.html');
+  await expect(page).toHaveURL(new RegExp(`#/level/${one.id}$`));
+  await passRulesCard(page, one.title);
+  await expectCounter(page, 2, one.moves.length);
+  expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe(saved);
 });
 
 test('the website asks no native store and keeps its storage as before', async ({ page }) => {

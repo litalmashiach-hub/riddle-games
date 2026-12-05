@@ -6,7 +6,7 @@ import { LEVELS } from '../levels';
 import { expect, passRulesCard, test, waitForSession } from './fixtures';
 
 /**
- * The HD/SD button pressed in the middle of a level, with Reduce Motion on and off.
+ * The HD graphics switch pressed in the middle of a level, with Reduce Motion on and off.
  *
  * Most levels give their sparkles more dots in HD than in SD. drei then throws its points away and makes new
  * ones, with a new material and a fresh copy of its shader. That shader divides by zero at a dot's middle, and
@@ -21,7 +21,7 @@ import { expect, passRulesCard, test, waitForSession } from './fixtures';
 const RAW = '0.05 / distanceToCenter';
 const GUARDED = '0.05 / max(distanceToCenter, 0.001)';
 
-/** The levels whose sparkles change their number of dots with the HD/SD button, read from their source. */
+/** The levels whose sparkles change their number of dots with the HD graphics switch, read from their source. */
 function levelsWithSwitchingSparkles(): Set<string> {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'levels');
   const found = new Set<string>();
@@ -90,7 +90,7 @@ async function expectSceneDrawn(page: Page, what: string) {
     .toBeGreaterThan(8);
 }
 
-test('the levels with sparkles that change with HD/SD are found', () => {
+test('the levels with sparkles that change with the HD graphics switch are found', () => {
   // Fifteen levels when this test was written. Fewer than five means the search above no longer matches.
   expect(CASES.length).toBeGreaterThanOrEqual(5);
 });
@@ -101,7 +101,7 @@ for (const motion of ['reduce', 'no-preference'] as const) {
 
     for (const level of CASES) {
       const nn = String(level.number).padStart(2, '0');
-      test(`level ${nn} ${level.id}: SD to HD and back mid-level, every sparkle guarded`, async ({ page }, testInfo) => {
+      test(`level ${nn} ${level.id}: HD on and off mid-level, every sparkle guarded`, async ({ page }, testInfo) => {
         // The same scene at every phone size: one size is enough.
         test.skip(testInfo.project.name !== 'iphone-landscape');
         await recordShaders(page);
@@ -111,15 +111,15 @@ for (const motion of ['reduce', 'no-preference'] as const) {
         await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 60_000 });
         await expectSceneDrawn(page, 'in SD');
 
-        const button = page.getByRole('button', { name: /^(HD|SD) graphics$/ });
-        await expect(button).toHaveAccessibleName('SD graphics');
+        const button = page.getByRole('switch', { name: 'HD graphics' });
+        await expect(button).not.toBeChecked();
         await button.tap();
-        await expect(button).toHaveAccessibleName('HD graphics');
+        await expect(button).toBeChecked();
         await page.waitForTimeout(1500);
         await expectSceneDrawn(page, 'after switching to HD');
 
         await button.tap();
-        await expect(button).toHaveAccessibleName('SD graphics');
+        await expect(button).not.toBeChecked();
         await page.waitForTimeout(1500);
         await expectSceneDrawn(page, 'after switching back to SD');
 

@@ -1,0 +1,124 @@
+import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import * as THREE from 'three';
+import type { Box } from './hintPlace';
+import type { PlaceName } from './placeNames';
+
+/**
+ * What a hint names, as boxes on the page: the hint's words must never lie over them (hintPlace.ts, `seatClear`).
+ *
+ * - Hint's own marks in the scene: every mesh named HINT_MARK (the gold ring, the halo, a level's own band), bar
+ *   the rings a level draws in another colour for a pick (`userData.hintOwn === false`, set by HintRing).
+ * - What stands in a ring on the ground: the crystal, the jug, the sheep. The ring lies at its feet, so a toast
+ *   that only kept off the ring would sit on the thing itself. A ring that says it lies on the ground
+ *   (`userData.stands`, and it does lie flat) counts with a column over it, twice its radius high and no higher
+ *   than `STAND_MOST`.
+ * - The board's painted numbers and letters that the hint's words name ("row 1, column 5", "burrow 4", "D1"):
+ *   every PLACE_LABEL whose text is one of `names`. On a board whose rows and columns are both numbered, the
+ *   labels say which they are (`userData.word`), so "row 1, column 5" picks two labels and not four.
+ * - What the words name that Hint draws no mark on: the flask a pour goes into ("Pour the 8 L flask into the 5 L
+ *   flask" rings the 8 L flask only), the pillar a cog goes to. The level says where it is with a `HintNamed`
+ *   (packages/props): every object named HINT_NAMED counts with the box it gives (`userData.size`).
+ *
+ * A mark's pulse is left out: each mark counts at the largest it swells to, so its box holds still.
+ */
+
+/** The scene as the toast needs it: read from inside the canvas (PlayScreen's HintEyes). */
+export interface StageView {
+  scene: THREE.Object3D;
+  camera: THREE.Camera;
+  canvas: HTMLCanvasElement;
+}
+
+/** A ring on the ground stands for what stands in it, up to this high, in the scene's units. */
+export const STAND_MOST = 1.6;
+/** How high that is, in the ring's own radius. */
+export const STAND_RADII = 2;
+
+/** A ring counts as lying on the ground when its own third way points this much upward (1 is straight up). */
+const FLAT = 0.7;
+
+/** A label's painted disc, from the middle of its card (PlaceLabels paints it 3 of 96 pixels in from the edge). */
+const DISC = 0.47;
+
+const local = new THREE.Matrix4();
+const world = new THREE.Matrix4();
+const swell = new THREE.Vector3(1 + HINT_SWELL, 1 + HINT_SWELL, 1 + HINT_SWELL);
+const v = new THREE.Vector3();
+const up = new THREE.Vector3();
+
+const shown = (o: THREE.Object3D) => {
+  for (let n: THREE.Object3D | null = o; n; n = n.parent) if (!n.visible) return false;
+  return true;
+};
+
+/** The box on the page of `points`, given in the space of `matrix`. Null when one of them is behind the camera. */
+function pageBox(points: [number, number, number][], matrix: THREE.Matrix4, camera: THREE.Camera, page: DOMRect): Box | null {
+  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  for (const [x, y, z] of points) {
+    v.set(x, y, z).applyMatrix4(matrix).project(camera);
+    if (v.z > 1 || !Number.isFinite(v.x) || !Number.isFinite(v.y)) return null;
+    const px = page.left + ((v.x + 1) / 2) * page.width;
+    const py = page.top + ((1 - v.y) / 2) * page.height;
+    box.left = Math.min(box.left, px);
+    box.right = Math.max(box.right, px);
+    box.top = Math.min(box.top, py);
+    box.bottom = Math.max(box.bottom, py);
+  }
+  return box;
+}
+
+/** The boxes on the page of everything the hint names now. `names` are the places its words name (placeNames.ts). */
+export function namedBoxes(stage: StageView, names: PlaceName[]): Box[] {
+  const { scene, camera, canvas } = stage;
+  const page = canvas.getBoundingClientRect();
+  if (page.width < 2 || page.height < 2) return [];
+  const out: Box[] = [];
+  scene.traverse((o) => {
+    if (o.name === HINT_NAMED) {
+      const size = (o.userData as { size?: [number, number, number] }).size;
+      if (!size || !shown(o)) return;
+      const [w, h, d] = size.map((n) => n / 2);
+      const corners: [number, number, number][] = [];
+      for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
+      // Its own place under its parent's, as for a mark: a box put in the scene since the last frame was drawn
+      // has no place of its own in the world yet.
+      local.compose(o.position, o.quaternion, o.scale);
+      if (o.parent) world.multiplyMatrices(o.parent.matrixWorld, local);
+      else world.copy(local);
+      const box = pageBox(corners, world, camera, page);
+      if (box) out.push(box);
+      return;
+    }
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || (o.name !== HINT_MARK && o.name !== PLACE_LABEL) || !shown(o)) return;
+    if (o.name === PLACE_LABEL) {
+      const { text, word } = o.userData as { text?: string; word?: string };
+      if (!names.some((n) => n.name === text && (!word || word === n.word))) return;
+      const rim = Array.from({ length: 12 }, (_, i): [number, number, number] => [Math.cos((i / 12) * Math.PI * 2) * DISC, Math.sin((i / 12) * Math.PI * 2) * DISC, 0]);
+      const box = pageBox(rim, o.matrixWorld, camera, page);
+      if (box) out.push(box);
+      return;
+    }
+    if (o.userData.hintOwn === false) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const bb = mesh.geometry.boundingBox!;
+    // Where the mark lies, at the top of its swell: its own pulse (useHintPulse scales the mesh) is left out.
+    local.compose(o.position, o.quaternion, swell);
+    if (o.parent) world.multiplyMatrices(o.parent.matrixWorld, local);
+    else world.copy(local);
+    const points: [number, number, number][] = [];
+    const xs = [bb.min.x, (bb.min.x + bb.max.x) / 2, bb.max.x];
+    const ys = [bb.min.y, (bb.min.y + bb.max.y) / 2, bb.max.y];
+    for (const x of xs) for (const y of ys) for (const z of [bb.min.z, bb.max.z]) points.push([x, y, z]);
+    // A ring lies in its own flat, its third way pointing up from the ground: the column over it. A ring that
+    // stands upright round a thing (level 35's lantern) has nothing standing in it that way.
+    if (o.userData.stands && up.set(0, 0, 1).transformDirection(world).y > FLAT) {
+      const radius = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y) / 2;
+      const up = Math.min(STAND_RADII * radius, STAND_MOST) / (1 + HINT_SWELL);
+      for (const x of xs) for (const y of ys) points.push([x, y, up]);
+    }
+    const box = pageBox(points, world, camera, page);
+    if (box) out.push(box);
+  });
+  return out;
+}

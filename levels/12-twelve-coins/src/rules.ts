@@ -234,7 +234,9 @@ export const rules: RiddleRules<State, Move> = {
 
   key(s) {
     const c = countsOf(s.know);
-    const acc = s.accused ? (rules.status(s).kind === 'won' ? 'W' : 'X') : '-';
+    // An accusation keeps its coin and weight: the moves list (apps/web/src/movesList.ts) makes one button per
+    // position, and with "won" or "lost" alone the 23 wrong names were one button, and the right one stood apart.
+    const acc = s.accused ? `${rules.status(s).kind === 'won' ? 'W' : 'X'}${s.accused.coin}${s.accused.heavy ? 'H' : 'L'}` : '-';
     return `${ckey(c)}|${s.log.length}|${acc}`;
   },
 
@@ -242,4 +244,62 @@ export const rules: RiddleRules<State, Move> = {
     if (m.kind === 'accuse') return `Coin ${coinName(m.coin)} is the fake, and it is ${m.heavy ? 'heavier' : 'lighter'}`;
     return `Weigh coins ${list(m.left)} against ${list(m.right)}`;
   },
+
+  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // A button names the coins on each pan, or the coin named and its weight: "Coins 1 to 4 against 5 to 8", "Coin 1
+  // against 2", "Coin 7 is the fake, lighter". Not the scene's own names ("Weigh", "Name the fake", "Clear", "Clues"). The rules
+  // offer one weighing per pattern (coins that the weighings so far have told the same of are alike), and the list
+  // makes one button per `key`: two patterns that leave the same counts share a button, the first one.
+  moveLabel(m) {
+    if (m.kind === 'accuse') return `Coin ${coinName(m.coin)} is the fake, ${m.heavy ? 'heavier' : 'lighter'}`;
+    return `${cap(coinWord(m.left))} against ${spans(m.right)}`;
+  },
+
+  // Spoken after every weighing: how it fell, what that proves of each coin (what "Clues on" shows a player who
+  // sees), and how many weighings are left. The ledger's every row is in the map.
+  describeState(s) {
+    const parts: string[] = [];
+    const last = s.log[s.log.length - 1];
+    if (last) parts.push(`${cap(weighed(last))}.`);
+    for (const [k, words] of KNOW_WORDS) {
+      const coins = s.know.flatMap((x, i) => (x === k ? [i] : []));
+      if (coins.length) parts.push(`${words}: ${coinWord(coins)}.`);
+    }
+    const left = MAX_WEIGHINGS - s.log.length;
+    parts.push(left === 0 ? 'No weighings left.' : `${left} ${left === 1 ? 'weighing' : 'weighings'} left.`);
+    return parts.join(' ');
+  },
+
+  // The ledger, one row per weighing: a player who sees reads it at any time.
+  describeMap(s) {
+    if (!s.log.length) return [`No weighings yet. The balance may be used ${MAX_WEIGHINGS} times.`];
+    return s.log.map((w, i) => `Weighing ${i + 1}, ${weighed(w)}.`);
+  },
 };
+
+/** "1 to 4", "1, 2 and 5", "3": runs of three or more coins as a span. */
+function spans(coins: number[]): string {
+  const xs = [...coins].sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < xs.length; ) {
+    let j = i;
+    while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
+    if (j - i >= 2) out.push(`${coinName(xs[i])} to ${coinName(xs[j])}`);
+    else for (let k = i; k <= j; k++) out.push(coinName(xs[k]));
+    i = j + 1;
+  }
+  return out.length === 1 ? out[0] : `${out.slice(0, -1).join(', ')} and ${out[out.length - 1]}`;
+}
+
+/** "coin 6", "coins 1 to 4". */
+const coinWord = (coins: number[]) => `${coins.length === 1 ? 'coin' : 'coins'} ${spans(coins)}`;
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+/** The scene's own words for each result ("Left side is heavier!", "Perfect balance!"). */
+const weighed = (w: Weighing) =>
+  `${coinWord(w.left)} against ${spans(w.right)}: ${w.tilt === 'even' ? 'perfect balance' : `the ${w.tilt} side is heavier`}`;
+const KNOW_WORDS: [Know, string][] = [
+  ['?', 'Could be heavier or lighter'],
+  ['H', 'Could only be heavier'],
+  ['L', 'Could only be lighter'],
+  ['G', 'Genuine'],
+];

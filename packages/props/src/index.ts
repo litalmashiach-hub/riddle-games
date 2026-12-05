@@ -5,5 +5,7 @@ export * from './RiverValley';
 export * from './HintRing';
 export * from './Bubble';
 export * from './HintHalo';
+export * from './HintNamed';
 export * from './hintMark';
 export * from './RefusalMark';
+export * from './PlaceLabels';

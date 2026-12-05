@@ -108,7 +108,8 @@ test('level 20: Hint says so where no win is left, and that costs no star', asyn
 
   // One step back there is a win again: Hint names a move, as before.
   await hintButton(page).tap();
-  await expect(page.getByText(/Start on the (lantern|reed) islet/)).toBeVisible();
+  // In the hint's own words: the moves list's hidden buttons start with the same words.
+  await expect(page.getByTestId('hint-toast').getByText(/Start on the (lantern|reed) islet/)).toBeVisible();
   await expect(page.getByText(NO_WIN_LEFT)).toHaveCount(0);
   expect((await session(page)).hintsUsed).toBe(1);
 });
@@ -134,4 +135,34 @@ test('level 1: a restart forgets the hints, so the fresh run earns three stars',
   await expect(page.getByLabel('3 of 3 stars')).toBeVisible();
   await expect(page.getByText(/hint/)).toHaveCount(0);
   expect((await savedStars(page))[one.id]).toBe(3);
+});
+
+test('level 31: after a slip played on, Hint says how far back a win is, and the loss card leads with Restart', async ({ page }) => {
+  const level = LEVELS.find((l) => l.id === 'last-acorn')!;
+  await letTestsKeepHints(page, 'the start');
+  await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
+  await page.goto(`?debug&quality=low#/level/${level.id}`);
+  await waitForSession(page, level.id);
+  await passRulesCard(page, level.title);
+
+  // A newcomer's first turn: the whole bottom row. Nutkin's answer leaves no win, however the game goes on.
+  await playMove(page, { row: 2, take: 5 }, 1);
+  await hintButton(page).tap();
+  await expectClearOfButtons(page, NO_WIN_LEFT);
+  await playMove(page, { row: 0, take: 1 }, 2);
+  const back = 'No way to win since your first move. Restart, and try another way!';
+  await hintButton(page).tap();
+  await expectClearOfButtons(page, back);
+  expect((await session(page)).hintsUsed, 'no hint was counted').toBe(0);
+
+  // Played on to the loss: one Undo can't save it, so Restart leads.
+  await playMove(page, { row: 0, take: 1 }, 3);
+  await playMove(page, { row: 1, take: 1 }, 4);
+  const lost = page.getByRole('dialog', { name: 'Oh no!' });
+  await expect(lost).toBeVisible({ timeout: 30_000 });
+  await expect(lost.getByRole('button').first()).toHaveText(/Restart/);
+  await lost.getByRole('button', { name: 'Restart' }).tap();
+  expect(await session(page)).toMatchObject({ kind: 'playing', moves: 0 });
+  await hintButton(page).tap();
+  await expect(page.getByTestId('hint-toast').getByText('Take 2 acorns from the top row')).toBeVisible();
 });

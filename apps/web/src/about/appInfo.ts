@@ -29,6 +29,18 @@ export const PUBLISHER_NAME: string | null = null;
 /** PLACEHOLDER. The day the privacy policy takes effect, written out, e.g. '1 December 2026'. */
 export const POLICY_EFFECTIVE_DATE: string | null = null;
 
+/**
+ * THE ONE SWITCH for the App Store rating request in the iPhone and iPad app (src/rating.ts, docs/ios-app.md,
+ * "Asking for a rating"). On: after a few riddles solved, never on the first day, the app asks iOS to show Apple's
+ * own rating card over a win card, and keeps two dates for it beside the stars; the privacy policy says so. Off:
+ * the app never asks, keeps neither date, and the policy leaves both out. The website never asks either way.
+ *
+ * Turn it off if the game goes into the App Store's Kids Category: Apple's guideline 1.3 keeps "links out of the
+ * app, purchasing opportunities, or other distractions" in a Kids app behind a parental gate, and Apple has said
+ * nothing on whether its own rating card counts as one. Off is the safe side there.
+ */
+export const ASK_FOR_RATING = true;
+
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
 /** Addresses that are examples, not anyone's mailbox. */
 const EXAMPLE_ADDRESS = /@(example\.(com|org|net)|.*\.(example|invalid|test)|localhost)$|^(todo|placeholder|changeme|you|name|email)@/i;
@@ -39,6 +51,8 @@ export interface AppInfo {
   contactEmail: string | null;
   publisherName: string | null;
   policyEffectiveDate: string | null;
+  /** ASK_FOR_RATING. Left out, it counts as off. */
+  asksForRating?: boolean;
 }
 
 export const APP_INFO: AppInfo = {
@@ -47,6 +61,7 @@ export const APP_INFO: AppInfo = {
   contactEmail: CONTACT_EMAIL,
   publisherName: PUBLISHER_NAME,
   policyEffectiveDate: POLICY_EFFECTIVE_DATE,
+  asksForRating: ASK_FOR_RATING,
 };
 
 /**
