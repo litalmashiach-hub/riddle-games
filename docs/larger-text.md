@@ -80,6 +80,31 @@ need another layout then. At the standard size every one of them is as before.
   and every such readout; only where there is none does it place itself round the buttons alone, so a button is never
   covered to spare a readout. Lifted and stepped aside on a 667 by 375 phone at the largest size, it once lay over
   level 5's "Torch time" clock; it now keeps clear of it.
+- **Hint, over what it names:** grown, the toast is a third of an iPhone's screen held sideways, and where it stood it
+  hid the very thing it spoke of: in level 17 the pond's front row, with the ringed crystal and the column numbers
+  the words count by; on a small iPhone the cabbage's ring in level 2 and the jug's in level 3; and so in most levels.
+  So the toast also keeps clear of what the hint names (`apps/web/src/hintNamed.ts`): Hint's own marks in the scene
+  (every mesh named `HINT_MARK`, bar a ring in another colour round a pick), what stands in a ring on the ground (a
+  column over the ring, twice its radius high and at most 1.6 of the scene's units), and the board's painted numbers
+  and letters that the words name ("row 1, column 5", "burrow 4 over 2 into 1", "D1"). Where the place found round
+  the buttons covers none of them, nothing changes. Where it covers one, `seatClear` (`hintPlace.ts`) finds another,
+  clear of every scene button and of all of them, looking in this order: at the bottom at full size, in the toast's
+  whole room or in a lane beside one of those things, where the words wrap (three lines at most, 8 points from each
+  of them); the same with the words a step smaller, down to three quarters of their size; then lifted, stepped aside
+  or lifted in a lane, from full size down to the standard size; and where even that finds nothing (level 29 on a
+  small iPhone, two ringed toadstools across a board that fills the screen), a taller block of up to six lines in a
+  lane, at the bottom or lifted. A readout (`data-hint-avoid`) is kept clear of too
+  where a place allows it. The place is kept while nothing it keeps clear of has moved more than 3 points
+  from where the place was last seen clear, and then for as long as it still covers nothing, so a mark's pulse or a
+  piece that bobs can't make the toast hop; each mark counts at the top of its swell. Covered after all (the player
+  drags the scene round under the toast, or picks the piece up and the ring moves on), it looks for a new place, at
+  most four times a second (`seatHolds`); on a screen turned or resized it looks afresh. Where no place at all clears
+  them, the toast stays as it was placed round the buttons: a button is never covered to spare a mark. The lane is
+  written to the holder's `data-hint-lane`. This holds at every text size, though the test plays the largest
+  only: a toast of the standard size is one line at the bottom and seldom reaches a mark.
+  A board that numbers its rows and its columns alike gives each label its word (`word: 'row'` or `'column'` on the
+  `PlaceLabel`, levels 15, 17, 18 and the levels that play on their boards), so "row 1, column 5" keeps two numbers
+  in view and not four. A ring of Hint's that wears another colour than gold says `hint` (level 12).
 - **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
   they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at
   least 44 by 44 points. Up to the largest ordinary size they keep their whole words; at the accessibility sizes each
@@ -112,6 +137,12 @@ need another layout then. At the standard size every one of them is as before.
   the hint is not moved on an iPad.
   For both columns of the rules card it checks, at five text sizes, that no edge runs through a line of words at
   rest or at the end of the scroll, that the mark for "more" shows and goes, and that "Let's go!" never moves.
+- `e2e/tests/hint-names-in-view.spec.ts` plays every level at the largest size, at the three iPhone sizes with
+  their safe areas, taking Hint before each move of the win Hint leads to: the toast, come to rest, covers none of
+  the marks that came up with the hint, no board number or letter its words name, and no button; it is whole on the
+  screen under the top bar, and its words are no smaller than the standard size. A second group taps the piece each
+  level's first hint rings, and looks again where Hint's mark then moves on (from the jug to the pump). `apps/web/src/hintPlace.test.ts`
+  and `hintNamed.test.ts` hold the sums.
 - `e2e/tests/touch-layout.spec.ts` checks that the graphics switch has the height and the line of its neighbours
   and its own width at four text sizes, with its word and small switch whole inside it.
 - `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the

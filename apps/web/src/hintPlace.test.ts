@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, liftClear, placeClear, sideRoom, type Box } from './hintPlace';
+import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, sameBoxes, seatClear, seatHolds, SEEK_EVERY, sideRoom, STEADY, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -154,5 +154,172 @@ describe('sideRoom', () => {
 
   it('leaves out a control across the middle, which no room at the sides could clear', () => {
     expect(sideRoom(band, [box(400, 380, 560, 430)], 956)).toEqual({ left: 0, right: 0 });
+  });
+});
+
+describe('lanesBeside', () => {
+  const room = { left: 120, right: 665 };
+
+  it('gives the room to the left and to the right of each box, a gap away, widest first', () => {
+    const lanes = lanesBeside([box(510, 290, 530, 310)], room);
+    expect(lanes).toEqual([
+      { left: 120, right: 510 - CLEAR_GAP },
+      { left: 530 + CLEAR_GAP, right: 665 },
+    ]);
+  });
+
+  it('leaves out a lane narrower than the least, one that is the whole room, and one it already has', () => {
+    expect(lanesBeside([box(510, 290, 530, 310)], room, CLEAR_GAP, 200)).toEqual([{ left: 120, right: 502 }]);
+    // A box outside the room leaves the whole room on one side, which is no lane, and nothing on the other.
+    expect(lanesBeside([box(700, 290, 720, 310)], room)).toEqual([]);
+    expect(lanesBeside([box(510, 290, 530, 310), box(510, 100, 530, 120)], room, CLEAR_GAP, 200)).toHaveLength(1);
+  });
+});
+
+describe('seatClear', () => {
+  // Level 17 at 852 by 393, at the largest text size: the toast's room between the corner controls, the top of its
+  // room under the top bar, and a toast whose words are 545 pixels long at 32 pixels and wrap in the room they get:
+  // two lines in the whole room at that size, one from 30 pixels down.
+  const room = { left: 120, right: 665 };
+  const highest = 63;
+  const measure = (size: number, lane: Lane | null): Laid => {
+    const width = (lane ?? room).right - (lane ?? room).left;
+    const long = (545 * size) / 32;
+    const lines = Math.ceil(long / (width - 32));
+    const wide = lines > 1 ? width : long + 32;
+    const left = (lane ?? room).left + (width - wide) / 2;
+    const height = lines * size * 1.5 + 16;
+    return { own: box(left, 372 - height, left + wide, 372 + HINT_SLIDE), lines };
+  };
+  const over = (seat: Seat, b: Box) => !clearOf(seat.own, seat, [b]);
+
+  it('stays where it is, at full size, when it covers nothing', () => {
+    expect(seatClear(measure, 32, 16, [], highest, room)).toEqual({ size: 32, lane: null, own: measure(32, null).own, lift: 0, shift: 0 });
+  });
+
+  it('wraps beside a number it names at the front of the board, at full size and at the bottom', () => {
+    // "Turn the crystal on row 1, column 5": column 5's number at the front, the ringed crystal and row 1's number at the back.
+    const named = [box(540, 255, 562, 275), box(495, 60, 545, 125), box(548, 98, 568, 116)];
+    expect(clearOf(measure(32, null).own, { lift: 0, shift: 0 }, named)).toBe(false);
+    const seat = seatClear(measure, 32, 16, named, highest, room)!;
+    expect(seat.size).toBe(32);
+    expect(seat.lift).toBe(0);
+    expect(seat.lane).toEqual({ left: 120, right: 540 - CLEAR_GAP });
+    for (const b of named) expect(over(seat, b)).toBe(false);
+  });
+
+  it('takes words a little smaller at the bottom before it leaves the bottom', () => {
+    // A ringed crystal in the front row with its column over it, its column's number under it and its row's number
+    // at the right: no lane at the bottom holds the words in three lines until they are smaller.
+    const named = [box(330, 180, 400, 270), box(355, 296, 377, 316), box(580, 250, 600, 270)];
+    const seat = seatClear(measure, 32, 16, named, highest, room)!;
+    expect(seat.lift).toBe(0);
+    expect(seat.size).toBeLessThan(32);
+    expect(seat.size).toBeGreaterThanOrEqual(32 * KEEP_LOW);
+    for (const b of named) expect(over(seat, b)).toBe(false);
+  });
+
+  it('counts no lane where the words would take more than six lines', () => {
+    const calls: (Lane | null)[] = [];
+    const tall = (size: number, lane: Lane | null): Laid => {
+      calls.push(lane);
+      return { ...measure(size, lane), lines: lane ? TALL_LINES + 1 : 2 };
+    };
+    // A wall over the whole bottom and all the room above: nothing clears it, and no lane is taken.
+    expect(seatClear(tall, 32, 16, [box(300, 63, 400, 372)], highest, room)).toBeNull();
+    expect(calls.some((l) => l !== null)).toBe(true);
+  });
+
+  it('lifts the toast, or lifts it in a lane, where the bottom has no place down to three quarters of the size', () => {
+    // Named things right across the bottom, and open room above them.
+    const named = [box(120, 300, 665, 330)];
+    const seat = seatClear(measure, 32, 16, named, highest, room)!;
+    expect(seat.size).toBe(32);
+    expect(seat.lift).toBeGreaterThan(0);
+    expect(over(seat, named[0])).toBe(false);
+    expect(seat.own.top - seat.lift).toBeGreaterThanOrEqual(highest);
+  });
+
+  it('takes a taller block of small words in a lane where nothing else is left', () => {
+    // Level 29 at 667 by 375, before move 4: "Leap the spotted blue cricket from the front middle toadstool to the
+    // second left one". Two ringed toadstools, each with its column, on a board that fills the screen.
+    const small = { left: 112, right: 523 };
+    const lay = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? small).right - (lane ?? small).left;
+      const long = (1486 * size) / 32;
+      const lines = Math.ceil(long / (width - 32));
+      const wide = lines > 1 ? width : long + 32;
+      const left = (lane ?? small).left + (width - wide) / 2;
+      const height = lines * size * 1.5 + 16;
+      return { own: box(left, 363 - height, left + wide, 363 + HINT_SLIDE), lines };
+    };
+    const named = [box(232, 95, 287, 166), box(294, 170, 373, 311)];
+    const seat = seatClear(lay, 28, 18, named, 50, small, CLEAR_GAP, 32)!;
+    expect(seat).not.toBeNull();
+    expect(seat.size).toBe(18);
+    expect(seat.lane).toEqual({ left: 112, right: 294 - CLEAR_GAP });
+    const lines = lay(seat.size, seat.lane).lines;
+    expect(lines).toBeGreaterThan(LANE_LINES);
+    expect(lines).toBeLessThanOrEqual(TALL_LINES);
+    expect(seat.own.top - seat.lift).toBeGreaterThanOrEqual(50);
+    for (const b of named) expect(over(seat, b)).toBe(false);
+  });
+
+  it('never shrinks the words below the standard size, and says so when nothing clears', () => {
+    const sizes: number[] = [];
+    const seat = seatClear((s, l) => (sizes.push(s), measure(s, l)), 32, 16, [box(0, 0, 852, 393)], highest, room);
+    expect(seat).toBeNull();
+    expect(Math.min(...sizes)).toBe(16);
+  });
+
+  it('starts from the size the words have now, so they only ever shrink', () => {
+    const sizes: number[] = [];
+    seatClear((s, l) => (sizes.push(s), measure(s, l)), 24, 16, [box(120, 300, 665, 330)], highest, room, CLEAR_GAP, 32);
+    expect(Math.max(...sizes)).toBe(24);
+  });
+});
+
+describe('sameBoxes', () => {
+  it('holds while each box is within the slack of its fellow', () => {
+    expect(sameBoxes([box(10, 10, 30, 30)], [box(12, 9, 31, 33)], 3)).toBe(true);
+    expect(sameBoxes([box(10, 10, 30, 30)], [box(14, 10, 30, 30)], 3)).toBe(false);
+    expect(sameBoxes([box(10, 10, 30, 30)], [], 3)).toBe(false);
+    expect(sameBoxes([], [], 3)).toBe(true);
+  });
+});
+
+describe('seatHolds', () => {
+  const ring = box(300, 200, 360, 260);
+  const never = () => {
+    throw new Error('the place was looked at');
+  };
+
+  it('does not even look at the place while nothing has moved more than the slack', () => {
+    expect(seatHolds([ring], [box(300 + STEADY, 200, 360 + STEADY, 260)], never, 0)).toBe('steady');
+  });
+
+  it('looks at the place once something has moved, and keeps it while it still covers nothing', () => {
+    expect(seatHolds([ring], [box(310, 200, 370, 260)], () => true, 0)).toBe('clear');
+  });
+
+  it('sees a scene dragged slowly under the toast: the slack counts from where the place was last seen clear', () => {
+    // The ring slides right by 2 pixels a look, under the slack each time. The caller keeps `kept` on 'steady'.
+    let kept = [ring];
+    const seen: string[] = [];
+    for (let x = 2; x <= 12; x += 2) {
+      const now = [box(300 + x, 200, 360 + x, 260)];
+      // The toast's place begins 8 pixels right of the ring: covered once the ring has moved more than that, and
+      // seen to be within the slack after it.
+      const holds = seatHolds(kept, now, () => 360 + x <= 368, 1000);
+      seen.push(holds);
+      if (holds === 'clear') kept = now;
+    }
+    expect(seen).toEqual(['steady', 'clear', 'steady', 'clear', 'steady', 'seek']);
+  });
+
+  it('waits a little between two searches while things move, and looks again when a mark comes or goes', () => {
+    expect(seatHolds([ring], [box(400, 200, 460, 260)], () => false, SEEK_EVERY - 1)).toBe('wait');
+    expect(seatHolds([ring], [box(400, 200, 460, 260)], () => false, SEEK_EVERY)).toBe('seek');
+    expect(seatHolds([ring], [ring, box(500, 200, 560, 260)], () => false, SEEK_EVERY)).toBe('seek');
   });
 });

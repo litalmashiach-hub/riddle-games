@@ -132,6 +132,144 @@ export function fitClear(
   return fit(buttons);
 }
 
+/** A strip of the screen, from `left` to `right`, that the toast may lay its words out in. */
+export interface Lane {
+  left: number;
+  right: number;
+}
+
+/** The most lines the toast may take in a lane beside something: more make a tall, narrow column of words. */
+export const LANE_LINES = 3;
+
+/**
+ * The most lines in a lane where nothing else is left: on a small phone at the largest text size, two marks of Hint
+ * across a board that fills the screen leave a corner only (level 29 at 667 by 375). Twice the usual: a block of
+ * small words beside the board, still read at a glance.
+ */
+export const TALL_LINES = 6;
+
+/** The narrowest lane worth laying the words out in, in widths of the words' own size. */
+export const LANE_EMS = 6;
+
+/**
+ * How far the words may shrink before the toast leaves the bottom of the screen: to this share of their full size.
+ * A hint a little smaller under the board reads better than a full-size one laid over the middle of it.
+ */
+export const KEEP_LOW = 0.75;
+
+/**
+ * The lanes beside each of `boxes`: from the left end of `room` to `gap` before the box, and from `gap` after it to
+ * the right end. Widest first; none narrower than `least`, and none that is the whole room.
+ */
+export function lanesBeside(boxes: Box[], room: Lane, gap = CLEAR_GAP, least = 0): Lane[] {
+  const out: Lane[] = [];
+  const add = (left: number, right: number) => {
+    const lane = { left: Math.max(room.left, Math.ceil(left)), right: Math.min(room.right, Math.floor(right)) };
+    if (lane.right - lane.left < least || (lane.left <= room.left && lane.right >= room.right)) return;
+    if (!out.some((o) => o.left === lane.left && o.right === lane.right)) out.push(lane);
+  };
+  for (const b of boxes) {
+    add(room.left, b.left - gap);
+    add(b.right + gap, room.right);
+  }
+  return out.sort((a, b) => b.right - b.left - (a.right - a.left) || a.left - b.left);
+}
+
+/** The toast as `measure` lays it out: its own place, and how many lines its words take. */
+export interface Laid {
+  own: Box;
+  lines: number;
+}
+
+/** A place for the toast: the size of its words, the lane it is laid out in (null: its whole room), and how far it is lifted and stepped aside. */
+export interface Seat {
+  size: number;
+  lane: Lane | null;
+  own: Box;
+  lift: number;
+  shift: number;
+}
+
+/**
+ * A place for the toast that covers none of `avoid`: the scene's buttons and, with them, what the hint itself
+ * names, the gold marks of Hint in the scene and the row and column numbers its words count by (hintNamed.ts).
+ * At the largest text sizes the toast is a third of a phone's screen held sideways, and where it stood it hid the
+ * very crystal, number or jug it spoke of (level 17 on an iPhone; levels 2 and 3 on a small one).
+ *
+ * It looks, in this order, and takes the first place that covers nothing:
+ *
+ * 1. At the bottom, where the toast belongs, with its words at their size: in its whole room, then in a lane
+ *    beside one of the things it must keep clear of (`lanesBeside`, widest first), where its words wrap. A lane
+ *    counts only if the words take no more than `LANE_LINES` lines there.
+ * 2. The same with the words a step smaller, and smaller, down to `KEEP_LOW` of their full size (`full`).
+ * 3. Away from the bottom, from the size it began with down to `floor`, the standard size: lifted and stepped
+ *    aside as `placeClear` does in its whole room, then lifted in a lane.
+ * 4. Where all of that finds nothing: a taller block of words in a lane, up to `TALL_LINES` lines, at the bottom or
+ *    lifted, under `highest`, at the largest size that has such a place.
+ *
+ * `measure` lays the toast out at a size, in a lane or (null) in its whole room, and gives its own place there
+ * and its lines. Null when no place clears them all: the caller then keeps the place it had.
+ */
+export function seatClear(
+  measure: (size: number, lane: Lane | null) => Laid,
+  size: number,
+  floor: number,
+  avoid: Box[],
+  highest: number,
+  room: Lane,
+  gap = CLEAR_GAP,
+  full = size,
+): Seat | null {
+  const still = { lift: 0, shift: 0 };
+  const sizes: number[] = [];
+  for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
+    sizes.push(s);
+    if (s <= floor) break;
+  }
+  const lanes = (s: number) => lanesBeside(avoid, room, gap, LANE_EMS * s);
+  // In a lane beside one thing, the toast keeps the gap at its sides from every other one too.
+  const apart = avoid.map((b) => ({ left: b.left - gap, top: b.top, right: b.right + gap, bottom: b.bottom }));
+  // At the bottom: the whole room, then a lane, down to a little smaller.
+  for (const s of sizes) {
+    if (s < full * KEEP_LOW && s < size) break;
+    const whole = measure(s, null);
+    if (clearOf(whole.own, still, avoid)) return { size: s, lane: null, own: whole.own, ...still };
+    for (const lane of lanes(s)) {
+      const laid = measure(s, lane);
+      if (laid.lines <= LANE_LINES && clearOf(laid.own, still, apart)) return { size: s, lane, own: laid.own, ...still };
+    }
+  }
+  // Away from the bottom: lifted, stepped aside, or lifted in a lane, down to the standard size.
+  for (const s of sizes) {
+    const whole = measure(s, null);
+    const p = placeClear(whole.own, avoid, highest, room, gap);
+    if (clearOf(whole.own, p, avoid)) return { size: s, lane: null, own: whole.own, ...p };
+    for (const lane of lanes(s)) {
+      const laid = measure(s, lane);
+      if (laid.lines > LANE_LINES) continue;
+      const lifted = { lift: liftClear(laid.own, avoid, highest, gap), shift: 0 };
+      if (clearOf(laid.own, lifted, apart)) return { size: s, lane, own: laid.own, ...lifted };
+    }
+  }
+  // Nothing yet: a taller block of words in a lane, at the bottom or lifted.
+  for (const s of sizes) {
+    for (const lane of lanes(s)) {
+      const laid = measure(s, lane);
+      if (laid.lines <= LANE_LINES || laid.lines > TALL_LINES) continue;
+      for (const p of [still, { lift: liftClear(laid.own, avoid, highest, gap), shift: 0 }]) {
+        if (laid.own.top - p.lift >= highest && clearOf(laid.own, p, apart)) return { size: s, lane, own: laid.own, ...p };
+      }
+    }
+  }
+  return null;
+}
+
+/** True when the two lists hold as many boxes, each within `slack` pixels of its fellow: nothing has moved. */
+export function sameBoxes(a: Box[], b: Box[], slack: number): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((x, i) => Math.abs(x.left - b[i].left) <= slack && Math.abs(x.right - b[i].right) <= slack && Math.abs(x.top - b[i].top) <= slack && Math.abs(x.bottom - b[i].bottom) <= slack);
+}
+
 /**
  * How much room the toast must leave at its left and right, in CSS pixels, so that it keeps `gap` from the play
  * screen's own controls beside it. Held sideways on a phone, those sit in the two bottom corners (Undo, Redo and
@@ -177,6 +315,36 @@ function laidOut(el: HTMLElement): Box {
 }
 
 /**
+ * How far a thing the toast keeps clear of may move, in CSS pixels, from where the toast's place was last seen clear
+ * of it, before the place is looked at again.
+ */
+export const STEADY = 3;
+
+/**
+ * The least time between two searches for a place, in milliseconds, while what the toast keeps clear of is moving
+ * (the player drags the scene round with a hint up): a search lays the words out many times over.
+ */
+export const SEEK_EVERY = 250;
+
+/**
+ * Whether the toast keeps the place it has, found when what it keeps clear of stood at `kept`, now that it stands
+ * at `avoid`:
+ *
+ * - 'steady': nothing has moved more than `STEADY` from `kept`. The place is not even looked at: a mark's pulse or
+ *   a piece that bobs moves nothing.
+ * - 'clear': things have moved, and the place still covers none of them (`stillClear` says). The caller takes
+ *   `avoid` as the new `kept`, and only then: were it taken on every steady look, a scene dragged slowly under the
+ *   toast, under `STEADY` a frame, would never be seen to move.
+ * - 'wait': it covers something now, but the last search was under `SEEK_EVERY` ago (`sinceSought`, milliseconds).
+ * - 'seek': time to look for a new place.
+ */
+export function seatHolds(kept: Box[], avoid: Box[], stillClear: () => boolean, sinceSought: number): 'steady' | 'clear' | 'wait' | 'seek' {
+  if (sameBoxes(kept, avoid, STEADY)) return 'steady';
+  if (stillClear()) return 'clear';
+  return sinceSought < SEEK_EVERY ? 'wait' : 'seek';
+}
+
+/**
  * Keeps the toast `pill` clear of the scene's own buttons: the page elements that a level lays over its canvas,
  * inside `root`'s canvas holder. It keeps clear, too, where it can, of the readouts there that carry
  * `data-hint-avoid` (`fitClear`). It lifts the pill's holder by its bottom margin, and writes the lift in pixels to
@@ -191,6 +359,15 @@ function laidOut(el: HTMLElement): Box {
  * the place the last one gave. The toast rises no higher than just under `topBar`. First, each check gives the
  * holder room at its sides to clear the play screen's own `controls` beside the toast (`sideRoom`): its padding
  * there, never less than the page's own, is written to `data-hint-sides`.
+ *
+ * Last, what the hint itself names (`named` gives the boxes, hintNamed.ts): where the place found so far covers
+ * none of it, nothing changes. Where it does, the toast takes the place `seatClear` finds, clear of the buttons and
+ * of what it names: at the bottom in a lane beside it, its words a little smaller, or lifted. The lane is the
+ * holder's padding, written to `data-hint-lane` (its left and right ends on the page). It keeps that place while
+ * nothing it keeps clear of has moved more than `STEADY` from where the place was last seen clear, and then for as
+ * long as it still covers nothing, so a mark's pulse or a piece that bobs can't make it hop. Covered (the player
+ * drags the scene under it), it looks for a new place, at most every `SEEK_EVERY`; on a screen turned or resized
+ * it looks afresh. Where no place clears them all, it stays where it was.
  */
 export function useLiftClear(
   shown: boolean,
@@ -199,15 +376,20 @@ export function useLiftClear(
   root: RefObject<HTMLElement | null>,
   topBar: RefObject<HTMLElement | null>,
   controls?: RefObject<HTMLElement | null>,
+  named?: RefObject<(() => Box[]) | null>,
 ) {
   useLayoutEffect(() => {
     if (!shown) return;
     let frame = 0;
+    // The place found clear of what the hint names, and what it kept clear of then.
+    // `view` is the screen it was found on, `sought` when, `loose` that it spares no readout (none could be spared).
+    let seat: { avoid: Box[]; at: Seat | null; view: string; sought: number; loose: boolean } | null = null;
     // Back to full size: the words as the page lays them out, and their full size measured afresh.
     const fresh = (el: HTMLElement, holder: HTMLElement) => {
       el.style.fontSize = '';
       delete holder.dataset.hintFull;
       delete holder.dataset.hintFit;
+      seat = null;
     };
     if (pill.current?.parentElement) fresh(pill.current, pill.current.parentElement);
     const check = () => {
@@ -239,11 +421,17 @@ export function useLiftClear(
         // controls are no neighbours at its sides.
         const rows = ownAt();
         const side = sideRoom({ top: rows.top, bottom: rows.bottom - HINT_SLIDE }, corner, window.innerWidth);
-        const padLeft = Math.max(side.left, parseFloat(pad.paddingLeft) || 0);
-        const padRight = Math.max(side.right, parseFloat(pad.paddingRight) || 0);
-        if (side.left > (parseFloat(pad.paddingLeft) || 0)) holder.style.paddingLeft = `${padLeft}px`;
-        if (side.right > (parseFloat(pad.paddingRight) || 0)) holder.style.paddingRight = `${padRight}px`;
-        holder.dataset.hintSides = `${padLeft} ${padRight}`;
+        // The page's own padding, read once: the style object goes on reading the holder as it is changed below.
+        const pageLeft = parseFloat(pad.paddingLeft) || 0;
+        const pageRight = parseFloat(pad.paddingRight) || 0;
+        const padLeft = Math.max(side.left, pageLeft);
+        const padRight = Math.max(side.right, pageRight);
+        // The holder's padding: a lane's two ends, or (null) the whole room between the corner controls.
+        const within = (lane: Lane | null) => {
+          holder.style.paddingLeft = lane ? `${lane.left}px` : side.left > pageLeft ? `${padLeft}px` : '';
+          holder.style.paddingRight = lane ? `${window.innerWidth - lane.right}px` : side.right > pageRight ? `${padRight}px` : '';
+        };
+        within(null);
         const buttons = [...scene.querySelectorAll('button')].filter(seen).map((b) => b.getBoundingClientRect());
         // Words the level marks as read, not tapped (`data-hint-avoid`): kept clear of where a place allows it.
         const readouts = [...scene.querySelectorAll('[data-hint-avoid]')].filter(seen).map((b) => b.getBoundingClientRect());
@@ -254,20 +442,81 @@ export function useLiftClear(
         const grow = Number(document.documentElement.dataset.textGrow) || 1;
         const floor = Math.min(size, Math.round(parseFloat(holder.dataset.hintFull ?? String(size)) / grow));
         holder.dataset.hintFull ??= String(size);
-        const placed = fitClear(
-          (s) => {
-            el.style.fontSize = s === parseFloat(holder.dataset.hintFull!) ? '' : `${s}px`;
-            return ownAt();
-          },
-          size,
-          floor,
-          buttons,
-          highest,
-          room,
-          CLEAR_GAP,
-          readouts,
-        );
-        if (placed.size !== parseFloat(holder.dataset.hintFull!)) holder.dataset.hintFit = String(placed.size);
+        const full = parseFloat(holder.dataset.hintFull);
+        const sized = (s: number) => void (el.style.fontSize = s === full ? '' : `${s}px`);
+        // The place round the buttons alone, as before the hint's own names counted.
+        const legacy = (): Seat => ({
+          lane: null,
+          ...fitClear(
+            (s) => {
+              sized(s);
+              return ownAt();
+            },
+            size,
+            floor,
+            buttons,
+            highest,
+            room,
+            CLEAR_GAP,
+            readouts,
+          ),
+        });
+        // What the hint itself names: where the place round the buttons covers some of it, a place clear of that
+        // too (`seatClear`). Once found, that place is kept while nothing it keeps clear of has moved more than
+        // `STEADY` from where it was last seen clear, and after that for as long as it still covers nothing: a
+        // mark that bobs with its piece can't make the toast hop from place to place. While things move (the
+        // player turns the scene under the toast), it looks for a new place at most every `SEEK_EVERY`.
+        const names = named?.current?.() ?? [];
+        const avoid = [...buttons, ...names, ...readouts];
+        const lines = () => {
+          const c = getComputedStyle(el);
+          const line = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.5;
+          return Math.max(1, Math.round((el.offsetHeight - (parseFloat(c.paddingTop) || 0) - (parseFloat(c.paddingBottom) || 0)) / line));
+        };
+        const lay = (s: number, lane: Lane | null) => {
+          sized(s);
+          within(lane);
+          return { own: ownAt(), lines: lines() };
+        };
+        // A lane is in the screen's own pixels: turned or resized, the place is looked for afresh.
+        const view = `${window.innerWidth} ${window.innerHeight}`;
+        if (seat && seat.view !== view) seat = null;
+        let keep = false;
+        if (seat && names.length) {
+          const at = seat.at;
+          const spared = seat.loose ? [...buttons, ...names] : avoid;
+          const holds = seatHolds(seat.avoid, avoid, () => !!at && clearOf(lay(at.size, at.lane).own, at, spared), performance.now() - seat.sought);
+          keep = holds !== 'seek';
+          // Seen clear where things are now: from here they may move by `STEADY` again.
+          if (holds === 'clear') seat.avoid = avoid;
+        }
+        let placed: Seat;
+        if (keep && seat?.at) placed = { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };
+        else {
+          placed = legacy();
+          if (keep || (names.length && !clearOf(placed.own, placed, names))) {
+            if (!keep) {
+              const strict = seatClear(lay, size, floor, avoid, highest, room, CLEAR_GAP, full);
+              // A button is never covered to spare a readout, nor is what the hint names.
+              const at = strict ?? (readouts.length ? seatClear(lay, size, floor, [...buttons, ...names], highest, room, CLEAR_GAP, full) : null);
+              seat = { avoid, at, view, sought: performance.now(), loose: !strict && !!at };
+            }
+            if (seat?.at) placed = { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };
+            else {
+              // No place clears them all: as it was placed round the buttons.
+              sized(placed.size);
+              within(null);
+            }
+          } else {
+            seat = null;
+            sized(placed.size);
+            within(null);
+          }
+        }
+        if (placed.lane) holder.dataset.hintLane = `${placed.lane.left} ${placed.lane.right}`;
+        else delete holder.dataset.hintLane;
+        holder.dataset.hintSides = placed.lane ? `${placed.lane.left} ${window.innerWidth - placed.lane.right}` : `${padLeft} ${padRight}`;
+        if (placed.size !== full) holder.dataset.hintFit = String(placed.size);
         const want = Math.round(placed.lift);
         const shift = Math.round(placed.shift);
         if (want !== now) {
@@ -284,5 +533,5 @@ export function useLiftClear(
     };
     check();
     return () => cancelAnimationFrame(frame);
-  }, [shown, asks, pill, root, topBar, controls]);
+  }, [shown, asks, pill, root, topBar, controls, named]);
 }

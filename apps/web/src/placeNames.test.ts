@@ -2,7 +2,7 @@ import type { RiddleLevel, RiddleRules } from '@riddle/engine';
 import { whyNot } from '@riddle/level-35-lantern-lock/src/rules';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from './levels';
-import { placeNames } from './placeNames';
+import { hintPlaceNames, placeNames } from './placeNames';
 
 /**
  * Words name only what the screen shows. A hint that says "Turn the crystal on row 5, column 3" on a pond with no row
@@ -102,6 +102,15 @@ describe('the guard itself', () => {
       { word: 'place', name: '3' },
     ]);
     expect(placeNames('Leap from burrow 4 over 2 into 1')).toEqual([{ word: 'burrow', name: '4' }]);
+    // The hint's toast keeps clear of all three burrows of a leap, the two that have no word of their own too.
+    expect(hintPlaceNames('Leap from burrow 4 over 2 into 1')).toEqual([
+      { word: 'burrow', name: '4' },
+      { word: 'burrow', name: '2' },
+      { word: 'burrow', name: '1' },
+    ]);
+    expect(hintPlaceNames('Turn the crystal on row 5, column 3')).toEqual(placeNames('Turn the crystal on row 5, column 3'));
+    expect(hintPlaceNames('The orange frog on pad 5 leaps over the green frog')).toEqual([{ word: 'pad', name: '5' }]);
+    expect(hintPlaceNames('Pour the 5 L jug into the 3 L jug')).toEqual([]);
     expect(placeNames('Seat an owl on D1')).toEqual([
       { word: 'column', name: 'D' },
       { word: 'row', name: '1' },

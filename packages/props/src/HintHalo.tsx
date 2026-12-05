@@ -33,7 +33,7 @@ export function HintHalo({ position, radius = 0.5, color = HINT_GOLD }: { positi
   });
   return (
     <group ref={turn} position={position}>
-      <mesh ref={ring} geometry={geometry} renderOrder={ON_TOP} raycast={noHit} name={HINT_MARK}>
+      <mesh ref={ring} geometry={geometry} renderOrder={ON_TOP} raycast={noHit} name={HINT_MARK} userData={{ hintOwn: color === HINT_GOLD }}>
         <meshBasicMaterial vertexColors transparent toneMapped={false} depthTest={false} depthWrite={false} fog={false} />
       </mesh>
     </group>

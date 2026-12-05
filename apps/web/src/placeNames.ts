@@ -27,3 +27,17 @@ export function placeNames(line: string): PlaceName[] {
   return out;
 }
 
+
+/**
+ * The places a hint's words send the eye to, for the toast that must not cover them (hintNamed.ts): those
+ * `placeNames` reads, and the ones a leap goes on to with no word of their own. "Leap from burrow 4 over 2 into 1"
+ * names three burrows, though "burrow" stands only before the first.
+ */
+export function hintPlaceNames(line: string): PlaceName[] {
+  const out = placeNames(line);
+  for (const word of PLACE_WORDS) {
+    const re = new RegExp(String.raw`\b[${word[0]}${word[0].toUpperCase()}]${word.slice(1)}s?\s+${NAME}((?:\s+(?:over|into)\s+${NAME})+)`, 'g');
+    for (const m of line.matchAll(re)) for (const name of m[1].trim().split(/\s+/).filter((part) => part !== 'over' && part !== 'into')) out.push({ word, name });
+  }
+  return out;
+}
