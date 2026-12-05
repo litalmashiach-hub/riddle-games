@@ -1,0 +1,171 @@
+name: QA final app play by taps (test only)
+
+# TEST ONLY, never for merging. Branch test/qa-final-app-play-WmX1G: the launch branch (524e3d7) joined with pull
+# request 202's head (448b11c), as this branch's parent commit has it (tree b30aa43d8658f74bb41da5cbdffdb7f7cd6294b6),
+# built unsigned as the iOS app for the simulator on a hosted Mac, then every level won by real touches placed live
+# where the scene draws each thing (e2e/app, Appium with XCUITest), with tap trials in levels 1, 5, 12, 17 and 24
+# (two quick touches in a row, a touch while a piece moves). One Mac job at a time: the jobs of
+# e2e/app/final-plan.json run one after another. Results go to the branch test/qa-final-app-play-WmX1G-out,
+# one folder for each job. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/qa-final-app-play-WmX1G']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-final-app-play
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/qa-final-app-play-WmX1G-out
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      a: ${{ steps.read.outputs.a }}
+      b: ${{ steps.read.outputs.b }}
+      c: ${{ steps.read.outputs.c }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "a=$(jq -c '.a // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          echo "b=$(jq -c '.b // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          echo "c=$(jq -c '.c // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/final-plan.json
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -iE "ipad|iphone"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  play-a:
+    needs: [plan, build]
+    if: needs.plan.outputs.a != ''
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      PLAN: ${{ needs.plan.outputs.a }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 225
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
+
+  play-b:
+    needs: [plan, build, play-a]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.b != '' }}
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      PLAN: ${{ needs.plan.outputs.b }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 225
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
+
+  play-c:
+    needs: [plan, build, play-b]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.c != '' }}
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      PLAN: ${{ needs.plan.outputs.c }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 225
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
