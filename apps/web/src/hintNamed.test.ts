@@ -1,4 +1,4 @@
-import { HINT_MARK, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { namedBoxes, STAND_MOST, type StageView } from './hintNamed';
@@ -101,5 +101,32 @@ describe('namedBoxes', () => {
     // A board that paints each name once says no word: the name alone picks its label.
     expect(namedBoxes(s, [{ word: 'column', name: 'D' }, { word: 'burrow', name: '4' }]).map(round)).toEqual([at(0, 0), at(0, 1.5)]);
     expect(namedBoxes(s, [])).toEqual([]);
+  });
+
+  it('takes the box a level gives for a thing the words name that Hint draws no mark on', () => {
+    const s = stage();
+    // Level 8's flask to pour into: a box one unit wide and two high, standing at (2, 0), as HintNamed gives it.
+    const named = (size: [number, number, number] | undefined, x: number, y: number) => {
+      const g = new THREE.Group();
+      g.name = HINT_NAMED;
+      g.position.set(x, y, 0);
+      if (size) g.userData = { size };
+      return g;
+    };
+    const flask = named([1, 2, 0], 2, 0);
+    const hidden = new THREE.Group();
+    hidden.visible = false;
+    hidden.add(named([1, 1, 0], -2, 0));
+    s.scene.add(flask, hidden, named(undefined, 0, 0), named([1, 1, 0], 0, 0).translateZ(20));
+    s.scene.updateMatrixWorld(true);
+    // One that is hidden, one that gives no box and one behind the camera are left out.
+    expect(namedBoxes(s, []).map(round)).toEqual([{ left: 490, right: 550, top: 140, bottom: 260 }]);
+    // Put somewhere else since the last frame was drawn: it counts where it is now, under its parent's place.
+    flask.position.set(-2, 1, 0);
+    expect(namedBoxes(s, []).map(round)).toEqual([{ left: 250, right: 310, top: 80, bottom: 200 }]);
+    // Hint's own marks count beside it.
+    s.scene.add(mark(1, 1));
+    s.scene.updateMatrixWorld(true);
+    expect(namedBoxes(s, [])).toHaveLength(2);
   });
 });

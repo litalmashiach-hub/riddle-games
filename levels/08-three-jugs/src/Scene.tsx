@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings } from '@riddle/fx';
-import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintRing, noHit, toon } from '@riddle/props';
+import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
@@ -32,6 +32,8 @@ const bodyH = (f: Flask) => CAPACITY[f] * LITRE;
 const NECK = 0.46;
 /** Height of a flask's mouth above its base. */
 const mouthH = (f: Flask) => bodyH(f) + NECK;
+/** The highest a picked flask hovers over its pedestal. */
+const PICKED = 0.27;
 
 const POTION = new THREE.Color('#7417ff');
 const POTION_GLOW = new THREE.Color('#d63cff');
@@ -156,11 +158,21 @@ interface FlaskProps {
   winBlend: MutableRefObject<number>;
   /** Hint points at this flask: its plaque wears the hint's gold band. */
   hinted: boolean;
+  /**
+   * The hint's words name this flask: the one to pour from and the one to pour into. Hint rings one of them only,
+   * so the flask says where it stands, and the hint's words keep clear of both (HintNamed).
+   */
+  named: boolean;
+  /**
+   * A hint is up. Its words tell the flasks apart by their litres, and the plaques are the only place that says
+   * which empty flask is which: every plaque says where it is, so the hint's words keep clear of all three.
+   */
+  hintUp: boolean;
   disabled: boolean;
   onTap(): void;
 }
 
-function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, disabled, onTap }: FlaskProps) {
+function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, hintUp, disabled, onTap }: FlaskProps) {
   const high = useSettings((s) => s.quality) === 'high';
   const mover = useRef<THREE.Group>(null);
   const tilter = useRef<THREE.Group>(null);
@@ -202,7 +214,7 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, disabled
       g.position.copy(p.pos);
       tl.rotation.z = p.tilt + Math.sin(t / 60) * 0.02 * p.flow;
     } else {
-      const lift = selected ? 0.24 + Math.sin(clock.elapsedTime * 4) * 0.03 : 0;
+      const lift = selected ? PICKED - 0.03 + Math.sin(clock.elapsedTime * 4) * 0.03 : 0;
       const k = Math.min(1, dt * 10);
       g.position.x += (X[f] - g.position.x) * k;
       g.position.y += (PEDESTAL + M + lift - g.position.y) * k;
@@ -279,6 +291,15 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, disabled
           <octahedronGeometry args={[0.06, 0]} />
         </mesh>
         <Plaque f={f} shown={shown} hinted={hinted} />
+        {named && (
+          <>
+            {/* The pedestal, and the glass up to its lip (as high as it hovers when picked). */}
+            <HintNamed position={[0, PEDESTAL / 2, 0]} size={[1.2, PEDESTAL, 1.26]} />
+            <HintNamed position={[0, PEDESTAL + (M + (selected ? PICKED : 0)) / 2, 0]} size={[2 * R + 0.08, M + (selected ? PICKED : 0), 2 * R + 0.08]} />
+          </>
+        )}
+        {/* The plaque, with its bob and its shadow: a box that holds still. */}
+        {hintUp && <HintNamed position={[0, 0.2, 0.98]} rotation={[-0.45, 0, 0]} size={[1.15, 0.52, 0.02]} />}
       </group>
 
       {/* the flask: pivot is the mouth, so tipping pours from the lip */}
@@ -405,7 +426,7 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
   return (
     <group ref={ref} position={[0, 0.22, 0.98]} rotation-x={-0.45}>
       {hinted && <PlaqueBand />}
-      {/* 244 by 80 page pixels at this scale fill the 1.15 by 0.43 plaque the band was drawn round. */}
+      {/* 244 by 80 page pixels at this scale are 1.1 by 0.36 of the scene's units: the plaque the band is drawn round. */}
       <Html transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
         <div
           ref={pill}
@@ -641,6 +662,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           gags={gags}
           winBlend={winBlend}
           hinted={hintFlask === f && !busy && !over}
+          named={!!hint && !busy && !over && (f === hint.from || f === hint.to)}
+          hintUp={!!hint && !busy && !over}
           disabled={busy || over}
           onTap={() => tap(f)}
         />
