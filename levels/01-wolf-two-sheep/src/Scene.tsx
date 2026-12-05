@@ -49,6 +49,15 @@ const FAIL_PHASES: [FailPhase, number][] = [
 ];
 /** How long to wait before the "Oh no!" screen, so the whole gag plays. */
 export const FAIL_MS = 800 + 1600 + 1500;
+/**
+ * The gag's own words, "Oops!" over the scene and the wolf's "*burp*", show from the start of `after` until just
+ * before the "Oh no!" card comes up over the middle of the screen: left up, the card hid half of the burp and the
+ * dimmed "Oops!" hung over it. The shorn sheep and the bearded wolf stay as they are behind the card.
+ */
+const GAG_WORDS: ['words' | 'card', number][] = [
+  ['words', 1400],
+  ['card', 600_000],
+];
 
 const loneSheep = (state: State, bank: Side): Animal => (['sheepA', 'sheepB'] as Animal[]).find((a) => state[a] === bank)!;
 /** Where the scuffle happens: between the wolf and the lone sheep. */
@@ -107,6 +116,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const won = status.kind === 'won';
   const fail = usePhases<FailPhase>(danger != null && !busy, FAIL_PHASES);
   const spot = danger ? fightSpot(state, danger) : null;
+  const gagWords = usePhases(fail === 'after', GAG_WORDS) === 'words';
   const [woolBurst, setWoolBurst] = useState(0);
   const [shake, setShake] = useState(0);
 
@@ -246,6 +256,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           animKey={animKey}
           danger={danger}
           fail={fail}
+          gagWords={gagWords}
           won={won}
           disabled={busy || over}
           busy={busy}
@@ -265,7 +276,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <FightCloud position={spot} active={fail === 'fight'} scale={1.15} limbColors={['#6f7480', '#3b2f2b', '#f6f1e6', '#3a3d45']} />
           <Burst trigger={woolBurst} position={[spot[0], spot[1] + 0.8, spot[2]]} count={90} colors={['#ffffff', '#f6f1e6', '#efe6d2']} power={0.55} size={1.6} />
           {fail === 'fight' && <ComicWord position={[spot[0], spot[1] + 2.0, spot[2]]} text="CHOMP!" />}
-          {fail === 'after' && <ComicWord position={[spot[0], spot[1] + 2.7, spot[2]]} text="Oops!" color="#ff8fab" size={38} tilt={6} />}
+          {/* Kept whole: on a phone held sideways the camera is drawn in so far that its point lies over the top edge. */}
+          {fail === 'after' && gagWords && <ComicWord position={[spot[0], spot[1] + 2.7, spot[2]]} text="Oops!" color="#ff8fab" size={38} tilt={6} keepOnScreen />}
         </>
       )}
     </Shake>
@@ -294,6 +306,8 @@ interface ActorProps {
   animKey: string;
   danger: Side | null;
   fail: FailPhase | null;
+  /** The gag's own words are up: the wolf's "*burp*" goes when the "Oh no!" card comes. */
+  gagWords: boolean;
   won: boolean;
   disabled: boolean;
   busy: boolean;
@@ -301,7 +315,7 @@ interface ActorProps {
   onClick(): void;
 }
 
-function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, danger, fail, won, disabled, busy, boat, onClick }: ActorProps) {
+function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state[kind];
   const rode = forward && lastMove?.passenger === kind && previous != null;
@@ -383,7 +397,7 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
       </group>
       {fail === 'windup' && lonelySheep && <Bubble position={[0, 1.3, 0]} tone="red">!</Bubble>}
       {fail === 'windup' && pouncing && <Bubble position={[0, 1.5, 0]} tone="white">GRRR!</Bubble>}
-      {after && pouncing && <Bubble position={[0, 1.55, 0]} tone="gold">*burp*</Bubble>}
+      {after && gagWords && pouncing && <Bubble position={[0, 1.55, 0]} tone="gold">*burp*</Bubble>}
       {after && lonelySheep && <DizzyStars position={[0, 1.0, 0]} radius={0.28} />}
       {loaded && <HintRing position={[0, 0.06, 0]} radius={0.45} color="#7ee0b0" />}
     </group>

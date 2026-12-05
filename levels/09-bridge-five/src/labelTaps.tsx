@@ -265,7 +265,7 @@ export function LabelButton<K extends string>({
   return (
     <button
       type="button"
-      // The spoken name comes from Scene.tsx, in plain words (no arrow or emoji), so the drawn label's ⏱ is not read.
+      // The spoken name comes from Scene.tsx, in plain words (no arrow or emoji): the same name and minutes as the drawn label.
       aria-label={`${name}`}
       aria-pressed={pressed}
       disabled={!live}

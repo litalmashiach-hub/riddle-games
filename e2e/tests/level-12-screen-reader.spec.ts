@@ -113,8 +113,9 @@ test('level 12: a guess is said as a loss, the card gives the reason, and Undo b
   await press(moves(page).getByRole('button', { name: 'Coin 9 is the fake, heavier', exact: true }));
   const card = page.getByRole('dialog', { name: 'Oh no!' });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  // The vault shows that it could have been the other weight.
-  await expect(card).toContainText('Right coin, wrong weight! Coin 9 was lighter.');
+  // The card says that it was a guess, and names another answer that still fits: never "Right coin".
+  await expect(card).toContainText('A guess is not a proof! Your weighings still fit 8 answers. It could just as well be coin 9, lighter.');
+  await expect(card).not.toContainText('Right coin');
   await expect(said(page)).toHaveText(/^(Oh no! )?Coins 1 to 4 against 5 to 8: perfect balance\. Could be heavier or lighter: coins 9 to 12\. Genuine: coins 1 to 8\. 2 weighings left\.$/);
   await expect(moves(page)).toHaveCount(0);
   await card.getByRole('button', { name: 'Undo' }).press('Enter');

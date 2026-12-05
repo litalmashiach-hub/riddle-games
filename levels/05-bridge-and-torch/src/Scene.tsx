@@ -469,6 +469,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const hinted = hint?.walkers ?? [];
   const hintMatches = hint != null && hinted.length === picked.length && hinted.every((h) => picked.includes(h));
   const pickedMinutes = picked.length ? Math.max(...picked.map((p) => MINUTES[p])) : 0;
+  // The picked crossing needs more minutes than the torch has left: the Cross button says so before it is pressed,
+  // as level 9's does. It read "Cross, 2 min" with the torch spent, and pressing it lost the game.
+  const tooLong = picked.length > 0 && state.time + pickedMinutes > TORCH_MINUTES;
   const s = sign(state.torch);
 
   return (
@@ -590,8 +593,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <Html calculatePosition={(_el, _cam, size) => [size.width / 2, size.height - 62 - size.height * 0.13]} zIndexRange={[5, 0]}>
           <button
             onClick={go}
-            // VoiceOver reads this label in place of the text, so it never says "right arrow".
-            aria-label={picked.length ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}` : undefined}
+            // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
+            aria-label={
+              picked.length
+                ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}${tooLong ? ', more than the torch has left' : ''}`
+                : undefined
+            }
             style={{
               transform: 'translate(-50%, -50%)',
               fontFamily: FONT,
@@ -611,7 +618,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             {picked.length ? (
               <>
                 {state.torch === 'L' ? 'Cross ➜' : '⬅ Cross back'}
-                <span style={{ opacity: 0.75, fontSize: 13, marginLeft: 6 }}>{pickedMinutes} min</span>
+                <span style={{ opacity: 0.75, fontSize: 13, marginLeft: 6 }}>
+                  {pickedMinutes} min{tooLong ? ' ⚠ too long' : ''}
+                </span>
               </>
             ) : (
               <span style={{ fontSize: 14 }}>Pick 1 or 2 explorers</span>

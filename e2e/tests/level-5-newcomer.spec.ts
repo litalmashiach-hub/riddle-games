@@ -100,6 +100,36 @@ test.describe('level 5: the name labels', () => {
     expectClean(faults);
   });
 
+  test('the Cross button says when a crossing would take longer than the torch has left', async ({ page, faults }) => {
+    await open(page);
+    // A crossing the torch has time for carries no warning.
+    await tapLabel(page, 'pip', ['pip'], 'start bank');
+    const fine = page.getByRole('button', { name: 'Cross, 1 minute', exact: true });
+    await expect(fine).toBeVisible();
+    await expect(fine).not.toContainText('too long');
+    await tapLabel(page, 'pip', [], 'start bank');
+    // Pip walks Juno and Bram over: 9 minutes gone, and Grandpa Mo (10 minutes) still waits. 19 is more than 17.
+    const plan: Move[] = [{ walkers: ['pip', 'juno'] }, { walkers: ['pip'] }, { walkers: ['pip', 'bram'] }, { walkers: ['pip'] }];
+    for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
+    await tapLabel(page, 'mo', ['mo'], 'start bank, 9 minutes gone');
+    await tapLabel(page, 'pip', ['pip', 'mo'], 'start bank, 9 minutes gone');
+    const cross = page.getByRole('button', { name: 'Cross, 10 minutes, more than the torch has left', exact: true });
+    await expect(cross).toBeVisible();
+    await expect(cross).toContainText('10 min ⚠ too long');
+    await expect(cross).toBeInViewport({ ratio: 1 });
+    // The longer words stay on one line, and cover no name label and not the torch clock.
+    const button = (await cross.boundingBox())!;
+    expect(button.height, 'the button keeps to one line').toBeLessThan(60);
+    const pills = await settledPills(page);
+    for (const e of EXPLORERS) expect(overlaps(button, pills[e]), `the Cross button covers ${NAMES[e]}'s label`).toBe(false);
+    const clock = (await page.getByTestId('torch-clock').boundingBox())!;
+    expect(overlaps(button, clock), 'the Cross button covers the torch clock').toBe(false);
+    // Pip alone still has time (10 of 17), and the warning goes with the pick.
+    await tapLabel(page, 'mo', ['pip'], 'start bank, 9 minutes gone');
+    await expect(page.getByRole('button', { name: 'Cross, 1 minute', exact: true })).toBeVisible();
+    expectClean(faults);
+  });
+
   test('Enter or Space on each focused label picks that explorer, and again puts them back', async ({ page, faults }) => {
     // A keyboard press (an iPad keyboard, Full Keyboard Access, Switch Control) clicks the label with no finger
     // position behind it: it must pick that label's own explorer, never the one nearest the screen's corner.

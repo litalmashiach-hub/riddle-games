@@ -222,14 +222,23 @@ export const rules: RiddleRules<State, Move> = {
     if (c.length === 1 && c[0].coin === coin && c[0].heavy === heavy) return { kind: 'won' };
     const real = revealFake(s)!;
     const how = real.heavy ? 'heavier' : 'lighter';
+    // Nothing is proven yet: more than one answer still fits the weighings, and the vault shows one of the others.
+    // The line says so, and names that other answer as one that could be, never as what "was": named in its turn,
+    // it would be dodged as well. ("Right coin, wrong weight! Coin 1 was lighter", then on the next try "Coin 1 was
+    // heavier", read as the game cheating.)
+    if (c.length > 1) {
+      const guessed = c.some((x) => x.coin === coin && x.heavy === heavy);
+      const other = `coin ${coinName(real.coin)}, ${how}`;
+      return {
+        kind: 'lost',
+        reason: guessed
+          ? `A guess is not a proof! Your weighings still fit ${c.length} answers. It could just as well be ${other}.`
+          : `Your weighings already rule that out! They still fit ${c.length} answers, such as ${other}.`,
+      };
+    }
+    // The weighings prove the fake, and another was named.
     if (real.coin === coin) return { kind: 'lost', reason: `Right coin, wrong weight! Coin ${coinName(coin)} was ${how}.` };
-    const guessed = c.some((x) => x.coin === coin && x.heavy === heavy);
-    return {
-      kind: 'lost',
-      reason: guessed
-        ? `A guess is not a proof! The fake was coin ${coinName(real.coin)}, and it was ${how}.`
-        : `Wrong coin! The fake was coin ${coinName(real.coin)}, and it was ${how}.`,
-    };
+    return { kind: 'lost', reason: `Wrong coin! The fake was coin ${coinName(real.coin)}, and it was ${how}.` };
   },
 
   key(s) {
