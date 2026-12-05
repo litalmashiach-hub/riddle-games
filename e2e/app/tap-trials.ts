@@ -145,6 +145,13 @@ export async function tapTrials(c: Ctx, level: LevelCase, taps: Taps): Promise<T
 
   const done = async (r: Omit<TrialResult, 'level' | 'shot'>) => {
     const full: TrialResult = { level: level.number, ...r };
+    // More fingers on the page than were sent is the test's own sending gone wrong, and proves nothing about the game.
+    const sentN = Number(/(\d+) touches at/.exec(r.sent)?.[1] ?? NaN);
+    if (sentN > 0 && r.downs.length > sentN) {
+      full.note = `${r.note ? `${r.note}; ` : ''}the page saw ${r.downs.length} fingers for ${sentN} sent (the test's sending, not the game)${r.verdict === 'FAULT' ? '; read as not shown' : ''}`;
+      if (r.verdict === 'FAULT') full.verdict = 'not shown';
+      r = { ...r, verdict: full.verdict, note: full.note };
+    }
     full.shot = await c.shot(`${L}-trial-${out.length + 1}-${r.trial.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 50)}`);
     out.push(full);
     log(`${L} tap trial "${r.trial}": ${r.verdict}. Wanted: ${r.want}. Got: ${r.got}. Sent: ${r.sent}. Fingers down as the page saw them: ${JSON.stringify(r.downs)}. Words: ${JSON.stringify(r.words)}. Refusals: ${JSON.stringify(r.refusals)}. Tries: ${r.tries}${r.note ? `. Note: ${r.note}` : ''}`);

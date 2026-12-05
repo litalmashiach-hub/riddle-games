@@ -147,15 +147,21 @@ export class AppiumBackend implements Backend {
   private chainBroken = false;
   private chainChecked = false;
   private async sendChain(points: Point[], gaps: number[]): Promise<string> {
-    const acts: any[] = [];
-    points.forEach((p, i) => {
+    // One finger for each touch, each with its own line of actions (one finger that lifts and comes down again in
+    // the same line reached the page as three touches on the first Mac run). Finger i comes down when the fingers
+    // before it have lifted and the gap has passed. The lines are padded so that they read the same whether the
+    // driver counts each line's own times or lines the steps up one under another (W3C ticks).
+    const HOLD = 60;
+    const seqs = points.map((p, i) => {
       const d = this.device(p);
-      if (i > 0) acts.push({ type: 'pause', duration: gaps[i - 1] });
-      acts.push({ type: 'pointerMove', duration: 0, x: Math.round(d.x), y: Math.round(d.y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 });
+      const acts: any[] = [{ type: 'pointerMove', duration: 0, x: Math.round(d.x), y: Math.round(d.y) }];
+      for (let k = 0; k < i; k++) acts.push({ type: 'pause', duration: 0 }, { type: 'pause', duration: HOLD }, { type: 'pause', duration: 0 }, { type: 'pause', duration: gaps[k] });
+      acts.push({ type: 'pointerDown', button: 0 }, { type: 'pause', duration: HOLD }, { type: 'pointerUp', button: 0 });
+      return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: acts };
     });
-    await this.driver.performActions([{ type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' }, actions: acts }]);
+    await this.driver.performActions(seqs);
     await this.driver.releaseActions().catch(() => undefined);
-    return 'one chain of touches (W3C actions)';
+    return `one call with ${points.length} fingers, each down after the one before has lifted (W3C actions)`;
   }
   private async checkChain() {
     this.chainChecked = true;
@@ -173,7 +179,7 @@ export class AppiumBackend implements Backend {
       }
       await sleep(1500);
       const seen = await this.exec<{ x: number; y: number; t: number }[]>('() => window.__appTouches.map((t) => ({ x: t.x, y: t.y, t: t.t }))');
-      const ok = seen.length === 2 && seen.every((t, i) => Math.hypot(t.x - pts[i].x, t.y - pts[i].y) < 12);
+      const ok = seen.length === 2 && seen.every((t, i) => Math.hypot(t.x - pts[i].x, t.y - pts[i].y) < 12) && seen[1].t - seen[0].t >= 100 && seen[1].t - seen[0].t <= 700;
       if (!ok) this.chainBroken = true;
       this.log(`tapChain check on a clear sheet: sent ${JSON.stringify(pts)} 200 ms apart (${how}); the page saw ${JSON.stringify(seen)}${seen.length === 2 ? `, ${seen[1].t - seen[0].t} ms apart` : ''}: ${ok ? 'a chain of touches works here' : 'NOT as sent; the trials send one touch call after another'}`);
     } catch (e) {
