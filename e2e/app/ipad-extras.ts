@@ -24,7 +24,7 @@ import { sleep, type Backend, type FakePage } from './fake-page';
 interface Ctx {
   page: FakePage;
   backend: Backend;
-  run: { reload(): Promise<void>; relaunch(): Promise<void> };
+  run: { reload(): Promise<void>; relaunch(): Promise<void>; launchWith?(argv: string[]): Promise<void> };
   device: string;
   out: string;
   shot(name: string): Promise<string>;
@@ -388,8 +388,8 @@ export async function ipadExtras(c: Ctx) {
   // ---- 3. The largest text size: a hint against what it names ----
   const setTextSize = async (big: boolean) => {
     if (c.udid && process.platform === 'darwin') {
-      const r = await new Promise<string>((done) => execFile('xcrun', ['simctl', 'ui', c.udid!, 'content_size', big ? 'accessibility-extra-extra-extra-large' : 'large'], { timeout: 60_000 }, (err, so, se) => done(`${err ? 'error ' + err.message : 'ok'} ${so}${se}`.trim())));
-      const now = await new Promise<string>((done) => execFile('xcrun', ['simctl', 'ui', c.udid!, 'content_size'], { timeout: 60_000 }, (_e, so) => done(String(so).trim())));
+      const r = await new Promise<string>((done) => execFile('xcrun', ['simctl', 'ui', c.udid!, 'content_size', big ? 'accessibility-extra-extra-extra-large' : 'large'], { timeout: 300_000 }, (err, so, se) => done(`${err ? `error${(err as any).killed ? ' (no answer in 300 s, stopped)' : ''} ${err.message}` : 'ok'} ${so}${se}`.trim())));
+      const now = await new Promise<string>((done) => execFile('xcrun', ['simctl', 'ui', c.udid!, 'content_size'], { timeout: 120_000 }, (_e, so) => done(String(so).trim())));
       return `simctl ui content_size: ${r}; now ${now}`;
     }
     await page.evaluate((px) => {
@@ -404,6 +404,7 @@ export async function ipadExtras(c: Ctx) {
   };
   const growNow = () => page.evaluate(() => ({ grow: document.documentElement.dataset.textGrow ?? null, css: getComputedStyle(document.documentElement).getPropertyValue('--text-grow').trim(), probe: (() => { const p = document.querySelector('[data-text-size-probe]'); return p ? getComputedStyle(p).fontSize : null; })() }));
 
+  let launchedBig = false;
   await step('large-text', async () => {
     const o: any = { levels: [] };
     found['large-text'] = o;
@@ -411,15 +412,28 @@ export async function ipadExtras(c: Ctx) {
     await seedAll();
     o.before = await growNow();
     o.set = await setTextSize(true);
-    try {
-      await page.waitForFunction(() => Number(document.documentElement.dataset.textGrow) > 1.9, undefined, { timeout: 20_000 });
-    } catch {
+    log(`ipad-extras: ${o.set}`);
+    const grew = (ms: number) => page.waitForFunction(() => Number(document.documentElement.dataset.textGrow) > 1.9, undefined, { timeout: ms }).then(() => true, () => false);
+    o.setBy = 'the simulator setting (simctl ui content_size)';
+    let big = await grew(20_000);
+    if (!big) {
       log('ipad-extras: the page did not take the text size in 20 s; starting the app again');
       await c.run.relaunch();
       await c.waitMap();
-      await page.waitForFunction(() => Number(document.documentElement.dataset.textGrow) > 1.9, undefined, { timeout: 30_000 });
+      big = await grew(30_000);
       o.neededRelaunch = true;
     }
+    if (!big && c.run.launchWith) {
+      // The setting did not reach the app (on a loaded Mac simctl may not answer): start the app with the size
+      // as a launch argument, the way UI tests set Dynamic Type. The app then reads the same size category.
+      log('ipad-extras: still standard; starting the app with the text size as a launch argument');
+      await c.run.launchWith(['-UIPreferredContentSizeCategoryName', 'UICTContentSizeCategoryAccessibilityXXXL']);
+      await c.waitMap();
+      big = await grew(40_000);
+      o.setBy = 'a launch argument (UIPreferredContentSizeCategoryName = AccessibilityXXXL)';
+      launchedBig = true;
+    }
+    if (!big) throw new Error(`the page did not take the largest text size: ${JSON.stringify(await growNow())}`);
     await sleep(1500);
     o.grown = await growNow();
     o.mapShot = await c.look('X-large-0-map');
@@ -472,6 +486,11 @@ export async function ipadExtras(c: Ctx) {
     }
     await toMap();
     o.reset = await setTextSize(false);
+    if (launchedBig) {
+      await c.run.relaunch();
+      await c.waitMap();
+      launchedBig = false;
+    }
     await page.waitForFunction(() => !(Number(document.documentElement.dataset.textGrow) > 1.01), undefined, { timeout: 30_000 }).catch(() => log('ipad-extras: the text size did not come back to standard in 30 s'));
     o.after = await growNow();
     return o;

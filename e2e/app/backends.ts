@@ -183,6 +183,10 @@ export class AppiumBackend implements Backend {
   async activate(bundleId: string) {
     await this.driver.execute('mobile: activateApp', { bundleId });
   }
+  /** Starts the app with launch arguments (it must not be running). */
+  async launch(bundleId: string, argv: string[]) {
+    await this.driver.execute('mobile: launchApp', { bundleId, arguments: argv });
+  }
   async setOrientation(o: 'PORTRAIT' | 'LANDSCAPE') {
     const ctx = this.webview;
     await this.driver.switchContext('NATIVE_APP');

@@ -141,7 +141,7 @@ interface LevelResult {
 
 const nn = (n: number) => String(n).padStart(2, '0');
 
-async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>; relaunch(): Promise<void>; end(): Promise<void>; calibration: string }> {
+async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>; relaunch(): Promise<void>; launchWith?(argv: string[]): Promise<void>; end(): Promise<void>; calibration: string }> {
   if (args.backend === 'chromium') {
     const [w, h] = (args.size ?? '852x393').split('x').map(Number);
     const srv = await serve(resolve(args.dist ?? join(import.meta.dirname, '..', '..', 'apps', 'web', 'dist-app')));
@@ -184,6 +184,13 @@ async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>
       await b.terminate(bundleId).catch((e) => log(`terminate: ${e}`));
       await sleep(2000);
       await b.activate(bundleId);
+      await sleep(5000);
+      await b.toWebview();
+    },
+    launchWith: async (argv: string[]) => {
+      await b.terminate(bundleId).catch((e) => log(`terminate: ${e}`));
+      await sleep(2000);
+      await b.launch(bundleId, argv);
       await sleep(5000);
       await b.toWebview();
     },
