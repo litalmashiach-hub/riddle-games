@@ -72,6 +72,16 @@ export const PAGE_HOOKS = () => {
     touches.push({ x: e.clientX, y: e.clientY, t: Date.now(), kind: e.pointerType, on: el ? el.tagName : '' });
     if (touches.length > 400) touches.splice(0, 200);
   }, true);
+  // TEST ONLY (level 1 diagnosis): every pointer, touch and click event the page gets, with its target and ids.
+  const events: any[] = [];
+  w.__appEvents = events;
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'pointerover', 'click', 'touchstart', 'touchend', 'touchcancel', 'gotpointercapture', 'lostpointercapture']) {
+    document.addEventListener(type, (e: any) => {
+      const el = e.target as Element | null;
+      events.push({ type, t: Date.now(), ts: Math.round(e.timeStamp), on: el ? el.tagName + (el.id ? '#' + el.id : '') : '', x: Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1), y: Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1), id: e.pointerId, primary: e.isPrimary, ptype: e.pointerType, prevented: e.defaultPrevented });
+      if (events.length > 600) events.splice(0, 300);
+    }, true);
+  }
 
   // Look-ups for the run's stand-in of Playwright's locators: by role and name, by text, by CSS.
   const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();

@@ -1,0 +1,142 @@
+name: QA iPad launch play by taps (test only)
+
+# TEST ONLY, never for merging. Branch test/qa-ipad-launch-7A8BJ: the launch version of the game as this branch's
+# parent commit has it, built unsigned as the iPad app for the simulator on a hosted Mac, then every level, the
+# ending and Endless Jugs won by real touches placed live where the scene draws each thing (e2e/app, Appium with
+# XCUITest), held sideways, at the smallest and the largest iPad, one Mac each, the second started ten minutes
+# after the first. Then a loss card, the HD switch, a hint at the largest text size and a newcomer's level 1
+# (e2e/app/ipad-extras.ts). Which jobs run is in e2e/app/ipad-plan.json. Results go to the one branch
+# test/qa-ipad-launch-7A8BJ-out, a folder for each job. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/qa-ipad-launch-7A8BJ']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: test/qa-ipad-launch-7A8BJ-out
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      small: ${{ steps.read.outputs.small }}
+      large: ${{ steps.read.outputs.large }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "small=$(jq -c '.small // empty' e2e/app/ipad-plan.json)" >> "$GITHUB_OUTPUT"
+          echo "large=$(jq -c '.large // empty' e2e/app/ipad-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/ipad-plan.json
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: git log -4 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  # The second Mac is asked for ten minutes after the first: two asked for at once have lost one, unassigned.
+  stagger:
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: sleep 600
+
+  ipad-small:
+    needs: [plan, build]
+    if: needs.plan.outputs.small != ''
+    runs-on: macos-26
+    timeout-minutes: 340
+    env:
+      PLAN: ${{ needs.plan.outputs.small }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 320
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
+
+  ipad-large:
+    needs: [plan, build, stagger]
+    if: needs.plan.outputs.large != ''
+    runs-on: macos-26
+    timeout-minutes: 340
+    env:
+      PLAN: ${{ needs.plan.outputs.large }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 320
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish

@@ -17,6 +17,7 @@ import { TapFault, Taps, READ_SCENE, type Point, type TapRecord } from '../taps/
 import { AppiumBackend, ChromiumBackend, serve } from './backends';
 import { FakePage, sleep, type Backend } from './fake-page';
 import { extras } from './extras';
+import { ipadExtras } from './ipad-extras';
 
 void READ_SCENE;
 const PROGRESS_KEY = 'riddle-games:progress:v1';
@@ -30,7 +31,7 @@ const shots = join(out, 'shots');
 mkdirSync(shots, { recursive: true });
 (globalThis as any).__outDir = out;
 // "1-30", or a list in play order such as "27-30,26".
-const LEVEL_ORDER = (args.levels ?? '1-35').split(',').flatMap((part: string) => {
+const LEVEL_ORDER = (args.levels === 'none' ? '' : (args.levels ?? '1-35')).split(',').filter(Boolean).flatMap((part: string) => {
   const [a, b] = part.split('-').map(Number);
   return Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i);
 });
@@ -221,7 +222,7 @@ async function main() {
       if (process.platform === 'darwin') {
         // TEST ONLY: a JPEG keeps the results branch small.
         const jpg = file.replace(/\.png$/, '.jpg');
-        await new Promise<void>((done) => execFile('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '75', join(shots, file), '--out', join(shots, jpg)], { timeout: 60_000 }, () => done()));
+        await new Promise<void>((done) => execFile('sips', ['-Z', String(Number(args['shot-size'] ?? 1600)), '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', join(shots, file), '--out', join(shots, jpg)], { timeout: 60_000 }, () => done()));
         if (existsSync(join(shots, jpg))) {
           rmSync(join(shots, file));
           file = jpg;
@@ -350,7 +351,7 @@ async function main() {
             await sleep(300);
           }
           r.seconds.open = Math.max(r.seconds.rulesCard ?? 0, r.seconds.drawn ?? 0);
-          r.quality = await page.evaluate(() => document.querySelector('[aria-label="Graphics quality"]')?.textContent?.trim() ?? null);
+          r.quality = await page.evaluate(() => { const q = document.querySelector('[role=switch][aria-label="HD graphics"]'); return q ? `HD ${q.getAttribute('aria-checked') === 'true' ? 'on' : 'off'}` : null; });
           await sleep(1500);
           r.shots.push(await look(level.number, 'rules-card'));
           // "Let's go!" by a real touch. If it lies off the screen, that is a finding, and the run scrolls it into view.
@@ -430,6 +431,7 @@ async function main() {
             const anyKnown = (KNOWN_TAP_FAULTS[level.id] ?? [])[0];
             r.fault = { kind: fault.kind, step: fault.step, detail: fault.detail, known: !!known, knownReason: (known ?? anyKnown)?.reason };
             log(`L${nn(level.number)}: tap fault at step ${fault.step} (${fault.kind}, ${known ? 'known' : 'NEW'}): ${fault.detail}`);
+            log(`L${nn(level.number)}: page events before the fault: ${JSON.stringify(await page.evaluate(() => (window as any).__appEvents?.slice(-40) ?? null).catch((x: unknown) => String(x)))}`);
             r.shots.push(await shot(`L${nn(level.number)}-fault-step-${fault.step}`));
             await finishByHook(page, level);
             r.finishedByHook = true;
@@ -542,6 +544,26 @@ async function main() {
     writeFileSync(join(out, 'results.json'), JSON.stringify(results.map(({ log: _l, ...rest }) => rest), null, 1));
   }
 
+  if (args['ipad-extras']) {
+    // TEST ONLY: the iPad play's own looks (the ending and Endless Jugs, a loss, the HD switch, the largest text, a newcomer's level 1).
+    const lookX = async (name: string) => {
+      const file = await shot(name);
+      try {
+        const c = await backend.exec<any>('() => window.__appCrowd()');
+        crowd[name] = c;
+        if (c.overlaps.length || c.outside.length) log(`${name}: crowding: ${JSON.stringify({ overlaps: c.overlaps, outside: c.outside }).slice(0, 1500)}`);
+      } catch (e) {
+        crowd[name] = { error: String(e).slice(0, 300) };
+      }
+      writeFileSync(join(out, 'crowding.json'), JSON.stringify(crowd, null, 1));
+      return file;
+    };
+    try {
+      await ipadExtras({ page, backend, run, device, out, shot, look: lookX, log, waitMap, makeTaps: (level) => new AppTaps(page, level), waitIdle, waitCameraStill, udid: args.udid, only: args['only-extras'] ? String(args['only-extras']).split('+') : undefined });
+    } catch (e) {
+      log(`ipad-extras stopped: ${e}`);
+    }
+  }
   if (args.extras) {
     try {
       await extras({ page, backend, run, device, out, shot, log, bundleId, waitMap });
