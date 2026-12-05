@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, sameBoxes, seatClear, seatHolds, SEEK_EVERY, sideRoom, STEADY, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, SEEK_EVERY, SETTLE, sideRoom, STEADY, strayedFrom, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -321,5 +321,57 @@ describe('seatHolds', () => {
     expect(seatHolds([ring], [box(400, 200, 460, 260)], () => false, SEEK_EVERY - 1)).toBe('wait');
     expect(seatHolds([ring], [box(400, 200, 460, 260)], () => false, SEEK_EVERY)).toBe('seek');
     expect(seatHolds([ring], [ring, box(500, 200, 560, 260)], () => false, SEEK_EVERY)).toBe('seek');
+  });
+});
+
+describe('strayedFrom', () => {
+  const ring = box(300, 200, 360, 260);
+
+  it('tells a turn from a bob', () => {
+    expect(REGROW_MOVED).toBeGreaterThan(STEADY);
+    // A piece that bobs, more than the slack a place is kept by and less than a turn.
+    expect(strayedFrom([ring], [box(300, 200 + REGROW_MOVED, 360, 260 + REGROW_MOVED)])).toBe(false);
+    expect(strayedFrom([ring], [box(300, 201 + REGROW_MOVED, 360, 261 + REGROW_MOVED)])).toBe(true);
+    // A quick turn carried the ring 80 pixels on.
+    expect(strayedFrom([ring], [box(380, 200, 440, 260)])).toBe(true);
+  });
+
+  it('counts a mark that came or went, and words that never began anywhere', () => {
+    expect(strayedFrom([ring], [ring, box(380, 200, 440, 260)])).toBe(true);
+    expect(strayedFrom([ring], [])).toBe(true);
+    expect(strayedFrom(null, [ring])).toBe(true);
+    expect(strayedFrom([], [])).toBe(false);
+  });
+});
+
+describe('regrowDue', () => {
+  it('lets shrunken words begin at full size again once the scene has strayed and come to rest', () => {
+    expect(regrowDue(true, SETTLE, true)).toBe(true);
+    expect(regrowDue(true, 10 * SETTLE, true)).toBe(true);
+  });
+
+  it('waits until everything has stood still for the settling time', () => {
+    expect(regrowDue(true, SETTLE - 1, true)).toBe(false);
+    expect(regrowDue(true, 0, true)).toBe(false);
+  });
+
+  it('leaves words at their full size alone', () => {
+    expect(regrowDue(false, 10 * SETTLE, true)).toBe(false);
+  });
+
+  it('does not search again where nothing strayed: small from the start in a scene that never moved, or a bob', () => {
+    expect(regrowDue(true, 10 * SETTLE, false)).toBe(false);
+  });
+
+  it('sees a scene turned away and back: it strayed on the way, though it stands where the words first shrank', () => {
+    // As the hook keeps it: `strayed` is set at any look where things stand elsewhere, and stays until the next search from full size.
+    const ring = box(300, 200, 360, 260);
+    let strayed = false;
+    const due: boolean[] = [];
+    for (const [x, stillFor] of [[0, 1000], [40, 0], [80, 0], [40, 0], [0, 0], [0, SETTLE]] as const) {
+      if (strayedFrom([ring], [box(300 + x, 200, 360 + x, 260)])) strayed = true;
+      due.push(regrowDue(true, stillFor, strayed));
+    }
+    expect(due).toEqual([false, false, false, false, false, true]);
   });
 });
