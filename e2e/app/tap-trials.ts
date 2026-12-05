@@ -84,6 +84,10 @@ export async function tapTrials(c: Ctx, level: LevelCase, taps: Taps): Promise<T
   const { page, backend, log } = c;
   const out: TrialResult[] = [];
   const L = `L${nn(level.number)}`;
+  // The backend tries its way of sending several touches on a clear sheet before the first trial records anything
+  // (in the first Mac run that try ran inside the first trial, and its three touches stood in that trial's record).
+  const b = backend as any;
+  if (b.tapChain && typeof b.checkChain === 'function' && !b.chainChecked) await b.checkChain();
 
   const record = (sampler?: string) => backend.exec(RECORD, sampler ?? null);
   const recorded = () =>
