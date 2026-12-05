@@ -42,8 +42,8 @@ export function gridLabels(layout: Layout): PlaceLabel[] {
   const rowsX = layout.source.c < 0 ? cellX(COLS - 1) + LABEL_OUT : cellX(0) - LABEL_OUT;
   const colsZ = layout.source.r >= ROWS ? cellZ(0) - LABEL_OUT : cellZ(ROWS - 1) + LABEL_OUT;
   return [
-    ...Array.from({ length: COLS }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellX(c), y, colsZ] })),
-    ...Array.from({ length: ROWS }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [rowsX, y, cellZ(r)] })),
+    ...Array.from({ length: COLS }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellX(c), y, colsZ], word: 'column' })),
+    ...Array.from({ length: ROWS }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [rowsX, y, cellZ(r)], word: 'row' })),
   ];
 }
 

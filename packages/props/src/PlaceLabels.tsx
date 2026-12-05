@@ -29,6 +29,12 @@ export interface PlaceLabel {
   /** The words, a number or a letter or two: "3", "A", "10". */
   text: string;
   position: [number, number, number];
+  /**
+   * The word the level's lines put before this name ("row", "column"), where a board paints the same name twice:
+   * a pond with rows 1 to 5 and columns 1 to 5. The hint's words then keep clear of the one "5" they name, not of
+   * both (apps/web/src/hintNamed.ts). A board that paints each name once needs none.
+   */
+  word?: string;
 }
 
 /** Pixels of one label's picture. Small: a board has up to 36 labels, each a texture on the graphics card. */
@@ -156,7 +162,7 @@ export function PlaceLabels({
           key={`${l.text}@${l.position.join(',')}`}
           ref={(m) => void (meshes.current[i] = m)}
           name={PLACE_LABEL}
-          userData={{ text: l.text, strong: strong(l) }}
+          userData={{ text: l.text, strong: strong(l), word: l.word }}
           position={l.position}
           rotation={rotation}
           scale={size}

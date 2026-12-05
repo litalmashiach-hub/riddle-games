@@ -20,8 +20,8 @@ export const cellPos = (x: number, y: number): Vec3 => [(x - (SIZE - 1) / 2) * C
  */
 const RIM = HALF + 0.3;
 export const GRID_LABELS: PlaceLabel[] = [
-  ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellPos(c, 0)[0], 0.34, -RIM] })),
-  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [RIM, 0.34, cellPos(0, r)[2]] })),
+  ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellPos(c, 0)[0], 0.34, -RIM], word: 'column' })),
+  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [RIM, 0.34, cellPos(0, r)[2]], word: 'row' })),
 ];
 
 /** Which tile a point on the ice is over. */

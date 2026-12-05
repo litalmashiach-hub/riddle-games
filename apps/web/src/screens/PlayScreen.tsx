@@ -22,7 +22,9 @@ import { returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
 import { useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
-import { HINT_SLIDE, useLiftClear } from '../hintPlace';
+import { HINT_SLIDE, useLiftClear, type Box } from '../hintPlace';
+import { namedBoxes, type StageView } from '../hintNamed';
+import { hintPlaceNames } from '../placeNames';
 import { DrawOnChange } from '../components/DrawOnChange';
 import { MovesList } from '../components/MovesList';
 import { hasMovesList } from '../movesList';
@@ -89,7 +91,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   const hintPill = useRef<HTMLDivElement>(null);
   // The bottom controls: held sideways, they sit beside the toast, and it keeps clear of them at its sides.
   const bottomBar = useRef<HTMLDivElement>(null);
-  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar);
+  // What the hint names, on the page: its marks in the scene and the board numbers its words count by. The toast
+  // keeps clear of them too (hintNamed.ts). Read through HintEyes, inside the canvas, each time the toast is placed.
+  const stage = useRef<StageView | null>(null);
+  const hintNamed = useRef<(() => Box[]) | null>(null);
+  const hintPlaces = useMemo(() => hintPlaceNames(hintText ?? ''), [hintText]);
+  hintNamed.current = () => (stage.current ? namedBoxes(stage.current, hintPlaces) : []);
+  useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar, hintNamed);
   const { quality, sound, toggleSound } = useSettings();
   const look = WORLDS[level.world];
   const stars = s.status.kind === 'won' ? starsFor(moveCount, level.bestMoves, s.hintsUsed) : 0;
@@ -240,6 +248,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           </WorldStage>
           <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} maxPolar={cam.maxPolar} />
           {guideStep && <GuideTracker step={guideStep} ring={guideRing} />}
+          <HintEyes into={stage} />
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
         </Suspense>
         </ReleaseOnLeave>
@@ -318,6 +327,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
           Where it would cover a button of the scene (grown words on an iPad), it is lifted over it by its bottom margin; elsewhere the margin is 0.
           Held sideways it sits between the bottom corners' controls. Its side padding here is the least room; where those controls reach further in
           (a phone's safe area, Larger Text), the holder's padding grows to keep a gap from them, and long words wrap (hintPlace.ts, sideRoom).
+          Where it would cover what the hint itself names (Hint's marks in the scene, the board numbers its words count by), it takes a place
+          clear of them: beside them in a lane (the holder's padding again), with its words a little smaller, or lifted (hintPlace.ts, seatClear).
           The refused-tap note (RefusalMark) steps aside from the words (data-refusal-avoid), as they are drawn above it. */}
       <div role="status" aria-live="polite" data-testid="hint-spoken">
       <AnimatePresence>
@@ -503,6 +514,22 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
  * only that one lifts the curtain. Before, a compile that threw on the lost context was never waited for again,
  * and the level stayed behind the "can't be shown" card although the context came back a moment later.
  */
+/** Inside the canvas: hands the scene, the camera and the canvas to the play screen, which reads what the hint names from them (hintNamed.ts). */
+function HintEyes({ into }: { into: React.RefObject<StageView | null> }) {
+  const scene = useThree((st) => st.scene);
+  const camera = useThree((st) => st.camera);
+  const gl = useThree((st) => st.gl);
+  useEffect(() => {
+    const view = { scene, camera, canvas: gl.domElement };
+    into.current = view;
+    // Only its own: a canvas built anew after a fault may have set its view before this one is cleared away.
+    return () => {
+      if (into.current === view) into.current = null;
+    };
+  }, [into, scene, camera, gl]);
+  return null;
+}
+
 function FirstFrames({ onReady, onStuck }: { onReady(): void; onStuck(): void }) {
   const gl = useThree((st) => st.gl);
   const scene = useThree((st) => st.scene);

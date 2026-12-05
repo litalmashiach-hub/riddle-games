@@ -410,7 +410,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         return square ? (
           <HintSquare key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} color={color} />
         ) : (
-          <HintRing key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} radius={0.4} color={color} />
+          <HintRing key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} radius={0.4} color={color} hint />
         );
       })}
       {accusing && picked != null && (

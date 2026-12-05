@@ -21,8 +21,8 @@ export const LOG_R = 0.34;
 export const LABEL_OUT = HALF + 0.42;
 export const BANK_TOP = 0.66;
 export const GRID_LABELS: PlaceLabel[] = [
-  ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellX(c), BANK_TOP, LABEL_OUT] })),
-  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [-LABEL_OUT, BANK_TOP, cellZ(r)] })),
+  ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellX(c), BANK_TOP, LABEL_OUT], word: 'column' })),
+  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [-LABEL_OUT, BANK_TOP, cellZ(r)], word: 'row' })),
 ];
 
 /** World centre of piece `i` when its start is at `p`. */
