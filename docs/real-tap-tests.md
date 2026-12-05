@@ -202,3 +202,5 @@ Chromium keeps the lift's time stamp on its own click even when the page was bus
 between, so it cannot show the iPad's case by itself. The file takes the browser's real click off the
 page before the game sees it and gives it back later as a click of the same pointer at the same place,
 stamped with the late time, as iOS does. Each test's name says how its touches and clicks were made.
+For each click it gives back, the file notes whether the game stopped it, and a late-click test fails
+where one was let through, also where the figure has moved away and the click would do nothing to see.

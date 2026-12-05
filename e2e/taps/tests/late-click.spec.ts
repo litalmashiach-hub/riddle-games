@@ -45,10 +45,17 @@ const HAND_CLICKS_OVER_LATE = () => {
     /** Keeps the page busy this long right after the next lift on the scene, once, with the click left alone. */
     stallMs: 0,
     lifts: {} as Record<number, number>,
-    /** Every click that reached the scene: whose, how long after its lift by its own time stamp, and by the page's clock. */
-    clicks: [] as { id: number; stampedMs: number; cameMs: number; real: boolean }[],
+    /** How many presses the page has had, anywhere, since the test began to hand clicks over late. */
+    presses: 0,
+    /**
+     * Every click meant for the scene: whose, how long after its lift by its own time stamp and by the page's
+     * clock, how many presses the page had had by then, and, for one handed over late, whether the game
+     * stopped it (it must: its touch was counted on the lift).
+     */
+    clicks: [] as { id: number; stampedMs: number; cameMs: number; real: boolean; presses: number; stopped: boolean }[],
   });
   const onScene = (e: Event) => e.target instanceof HTMLCanvasElement;
+  window.addEventListener('pointerdown', () => late.presses++, true);
   window.addEventListener('pointerup', (e) => onScene(e) && (late.lifts[e.pointerId] = e.timeStamp), true);
   window.addEventListener(
     'click',
@@ -57,7 +64,7 @@ const HAND_CLICKS_OVER_LATE = () => {
       const c = e as PointerEvent;
       const lift = late.lifts[c.pointerId];
       if (!late.ms) {
-        late.clicks.push({ id: c.pointerId, stampedMs: c.timeStamp - lift, cameMs: performance.now() - lift, real: true });
+        late.clicks.push({ id: c.pointerId, stampedMs: c.timeStamp - lift, cameMs: performance.now() - lift, real: true, presses: late.presses, stopped: false });
         return;
       }
       // Not now: the game never sees this one.
@@ -79,10 +86,13 @@ const HAND_CLICKS_OVER_LATE = () => {
           pointerType: c.pointerType,
           isPrimary: c.isPrimary,
         });
-        late.clicks.push({ id: c.pointerId, stampedMs: again.timeStamp - lift, cameMs: performance.now() - lift, real: false });
-        c.target!.dispatchEvent(again);
+        const rec = { id: c.pointerId, stampedMs: again.timeStamp - lift, cameMs: performance.now() - lift, real: false, presses: late.presses, stopped: false };
+        late.clicks.push(rec);
+        // False when a listener called preventDefault: the game's guard does, on the click it stops.
+        rec.stopped = !c.target!.dispatchEvent(again);
       };
-      if (late.how === 'idle') setTimeout(handOver, late.ms);
+      // A little over, so that the copy's own time stamp is never a hair under `ms` after the lift.
+      if (late.how === 'idle') setTimeout(handOver, late.ms + 5);
       else {
         const until = performance.now() + late.ms;
         while (performance.now() < until) {
@@ -105,17 +115,64 @@ const HAND_CLICKS_OVER_LATE = () => {
 };
 
 type Late = { ms: number; how: 'busy' | 'idle' };
-const lateClicks = (page: Page, late: Late) => page.evaluate((l) => Object.assign((window as any).__late, l), late);
-const clicksSeen = (page: Page) => page.evaluate(() => (window as any).__late.clicks as { id: number; stampedMs: number; cameMs: number; real: boolean }[]);
+/** From here on the scene's clicks are handed over late, and presses are counted from none. */
+const lateClicks = (page: Page, late: Late) => page.evaluate((l) => void Object.assign((window as any).__late, l, { presses: 0 }), late);
+type SeenClick = { id: number; stampedMs: number; cameMs: number; real: boolean; presses: number; stopped: boolean };
+const clicksSeen = (page: Page) => page.evaluate(() => (window as any).__late.clicks as SeenClick[]);
 const moves = (page: Page) => page.evaluate(() => window.__riddle!.getState().moves as unknown[]);
 
-/** Waits until `n` clicks have reached the scene, and says that each handed-over one was stamped at least `ms` after its lift. */
+/**
+ * Waits until `n` clicks have been handed over, and says of each that it was stamped at least `ms` after its
+ * lift and that the game stopped it. That last is the guard's own answer, whatever the scene looks like by
+ * then: a click let through shows here even where the figure has walked away from under it.
+ */
 async function expectLate(page: Page, n: number, ms: number) {
   await expect.poll(async () => (await clicksSeen(page)).length, { message: `${n} click(s) handed over`, timeout: ms + 20_000 }).toBeGreaterThanOrEqual(n);
-  for (const c of await clicksSeen(page)) {
+  const seen = await clicksSeen(page);
+  for (const c of seen) {
     expect(c.real, 'the click the game saw is the one handed over late').toBe(false);
     expect(c.stampedMs, 'its own time stamp, after the lift').toBeGreaterThanOrEqual(ms);
+    expect(c.stopped, `the game stopped the late click of pointer ${c.id}`).toBe(true);
   }
+  return seen;
+}
+
+/** No click of the browser's own has come for the scene: the press or drag just made brought none. */
+async function expectNoClick(page: Page) {
+  expect(await clicksSeen(page), 'no click came for the scene').toEqual([]);
+}
+
+/**
+ * A click that a pointer made (a press counted) on an empty place of the scene, by script, with no press
+ * before it. Says whether it got through to the scene. Nothing may be owed that would stop it.
+ */
+async function clickByScript(page: Page, at: Point, detail: number) {
+  return page.evaluate(
+    ([x, y, d]) => {
+      let reached = false;
+      const el = document.elementFromPoint(x, y)!;
+      const seen = () => (reached = true);
+      el.addEventListener('click', seen);
+      const c = new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: d, pointerId: d ? 77 : -1 });
+      el.dispatchEvent(c);
+      el.removeEventListener('click', seen);
+      return { on: el.tagName, reached, stopped: c.defaultPrevented };
+    },
+    [at.x, at.y, detail] as const,
+  );
+}
+
+/** A place on the scene's canvas with nothing under it that listens: open sky, near the top. */
+async function openSky(page: Page): Promise<Point> {
+  const { width } = page.viewportSize()!;
+  for (const y of [70, 85, 100]) {
+    for (const k of [0.5, 0.6, 0.4, 0.7, 0.3]) {
+      const p = { x: Math.round(width * k), y };
+      const free = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS' && !window.__taps.firstHit(x, y), p);
+      if (free) return p;
+    }
+  }
+  throw new Error('no open place found on the scene');
 }
 
 async function open(page: Page, id: string) {
@@ -244,6 +301,8 @@ for (const fig of FIGURES) {
       const [click] = await clicksSeen(page);
       expect(click.real, "the browser's own click").toBe(true);
       expect(click.cameMs, 'it came 3 s after the lift').toBeGreaterThanOrEqual(2900);
+      // Why the other tests hand the click over themselves: Chromium stamps its late click with the lift's time.
+      expect(click.stampedMs, "but by its own time stamp it is the lift's").toBeLessThan(1000);
       await stays(page, fig, true);
       expectClean(faults);
     });
@@ -294,6 +353,9 @@ test.describe('level 14, a lily pad: every touch counts, once', () => {
     const at = await pad(page);
     await lateClicks(page, { ms: 3000, how: 'idle' });
     await page.touchscreen.tap(at.x, at.y);
+    // The move is the lift's: it is made before any click has come.
+    await page.waitForFunction(() => window.__riddle!.getState().moves.length === 1, undefined, { timeout: 2500 });
+    await expectNoClick(page);
     await expectLate(page, 1, 3000);
     await movesMade(page, 1);
     expectClean(faults);
@@ -307,13 +369,36 @@ test.describe('level 14, a lily pad: every touch counts, once', () => {
     expectClean(faults);
   });
 
-  test('two quick real touches, their clicks handed over 3000 ms late, after both: two moves', async ({ page, faults }) => {
+  test('two quick real touches, their clicks handed over 6000 ms late, after both: two moves', async ({ page, faults }) => {
     const at = await pad(page);
-    await lateClicks(page, { ms: 3000, how: 'idle' });
+    await lateClicks(page, { ms: 6000, how: 'idle' });
     await page.touchscreen.tap(at.x, at.y);
     await page.touchscreen.tap(at.x, at.y);
+    // Both moves are the lifts': they are made before any click has come.
+    await page.waitForFunction(() => window.__riddle!.getState().moves.length === 2, undefined, { timeout: 5000 });
+    await expectNoClick(page);
     // The first touch's click comes after the second touch's press. (The browser may send none for the second.)
-    await expectLate(page, 1, 3000);
+    const [first] = await expectLate(page, 1, 6000);
+    expect(first.presses, 'presses before the first click came').toBe(2);
+    await movesMade(page, 2, 4500);
+    expectClean(faults);
+  });
+
+  // The first touch's click is known here only by its pointer's number: two presses have come since its lift,
+  // and the wait for "the next click" is long over.
+  test('two quick real touches and a third on open sky, their clicks handed over 6000 ms late, after all three: two moves', async ({ page, faults }) => {
+    const at = await pad(page);
+    const sky = await openSky(page);
+    await lateClicks(page, { ms: 6000, how: 'idle' });
+    await page.touchscreen.tap(at.x, at.y);
+    await page.touchscreen.tap(at.x, at.y);
+    await page.touchscreen.tap(sky.x, sky.y);
+    await page.waitForFunction(() => window.__riddle!.getState().moves.length === 2, undefined, { timeout: 5000 });
+    await expectNoClick(page);
+    await expect.poll(async () => (await clicksSeen(page)).length, { timeout: 26_000 }).toBeGreaterThanOrEqual(1);
+    const [first] = await clicksSeen(page);
+    expect(first.presses, 'presses before the first click came').toBe(3);
+    expect(first.stopped, "the game stopped the first touch's click").toBe(true);
     await movesMade(page, 2, 4500);
     expectClean(faults);
   });
@@ -343,6 +428,7 @@ test.describe('level 1: what must still get through, long after a touch on the s
     const at = await fig.find(taps);
     await pressWithoutClick(page, at, 900);
     await stays(page, fig, true);
+    await expectNoClick(page);
     await page.waitForTimeout(2500);
     await row(page).focus();
     await page.keyboard.press('Enter');
@@ -351,23 +437,14 @@ test.describe('level 1: what must still get through, long after a touch on the s
     expectClean(faults);
   });
 
-  test('a click that no pointer made, on the scene itself, long after a long press that brought no click, gets through', async ({ page, faults }) => {
+  test('a click that no pointer made (by script: no press counted, as a key or a screen reader makes it), on the scene itself, long after a long press that brought no click, gets through', async ({ page, faults }) => {
     const { taps } = await open(page, fig.id);
     const at = await fig.find(taps);
     await pressWithoutClick(page, at, 900);
     await stays(page, fig, true);
-    // What a key, a screen reader or a switch makes: a click with no press before it, and none counted.
-    const got = await page.evaluate(({ x, y }) => {
-      let reached = false;
-      const el = document.elementFromPoint(x, y)!;
-      const seen = () => (reached = true);
-      el.addEventListener('click', seen);
-      const c = new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: 0, pointerId: -1 });
-      el.dispatchEvent(c);
-      el.removeEventListener('click', seen);
-      return { on: el.tagName, reached, stopped: c.defaultPrevented };
-    }, at);
-    expect(got).toEqual({ on: 'CANVAS', reached: true, stopped: false });
+    // The press's own click is still owed: none came.
+    await expectNoClick(page);
+    expect(await clickByScript(page, await openSky(page), 0)).toEqual({ on: 'CANVAS', reached: true, stopped: false });
     expectClean(faults);
   });
 
@@ -380,6 +457,9 @@ test.describe('level 1: what must still get through, long after a touch on the s
     await f.send('touchCancel');
     await f.done();
     await stays(page, fig, false);
+    // Nothing is owed: a click that a pointer made, with no press before it (by script), gets through.
+    await expectNoClick(page);
+    expect(await clickByScript(page, await openSky(page), 1)).toEqual({ on: 'CANVAS', reached: true, stopped: false });
     await page.touchscreen.tap(at.x, at.y);
     await stays(page, fig, true);
     expectClean(faults);
@@ -392,6 +472,9 @@ test.describe('level 1: what must still get through, long after a touch on the s
     await taps.dragAt(from, { x: from.x, y: Math.max(20, from.y - page.viewportSize()!.height * 0.35) }, 'from the wolf to the sky');
     await waitCameraStill(page);
     await stays(page, fig, false);
+    // Nothing is owed: a click that a pointer made, with no press before it (by script), gets through.
+    await expectNoClick(page);
+    expect(await clickByScript(page, await openSky(page), 1)).toEqual({ on: 'CANVAS', reached: true, stopped: false });
     const at = await fig.find(taps);
     await page.touchscreen.tap(at.x, at.y);
     await stays(page, fig, true);
@@ -414,6 +497,7 @@ test.describe('level 1: what must still get through, long after a touch on the s
     await f.send('touchEnd');
     await f.done();
     await stays(page, fig, false);
+    await expectNoClick(page);
     await page.waitForTimeout(500);
     await waitCameraStill(page);
     const at = await fig.find(taps);
@@ -434,8 +518,10 @@ test.describe('level 1: what must still get through, long after a touch on the s
     await page.touchscreen.tap(wolf.x, wolf.y);
     await page.touchscreen.tap(sheep.x, sheep.y);
     await expect(row(page)).toContainText('with sheep', { timeout: 15_000 });
-    // Both clicks come after both touches; neither is a tap.
-    await expectLate(page, 2, 3000);
+    // Both clicks come after both touches; neither is a tap, and the game stops both: the wolf's by its
+    // pointer's number, as the sheep's press came in between.
+    const seen = await expectLate(page, 2, 3000);
+    expect(seen.map((c) => c.presses), 'presses before each click came').toEqual([2, 2]);
     await page.waitForTimeout(2500);
     await expect(row(page)).toContainText('with sheep');
     expect((await moves(page)).length, 'no move was made').toBe(0);
@@ -480,6 +566,8 @@ test.describe('level 15: an arrow and the ice under it', () => {
     await expect.poll(async () => !!(await taps.targetNear(arrow, { within: 0.2 })), { timeout: 10_000 }).toBe(true);
     await pressWithoutClick(page, await taps.screenOf(arrow), 900);
     await page.waitForFunction(() => window.__riddle!.getState().moves.length === 1, undefined, { timeout: 15_000 });
+    // The arrow's own click is still owed: none came.
+    await expectNoClick(page);
     await waitIdle(page);
     await page.waitForTimeout(3000);
     // Where the next slide of the solution ends: on the ice, in line with the otter, and not beside it.

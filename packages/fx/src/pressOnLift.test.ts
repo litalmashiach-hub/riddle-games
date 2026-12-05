@@ -304,6 +304,79 @@ describe('ClickGuard', () => {
     expect(canvas.click({ at: 3001, pointerId: 8 }), "the other figure's own click").toEqual(GOT_THROUGH);
   });
 
+  it('still owes the first click when a second lift is taken with no press between (a mouse held while a finger taps)', () => {
+    const { page, g, canvas } = scene();
+    send(page, 'pointerdown', 1000, 1); // the mouse goes down on a figure, and stays down
+    send(page, 'pointerdown', 1200, 8); // a finger taps another figure
+    const tap = { target: canvas, pointerId: 8, timeStamp: 1260 };
+    g.holdOffClick(tap);
+    send(page, 'pointerup', 1260, 8);
+    const drag = { target: canvas, pointerId: 1, timeStamp: 1500 }; // the mouse lets go on its figure: a drag by now
+    g.holdOffClick(drag);
+    send(page, 'pointerup', 1500, 1);
+    expect(canvas.click({ at: 1500, pointerId: 1 }), "the mouse's click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 4200, pointerId: 8 }), "the finger's click, late").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 4300, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it("stops a click that carries the lifted pointer's own number even if the browser counted no press for it", () => {
+    const { canvas, touch } = scene();
+    // Not seen in any browser: a touch's click with `detail` 0. Its number still says whose it is.
+    const lift = touch(7, 1000);
+    expect(canvas.click({ at: lift + 3000, pointerId: 7, detail: 0 }), 'the last lift').toEqual(HELD_OFF);
+    touch(8, 10_000);
+    touch(9, 10_400);
+    expect(canvas.click({ at: 13_000, pointerId: 8, detail: 0 }), 'a lift that a press overtook').toEqual(HELD_OFF);
+    expect(canvas.click({ at: 13_001, pointerId: 9, detail: 0 })).toEqual(HELD_OFF);
+    // And one with another number, or none, is nobody's echo.
+    touch(10, 20_000);
+    expect(canvas.click({ at: 23_000, pointerId: 11, detail: 0 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 23_001, detail: 0 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 23_002, pointerId: 10 })).toEqual(HELD_OFF);
+  });
+
+  it('stops the first click when it comes while the second finger is still down', () => {
+    const { page, g, canvas, touch } = scene();
+    touch(7, 1000);
+    send(page, 'pointerdown', 1400, 8);
+    expect(canvas.click({ at: 1410, pointerId: 7 }), "the first touch's click").toEqual(HELD_OFF);
+    const lift = { target: canvas, pointerId: 8, timeStamp: 1460 };
+    g.holdOffClick(lift);
+    send(page, 'pointerup', 1460, 8);
+    expect(canvas.click({ at: 4000, pointerId: 8 }), "the second touch's click").toEqual(HELD_OFF);
+    expect(canvas.click({ at: 4001, pointerId: 8 })).toEqual(GOT_THROUGH);
+  });
+
+  it('stops the second click of a double click too: the browser counts two presses for it', () => {
+    const { canvas, touch } = scene();
+    const first = touch(1, 1000);
+    expect(canvas.click({ at: first, pointerId: 1, detail: 1 })).toEqual(HELD_OFF);
+    const second = touch(1, 1200);
+    expect(canvas.click({ at: second, pointerId: 1, detail: 2 })).toEqual(HELD_OFF);
+  });
+
+  it('stops an overtaken click only on the scene it was lifted on, and keeps waiting for it', () => {
+    const { page, canvas, undo, touch } = scene();
+    touch(7, 1000);
+    send(page, 'pointerdown', 1400, 8);
+    send(page, 'pointerup', 1460, 8);
+    // A click with the first touch's number, aimed at a button of the page: not the scene's echo.
+    expect(undo.click({ at: 3000, pointerId: 7 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 3001, pointerId: 7 }), 'its own click on the scene').toEqual(HELD_OFF);
+    expect(canvas.click({ at: 3002, pointerId: 7 }), 'once').toEqual(GOT_THROUGH);
+  });
+
+  // A limit, written down so that it is seen: with no number on the clicks (an older browser), a click that a
+  // new press overtook is told from nothing. The first to come is taken for the last lift's; the next gets
+  // through, as it did under the old rule after its second.
+  it('where clicks carry no pointer number, stops only one of two that come after both touches', () => {
+    const { canvas, touch } = scene();
+    touch(7, 1000);
+    const second = touch(8, 1400);
+    expect(canvas.click({ at: second + 2000 }), 'the first to come').toEqual(HELD_OFF);
+    expect(canvas.click({ at: second + 2001 }), 'the second gets through: a known limit').toEqual(GOT_THROUGH);
+  });
+
   it('remembers only the latest of many touches whose clicks never came', () => {
     const { page, canvas, touch } = scene();
     for (let id = 100; id < 120; id++) touch(id, id * 1000, 900);

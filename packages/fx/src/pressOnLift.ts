@@ -17,6 +17,7 @@ export const PRESS_SLOP = 12;
 /**
  * How many lifts that a later press overtook are still remembered by their pointer's number, for a click
  * that comes after that press. No length of time: a row of fingers that outran their clicks is never longer.
+ * (Most of what is remembered is touches whose click never comes, a drag or a long press.)
  */
 const OVERTAKEN_KEPT = 8;
 
@@ -111,25 +112,34 @@ function pointerOf(e: object): number | undefined {
  * let through then is a second tap on the same figure, which undoes the first. So:
  *
  * - After a lift was taken, the next click on the scene that a pointer made is that lift's own, however
- *   late it comes. Nothing but a new press ends the wait: a finger or a mouse cannot click without one, so
- *   whatever comes before the next press cannot be anybody else's.
- * - A new press ends the wait at once: the last touch's click is not coming any more (iOS sends none after
- *   a long press), or it is still on its way behind this press. For that case the lift is remembered by its
- *   pointer's number, and a click that carries that number is still stopped. A touch's click carries the
- *   touch's own number, new for each touch; a press with a number seen before (a mouse has one for good)
- *   drops what was remembered for it, so two clicks of a mouse stay two.
+ *   late it comes. A finger or a mouse cannot click without a press first, so what comes before the next
+ *   press is not somebody else's.
+ * - A new press ends that wait at once (and so does the next lift taken): the last touch's click is not
+ *   coming any more (iOS sends none after a long press), or it is still on its way behind this press. For
+ *   that case the lift is remembered by its pointer's number, and a click that carries that number is still
+ *   stopped. On iOS and in Chromium a touch's click carries the touch's own number, new for each touch. A
+ *   press with a number seen before (a mouse has one for good) drops what was remembered for it, so two
+ *   clicks of a mouse stay two. Where a click carries no number of its touch (an older browser), only the
+ *   order is left to go by: there, a click that a new press overtook is still let through, as it always was.
  * - Only a click aimed at what the finger lifted on is stopped. The browser aims a touch's click at the
  *   element the touch began and ended on, and a mouse's at the nearest element that holds both ends, so the
  *   click of a scene press lands on the scene's canvas or, at most, on something around it. A click anywhere
  *   else is somebody's own press and is never held off.
- * - A click that no pointer made (Enter or Space, a screen reader's or a switch's activation, a script's
- *   `click()`: the browser counts no press for it, so its `detail` is 0, where a finger's or a mouse's click
- *   has 1 or more) is never an echo, on the scene either, and leaves the wait as it is.
+ * - A click that the browser counted no press for (`detail` 0: Enter or Space, a screen reader's or a
+ *   switch's activation, a script's `click()`; a finger's or a mouse's click has 1 or more) is never an
+ *   echo, on the scene either, and leaves the wait as it is. Unless it carries the very number of a pointer
+ *   whose click is owed: then it is that pointer's, whatever it counts.
+ *
+ * What this still stops by mistake: a click on the scene with a press counted (`detail` 1 or more) but no
+ * press before it, which only a script makes, once, while a click is owed.
  */
 export class ClickGuard {
-  /** The click owed to the last lift taken, until it comes or a new press begins. */
+  /** The click owed to the last lift taken, until it comes, a new press begins or another lift is taken. */
   private last: Owed | null = null;
-  /** Lifts that a new press overtook before their click came: pointer number, and where the click will land. */
+  /**
+   * Lifts that a new press, or the next lift, overtook before their click came: pointer number, and where the
+   * click will land. Most are of touches whose click never comes (a drag, a long press); they cost nothing.
+   */
   private readonly overtaken = new Map<number, EventTarget | null>();
   private readonly open = new Set<LiftPress>();
 
@@ -138,15 +148,16 @@ export class ClickGuard {
     win.addEventListener(
       'click',
       (e) => {
-        // Nobody's finger: a key, a screen reader or a script pressed. The scene's own click may still come.
-        if ((e as UIEvent).detail === 0) return;
         const id = pointerOf(e);
-        if (id !== undefined && this.overtaken.has(id)) {
+        const owed = this.last;
+        const byNumber = id !== undefined && this.overtaken.has(id) && isOrHolds(e.target, this.overtaken.get(id)!);
+        const itsOwn = byNumber || (id !== undefined && owed?.id === id);
+        // Nobody's finger: a key, a screen reader or a script pressed. The scene's own click may still come.
+        if ((e as UIEvent).detail === 0 && !itsOwn) return;
+        if (byNumber) {
           // The click of a touch that the next press overtook.
-          if (!isOrHolds(e.target, this.overtaken.get(id)!)) return;
-          this.overtaken.delete(id);
+          this.overtaken.delete(id!);
         } else {
-          const owed = this.last;
           // Not the scene's: a click of its own, on a button of the page. The scene's may still come.
           if (!owed || !isOrHolds(e.target, owed.on)) return;
           this.last = null;
@@ -160,16 +171,11 @@ export class ClickGuard {
       'pointerdown',
       (e) => {
         const id = pointerOf(e);
-        // This pointer presses again: whatever click it was owed is not coming any more.
-        if (id !== undefined) this.overtaken.delete(id);
         // A new press ends the wait for the last lift's click. If that click is still on its way (a busy
         // device, and a player who tapped again meanwhile), it is known by its pointer's number.
-        const owed = this.last;
-        this.last = null;
-        if (owed && owed.id !== undefined && owed.id !== id) {
-          this.overtaken.set(owed.id, owed.on);
-          if (this.overtaken.size > OVERTAKEN_KEPT) this.overtaken.delete(this.overtaken.keys().next().value!);
-        }
+        this.setAside();
+        // This pointer presses again: whatever click it was owed is not coming any more.
+        if (id !== undefined) this.overtaken.delete(id);
         // And a second finger beside one that is held: neither is tapping.
         const pressing = (e as PointerEvent).pointerId;
         for (const p of this.open) p.joined(pressing);
@@ -203,7 +209,21 @@ export class ClickGuard {
    * it lands and, once a new press has begun, by its pointer's number.
    */
   holdOffClick(lift: { target: EventTarget | null; pointerId?: number }) {
-    this.last = { on: lift.target, id: pointerOf(lift) };
+    const id = pointerOf(lift);
+    // Another pointer's lift was taken just before, with no press between (a mouse held while a finger taps):
+    // its click is still owed, by its number.
+    if (this.last && this.last.id !== id) this.setAside();
+    if (id !== undefined) this.overtaken.delete(id);
+    this.last = { on: lift.target, id };
+  }
+
+  /** The wait for the last lift's click is over: from now on that click is known by its pointer's number alone. */
+  private setAside() {
+    const owed = this.last;
+    this.last = null;
+    if (!owed || owed.id === undefined) return;
+    this.overtaken.set(owed.id, owed.on);
+    if (this.overtaken.size > OVERTAKEN_KEPT) this.overtaken.delete(this.overtaken.keys().next().value!);
   }
 }
 
