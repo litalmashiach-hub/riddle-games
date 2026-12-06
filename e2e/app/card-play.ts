@@ -1,5 +1,5 @@
 /**
- * TEST ONLY (branch test/final-head-app-Xbrtx, never for merging). The card screens of the launch head, played by
+ * TEST ONLY (branches test/final-head-app-Xbrtx and test/level5-one-tap-PXyhH, never for merging). The card screens of the launch head, played by
  * real touches in the app: the loss card (Undo, then Restart) before the level is won, and the win card's
  * "Play again" followed by a whole second win by taps. "Let's go!" and "Next level" are touched by run.ts itself.
  *
@@ -233,6 +233,18 @@ export function cardPlay(c: Ctx) {
       const lit = () => Array.from(document.querySelectorAll('button[aria-pressed="true"]')).map((b) => (b.getAttribute('aria-label') || '').split(',')[0]);
       if (!w.__p5) {
         w.__p5 = [];
+        // A click that the page's click guard holds off never reaches the listeners below (it stops it on the
+        // window, first): it is written down here, as "click-held", when the guard stops it.
+        const stopNow = Event.prototype.stopImmediatePropagation;
+        Event.prototype.stopImmediatePropagation = function () {
+          const e = this;
+          if (e.type === 'click' && w.__p5) {
+            const el = e.target;
+            const b = el && el.closest ? el.closest('button') : null;
+            w.__p5.push({ type: 'click-held', ts: Math.round(e.timeStamp), x: Math.round(e.clientX), y: Math.round(e.clientY), on: el ? el.tagName : '?', inButton: b ? b.getAttribute('aria-label') : null, detail: e.detail, ptype: e.pointerType, id: e.pointerId, litBefore: lit(), litAfter: null, moves: w.__riddle.getState().moves.length });
+          }
+          return stopNow.call(this);
+        };
         for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
           document.addEventListener(type, (e) => {
             const el = e.target;

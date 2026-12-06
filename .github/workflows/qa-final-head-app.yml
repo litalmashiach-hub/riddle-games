@@ -1,26 +1,26 @@
-name: QA final head app card play (test only)
+name: QA level 5 one tap app play (test only)
 
-# TEST ONLY, never for merging. Branch test/final-head-app-Xbrtx: the launch head a3f441b (pull request 204 after the
-# merge of 205, tree d43aac2f3f9e0a019356965e273dab5dda3e8093) with test tools only on top (e2e/app, read-only test
+# TEST ONLY, never for merging. Branch test/level5-one-tap-PXyhH: the fix of branch claude/level5-one-tap (2ed0581, on
+# the launch head a3f441b) with the test tools of test/final-head-app-Xbrtx only on top (e2e/app, read-only test
 # hooks for the app build), built unsigned as the iOS app for the simulator on a hosted Mac, then played by real
 # touches (e2e/app, Appium with XCUITest) through its card screens: "Let's go!", the loss card's Undo and Restart,
 # the win card's "Play again" (then the level won again by taps) and "Next level". One Mac job at a time: the jobs
-# of e2e/app/final-plan.json run one after another. Results go to the branch test/final-head-app-Xbrtx-out, one
+# of e2e/app/final-plan.json run one after another. Results go to the branch test/level5-one-tap-PXyhH-out, one
 # folder for each job. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/final-head-app-Xbrtx']
+    branches: ['test/level5-one-tap-PXyhH']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-final-head-app
+  group: qa-level5-one-tap
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/final-head-app-Xbrtx-out
+  OUT_BRANCH: test/level5-one-tap-PXyhH-out
 
 jobs:
   plan:
