@@ -18,12 +18,15 @@ ROOT = Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "apps/mobile/ios/App/App/PrivacyInfo.xcprivacy"
 PROJECT = ROOT / "apps/mobile/ios/App/App.xcodeproj/project.pbxproj"
 
-# What the manifest declares today: no tracking, no tracking domain, no collected data, no required-reason API.
+# What the manifest declares today: no tracking, no tracking domain, no collected data, and one required-reason
+# API: UserDefaults, reason CA92.1, for the Preferences plugin's copy of the stars and settings (docs/ios-app.md).
 EXPECTED = {
     "NSPrivacyTracking": False,
     "NSPrivacyTrackingDomains": [],
     "NSPrivacyCollectedDataTypes": [],
-    "NSPrivacyAccessedAPITypes": [],
+    "NSPrivacyAccessedAPITypes": [
+        {"NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]},
+    ],
 }
 
 
@@ -63,7 +66,7 @@ def main() -> int:
             print(f"  - {fault}")
         print('See docs/ios-app.md, "The privacy manifest". If the change is meant, update the manifest, that page and this check together.')
         return 1
-    print("Privacy manifest: present, in the app target's resources, and it declares no tracking, no tracking domains, no collected data and no required-reason API.")
+    print("Privacy manifest: present, in the app target's resources, and it declares no tracking, no tracking domains, no collected data, and only UserDefaults (CA92.1) as a required-reason API.")
     return 0
 
 
