@@ -280,6 +280,28 @@ describe('ClickGuard', () => {
     expect(pipLabel.click({ at: lift + 2100, ...KEY })).toEqual(GOT_THROUGH);
   });
 
+  // The iPhone 17 Pro Max simulator's app, another run: its touches were numbered below zero (-999860632, -999860631
+  // and on), and their clicks carried the same numbers. A number below zero but -1 is still a pointer's.
+  it('knows a touch by its number when iOS numbers it below zero', () => {
+    const { page, canvas, touch } = scene();
+    const pipLabel = new El(page);
+    const lift = touch(-999860628, 100785, 66);
+    expect(pipLabel.click({ at: lift + 36, pointerId: -999860628 }), 'the moved click').toEqual(HELD_OFF);
+    send(page, 'pointerdown', lift + 900, -999860627);
+    send(page, 'pointerup', lift + 960, -999860627);
+    expect(pipLabel.click({ at: lift + 980, pointerId: -999860627 }), 'a tap on the label, its own').toEqual(GOT_THROUGH);
+    // Overtaken by a new press, and still known by its number.
+    touch(-999860626, 200_000);
+    send(page, 'pointerdown', 200_500, -999860625);
+    send(page, 'pointerup', 200_560, -999860625);
+    expect(pipLabel.click({ at: 203_000, pointerId: -999860626 })).toEqual(HELD_OFF);
+    expect(pipLabel.click({ at: 203_001, pointerId: -999860625 })).toEqual(GOT_THROUGH);
+    // -1 is no pointer's: a key or a screen reader.
+    touch(-999860624, 210_000);
+    expect(pipLabel.click({ at: 210_100, ...KEY })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 210_200, pointerId: -999860624 })).toEqual(HELD_OFF);
+  });
+
   // The same, on a stalled device: the first tap on Pip right after the level opened lifted, and its click came
   // 11 s later, moved onto Pip's label, and put him back.
   it('stops a moved click however late it comes, and one that a new press overtook', () => {
