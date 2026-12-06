@@ -1,0 +1,78 @@
+name: Store archive check (test only)
+
+# TEST ONLY. Lives on the throwaway branch test/store-archive-224d483 and is never merged.
+# Builds the launch head 224d483 the way pull request 73's check mode builds the store version (RELEASE=1 tests,
+# app content, Capacitor sync, unsigned Release archive for a generic iOS device), then reads the archive against
+# what App Store Connect refuses at upload. The contact email, publisher, policy date, name under the icon and
+# bundle identifier on this branch are FAKE placeholders, so that RELEASE=1 lets the build through.
+# Signs nothing, sends nothing to Apple, needs no secret.
+
+on:
+  push:
+    branches: [test/store-archive-224d483]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      RELEASE: "1"
+      PROJECT: apps/mobile/ios/App/App.xcodeproj
+      ARCHIVE: build/store/App.xcarchive
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Test the game (RELEASE=1)
+        run: pnpm test 2>&1 | tail -n 8
+
+      - name: Build the app content and sync Capacitor (RELEASE=1)
+        run: pnpm ios:sync 2>&1 | tail -n 25
+
+      - name: Xcode on this runner
+        run: |
+          ls -d /Applications/Xcode*.app
+          if [ -d /Applications/Xcode_26.6.app ]; then sudo xcode-select -s /Applications/Xcode_26.6.app; fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          sw_vers
+
+      - name: Fetch the Swift packages
+        run: |
+          for try in 1 2 3; do
+            if xcodebuild -project "$PROJECT" -scheme App -resolvePackageDependencies | tail -n 15; then exit 0; fi
+            sleep $(( try * 20 ))
+          done
+          exit 1
+
+      - name: Build settings of the archive
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -showBuildSettings archive 2>/dev/null \
+            | grep -E '^ *(ARCHS|VALID_ARCHS|EXCLUDED_ARCHS|ONLY_ACTIVE_ARCH|SDKROOT|SDK_NAME|PLATFORM_NAME|IPHONEOS_DEPLOYMENT_TARGET|TARGETED_DEVICE_FAMILY|ENABLE_BITCODE|DEBUG_INFORMATION_FORMAT|SWIFT_VERSION|SWIFT_OPTIMIZATION_LEVEL|GCC_OPTIMIZATION_LEVEL|PRODUCT_BUNDLE_IDENTIFIER|MARKETING_VERSION|CURRENT_PROJECT_VERSION|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|CODE_SIGN_ENTITLEMENTS|ASSETCATALOG_COMPILER_APPICON_NAME|ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS|CAPACITOR_DEBUG|SKIP_INSTALL|STRIP_INSTALLED_PRODUCT|COPY_PHASE_STRIP|VALIDATE_PRODUCT|ENABLE_USER_SCRIPT_SANDBOXING) = ' \
+            | sort -u
+
+      - name: Archive for the App Store, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive > "$RUNNER_TEMP/archive.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/archive.log"; exit 1; }
+          echo "=== warnings and errors in the whole archive log (unique) ==="
+          grep -E '(warning|error):' "$RUNNER_TEMP/archive.log" | sed -E 's#/Users/runner/[^ ]*/##' | sort | uniq -c | head -n 60 || true
+          echo "=== validation lines ==="
+          grep -iE 'Validate|ValidateEmbeddedBinary|ProcessInfoPlistFile|CompileAssetCatalog|CompileStoryboard|LinkStoryboards' "$RUNNER_TEMP/archive.log" | sed -E 's/ \(in target.*//' | sort -u | head -n 30 || true
+          echo "=== last lines ==="
+          tail -n 5 "$RUNNER_TEMP/archive.log"
+
+      - name: Read the archive against App Store Connect's checks
+        run: apps/mobile/scripts/store-archive-inspect.sh "$ARCHIVE"
