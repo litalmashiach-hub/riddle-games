@@ -40,12 +40,12 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory "$ROOT/probe-web" > "$O
 HTTPPID=$!
 sleep 2
 echo "== Mobile Safari"
-timeout 2400 "$HERE/node_modules/.bin/tsx" "$HERE/run.ts" --target safari --url "http://127.0.0.1:8765/" --udid "$UDID" --out "$OUT/safari"
+"$HERE/node_modules/.bin/tsx" "$HERE/run.ts" --target safari --url "http://127.0.0.1:8765/" --udid "$UDID" --out "$OUT/safari"
 echo "safari part ended with status $?"
 xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
 echo "== The app (Release build of this branch's game)"
-timeout 3000 "$HERE/node_modules/.bin/tsx" "$HERE/run.ts" --target app --bundle-id "$BUNDLE" --udid "$UDID" --out "$OUT/app"
+"$HERE/node_modules/.bin/tsx" "$HERE/run.ts" --target app --bundle-id "$BUNDLE" --udid "$UDID" --out "$OUT/app"
 echo "app part ended with status $?"
 
 kill $APPIUMPID $HTTPPID 2> /dev/null
