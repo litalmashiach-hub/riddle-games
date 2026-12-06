@@ -96,10 +96,15 @@ interface Owed {
   id: number | undefined;
 }
 
-/** The number of the finger, pen or mouse behind an event, where it has one. A click that no pointer made has none (or -1). */
+/**
+ * The number of the finger, pen or mouse behind an event, where it has one. A click that no pointer made has none,
+ * or -1, the number kept for it. Any other number is a pointer's, below zero too: iOS numbers touches by a count
+ * that can run below zero (the iPhone simulator's app gave its touches -999860632, -999860631 and on, one run, and
+ * 1000503615 and on, another), and a touch's click carries the same number.
+ */
 function pointerOf(e: object): number | undefined {
   const id = (e as { pointerId?: unknown }).pointerId;
-  return typeof id === 'number' && id >= 0 ? id : undefined;
+  return typeof id === 'number' && Number.isInteger(id) && id !== -1 ? id : undefined;
 }
 
 /**
