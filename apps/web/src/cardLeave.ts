@@ -58,7 +58,12 @@ export interface Down {
   now: number;
 }
 
-/** A click: where, its pointer's number where it carries one, and how many presses the browser counted (0 for a key or a script). */
+/**
+ * A click: where, its pointer's number where it carries one, and how many presses the browser counted (0 for a key
+ * or a script). A click that no pointer made carries no number, or -1, the number kept for it. Any other number is a
+ * pointer's, below zero too: iOS numbers touches by a count that can run below zero (an iPhone simulator's touches
+ * came as -1904263070 and on), and a touch's click carries the touch's own number.
+ */
 export interface Click {
   pointerId?: number;
   x: number;
@@ -67,7 +72,7 @@ export interface Click {
 }
 
 const within = (box: Place, x: number, y: number) => x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height;
-const pointerOf = (e: { pointerId?: unknown }) => (typeof e.pointerId === 'number' && e.pointerId >= 0 ? e.pointerId : undefined);
+const pointerOf = (e: { pointerId?: unknown }) => (typeof e.pointerId === 'number' && Number.isInteger(e.pointerId) && e.pointerId !== -1 ? e.pointerId : undefined);
 
 /**
  * The place a card kept, once the card is out of the page: which touches are still the card's. No timer: frames,
