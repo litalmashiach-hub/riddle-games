@@ -106,6 +106,18 @@ function pondCase(pond: PondPuzzle) {
       if (!best || a.steps > best.steps) best = { d1, d2, p1: a.to, p2: b.to, steps: a.steps };
     }
   }
+  if (!best) {
+    // Level 15 has no second slide of two cells from a long first one: take any second slide.
+    for (const d1 of DIRS) {
+      const a = pond.slide(pond.start, d1);
+      if (a.steps < 2 || !plain(a.to) || !playing(a.to)) continue;
+      for (const d2 of DIRS) {
+        const b = pond.slide(a.to, d2);
+        if (b.steps < 1 || !playing(b.to)) continue;
+        if (!best) best = { d1, d2, p1: a.to, p2: b.to, steps: a.steps };
+      }
+    }
+  }
   if (!best) throw new Error('no such case');
   return best;
 }
@@ -143,7 +155,20 @@ export async function cardTrials(c: Ctx, level: LevelCase, taps: Taps): Promise<
     await sleep(800);
     await c.waitIdle(page).catch(() => undefined);
   };
+  /** A card left up by a trial (a double tap that iOS turned into no click at all) is closed by one calm touch. */
+  const closeCards = async () => {
+    for (let i = 0; i < 3; i++) {
+      const up = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); if (!d) return null; const b = Array.from(d.querySelectorAll('button')).map((x) => (x.textContent || '').trim()); return b; });
+      if (!up) return;
+      const name = up.find((t) => /Let's go!/.test(t)) ? "Let's go!" : up.find((t) => /Undo/.test(t)) ? 'Undo' : up.find((t) => /Play again/.test(t)) ? 'Play again' : null;
+      if (!name) return;
+      log(`${L} card trials: a card was left up; closing it by one touch on "${name}"`);
+      await page.getByRole('dialog').getByRole('button', { name, exact: true }).tap();
+      await sleep(2500);
+    }
+  };
   const restartByHook = async (why: string) => {
+    await closeCards();
     await c.waitIdle(page).catch(() => undefined);
     const st = await state();
     if (st.moves === 0 && st.kind === 'playing' && !(await page.evaluate(() => document.querySelectorAll('[role="dialog"]').length))) return;
@@ -178,6 +203,7 @@ export async function cardTrials(c: Ctx, level: LevelCase, taps: Taps): Promise<
   /** Loses by real touches: the shortest way into a hole, each slide made by the level's real-tap player. */
   const lose = async () => {
     await restartByHook('before losing');
+    await closeCards();
     const loss = pondLoss(pond);
     for (const [i, move] of loss.moves.entries()) {
       taps.step = i + 1;
@@ -247,7 +273,7 @@ export async function cardTrials(c: Ctx, level: LevelCase, taps: Taps): Promise<
     const cardUp = g.downs[1]?.card;
     await done({ trial, want, got: `${g.moves.length} slides ${JSON.stringify(g.moves)}, ${g.dialogs} cards up; second finger on ${g.downs[1]?.on ?? 'nothing'}, the card ${cardUp ? 'still in the page, leaving' : 'already gone'}`, verdict: g.downs.length < 2 ? 'not shown' : ok ? 'as wanted' : 'FAULT', sent, downs: g.downs, clicks: g.clicks, note: ok && !cardUp ? 'the card had gone before the second finger came down, so this does not show the leaving card' : undefined });
   }
-  for (const how of ['XCTest double tap', 'two touches 150 ms apart'] as const) {
+  for (const how of ['XCTest double tap', 'two touch calls in a row'] as const) {
     await restartByHook('before the rules card');
     const trial = `a double tap on "Let's go!" (${how})`;
     const want = 'the card goes; no slide; no card up again; still in the level';
@@ -284,7 +310,7 @@ export async function cardTrials(c: Ctx, level: LevelCase, taps: Taps): Promise<
     await done({ trial, want: `${want}; at the least, the touch reaches the scene and the scene answers it`, got: `${g.moves.length} moves ${JSON.stringify(g.moves)}, refusals ${JSON.stringify(g.refusals)}, ${g.dialogs} cards up; second finger on ${g.downs[1]?.on ?? 'nothing'}, the card ${g.downs[1]?.card ? 'still in the page' : 'already gone'}`, verdict: g.downs.length < 2 ? 'not shown' : !onScene ? 'FAULT' : ok || answered ? 'as wanted' : 'not shown', sent, downs: g.downs, clicks: g.clicks, refusals: g.refusals, note: g.downs[1] && !g.downs[1].card ? 'the card had gone before the second finger came down' : undefined });
   }
   for (const name of ['Undo', 'Restart'] as const)
-    for (const how of ['XCTest double tap', 'two touches 150 ms apart'] as const) {
+    for (const how of ['XCTest double tap', 'two touch calls in a row'] as const) {
       const loss = await lose();
       const trial = `a double tap on the loss card's ${name} (${how})`;
       const bt = await button(name);
