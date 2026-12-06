@@ -246,7 +246,7 @@ describe('ClickGuard', () => {
     expect(play.click({ at: lift, pointerId: 1 })).toEqual(HELD_OFF);
   });
 
-  it('holds off nothing that lies inside what the finger lifted on, or beside it', () => {
+  it('holds off nothing that lies inside what the finger lifted on, or beside it, unless it is the same touch', () => {
     const page = new EventTarget();
     const g = new ClickGuard(page);
     const play = new El(page);
@@ -254,8 +254,68 @@ describe('ClickGuard', () => {
     const other = new El(page);
     const lift = { target: play, pointerId: 7, timeStamp: 1000 };
     g.holdOffClick(lift);
-    expect(label.click({ at: 1010, pointerId: 7 })).toEqual(GOT_THROUGH);
-    expect(other.click({ at: 1020, pointerId: 7 })).toEqual(GOT_THROUGH);
+    // Another pointer's click, or one with no number, is somebody's own press.
+    expect(label.click({ at: 1010, pointerId: 8 })).toEqual(GOT_THROUGH);
+    expect(other.click({ at: 1020, pointerId: 8 })).toEqual(GOT_THROUGH);
+    expect(label.click({ at: 1030 })).toEqual(GOT_THROUGH);
+    expect(other.click({ at: 1040 })).toEqual(GOT_THROUGH);
+  });
+
+  // The iPhone 17 Pro Max play of level 5 (the touch log of the launch version): Pip picked on the far side, then
+  // a touch on Grandpa Mo, down and up on the canvas, which the lift took and which picked him. 45 ms later the
+  // touch's click came, moved 12 points onto Pip's name label beside him, with the touch's own number and
+  // `detail` 1, and the label unpicked Pip: 5 tries of 6.
+  it("stops the click of a taken lift that the browser moved onto a button beside the scene: it carries the touch's number", () => {
+    const { page, canvas, touch } = scene();
+    const pipLabel = new El(page);
+    const lift = touch(1000503622, 184595, 67);
+    expect(pipLabel.click({ at: lift + 45, pointerId: 1000503622 }), 'the moved click').toEqual(HELD_OFF);
+    // Once: the touch's click is spent, and a click of the label's own next touch gets through.
+    expect(canvas.click({ at: lift + 50, pointerId: 1000503622 })).toEqual(GOT_THROUGH);
+    send(page, 'pointerdown', lift + 900, 1000503623);
+    send(page, 'pointerup', lift + 960, 1000503623);
+    expect(pipLabel.click({ at: lift + 980, pointerId: 1000503623 }), 'a tap on the label, its own').toEqual(GOT_THROUGH);
+    // And a key or VoiceOver on the label: no pointer made that click.
+    touch(1000503624, lift + 2000);
+    expect(pipLabel.click({ at: lift + 2100, ...KEY })).toEqual(GOT_THROUGH);
+  });
+
+  // The iPhone 17 Pro Max simulator's app, another run: its touches were numbered below zero (-999860632, -999860631
+  // and on), and their clicks carried the same numbers. A number below zero but -1 is still a pointer's.
+  it('knows a touch by its number when iOS numbers it below zero', () => {
+    const { page, canvas, touch } = scene();
+    const pipLabel = new El(page);
+    const lift = touch(-999860628, 100785, 66);
+    expect(pipLabel.click({ at: lift + 36, pointerId: -999860628 }), 'the moved click').toEqual(HELD_OFF);
+    send(page, 'pointerdown', lift + 900, -999860627);
+    send(page, 'pointerup', lift + 960, -999860627);
+    expect(pipLabel.click({ at: lift + 980, pointerId: -999860627 }), 'a tap on the label, its own').toEqual(GOT_THROUGH);
+    // Overtaken by a new press, and still known by its number.
+    touch(-999860626, 200_000);
+    send(page, 'pointerdown', 200_500, -999860625);
+    send(page, 'pointerup', 200_560, -999860625);
+    expect(pipLabel.click({ at: 203_000, pointerId: -999860626 })).toEqual(HELD_OFF);
+    expect(pipLabel.click({ at: 203_001, pointerId: -999860625 })).toEqual(GOT_THROUGH);
+    // -1 is no pointer's: a key or a screen reader.
+    touch(-999860624, 210_000);
+    expect(pipLabel.click({ at: 210_100, ...KEY })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 210_200, pointerId: -999860624 })).toEqual(HELD_OFF);
+  });
+
+  // The same, on a stalled device: the first tap on Pip right after the level opened lifted, and its click came
+  // 11 s later, moved onto Pip's label, and put him back.
+  it('stops a moved click however late it comes, and one that a new press overtook', () => {
+    const { page, canvas, touch } = scene();
+    const pipLabel = new El(page);
+    const lift = touch(1000503618, 141170, 67);
+    expect(pipLabel.click({ at: lift + 11_379, pointerId: 1000503618 })).toEqual(HELD_OFF);
+    // A player who tapped again before the first touch's click came: it is known by its number.
+    touch(31, 200_000);
+    send(page, 'pointerdown', 200_500, 32);
+    send(page, 'pointerup', 200_560, 32);
+    expect(pipLabel.click({ at: 203_000, pointerId: 31 }), "the first touch's moved click").toEqual(HELD_OFF);
+    expect(pipLabel.click({ at: 203_001, pointerId: 32 }), "the second touch's own click").toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: 203_002, pointerId: 31 }), 'once').toEqual(GOT_THROUGH);
   });
 
   it('owes nothing after a touch that was cancelled, or that slid off and lifted elsewhere: no lift was taken', () => {
@@ -355,15 +415,16 @@ describe('ClickGuard', () => {
     expect(canvas.click({ at: second, pointerId: 1, detail: 2 })).toEqual(HELD_OFF);
   });
 
-  it('stops an overtaken click only on the scene it was lifted on, and keeps waiting for it', () => {
+  it('stops an overtaken click by its number wherever it lands, once, and lets other clicks on the page through', () => {
     const { page, canvas, undo, touch } = scene();
     touch(7, 1000);
     send(page, 'pointerdown', 1400, 8);
     send(page, 'pointerup', 1460, 8);
-    // A click with the first touch's number, aimed at a button of the page: not the scene's echo.
-    expect(undo.click({ at: 3000, pointerId: 7 })).toEqual(GOT_THROUGH);
-    expect(canvas.click({ at: 3001, pointerId: 7 }), 'its own click on the scene').toEqual(HELD_OFF);
-    expect(canvas.click({ at: 3002, pointerId: 7 }), 'once').toEqual(GOT_THROUGH);
+    // The second touch's own click on a button of the page.
+    expect(undo.click({ at: 2900, pointerId: 8 })).toEqual(GOT_THROUGH);
+    // A click with the first touch's number, moved onto a button of the page: still the scene's echo.
+    expect(undo.click({ at: 3000, pointerId: 7 })).toEqual(HELD_OFF);
+    expect(canvas.click({ at: 3001, pointerId: 7 }), 'once').toEqual(GOT_THROUGH);
   });
 
   // A limit, written down so that it is seen: with no number on the clicks (an older browser), a click that a
