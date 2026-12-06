@@ -3,7 +3,7 @@ import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMo
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import * as THREE from 'three';
 import { watchMoves } from '../haptics';
@@ -21,7 +21,7 @@ import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
 import { returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
 import { fitFor } from '../cameraFit';
-import { pressedPlace, type Place } from '../cardLeave';
+import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLeave';
 import { useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { HINT_SLIDE, useLiftClear, type NamedBox } from '../hintPlace';
@@ -471,11 +471,25 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   // Once it is leaving, the card takes no touch and does nothing more: a tap goes to the scene under it. Only the
   // place of the button that was just pressed still takes touches, for a double tap's second one (cardLeave.ts).
   const [pressed, setPressed] = useState<Place | null>(null);
+  // The same place on the screen, kept a few frames more once the card is taken out of the page (cardLeave.ts).
+  const pressedOnScreen = useRef<Place | null>(null);
   const notePress = (e: React.MouseEvent) => {
     const button = (e.target as Element).closest?.('button');
     const c = cover.current;
     setPressed(button && c ? pressedPlace(button.getBoundingClientRect(), c.getBoundingClientRect()) : null);
+    pressedOnScreen.current = button ? pressedPlace(button.getBoundingClientRect(), { left: 0, top: 0, width: 0, height: 0 }, PRESS_MARGIN) : null;
   };
+  // In the same commit that takes the leaving card out, before the page can hand over a touch that waited behind it.
+  const leaving = useRef(false);
+  useLayoutEffect(() => {
+    leaving.current = !present;
+  }, [present]);
+  useLayoutEffect(
+    () => () => {
+      if (leaving.current && pressedOnScreen.current) keepAfterCard(pressedOnScreen.current);
+    },
+    [],
+  );
   useEffect(() => {
     if (!present) returnFocus({ from: cover.current, opener: opener.current, root: cover.current?.parentElement, fallbacks: returnTo });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -320,3 +320,119 @@ test.describe('with Reduce Motion on', () => {
     expectClean(faults);
   });
 });
+
+/**
+ * The page stalls as the card goes (QA's look at #203: a busy page, a double tap on "Play again" or Restart).
+ *
+ * The finger comes down a second time while the page is busy; the card ends its leave and is taken from the
+ * page in that same stall, and only then does the page get the second touch. The card, and the place it kept,
+ * are gone by then, though the screen has not yet drawn a frame without them. The test makes that order on any
+ * machine: the page's clock is held still, the button is touched, the clock jumps on once (one long frame, in
+ * which the leave ends: the card is gone from the page), and then the second touch comes, before the page draws
+ * another frame. A touch made then was aimed at the card, whatever the page saw last.
+ */
+async function touchAcrossStall(page: Page, name: string, button: Point, second: Point): Promise<Tried> {
+  await forget(page);
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+  await page.touchscreen.tap(button.x, button.y);
+  // One stall as long as the whole leave: the page's frames have waited, and the frame that was due comes once.
+  await page.clock.fastForward(2000);
+  await expect(page.getByRole('dialog'), `the card has left the page in the stall after "${name}"`).toHaveCount(0);
+  await page.touchscreen.tap(second.x, second.y);
+  const ev = await seen(page);
+  await page.clock.resume();
+  const click = ev.findIndex((e) => e.type === 'click' && e.button === name);
+  const downs = ev.filter((e) => e.type === 'pointerdown');
+  expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
+  expect(click, `the first touch pressed "${name}": ${written(ev)}`).toBeGreaterThan(-1);
+  expect(ev.indexOf(downs[1]), `the second finger came down after "${name}" was pressed: ${written(ev)}`).toBeGreaterThan(click);
+  expect(downs[1].card, `the card had gone from the page when the second finger came down: ${written(ev)}`).toBe(false);
+  return { ev, second: downs[1] };
+}
+
+/** Once the page draws again, the place is let go: a touch there later is the player's own. */
+async function letGo(page: Page) {
+  await expect(page.getByTestId('card-pressed-place'), 'the kept place is gone once the page draws again').toHaveCount(0);
+}
+
+test.describe('slippery-pond: a double tap on a card button while the page stalls', () => {
+  const loss = pondLoss();
+  const level = LEVELS.find((l) => l.id === 'slippery-pond')!;
+
+  async function lose(page: Page) {
+    await page.evaluate(() => window.__riddle!.getState().restart());
+    await waitIdle(page);
+    for (const [i, move] of loss.moves.entries()) await playMove(page, move, i + 1);
+    await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 60_000 });
+  }
+
+  /** A double tap on the card's button across the stall: then what the game holds, and where the second touch went. */
+  async function doubleTap(page: Page, name: string, at: Point, want: unknown[], what: string) {
+    const tried = await touchAcrossStall(page, name, at, at);
+    await page.waitForTimeout(800);
+    await waitIdle(page);
+    await letGo(page);
+    expect(await moves(page), what).toEqual(want);
+    kept(tried, name);
+  }
+
+  test('"Let\'s go!": the second touch is kept off the ice, and no slide is made', async ({ page, faults }) => {
+    await openAtCard(page, 'slippery-pond');
+    await doubleTap(page, "Let's go!", (await cardButton(page, "Let's go!")).mid, [], 'no slide after the double tap on "Let\'s go!"');
+    expectClean(faults);
+  });
+
+  test('"Play again": the second touch is kept off the ice, and no slide is made', async ({ page, faults }) => {
+    await openAtCard(page, 'slippery-pond');
+    await passCard(page);
+    await winByMoves(page, level);
+    await doubleTap(page, 'Play again', (await cardButton(page, 'Play again')).mid, [], 'no slide after the double tap on "Play again"');
+    expectClean(faults);
+  });
+
+  test('the loss card\'s Undo: one slide undone, and none made', async ({ page, faults }) => {
+    await openAtCard(page, 'slippery-pond');
+    await passCard(page);
+    await lose(page);
+    await doubleTap(page, 'Undo', (await cardButton(page, 'Undo')).mid, loss.moves.slice(0, -1), 'one slide undone, none made');
+    expectClean(faults);
+  });
+
+  test('the loss card\'s Restart: the second touch is kept off the ice, and no slide is made', async ({ page, faults }) => {
+    await openAtCard(page, 'slippery-pond');
+    await passCard(page);
+    await lose(page);
+    await doubleTap(page, 'Restart', (await cardButton(page, 'Restart')).mid, [], 'no slide after the double tap on Restart');
+    expectClean(faults);
+  });
+
+  test('a touch on the ice away from the button, in the same stall, makes its slide', async ({ page, faults }) => {
+    const { taps } = await openAtCard(page, 'slippery-pond');
+    const go = await cardButton(page, "Let's go!");
+    const first = await pick(page, taps, pondAsks(POND.start), go);
+    onScene(await touchAcrossStall(page, "Let's go!", go.mid, first.at), 'the ice');
+    await moveMade(page, [first.move], 'the slide that the touch after "Let\'s go!" asked for');
+    expectClean(faults);
+  });
+});
+
+test.describe('with Reduce Motion on, while the page stalls', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('slippery-pond: a double tap on the loss card\'s Restart makes no slide', async ({ page, faults }) => {
+    const loss = pondLoss();
+    await openAtCard(page, 'slippery-pond');
+    await passCard(page);
+    await page.evaluate(() => window.__riddle!.getState().restart());
+    await waitIdle(page);
+    for (const [i, move] of loss.moves.entries()) await playMove(page, move, i + 1);
+    await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 60_000 });
+    const restart = corner(await cardButton(page, 'Restart'));
+    const tried = await touchAcrossStall(page, 'Restart', restart, restart);
+    await page.waitForTimeout(800);
+    await letGo(page);
+    expect(await moves(page), 'no slide after the double tap on Restart').toEqual([]);
+    kept(tried, 'Restart');
+    expectClean(faults);
+  });
+});
