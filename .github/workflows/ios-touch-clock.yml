@@ -1,0 +1,68 @@
+name: iOS touch clock probe (test only)
+
+# TEST ONLY, never for merging. Branch test/ios-touch-clock-1pfFc: pull request 205's head (e2b6384) as this
+# branch's parent commit has it. On a hosted Mac: the app built unsigned for the simulator (Release, its web view
+# made inspectable in the generated config only), with the probe page (e2e/ios-touch-clock) added to its content;
+# then, on an iPhone simulator, the probe in Mobile Safari and in the app, by XCUITest's touches. The probe bundles
+# apps/web/src/cardLeave.ts unchanged. Readings are printed in the log ("TC|" lines) and pushed to the branch
+# test/ios-touch-clock-1pfFc-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/ios-touch-clock-1pfFc']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - name: Which commit
+        run: git log -3 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content, with the probe page beside the game
+        run: |
+          pnpm build:app
+          npm --prefix e2e/ios-touch-clock install --no-audit --no-fund
+          mkdir -p apps/web/dist-app/probe probe-web
+          e2e/ios-touch-clock/node_modules/.bin/esbuild e2e/ios-touch-clock/probe.ts --bundle --format=iife --target=safari15 --outfile=probe-web/probe.js
+          cp e2e/ios-touch-clock/index.html probe-web/
+          cp probe-web/* apps/web/dist-app/probe/
+          pnpm --filter @riddle/mobile exec cap sync ios
+          python3 e2e/ios-touch-clock/inspectable.py apps/mobile/ios/App/App/capacitor.config.json
+          git status --short
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+      - name: Probe in Safari and in the app
+        timeout-minutes: 100
+        run: e2e/ios-touch-clock/job.sh
+      - name: Readings
+        if: always()
+        run: |
+          cat out/device.txt || true
+          cat out/safari/summary.txt || true
+          cat out/app/summary.txt || true
+      - name: Keep the readings on the results branch
+        if: always()
+        env:
+          PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: e2e/ios-touch-clock/keep.sh
