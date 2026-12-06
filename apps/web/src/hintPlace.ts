@@ -264,6 +264,59 @@ export function seatClear(
   return null;
 }
 
+/**
+ * A box of something the hint names (hintNamed.ts). `given`: not one of Hint's own marks nor a painted number,
+ * but a box a level gives for a thing the words name and Hint draws no mark on (level 8's other flask and its
+ * three plates, level 10's pillars, level 22's pancakes).
+ */
+export interface NamedBox extends Box {
+  given?: boolean;
+}
+
+/**
+ * What a place for the toast is asked to keep clear of, besides the scene's buttons and Hint's own marks and
+ * numbers, which every place clears: the boxes levels give for other things the words name (`given`), and the
+ * readouts (`readouts`).
+ */
+export interface Sparing {
+  given: boolean;
+  readouts: boolean;
+}
+
+/**
+ * The places to look for, strictest first, where the toast as placed round the buttons covers something the hint
+ * names. `named` is how many boxes the hint names in all, `own` how many of them are Hint's own marks and numbers,
+ * `readouts` how many readouts are up.
+ *
+ * 1. Clear of everything.
+ * 2. Clear of everything named: a button is never covered to spare a readout, nor is what the hint names.
+ * 3. Clear of Hint's own marks and numbers, and of the readouts: where the boxes the levels give leave no place
+ *    at all (level 8 with the scene turned, on a small phone at the largest text: seven boxes across the screen),
+ *    the toast still keeps off the gold band and the ring. It used to fall back to its place round the buttons
+ *    alone there, which lay over all three plates and the band of the very flask Hint pointed at.
+ * 4. Clear of Hint's own marks and numbers.
+ *
+ * 3 and 4 only where some box is a level's own and some is Hint's: else they are 1 and 2 again, or ask nothing.
+ */
+export function sparings(named: number, own: number, readouts: number): Sparing[] {
+  const out: Sparing[] = [{ given: true, readouts: true }];
+  if (readouts > 0) out.push({ given: true, readouts: false });
+  if (own > 0 && own < named) {
+    out.push({ given: false, readouts: true });
+    if (readouts > 0) out.push({ given: false, readouts: false });
+  }
+  return out;
+}
+
+/** The first of `order` that `find` has a place for, with that place. Null where it has none for any. */
+export function firstSeat<T>(order: Sparing[], find: (sparing: Sparing) => T | null): { at: T; sparing: Sparing } | null {
+  for (const sparing of order) {
+    const at = find(sparing);
+    if (at) return { at, sparing };
+  }
+  return null;
+}
+
 /** True when the two lists hold as many boxes, each within `slack` pixels of its fellow: nothing has moved. */
 export function sameBoxes(a: Box[], b: Box[], slack: number): boolean {
   if (a.length !== b.length) return false;
@@ -407,7 +460,9 @@ export function regrowDue(shrunk: boolean, stillFor: number, strayed: boolean): 
  * drags the scene under it), it looks for a new place, at most every `SEEK_EVERY`; on a screen turned or resized
  * it begins afresh, at full size. Once everything has stood still for `SETTLE`, the place is looked at once more:
  * within `STEADY` a mark can slide a little way under the toast and stop there. If so, it takes a new place where
- * one clears everything, and else stays. Where no place clears them all, it stays where it was.
+ * one clears everything, and else stays. Where no place clears them all, it takes one that at least keeps clear of
+ * Hint's own marks and numbers (`sparings`), and looks again whenever things move; where there is none of those
+ * either, it stays as placed round the buttons.
  */
 export function useLiftClear(
   shown: boolean,
@@ -416,14 +471,15 @@ export function useLiftClear(
   root: RefObject<HTMLElement | null>,
   topBar: RefObject<HTMLElement | null>,
   controls?: RefObject<HTMLElement | null>,
-  named?: RefObject<(() => Box[]) | null>,
+  named?: RefObject<(() => NamedBox[]) | null>,
 ) {
   useLayoutEffect(() => {
     if (!shown) return;
     let frame = 0;
     // The place found clear of what the hint names, and what it kept clear of then.
-    // `view` is the screen it was found on, `sought` when, `loose` that it spares no readout (none could be spared).
-    let seat: { avoid: Box[]; at: Seat | null; view: string; sought: number; loose: boolean } | null = null;
+    // `view` is the screen it was found on, `sought` when, `sparing` what it keeps clear of besides the buttons and
+    // Hint's own marks (`sparings`: no readout where none could be spared, no box of a level's where none could).
+    let seat: { avoid: Box[]; at: Seat | null; view: string; sought: number; sparing: Sparing } | null = null;
     // Where what the toast keeps clear of last moved to, and when (`looked`: the place was looked at once more since
     // it came to rest there); where it stood when the words last began at their full size, and whether it has
     // strayed from there at any moment since (`regrowDue`); and the screen the hint was last placed on.
@@ -523,7 +579,12 @@ export function useLiftClear(
         // mark that bobs with its piece can't make the toast hop from place to place. While things move (the
         // player turns the scene under the toast), it looks for a new place at most every `SEEK_EVERY`.
         const names = named?.current?.() ?? [];
+        // Hint's own marks and the numbers its words name, without the boxes levels give for other named things.
+        const own = names.filter((n) => !n.given);
         const avoid = [...buttons, ...names, ...readouts];
+        // What a place keeps clear of, by its sparing, and the part of that it is never moved onto (no readout).
+        const hardBy = (sp: Sparing) => [...buttons, ...(sp.given ? names : own)];
+        const sparedBy = (sp: Sparing) => (sp.given && sp.readouts ? avoid : [...hardBy(sp), ...(sp.readouts ? readouts : [])]);
         const lines = () => {
           const c = getComputedStyle(el);
           const line = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.5;
@@ -543,7 +604,9 @@ export function useLiftClear(
           let keep = false;
           if (seat && names.length) {
             const at = seat.at;
-            const spared = seat.loose ? [...buttons, ...names] : avoid;
+            // A place that spares only Hint's own marks covers something named: it holds while nothing moves, and
+            // once things move a better place is looked for, as where no place was found at all.
+            const spared = seat.sparing.given ? sparedBy(seat.sparing) : [...buttons, ...names];
             const holds = seatHolds(seat.avoid, avoid, () => !!at && clearOf(lay(at.size, at.lane).own, at, spared), performance.now() - seat.sought);
             keep = holds !== 'seek';
             // Seen clear where things are now: from here they may move by `STEADY` again.
@@ -553,10 +616,10 @@ export function useLiftClear(
           let placed = legacy(size);
           if (keep || (names.length && !clearOf(placed.own, placed, names))) {
             if (!keep) {
-              const strict = seatClear(lay, size, floor, avoid, highest, room, CLEAR_GAP, full);
-              // A button is never covered to spare a readout, nor is what the hint names.
-              const at = strict ?? (readouts.length ? seatClear(lay, size, floor, [...buttons, ...names], highest, room, CLEAR_GAP, full) : null);
-              seat = { avoid, at, view, sought: performance.now(), loose: !strict && !!at };
+              // Clear of everything; else of everything named (a button is never covered to spare a readout, nor is
+              // what the hint names); else, at the least, of Hint's own marks and numbers (`sparings`).
+              const found = firstSeat(sparings(names.length, own.length, readouts.length), (sp) => seatClear(lay, size, floor, sparedBy(sp), highest, room, CLEAR_GAP, full));
+              seat = { avoid, at: found?.at ?? null, view, sought: performance.now(), sparing: found?.sparing ?? { given: true, readouts: true } };
             }
             if (seat?.at) placed = { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };
             else {
@@ -595,15 +658,16 @@ export function useLiftClear(
         if (regrowDue(now0 < full, stillFor, strayed)) {
           begun = avoid;
           strayed = false;
-          const strict = !!seat?.at && !seat.loose;
-          placed = retry(full, (p) => p.size > now0 + 0.01 && clearOf(p.own, p, strict ? avoid : hard));
+          const keeps = seat?.at ? sparedBy(seat.sparing) : hard;
+          placed = retry(full, (p) => p.size > now0 + 0.01 && clearOf(p.own, p, keeps));
         }
         // Come to rest: the place it keeps is looked at once more. The slack it is kept by lets a mark slide a
         // little way under the toast unseen, and stop there (the scene held still in the middle of a turn). It
         // leaves that place only for one that covers no button and nothing the hint names.
         if (!placed && seat?.at && !rest.looked && stillFor >= SETTLE) {
           rest.looked = true;
-          if (!clearOf(lay(seat.at.size, seat.at.lane).own, seat.at, seat.loose ? hard : avoid)) placed = retry(now0, (p) => clearOf(p.own, p, hard));
+          const never = hardBy(seat.sparing);
+          if (!clearOf(lay(seat.at.size, seat.at.lane).own, seat.at, sparedBy(seat.sparing))) placed = retry(now0, (p) => clearOf(p.own, p, never));
         }
         placed ??= seek(now0);
         if (placed.lane) holder.dataset.hintLane = `${placed.lane.left} ${placed.lane.right}`;

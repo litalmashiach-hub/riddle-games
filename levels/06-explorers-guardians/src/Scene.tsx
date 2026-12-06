@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, FocusCam, Shake, sceneSeconds, sfx, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HintHalo, HintRing } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { Barge } from './Barge';
 import type { BioWaterHandle } from './BioWater';
 import { Cavern } from './Cavern';
 import { Explorer, Guardian, type ExplorerMood, type GuardianMood } from './characters';
-import { boatX, seat, sign, slot } from './layout';
+import { boatX, homeLeg, seat, sign, slot } from './layout';
 import { BOAT_SEATS, EVERYONE, EXPLORERS, GUARDIANS, dangerBank, isExplorer, type Move, type Side, type State, type Who } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -25,6 +25,12 @@ const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; hei
 const CROSS_MS = 2000;
 const HOP_MS = 520;
 export const MOVE_MS = CROSS_MS + HOP_MS;
+/**
+ * A rider's own hop off the barge. Shorter than the time the move keeps for it (HOP_MS): the last of the hop is
+ * drawn in the first frame after it ends, and that frame must come before the game takes taps again. The path is
+ * kept to the move's own clock (`startedAt`), so the 120 ms spare is all for that one frame.
+ */
+const RIDER_HOP_MS = HOP_MS - 120;
 const LOAD_MS = 450;
 /** Fail gag timing, counted from when the barge has landed. */
 const BOOP_MS = 650;
@@ -91,7 +97,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       ? [{ to: [boatX(state.boat), 0, 0], durationMs: CROSS_MS, height: 0, onStart: sfx.select, onEnd: sfx.splash }]
       : [{ to: [boatX(state.boat), 0, 0], durationMs: 400, height: 0 }],
     `${moveCount}|${resetCount}`,
-    { face: false },
+    // Kept to the clock from the move itself, as its riders are (see Actor): the crossing is over when the busy time is.
+    { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) },
   );
 
   // Feed the barge position and the mood of the level to the water shader.
@@ -299,17 +306,19 @@ function Actor(p: ActorProps) {
     if (rode && previous) {
       out = [
         { to: seat(state.boat, previous[who], rideIndex), durationMs: CROSS_MS, height: 0 },
-        { to: home, durationMs: HOP_MS, height: 0.8, onStart: sfx.hop },
+        { to: home, durationMs: RIDER_HOP_MS, height: 0.8, onStart: sfx.hop },
       ];
-      waited = MOVE_MS;
+      waited = CROSS_MS + RIDER_HOP_MS;
     } else if (seatIndex >= 0) {
       out = [{ to: seat(state.boat, state.boat, seatIndex), durationMs: LOAD_MS, height: 0.8 }];
     } else {
-      // Only hop if actually going somewhere (no hopping on the spot when others move).
+      // Only hop if actually going somewhere (no hopping on the spot when others move). A rider of the crossing
+      // just played who is still in the air over the bank lands, with no new leap (`homeLeg`).
       const cur = ref.current?.position;
-      const far = cur ? cur.distanceTo(new THREE.Vector3(...home)) > 0.05 : false;
-      out = [{ to: home, durationMs: far ? 480 : 1, height: far ? 0.7 : 0 }];
-      waited = far ? 480 : 1;
+      const rodeLast = forward && settled && !!previous && !!lastMove && lastMove.riders.includes(who);
+      const leg = homeLeg(cur ? [cur.x, cur.y, cur.z] : null, home, rodeLast && !!cur && cur.y > home[1] + 0.05);
+      out = [leg];
+      waited = leg.durationMs;
     }
     if (angry && p.victim) {
       const v = slot(p.victim, side);
@@ -323,7 +332,11 @@ function Actor(p: ActorProps) {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  usePath(ref, segs, key, { face: false });
+  // Kept to the clock from the change itself: a rider's crossing and hop home (CROSS_MS + RIDER_HOP_MS) are then over
+  // before the busy time (MOVE_MS) is, also where the first frame after the move is drawn late. Counted from that
+  // first frame instead, the hop home was still to come when the game took taps again, and the rider was in the
+  // air in front of a guardian that a finger aimed at.
+  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key) });
 
   // Explorers caught outnumbered: "Uh-oh!", a boop, a flight, a splash, then they bob about dizzy.
   const [phase, setPhase] = useState<'none' | 'flying' | 'splashed'>('none');

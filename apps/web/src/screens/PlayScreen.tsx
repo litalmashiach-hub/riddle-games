@@ -1,5 +1,5 @@
 import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
-import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, sfx, steadyClock, useSettings } from '@riddle/fx';
+import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, sfx, steadyClock, useSettings } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
@@ -20,9 +20,11 @@ import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
 import { returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
+import { fitFor } from '../cameraFit';
+import { pressedPlace, type Place } from '../cardLeave';
 import { useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
-import { HINT_SLIDE, useLiftClear, type Box } from '../hintPlace';
+import { HINT_SLIDE, useLiftClear, type NamedBox } from '../hintPlace';
 import { namedBoxes, type StageView } from '../hintNamed';
 import { hintPlaceNames } from '../placeNames';
 import { DrawOnChange } from '../components/DrawOnChange';
@@ -94,7 +96,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // What the hint names, on the page: its marks in the scene and the board numbers its words count by. The toast
   // keeps clear of them too (hintNamed.ts). Read through HintEyes, inside the canvas, each time the toast is placed.
   const stage = useRef<StageView | null>(null);
-  const hintNamed = useRef<(() => Box[]) | null>(null);
+  const hintNamed = useRef<(() => NamedBox[]) | null>(null);
   const hintPlaces = useMemo(() => hintPlaceNames(hintText ?? ''), [hintText]);
   hintNamed.current = () => (stage.current ? namedBoxes(stage.current, hintPlaces) : []);
   useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar, hintNamed);
@@ -246,7 +248,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
               />
             </HeldTaps>
           </WorldStage>
-          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} />
+          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} resetCount={s.resetCount} />
           {guideStep && <GuideTracker step={guideStep} ring={guideRing} />}
           <HintEyes into={stage} />
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
@@ -466,6 +468,14 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   // control is gone or can't be used. This runs as the card starts to leave, when the buttons under it are back.
   const present = useIsPresent();
   const words = useWholeLines<HTMLDivElement>();
+  // Once it is leaving, the card takes no touch and does nothing more: a tap goes to the scene under it. Only the
+  // place of the button that was just pressed still takes touches, for a double tap's second one (cardLeave.ts).
+  const [pressed, setPressed] = useState<Place | null>(null);
+  const notePress = (e: React.MouseEvent) => {
+    const button = (e.target as Element).closest?.('button');
+    const c = cover.current;
+    setPressed(button && c ? pressedPlace(button.getBoundingClientRect(), c.getBoundingClientRect()) : null);
+  };
   useEffect(() => {
     if (!present) returnFocus({ from: cover.current, opener: opener.current, root: cover.current?.parentElement, fallbacks: returnTo });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -474,12 +484,15 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
     <motion.div
       ref={cover}
       className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/55 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+      style={{ pointerEvents: present ? undefined : 'none' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
+      {!present && pressed && <div aria-hidden data-testid="card-pressed-place" className="pointer-events-auto absolute" style={pressed} />}
       <motion.div
         ref={panel}
+        onClickCapture={notePress}
         role="dialog"
         aria-modal="true"
         aria-label={label}
@@ -622,34 +635,11 @@ function LoadingCurtain({ gradient, number, quiet }: { gradient: string; number:
   );
 }
 
-/** Most dioramas are framed for a landscape screen about this wide. Narrower screens pull back to keep all of it. */
-const DESIGN_ASPECT = 1.7;
-/** Screens higher than this (CSS pixels) have the move counter at the top middle: the `tall` variant of index.css. */
-const TALL_FROM = 500;
-
-/**
- * How to frame the scene on this screen: `zoom` widens the lens a little, `pull` moves the camera back for the rest.
- * Together they keep the full width of the designed view visible on phones held upright.
- */
-export function fitFor(width: number, height: number, designAspect = DESIGN_ASPECT, tallPull = 1) {
-  const aspect = width / Math.max(height, 1);
-  const need = Math.max(1, designAspect / aspect);
-  const zoom = Math.max(1 / need, 0.62);
-  // Short landscape phones lose a lot of height to the top and bottom buttons.
-  const short = aspect > 1 && height < 480 ? 1.08 : 1;
-  // On a taller screen the move counter sits at the top middle (the `tall` screens of index.css): a level whose
-  // scene reaches up there asks for more room. Not upright, where the scene is pulled far back already.
-  const tall = aspect > 1 && height > TALL_FROM ? tallPull : 1;
-  // Upright phones look down a little more steeply, so the tall screen is filled with the scene, not foreground.
-  const tilt = Math.min(0.22, (need - 1) * 0.12);
-  return { zoom, pull: need * zoom * short * tall, tilt };
-}
-
 /**
  * Orbit within a small range around the target, with a short fly-in on start. Refits when the screen turns.
  * With Reduce Motion on there is no fly-in: the camera starts where the fly-in would end, and the loading curtain's fade is the only change.
  */
-function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25 }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number }) {
+function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, resetCount }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number; resetCount: number }) {
   const controls = useRef<any>(null);
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
@@ -682,6 +672,23 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25 }: {
       c.update();
     }
   }, [camera, fit.zoom, dist]);
+
+  // Restart shows the level from its starting view again: a drag that began just beside a thing to drag (level 18's
+  // logs) turns the whole view, it stays turned, and nothing on the screen said how to get the level's own view back.
+  // Turning itself is as it was, and so is Undo. During the fly-in there is nothing to put back: it ends on that view.
+  const restarts = useRef(resetCount);
+  useEffect(() => {
+    if (restarts.current === resetCount) return;
+    restarts.current = resetCount;
+    const c = controls.current;
+    if (!c || !flown.current) return;
+    // What is left of the last drag's glide is spent first, where the view still is: with damping off, one update
+    // takes all of it and forgets it. Left in, it would carry the starting view a little way on.
+    c.enableDamping = false;
+    c.update();
+    c.enableDamping = true;
+    restartView(c, camera, { target: goal, pos: end });
+  }, [resetCount, camera, goal, end]);
 
   useFrame(() => {
     if (flown.current) return;

@@ -53,8 +53,12 @@ export function makeRules(discs: number): RiddleRules<State, Move> {
 
     key: (s) => s.pegs.map((p) => p.join('')).join('|'),
 
+    // The hint's words name a disc as the screen shows it. The discs carry no numbers, so one that is neither the
+    // smallest nor the biggest is "the top disc" of its pillar: only a pillar's top disc can move, and the hint says
+    // which pillar. The moves list below keeps the numbers: its listener hears each pillar's discs by number.
     describeMove(m, s) {
-      return `Move ${discName(top(s, m.from)!)} from the ${PEG_NAMES[m.from]} pillar to the ${PEG_NAMES[m.to]} pillar`;
+      const d = top(s, m.from)!;
+      return `Move ${d === 1 || d === discs ? discName(d) : 'the top disc'} from the ${PEG_NAMES[m.from]} pillar to the ${PEG_NAMES[m.to]} pillar`;
     },
 
     // The moves list's button names: the hint's words without "from the … pillar". Only the top disc of a pillar

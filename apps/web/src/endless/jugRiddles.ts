@@ -133,6 +133,12 @@ export function riddleRun(seed: number): { seed: number; at(index: number): JugR
   };
 }
 
+/**
+ * "a 4 L jug", "an 8 L jug": the word before the number goes by how the number is said. Of the sizes a riddle can
+ * have, eight and eleven begin with a vowel sound (and so would eighteen, and the eighties).
+ */
+export const aJug = (litres: number) => `${/^(8|11|18)/.test(String(litres)) ? 'an' : 'a'} ${litres} L jug`;
+
 export const ENDLESS_ID = 'endless-jugs';
 export { ENDLESS_TAGLINE, ENDLESS_TITLE };
 
@@ -147,7 +153,7 @@ export function jugLevel(r: JugRiddle, number: number): RiddleLevel<State, Move>
     tagline: ENDLESS_TAGLINE,
     instructions: [
       `Get exactly ${r.goal} ${r.goal === 1 ? 'litre' : 'litres'} of water into one jug.`,
-      `You have a ${r.small} L jug and a ${r.big} L jug, with no marks in between.`,
+      `You have ${aJug(r.small)} and ${aJug(r.big)}, with no marks in between.`,
       'Fill a jug at the pump, empty it into the river, or pour one into the other until it is full or empty.',
     ],
     rules: makeRules(spec),

@@ -2,7 +2,7 @@ import { solve } from '@riddle/engine';
 import twoJugs, { makeRules } from '@riddle/level-03-two-jugs';
 import { describe, expect, it } from 'vitest';
 import { hasMovesList, moveChoices, spokenState } from '../movesList';
-import { MAX_PAR, MAX_SIZE, MIN_PAR, MIN_SIZE, checkRiddle, everyRiddle, jugLevel, parBand, riddleKey, riddleRun, runLine, sizeCap, specOf, type JugRiddle } from './jugRiddles';
+import { MAX_PAR, MAX_SIZE, MIN_PAR, MIN_SIZE, aJug, checkRiddle, everyRiddle, jugLevel, parBand, riddleKey, riddleRun, runLine, sizeCap, specOf, type JugRiddle } from './jugRiddles';
 
 /** The seeds the tests hold: runs 1 to 40, 30 riddles each. */
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -135,6 +135,12 @@ describe('Endless Jugs: a riddle as a level', () => {
     expect(level.instructions[0]).toBe('Get exactly 6 litres of water into one jug.');
     expect(level.instructions[1]).toBe('You have a 4 L jug and a 9 L jug, with no marks in between.');
     expect(jugLevel(checkRiddle(3, 5, 1)!, 1).instructions[0]).toBe('Get exactly 1 litre of water into one jug.');
+    // "an" before a number said with a vowel first: the card read "a 8 L jug".
+    expect(jugLevel(checkRiddle(5, 8, 2)!, 1).instructions[1]).toBe('You have a 5 L jug and an 8 L jug, with no marks in between.');
+    expect(jugLevel(checkRiddle(8, 11, 2)!, 1).instructions[1]).toBe('You have an 8 L jug and an 11 L jug, with no marks in between.');
+    for (let size = MIN_SIZE; size <= MAX_SIZE; size++) expect(aJug(size)).toBe(`${size === 8 || size === 11 ? 'an' : 'a'} ${size} L jug`);
+    expect(aJug(18)).toBe('an 18 L jug');
+    expect(aJug(80)).toBe('an 80 L jug');
     expect(level.world).toBe('meadow');
     expect(level.moveDurationMs).toBe(twoJugs.moveDurationMs);
     // Level 3 itself: the same words and the same six moves as before.

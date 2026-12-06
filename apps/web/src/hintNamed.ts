@@ -1,6 +1,6 @@
 import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
-import type { Box } from './hintPlace';
+import type { Box, NamedBox } from './hintPlace';
 import type { PlaceName } from './placeNames';
 
 /**
@@ -67,12 +67,16 @@ function pageBox(points: [number, number, number][], matrix: THREE.Matrix4, came
   return box;
 }
 
-/** The boxes on the page of everything the hint names now. `names` are the places its words name (placeNames.ts). */
-export function namedBoxes(stage: StageView, names: PlaceName[]): Box[] {
+/**
+ * The boxes on the page of everything the hint names now. `names` are the places its words name (placeNames.ts).
+ * A box a level gives with a `HintNamed` says so (`given`): where no place clears everything, the toast still
+ * keeps off Hint's own marks and the painted numbers (hintPlace.ts, `sparings`).
+ */
+export function namedBoxes(stage: StageView, names: PlaceName[]): NamedBox[] {
   const { scene, camera, canvas } = stage;
   const page = canvas.getBoundingClientRect();
   if (page.width < 2 || page.height < 2) return [];
-  const out: Box[] = [];
+  const out: NamedBox[] = [];
   scene.traverse((o) => {
     if (o.name === HINT_NAMED) {
       const size = (o.userData as { size?: [number, number, number] }).size;
@@ -86,7 +90,7 @@ export function namedBoxes(stage: StageView, names: PlaceName[]): Box[] {
       if (o.parent) world.multiplyMatrices(o.parent.matrixWorld, local);
       else world.copy(local);
       const box = pageBox(corners, world, camera, page);
-      if (box) out.push(box);
+      if (box) out.push({ ...box, given: true });
       return;
     }
     const mesh = o as THREE.Mesh;

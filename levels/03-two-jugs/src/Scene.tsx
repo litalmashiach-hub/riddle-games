@@ -139,7 +139,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Well position={[6.55, 0.22, -1.85]} />
       <Pump anim={anim} onClick={atPump} disabled={locked} />
       <GoalSign position={[3.6, groundHeight(3.6, -2.0), -2.0]} rotation={0.3} goal={GOAL} />
-      <RiverTarget onClick={atRiver} disabled={locked} />
+      <RiverTarget onClick={atRiver} disabled={locked} holding={selected != null && !busy} />
       <Butterflies />
       <Pouring anim={anim} capacity={CAPACITY} />
       <Duck anim={anim} capacity={CAPACITY} />

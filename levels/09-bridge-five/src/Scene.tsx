@@ -612,7 +612,9 @@ function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey,
             ...(hinted ? { background: '#ffffff', ...HINT_LABEL_STYLE } : null),
           }}
         >
-          ⏱ {MINUTES[kind]} min
+          {/* The name Hint and the moves list call the traveller by ("Send Zip and Mira across"), as level 5's
+              labels give it: with the minutes alone, no word of the hint could be found on the screen. */}
+          {NAMES[kind]} · {MINUTES[kind]} min
         </div>
         </LabelButton>
         <LabelStem />

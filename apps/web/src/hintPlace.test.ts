@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, SEEK_EVERY, SETTLE, sideRoom, STEADY, strayedFrom, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { CLEAR_GAP, clearOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, SEEK_EVERY, SETTLE, sideRoom, sparings, STEADY, strayedFrom, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -276,6 +276,76 @@ describe('seatClear', () => {
     const sizes: number[] = [];
     seatClear((s, l) => (sizes.push(s), measure(s, l)), 24, 16, [box(120, 300, 665, 330)], highest, room, CLEAR_GAP, 32);
     expect(Math.max(...sizes)).toBe(24);
+  });
+});
+
+describe('sparings and firstSeat', () => {
+  it('asks for a place clear of everything, and of everything named where a readout is up, as before', () => {
+    // Only marks of Hint's own (every level but 8, 10 and 22), with and without a readout.
+    expect(sparings(2, 2, 0)).toEqual([{ given: true, readouts: true }]);
+    expect(sparings(2, 2, 1)).toEqual([{ given: true, readouts: true }, { given: true, readouts: false }]);
+    // Only boxes a level gives, and no mark of Hint's: nothing more to keep off than the buttons.
+    expect(sparings(3, 0, 1)).toEqual([{ given: true, readouts: true }, { given: true, readouts: false }]);
+    expect(sparings(0, 0, 0)).toEqual([{ given: true, readouts: true }]);
+  });
+
+  it("then asks, where a level gives boxes beside Hint's own marks, for a place clear of the marks at least", () => {
+    expect(sparings(7, 2, 0)).toEqual([{ given: true, readouts: true }, { given: false, readouts: true }]);
+    expect(sparings(7, 2, 1)).toEqual([{ given: true, readouts: true }, { given: true, readouts: false }, { given: false, readouts: true }, { given: false, readouts: false }]);
+  });
+
+  it('takes the first that has a place, and says which', () => {
+    const order = sparings(7, 2, 1);
+    const asked: string[] = [];
+    const found = firstSeat(order, (sp) => {
+      asked.push(`${sp.given} ${sp.readouts}`);
+      return !sp.given ? 'a place' : null;
+    });
+    expect(found).toEqual({ at: 'a place', sparing: { given: false, readouts: true } });
+    expect(asked).toEqual(['true true', 'true false', 'false true']);
+    expect(firstSeat(order, () => null)).toBeNull();
+    expect(firstSeat(order, () => 'first')).toEqual({ at: 'first', sparing: { given: true, readouts: true } });
+  });
+
+  // Level 8 at 667 by 375 at the largest text size, the scene turned to the right: three plates across the
+  // screen, the gold band round the plate of the flask Hint points at, and the two flasks the words name over
+  // them. The toast is 440 wide at 32 pixels and never under 230 at 16.
+  const room = { left: 96, right: 560 };
+  const highest = 63;
+  const measure = (size: number, lane: Lane | null): Laid => {
+    const width = (lane ?? room).right - (lane ?? room).left;
+    const long = (408 * size) / 32;
+    const lines = Math.ceil(long / (width - 32));
+    const wide = lines > 1 ? width : long + 32;
+    const left = (lane ?? room).left + (width - wide) / 2;
+    const height = lines * size * 1.5 + 16;
+    return { own: box(left, 341 - height, left + wide, 341 + HINT_SLIDE), lines };
+  };
+  const band = box(150, 268, 262, 322);
+  const ring = box(140, 300, 290, 350);
+  const plates = [box(154, 272, 258, 318), box(292, 272, 396, 318), box(430, 272, 534, 318)];
+  const flasks = [box(160, 70, 250, 268), box(420, 110, 540, 268)];
+  const named = [band, ring, ...plates, ...flasks];
+
+  it("keeps off Hint's band and ring where the level's boxes leave no place clear of everything", () => {
+    // No place clears all seven: as it was, the toast then stood as placed round the buttons, over the band.
+    expect(seatClear(measure, 32, 16, named, highest, room)).toBeNull();
+    expect(clearOf(measure(32, null).own, { lift: 0, shift: 0 }, [band])).toBe(false);
+    const found = firstSeat(sparings(named.length, 2, 0), (sp) => seatClear(measure, 32, 16, sp.given ? named : [band, ring], highest, room));
+    expect(found?.sparing).toEqual({ given: false, readouts: true });
+    const seat = found!.at;
+    expect(clearOf(seat.own, seat, [band, ring])).toBe(true);
+    // The plate of the flask Hint points at lies inside the band: it is clear too.
+    expect(clearOf(seat.own, seat, [plates[0]])).toBe(true);
+    expect(seat.size).toBeGreaterThanOrEqual(16);
+    expect(seat.own.top - seat.lift).toBeGreaterThanOrEqual(highest);
+  });
+
+  it('changes nothing where a place clears everything', () => {
+    const open = [band, ring, plates[0], flasks[0]];
+    const strict = seatClear(measure, 32, 16, open, highest, room);
+    expect(strict).not.toBeNull();
+    expect(firstSeat(sparings(open.length, 2, 0), (sp) => seatClear(measure, 32, 16, sp.given ? open : [band, ring], highest, room))).toEqual({ at: strict, sparing: { given: true, readouts: true } });
   });
 });
 
