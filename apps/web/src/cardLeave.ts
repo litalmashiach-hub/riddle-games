@@ -11,16 +11,20 @@
  * the card is gone. It is told by where the finger lands, not by a clock: however slow the second touch, it is
  * caught while the card is still leaving, and a touch anywhere else counts at once.
  *
- * And a little after the card is gone (`keepAfterCard`). A page that is busy as the card leaves (an older
- * iPhone, a level drawn anew after "Play again") can end the leave and take the card out in the same stall in
- * which the finger came down a second time: the page gets that touch only after the card, and its kept place,
- * are gone, and the touch fell on the scene and made a move (QA's look at #203). The screen had not yet shown a
- * frame without the card, so the player was still touching the card. So the place outlives the card until the
- * page has drawn two frames without it: the first is drawn after the card is taken out, the second begins only
- * once that one is done. A touch that the page gets before then was made while the card was still on the
- * screen. Counted in frames, not in time: a stall holds the frames back too, however long it lasts. A finger
- * that came down on the place keeps it until that finger has lifted, and two frames more for its click, so the
- * scene never gets a lift or a click of that touch.
+ * And after the card is gone (`keepAfterCard`). A page that is busy as the card leaves (an older iPhone, a level
+ * drawn anew after "Play again") can end the leave and take the card out in the same stall in which the finger
+ * came down a second time. The page gets that touch only after the card and its kept place are gone, and it fell
+ * on the scene and made a move (QA's look at #203). Nor is it enough to keep the place for a few frames more: after
+ * a stall the browser may draw two or three frames before it hands over the touch that waited (QA's look at #205).
+ *
+ * So each touch on the place is judged by when the finger came down, which the touch carries (`timeStamp`), against
+ * when the screen first showed the scene without the card: the start of the second frame drawn after the card was
+ * taken out (the first frame is the one without it; the second begins once that one is done). A touch made before
+ * then was aimed at the card, however late the page gets it, and the place keeps it: its press, its lift and its
+ * click never reach the scene. A touch made after, or anywhere else, counts at once. Until that second frame has
+ * begun, every touch on the place is kept, whatever it carries, so a browser whose touches carry the time they were
+ * handed over, not the time they were made, still gets the frame rule. Once a touch made after that moment has come,
+ * no older one can follow (a page gets its touches in the order they were made), and the place is let go.
  */
 export interface Place {
   left: number;
@@ -42,71 +46,161 @@ export function pressedPlace(button: Place, cover: Place, margin = PRESS_MARGIN)
   };
 }
 
-/** How many frames the page draws without the card before the place it kept is let go. */
+/** How many frames the page has begun without the card when the screen is known to show the scene. */
 export const FRAMES_AFTER = 2;
 
+/** A finger put down: where, when it came down (the event's `timeStamp`), and when the page got it. Times on the page's own clock (`performance.now()`). */
+export interface Down {
+  pointerId: number;
+  x: number;
+  y: number;
+  made: number;
+  now: number;
+}
+
+/** A click: where, its pointer's number where it carries one, and how many presses the browser counted (0 for a key or a script). */
+export interface Click {
+  pointerId?: number;
+  x: number;
+  y: number;
+  detail: number;
+}
+
+const within = (box: Place, x: number, y: number) => x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height;
+const pointerOf = (e: { pointerId?: unknown }) => (typeof e.pointerId === 'number' && e.pointerId >= 0 ? e.pointerId : undefined);
+
 /**
- * When the place kept after the card is let go: counted in drawn frames, and held while a finger that came down
- * on it is still down. No clock.
+ * The place a card kept, once the card is out of the page: which touches are still the card's. No timer: frames,
+ * the order of events, and when each touch was made.
  */
-export class KeptAfter {
-  private quiet = 0;
-  private readonly down = new Set<number>();
+export class AfterCard {
+  private frames = 0;
+  /** When the screen is known to show the scene without the card; null until then. */
+  private shownAt: number | null = null;
+  /** Fingers kept, still down. */
+  private readonly held = new Set<number>();
+  /** Fingers kept and lifted, whose click is still to come. */
+  private readonly owed = new Set<number>();
+  /** A kept finger lifted, and a click that carries no pointer's number may still come for it. */
+  private owedNoId = false;
+  private over = false;
 
-  /** A finger came down on the place. */
-  pressed(pointerId: number) {
-    this.down.add(pointerId);
-    this.quiet = 0;
+  constructor(readonly box: Place) {}
+
+  /** The page begins a frame at `now`. */
+  frame(now: number) {
+    if (this.shownAt === null && ++this.frames >= FRAMES_AFTER) this.shownAt = now;
   }
 
-  /** A finger lifted, or was taken over by the browser, anywhere. Only one that came down on the place counts. */
-  ended(pointerId: number) {
-    if (this.down.delete(pointerId)) this.quiet = 0;
+  /** Whether the screen is known to show the scene: no more frames need counting. */
+  get shown() {
+    return this.shownAt !== null;
   }
 
-  /** The page is about to draw a frame. Says whether the place may go now. */
-  frame(): boolean {
-    if (this.down.size) {
-      this.quiet = 0;
-      return false;
+  /** A finger came down. Says whether it is the card's, which the place keeps. */
+  down(d: Down): boolean {
+    // This pointer presses again (a mouse keeps its number): whatever click it was owed is not coming any more.
+    this.owed.delete(d.pointerId);
+    // A time from another clock than the page's (later than now) says nothing: only the frame rule is left.
+    const known = d.made > 0 && d.made <= d.now + 1;
+    const beforeShown = this.shownAt === null || (known && d.made < this.shownAt);
+    if (beforeShown && within(this.box, d.x, d.y)) {
+      this.held.add(d.pointerId);
+      return true;
     }
-    return ++this.quiet >= FRAMES_AFTER;
+    // A new press of somebody's own: a click owed with no number can't be told from its click any more.
+    this.owedNoId = false;
+    // Made after the screen showed the scene (or, with no time to go by, come after it): nothing older can follow.
+    if (this.shownAt !== null && (!known || d.made >= this.shownAt)) this.over = true;
+    return false;
+  }
+
+  /** A move of a pointer: whether it is a kept finger's. */
+  keeps(pointerId: number): boolean {
+    return this.held.has(pointerId);
+  }
+
+  /** A pointer lifted or was cancelled: whether it was a kept finger. A lifted one is still owed its click. */
+  lifted(pointerId: number, cancelled: boolean): boolean {
+    if (!this.held.delete(pointerId)) return false;
+    if (!cancelled) {
+      this.owed.add(pointerId);
+      this.owedNoId = true;
+    }
+    return true;
+  }
+
+  /** A click: whether it is the click of a kept finger. */
+  click(c: Click): boolean {
+    const id = pointerOf(c);
+    if (id !== undefined) {
+      if (!this.owed.delete(id)) return false;
+      this.owedNoId = false;
+      return true;
+    }
+    if (!this.owedNoId || c.detail === 0 || !within(this.box, c.x, c.y)) return false;
+    this.owedNoId = false;
+    this.owed.clear();
+    return true;
+  }
+
+  /** Nothing is kept any more, and nothing still to come can be the card's. */
+  get done() {
+    return this.over && !this.held.size && !this.owed.size && !this.owedNoId;
   }
 }
 
+let current: (() => void) | null = null;
+
 /**
  * The card has just been taken out of the page: keeps `box`, the pressed button's place with its margin, as the
- * screen shows it, for a few frames more (see above). The place takes touches and does nothing with them.
+ * screen shows it, for the touches that were the card's (see above). It listens on the whole page, first of all,
+ * and stops what it keeps before the scene or anything else sees it.
  */
 export function keepAfterCard(box: Place, win: Window = window) {
-  const doc = win.document;
-  const place = doc.createElement('div');
-  place.setAttribute('aria-hidden', 'true');
-  place.dataset.testid = 'card-pressed-place';
-  Object.assign(place.style, {
-    position: 'fixed',
-    left: `${box.left}px`,
-    top: `${box.top}px`,
-    width: `${box.width}px`,
-    height: `${box.height}px`,
-    zIndex: '2147483647',
-    pointerEvents: 'auto',
-  });
-  const kept = new KeptAfter();
-  const down = (e: PointerEvent) => kept.pressed(e.pointerId);
-  const ended = (e: PointerEvent) => kept.ended(e.pointerId);
-  place.addEventListener('pointerdown', down);
-  win.addEventListener('pointerup', ended, true);
-  win.addEventListener('pointercancel', ended, true);
-  const tick = () => {
-    if (!kept.frame()) {
-      win.requestAnimationFrame(tick);
-      return;
-    }
-    place.remove();
-    win.removeEventListener('pointerup', ended, true);
-    win.removeEventListener('pointercancel', ended, true);
+  current?.();
+  const kept = new AfterCard(box);
+  const stop = (e: Event) => {
+    e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault();
   };
-  doc.body.appendChild(place);
-  win.requestAnimationFrame(tick);
+  const onDown = (e: PointerEvent) => {
+    if (kept.down({ pointerId: e.pointerId, x: e.clientX, y: e.clientY, made: e.timeStamp, now: win.performance.now() })) stop(e);
+    end();
+  };
+  const onMove = (e: PointerEvent) => {
+    if (kept.keeps(e.pointerId)) stop(e);
+  };
+  const onUp = (e: PointerEvent) => {
+    if (kept.lifted(e.pointerId, e.type === 'pointercancel')) stop(e);
+    end();
+  };
+  const onClick = (e: MouseEvent) => {
+    if (kept.click({ pointerId: (e as PointerEvent).pointerId, x: e.clientX, y: e.clientY, detail: e.detail })) stop(e);
+    end();
+  };
+  const listen = [
+    ['pointerdown', onDown],
+    ['pointermove', onMove],
+    ['pointerup', onUp],
+    ['pointercancel', onUp],
+    ['click', onClick],
+  ] as const;
+  let frame = 0;
+  const dispose = () => {
+    for (const [type, fn] of listen) win.removeEventListener(type, fn as EventListener, true);
+    win.cancelAnimationFrame(frame);
+    if (current === dispose) current = null;
+  };
+  function end() {
+    if (kept.done) dispose();
+  }
+  const tick = () => {
+    kept.frame(win.performance.now());
+    if (!kept.shown) frame = win.requestAnimationFrame(tick);
+    end();
+  };
+  for (const [type, fn] of listen) win.addEventListener(type, fn as EventListener, true);
+  frame = win.requestAnimationFrame(tick);
+  current = dispose;
 }

@@ -471,7 +471,7 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   // Once it is leaving, the card takes no touch and does nothing more: a tap goes to the scene under it. Only the
   // place of the button that was just pressed still takes touches, for a double tap's second one (cardLeave.ts).
   const [pressed, setPressed] = useState<Place | null>(null);
-  // The same place on the screen, kept a few frames more once the card is taken out of the page (cardLeave.ts).
+  // The same place on the screen, kept once the card is taken out of the page for the touches made while it showed (cardLeave.ts).
   const pressedOnScreen = useRef<Place | null>(null);
   const notePress = (e: React.MouseEvent) => {
     const button = (e.target as Element).closest?.('button');

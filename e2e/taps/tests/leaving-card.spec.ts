@@ -39,10 +39,21 @@ const NOTE_TOUCHES = () => {
           kept: !!on.closest?.('[data-testid="card-pressed-place"]'),
           button: on.closest?.('button')?.textContent?.trim() || on.closest?.('button')?.getAttribute('aria-label') || null,
           card: !!document.querySelector('[role="dialog"]'),
+          made: e.timeStamp,
+          reached: false,
         });
       },
       true,
     );
+  // The page's own listeners come after this one: a touch that the place kept never gets here.
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      const last = w.__card[w.__card.length - 1];
+      if (last?.type === 'pointerdown') last.reached = true;
+    },
+    true,
+  );
 };
 interface Seen {
   type: 'pointerdown' | 'click';
@@ -50,10 +61,15 @@ interface Seen {
   kept: boolean;
   button: string | null;
   card: boolean;
+  /** When the finger came down, on the page's clock. */
+  made: number;
+  /** A press: whether it went on into the page past the window, to the scene or a button. */
+  reached: boolean;
 }
 const seen = (page: Page) => page.evaluate(() => (window as any).__card as Seen[]);
 const forget = (page: Page) => page.evaluate(() => ((window as any).__card = []));
-const written = (ev: Seen[]) => ev.map((e) => `${e.type} on ${e.kept ? "the pressed button's place" : e.button ? `"${e.button}"` : e.on}${e.card ? ' (card in the page)' : ''}`).join(', ');
+const written = (ev: Seen[]) =>
+  ev.map((e) => `${e.type} on ${e.kept ? "the pressed button's place" : e.button ? `"${e.button}"` : e.on}${e.card ? ' (card in the page)' : ''}${e.type === 'pointerdown' && !e.kept && !e.reached ? ', kept from the page' : ''}`).join(', ');
 
 const moves = (page: Page) => page.evaluate(() => window.__riddle!.getState().moves as unknown[]);
 
@@ -139,9 +155,10 @@ async function pick(page: Page, taps: Taps, asks: Ask[], button: { box: { x: num
 }
 
 /** Opens a level and leaves its rules card up, with the scene drawn and the camera landed behind it. */
-async function openAtCard(page: Page, id: string) {
+async function openAtCard(page: Page, id: string, clock = true) {
   const level = LEVELS.find((l) => l.id === id)!;
-  await page.clock.install();
+  // The page's own clock, to hold it still; left out where a test needs the page's real time.
+  if (clock) await page.clock.install();
   await page.addInitScript(NOTE_TOUCHES);
   await page.addInitScript(READ_SCENE);
   await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
@@ -193,10 +210,13 @@ async function touchWhileLeaving(page: Page, name: string, button: Point, second
   return { ev, second: downs[1] };
 }
 
-const onScene = (t: Tried, what: string) => expect(t.second.on, `the touch on ${what} landed on the scene, not on the leaving card. The page got: ${written(t.ev)}`).toBe('CANVAS');
+function onScene(t: Tried, what: string) {
+  expect(t.second.on, `the touch on ${what} landed on the scene, not on the leaving card. The page got: ${written(t.ev)}`).toBe('CANVAS');
+  expect(t.second.reached, `the touch on ${what} went on to the scene. The page got: ${written(t.ev)}`).toBe(true);
+}
 /** The second touch of a double tap stayed off the scene, and the card's button was pressed once. */
 function kept(t: Tried, name: string) {
-  expect(t.second.kept, `the second touch landed on the place "${name}" had, not on the scene: ${written(t.ev)}`).toBe(true);
+  expect(t.second.kept || !t.second.reached, `the second touch was kept on the place "${name}" had, off the scene: ${written(t.ev)}`).toBe(true);
   expect(t.ev.filter((e) => e.type === 'click' && e.button).length, `"${name}" was pressed once: ${written(t.ev)}`).toBe(1);
 }
 /** Near a button's upper left corner: the leaving card shrinks and sinks, and its button leaves that spot. */
@@ -350,10 +370,6 @@ async function touchAcrossStall(page: Page, name: string, button: Point, second:
   return { ev, second: downs[1] };
 }
 
-/** Once the page draws again, the place is let go: a touch there later is the player's own. */
-async function letGo(page: Page) {
-  await expect(page.getByTestId('card-pressed-place'), 'the kept place is gone once the page draws again').toHaveCount(0);
-}
 
 test.describe('slippery-pond: a double tap on a card button while the page stalls', () => {
   const loss = pondLoss();
@@ -371,7 +387,6 @@ test.describe('slippery-pond: a double tap on a card button while the page stall
     const tried = await touchAcrossStall(page, name, at, at);
     await page.waitForTimeout(800);
     await waitIdle(page);
-    await letGo(page);
     expect(await moves(page), what).toEqual(want);
     kept(tried, name);
   }
@@ -430,9 +445,140 @@ test.describe('with Reduce Motion on, while the page stalls', () => {
     const restart = corner(await cardButton(page, 'Restart'));
     const tried = await touchAcrossStall(page, 'Restart', restart, restart);
     await page.waitForTimeout(800);
-    await letGo(page);
     expect(await moves(page), 'no slide after the double tap on Restart').toEqual([]);
     kept(tried, 'Restart');
+    expectClean(faults);
+  });
+});
+
+/**
+ * A real stall, with the page's clock left alone (QA's look at #205). The page stalls, in a long task, at the very
+ * moment the card is taken out of it, and the second finger comes down during that stall. When the stall ends the
+ * browser may draw two or three frames before it hands the waiting touch over: a place kept for a few frames is
+ * gone by then. The touch is the card's all the same: it was made before the screen showed anything without it.
+ */
+const STALL = () => {
+  const w = window as any;
+  w.__stall = { armed: 0, at: [] as number[][] };
+  const hasCard = (n: Node) => n instanceof Element && (n.matches('[role="dialog"]') || !!n.querySelector('[role="dialog"]'));
+  const watch = () =>
+    new MutationObserver((recs) => {
+      if (!w.__stall.armed || !recs.some((r) => [...r.removedNodes].some(hasCard))) return;
+      const len = w.__stall.armed;
+      w.__stall.armed = 0;
+      const t = performance.now();
+      // Told to the test at once, over the browser's own line: the page itself won't answer until the stall ends.
+      console.debug('stall begins');
+      while (performance.now() - t < len) {
+        /* the stall */
+      }
+      w.__stall.at.push([t, performance.now()]);
+    }).observe(document, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
+  else watch();
+};
+const STALL_MS = 2500;
+
+
+/** A real double tap (or a tap at `second`) across a real stall that begins as the card is taken out. */
+async function touchInStall(page: Page, name: string, button: Point, second: Point = button): Promise<Tried> {
+  await forget(page);
+  await page.evaluate((n) => ((window as any).__stall.armed = n), STALL_MS);
+  const began = page.waitForEvent('console', { predicate: (m) => m.text() === 'stall begins', timeout: 30_000 });
+  await page.touchscreen.tap(button.x, button.y);
+  await began;
+  // A short beat, as a finger's second tap comes: well inside the stall.
+  await new Promise((r) => setTimeout(r, 150));
+  await page.touchscreen.tap(second.x, second.y);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const ev = await seen(page);
+  const [stall] = await page.evaluate(() => (window as any).__stall.at as number[][]);
+  const click = ev.findIndex((e) => e.type === 'click' && e.button === name);
+  const downs = ev.filter((e) => e.type === 'pointerdown');
+  expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
+  expect(click, `the first touch pressed "${name}": ${written(ev)}`).toBeGreaterThan(-1);
+  expect(stall, 'the page stalled as the card was taken out').toBeTruthy();
+  expect(downs[1].made, `the second finger came down during the stall, after the card was out of the page (made at ${Math.round(downs[1].made)}, stall ${stall.map(Math.round).join(' to ')})`).toBeGreaterThanOrEqual(stall[0]);
+  expect(downs[1].made).toBeLessThanOrEqual(stall[1]);
+  expect(downs[1].card, `the page got the second touch after the card had gone: ${written(ev)}`).toBe(false);
+  return { ev, second: downs[1] };
+}
+
+test.describe('slippery-pond: a double tap on a card button in a real stall as the card goes', () => {
+  const loss = pondLoss();
+  const level = LEVELS.find((l) => l.id === 'slippery-pond')!;
+
+  async function open(page: Page) {
+    await page.addInitScript(STALL);
+    return openAtCard(page, 'slippery-pond', false);
+  }
+  async function lose(page: Page) {
+    await page.evaluate(() => window.__riddle!.getState().restart());
+    await waitIdle(page);
+    for (const [i, move] of loss.moves.entries()) await playMove(page, move, i + 1);
+    await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 60_000 });
+  }
+  async function doubleTap(page: Page, name: string, at: Point, want: unknown[], what: string) {
+    const tried = await touchInStall(page, name, at);
+    await page.waitForTimeout(1200);
+    await waitIdle(page);
+    expect(await moves(page), what).toEqual(want);
+    kept(tried, name);
+  }
+
+  test('"Let\'s go!": the second touch is kept off the ice', async ({ page, faults }) => {
+    await open(page);
+    await doubleTap(page, "Let's go!", (await cardButton(page, "Let's go!")).mid, [], 'no slide after the double tap on "Let\'s go!"');
+    expectClean(faults);
+  });
+
+  test('"Play again": the second touch is kept off the ice, and no slide is made', async ({ page, faults }) => {
+    await open(page);
+    await passCard(page);
+    await winByMoves(page, level);
+    await doubleTap(page, 'Play again', (await cardButton(page, 'Play again')).mid, [], 'no slide after the double tap on "Play again"');
+    expectClean(faults);
+  });
+
+  test('the loss card\'s Undo: one slide undone, and the second touch kept off the ice', async ({ page, faults }) => {
+    await open(page);
+    await passCard(page);
+    await lose(page);
+    await doubleTap(page, 'Undo', (await cardButton(page, 'Undo')).mid, loss.moves.slice(0, -1), 'one slide undone, none made');
+    expectClean(faults);
+  });
+
+  test('the loss card\'s Restart: the second touch is kept off the ice, and no slide is made', async ({ page, faults }) => {
+    await open(page);
+    await passCard(page);
+    await lose(page);
+    await doubleTap(page, 'Restart', corner(await cardButton(page, 'Restart')), [], 'no slide after the double tap on Restart');
+    expectClean(faults);
+  });
+
+  test('a touch on the ice away from the button, made in the stall, makes its slide', async ({ page, faults }) => {
+    const { taps } = await open(page);
+    const go = await cardButton(page, "Let's go!");
+    const first = await pick(page, taps, pondAsks(POND.start), go);
+    onScene(await touchInStall(page, "Let's go!", go.mid, first.at), 'the ice');
+    await moveMade(page, [first.move], 'the slide that the touch made in the stall asked for');
+    expectClean(faults);
+  });
+
+  test('a touch on the button\'s place once the game shows again is the player\'s own, and slides', async ({ page, faults }) => {
+    await open(page);
+    await passCard(page);
+    await winByMoves(page, level);
+    const again = (await cardButton(page, 'Play again')).mid;
+    await page.touchscreen.tap(again.x, again.y);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await waitIdle(page);
+    await page.waitForTimeout(500);
+    await forget(page);
+    await page.touchscreen.tap(again.x, again.y);
+    await page.waitForFunction(() => window.__riddle!.getState().moves.length >= 1, undefined, { timeout: 10_000 });
+    const [down] = (await seen(page)).filter((e) => e.type === 'pointerdown');
+    expect(down.reached, 'the touch went on to the scene').toBe(true);
     expectClean(faults);
   });
 });
