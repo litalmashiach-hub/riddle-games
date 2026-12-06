@@ -115,7 +115,7 @@ for (const type of ['pointerdown', 'click'] as const)
  * Shows a card with one button. Its click takes the card out of the page and hands the button's place to the fix
  * (keepAfterCard, as PlayScreen does when its card is removed), then the page stalls for `stall` ms.
  */
-(window as any).__showCard = (stall: number) => {
+(window as any).__showCard = (stall: number, delay = 0) => {
   document.getElementById('card')?.remove();
   const card = document.createElement('div');
   card.id = 'card';
@@ -128,18 +128,29 @@ for (const type of ['pointerdown', 'click'] as const)
   card.appendChild(btn);
   document.body.appendChild(card);
   const r = btn.getBoundingClientRect();
-  P.card = { shownAt: now(), btn: { x: r.left + r.width / 2, y: r.top + r.height / 2, left: r.left, top: r.top, width: r.width, height: r.height }, stall };
+  P.card = { shownAt: now(), btn: { x: r.left + r.width / 2, y: r.top + r.height / 2, left: r.left, top: r.top, width: r.width, height: r.height }, stall, delay };
+  let pressed = false;
   btn.addEventListener('click', (e) => {
-    const b = btn.getBoundingClientRect();
-    const box = pressedPlace({ left: b.left, top: b.top, width: b.width, height: b.height }, { left: 0, top: 0, width: innerWidth, height: innerHeight });
-    const removedAt = now();
-    card.remove();
-    keepAfterCard(box);
-    const t0 = now();
-    while (now() - t0 < stall) {
-      /* busy: the page is stuck right as the card goes */
-    }
-    P.stalls.push({ kind: 'card', clickTs: e.timeStamp, removedAt, from: t0, to: now(), box });
+    // A leaving card's button does nothing more (as in the game).
+    if (pressed) return;
+    pressed = true;
+    const clickTs = e.timeStamp;
+    const clickAt = now();
+    const go = () => {
+      const b = btn.getBoundingClientRect();
+      const box = pressedPlace({ left: b.left, top: b.top, width: b.width, height: b.height }, { left: 0, top: 0, width: innerWidth, height: innerHeight });
+      const removedAt = now();
+      card.remove();
+      keepAfterCard(box);
+      const t0 = now();
+      while (now() - t0 < stall) {
+        /* busy: the page is stuck right as the card goes */
+      }
+      P.stalls.push({ kind: 'card', clickTs, clickAt, removedAt, from: t0, to: now(), box });
+    };
+    // As in the game, the card can go a while after its button's click (`delay`); or at once.
+    if (delay > 0) setTimeout(go, delay);
+    else go();
   });
   return P.card;
 };
