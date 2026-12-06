@@ -119,7 +119,7 @@ export function cardPlay(c: Ctx) {
     } catch (e) {
       if (!(e instanceof TapFault)) throw e;
       const events = await page.evaluate(() => (window as any).__appEvents?.slice(-40) ?? null).catch((x: unknown) => String(x));
-      log(`card-play: tap fault in ${level.id} at step ${e.step} (${e.kind}): ${e.detail}; page events before it: ${JSON.stringify(events).slice(0, 3000)}`);
+      log(`card-play: tap fault in ${level.id} at step ${e.step} (${e.kind}): ${e.detail}; page events before it: ${JSON.stringify(events)}`);
       return { made, of: moves.length, touches: taps.log.length, fault: `${e.kind} at step ${e.step}: ${e.detail}` };
     }
   };
@@ -219,5 +219,55 @@ export function cardPlay(c: Ctx) {
     return o;
   };
 
-  return { lossRound, againRound, playByTaps };
+  /**
+   * Level 5 only (TEST ONLY): its shortest loss (Pip and Grandpa Mo cross, then the same two are picked to come
+   * back) played by taps `tries` times from a fresh start, with every press, lift and click written down: where it
+   * landed, on what (the label button it is in, if any), and which explorers' labels were lit just before and
+   * 150 ms after. A picture after each touch of the second move. The level is started over through the debug hook.
+   */
+  const probe5 = async (level: LevelCase, rules: any, tries: number) => {
+    const out: any[] = [];
+    const path = lossPath(rules)!;
+    const REC = `() => {
+      const w = window;
+      const lit = () => Array.from(document.querySelectorAll('button[aria-pressed="true"]')).map((b) => (b.getAttribute('aria-label') || '').split(',')[0]);
+      if (!w.__p5) {
+        w.__p5 = [];
+        for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+          document.addEventListener(type, (e) => {
+            const el = e.target;
+            const b = el && el.closest ? el.closest('button') : null;
+            const rec = { type, ts: Math.round(e.timeStamp), x: Math.round(e.clientX), y: Math.round(e.clientY), on: el ? el.tagName : '?', inButton: b ? b.getAttribute('aria-label') : null, detail: e.detail, ptype: e.pointerType, id: e.pointerId, litBefore: lit(), litAfter: null, moves: w.__riddle.getState().moves.length };
+            w.__p5.push(rec);
+            setTimeout(() => { rec.litAfter = lit(); }, 150);
+          }, true);
+        }
+      }
+      w.__p5.length = 0;
+      return true;
+    }`;
+    for (let t = 1; t <= tries; t++) {
+      await page.evaluate(() => { (window as any).__riddle.getState().restart(); return true; });
+      await sleep(2500);
+      await c.waitIdle(page);
+      await c.waitCameraStill(page).catch(() => undefined);
+      await backend.exec(REC);
+      const taps = c.makeTaps(level);
+      const got = await playByTaps(level, path, taps, { lastNoWait: true });
+      await sleep(1500);
+      const events = await backend.exec<any[]>('() => window.__p5.slice()');
+      const now = await backend.exec<any>(NOW);
+      const shot = await c.look(level.number, `probe5-try-${t}-end`);
+      const lost = await page.evaluate(() => (window as any).__riddle.getState().status.kind);
+      const r = { try: t, play: got, status: lost, now, events, touches: taps.log.map((x: any) => ({ what: x.what, at: x.at, onTop: x.onTop })), shot };
+      out.push(r);
+      log(`L05 probe try ${t}: ${got.fault ? `TAP FAULT ${got.fault}` : `lost as planned (${got.made} of ${got.of} moves by taps)`}; status ${lost}; touches ${JSON.stringify(r.touches)}; events ${JSON.stringify(events)}`);
+    }
+    await page.evaluate(() => { (window as any).__riddle.getState().restart(); return true; });
+    await sleep(2500);
+    await c.waitIdle(page);
+    return out;
+  };
+
+  return { lossRound, againRound, playByTaps, probe5 };
 }
