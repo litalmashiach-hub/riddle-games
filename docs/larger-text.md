@@ -117,7 +117,10 @@ need another layout then. At the standard size every one of them is as before.
   most four times a second (`seatHolds`); on a screen turned or resized it looks afresh. Once everything has stood
   still for 0.4 seconds, the place is looked at once more, as within those 3 points a mark can slide a little way
   under the toast and stop there; it then takes a new place where one clears everything. Where no place at all clears
-  them, the toast stays as it was placed round the buttons: a button is never covered to spare a mark. The lane is
+  them (level 8 with the scene turned on a small iPhone: the boxes a level gives for the other things its words
+  name reach across the screen), it takes one that at least keeps clear of Hint's own marks and the numbers its
+  words name, and looks again whenever things move (`sparings`). Where there is none of those either, the toast
+  stays as it was placed round the buttons: a button is never covered to spare a mark. The lane is
   written to the holder's `data-hint-lane`. This holds at every text size, though the test plays the largest
   only: a toast of the standard size is one line at the bottom and seldom reaches a mark.
   A board that numbers its rows and its columns alike gives each label its word (`word: 'row'` or `'column'` on the

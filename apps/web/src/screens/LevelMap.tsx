@@ -217,7 +217,9 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
           </div>
           <div className={`relative w-full before:-inset-x-3 before:-bottom-3 before:-top-10 ${CARD_SHADE}`}>
             <h3 className="text-outline font-display text-card-title font-semibold leading-tight">{entry.title}</h3>
-            <p className="mt-1 line-clamp-2 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
+            {/* The whole teaser: cut to two lines, 14 of the 35 ended in "…" ("Five owls on twenty-five stumps, and not one ma…").
+                The longest takes five lines, and the medallion above gives up the room: the card's height is the screen's. */}
+            <p className="mt-1 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
           </div>
         </div>
       ) : (

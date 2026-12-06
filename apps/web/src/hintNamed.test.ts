@@ -124,9 +124,12 @@ describe('namedBoxes', () => {
     // Put somewhere else since the last frame was drawn: it counts where it is now, under its parent's place.
     flask.position.set(-2, 1, 0);
     expect(namedBoxes(s, []).map(round)).toEqual([{ left: 250, right: 310, top: 80, bottom: 200 }]);
+    // A level's own box says so, for the place that keeps off Hint's marks at the least (hintPlace.ts, `sparings`).
+    expect(namedBoxes(s, []).map((b) => b.given)).toEqual([true]);
     // Hint's own marks count beside it.
     s.scene.add(mark(1, 1));
     s.scene.updateMatrixWorld(true);
     expect(namedBoxes(s, [])).toHaveLength(2);
+    expect(namedBoxes(s, []).map((b) => !!b.given).sort()).toEqual([false, true]);
   });
 });
