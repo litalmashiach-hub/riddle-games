@@ -27,26 +27,60 @@ async function open(page: Page) {
   for (const e of EXPLORERS) await expect(label(page, e)).toBeVisible();
 }
 
-/** Each drawn label (the pill inside the button) on the screen now, once none has moved for a moment. */
-async function settledPills(page: Page): Promise<Record<Explorer, { x: number; y: number; width: number; height: number }>> {
-  let last = '';
-  for (let i = 0; i < 60; i++) {
-    const now = await page.evaluate((names) => {
-      const out: Record<string, { x: number; y: number; width: number; height: number }> = {};
-      for (const [e, name] of Object.entries(names)) {
-        const pill = document.querySelector(`button[aria-label="${name}"] > div`);
-        if (!pill) continue;
-        const r = pill.getBoundingClientRect();
-        out[e] = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
-      }
-      return out;
-    }, Object.fromEntries(EXPLORERS.map((e) => [e, spoken(e)])));
-    const key = JSON.stringify(now);
-    if (key === last && Object.keys(now).length === EXPLORERS.length) return now as Record<Explorer, { x: number; y: number; width: number; height: number }>;
-    last = key;
-    await page.waitForTimeout(250);
-  }
-  throw new Error('the name labels did not come to rest');
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Each drawn label (the pill inside the button) on the screen, once every label takes taps and none has moved for
+ * a while. Two things are waited on, both read from the page on its own drawn frames (not on a timer):
+ *  - every label's button is switched on. The game switches the labels off while someone walks, and back on when
+ *    the walk is over; each label is its own little page root, redrawn in its own turn, so on a slow page a label
+ *    can sit still, looking ready, while its button still lets a touch through to the scene behind it;
+ *  - no label has moved for 4 drawn frames and 300 ms. Two readings 250 ms apart are not enough: on a page that
+ *    draws under 4 frames a second they can be two readings of one frame while someone still walks back.
+ * The same wait as level 9 and 11's (level-9-11-newcomer.spec.ts).
+ */
+async function settledPills(page: Page): Promise<Record<Explorer, Box>> {
+  const names = Object.fromEntries(EXPLORERS.map((e) => [e, spoken(e)]));
+  const token = `${Date.now()}-${Math.random()}`;
+  const found = await page
+    .waitForFunction(
+      ({ names, token }) => {
+        const w = window as unknown as { __pillsAtRest?: { token: string; key: string; since: number; frames: number } };
+        const out: Record<string, { x: number; y: number; width: number; height: number }> = {};
+        for (const [e, name] of Object.entries(names)) {
+          const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+          const pill = button?.querySelector(':scope > div');
+          if (!button || !pill || button.disabled || getComputedStyle(button).pointerEvents === 'none') return false;
+          const r = pill.getBoundingClientRect();
+          if (r.width === 0) return false;
+          out[e] = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+        }
+        const key = JSON.stringify(out);
+        const now = performance.now();
+        const seen = w.__pillsAtRest;
+        if (!seen || seen.token !== token || seen.key !== key) {
+          w.__pillsAtRest = { token, key, since: now, frames: 1 };
+          return false;
+        }
+        seen.frames += 1;
+        return seen.frames >= 4 && now - seen.since >= 300 ? out : false;
+      },
+      { names, token },
+      { polling: 'raf', timeout: 30_000 },
+    )
+    .catch(async (err: Error) => {
+      // Say which labels kept the test waiting, not only that the time ran out.
+      const off = await page.evaluate(
+        (names) =>
+          Object.values(names).filter((name) => {
+            const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+            return !button || button.disabled || getComputedStyle(button).pointerEvents === 'none';
+          }),
+        names,
+      );
+      throw new Error(off.length ? `these name labels take no taps after 30 s: ${off.join('; ')}` : `the name labels did not come to rest in 30 s (${err.message})`);
+    });
+  return (await found.jsonValue()) as Record<Explorer, Box>;
 }
 
 const picked = (page: Page) =>
@@ -61,7 +95,7 @@ async function tapLabel(page: Page, e: Explorer, want: Explorer[], where: string
   await page.waitForTimeout(500);
 }
 
-const overlaps = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
+const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test.describe('level 5: the name labels', () => {
