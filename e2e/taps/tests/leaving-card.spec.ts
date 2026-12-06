@@ -606,9 +606,16 @@ test.describe('slippery-pond: an iPhone touch numbered below zero, as the card g
     await page.addInitScript(NOTE_CLICKS_REACHED);
     await openAtCard(page, 'slippery-pond');
     const go = await cardButton(page, "Let's go!");
-    // Beside the kept place (the button with a 12 px margin), on the same line: where touch adjustment may send it.
-    const moved: Point = { x: go.box.x + go.box.width + 12 + 24, y: go.mid.y };
-    expect(moved.x, 'the moved click is on the screen').toBeLessThan(page.viewportSize()!.width - 4);
+    // Just beside the kept place (the button with a 12 px margin), where touch adjustment may send it: to the right,
+    // or where the screen has no room there (the button sits near the edge on a small iPhone), to the left or above.
+    const size = page.viewportSize()!;
+    const away = 12 + 24;
+    const moved = [
+      { x: go.box.x + go.box.width + away, y: go.mid.y },
+      { x: go.box.x - away, y: go.mid.y },
+      { x: go.mid.x, y: go.box.y - away },
+    ].find((p) => p.x > 4 && p.y > 4 && p.x < size.width - 4 && p.y < size.height - 4);
+    if (!moved) throw new Error('no room on the screen beside the button');
 
     await forget(page);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
