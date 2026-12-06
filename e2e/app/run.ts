@@ -414,6 +414,13 @@ async function main() {
               log(`L${nn(level.number)}: loss round stopped: ${(r as any).lossRoundError}`);
               r.shots.push(await shot(`L${nn(level.number)}-loss-round-error`));
             }
+            if (args.probe5 && level.id === 'bridge-and-torch') {
+              try {
+                (r as any).probe5 = await cards.probe5(level, await levelRules(level.dir), Number(args.probe5));
+              } catch (e) {
+                log(`L05 probe stopped: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
+              }
+            }
             const left = await page.evaluate(() => { const s = (window as any).__riddle.getState(); return { moves: s.moves.length, kind: s.status.kind, busy: !!s.busy }; });
             if (left.moves !== 0 || left.kind !== 'playing') {
               await page.evaluate(() => { (window as any).__riddle.getState().restart(); return true; });
