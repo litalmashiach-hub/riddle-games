@@ -4,7 +4,7 @@ import { DIRS, POND, SIZE as POND_SIZE, type Dir, type Move as PondMove, type St
 import { SOLVED, START as TILES_START, SIZE as TILES_SIZE, canSlide } from '../../../levels/19-picture-tiles/src/rules';
 import { LEVELS } from '../../levels';
 import { expect, expectClean, playMove, seedProgress, test, waitForSession } from '../../tests/fixtures';
-import { READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Vec3 } from '../harness';
+import { ALLOW_FAKE_POINTER, READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Vec3 } from '../harness';
 
 /**
  * A card that is leaving lets a tap through to the scene (apps/web/src/cardLeave.ts).
@@ -579,6 +579,70 @@ test.describe('slippery-pond: a double tap on a card button in a real stall as t
     await page.waitForFunction(() => window.__riddle!.getState().moves.length >= 1, undefined, { timeout: 10_000 });
     const [down] = (await seen(page)).filter((e) => e.type === 'pointerdown');
     expect(down.reached, 'the touch went on to the scene').toBe(true);
+    expectClean(faults);
+  });
+});
+
+/**
+ * An iPhone's touch, as WebKit hands it to the page (task PXyhH's simulator logs): its number is below zero
+ * (-1904263070 and on, one run), and iOS can move its click onto something near the finger ("touch adjustment"),
+ * off the place the card kept. The click carries the touch's own number. The place must know the click by that
+ * number: a guard that took a number below zero for "no pointer" judged it by where it landed, let it through
+ * to whatever lay there, and kept waiting for a click that had already come.
+ *
+ * Chromium numbers its touches above zero, so this touch is sent as pointer events, with the number iOS gave.
+ */
+const IOS_TOUCH = -1904263070;
+/** Goes on the page before the game: each click that went on into the page past the window. */
+const NOTE_CLICKS_REACHED = () => {
+  const w = window as any;
+  w.__clicksReached = [];
+  document.addEventListener('click', (e) => w.__clicksReached.push((e as PointerEvent).pointerId ?? null), true);
+};
+
+test.describe('slippery-pond: an iPhone touch numbered below zero, as the card goes in a stall', () => {
+  test('the second touch of a double tap on "Let\'s go!" is kept, and so is its click, though iOS moves it off the place', async ({ page, faults }) => {
+    await page.addInitScript(ALLOW_FAKE_POINTER, IOS_TOUCH);
+    await page.addInitScript(NOTE_CLICKS_REACHED);
+    await openAtCard(page, 'slippery-pond');
+    const go = await cardButton(page, "Let's go!");
+    // Beside the kept place (the button with a 12 px margin), on the same line: where touch adjustment may send it.
+    const moved: Point = { x: go.box.x + go.box.width + 12 + 24, y: go.mid.y };
+    expect(moved.x, 'the moved click is on the screen').toBeLessThan(page.viewportSize()!.width - 4);
+
+    await forget(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+    await page.touchscreen.tap(go.mid.x, go.mid.y);
+    // One stall as long as the whole leave (see touchAcrossStall): the card is gone from the page.
+    await page.clock.fastForward(2000);
+    await expect(page.getByRole('dialog'), 'the card has left the page in the stall').toHaveCount(0);
+    await page.evaluate(() => ((window as any).__clicksReached = []));
+    const sent = await page.evaluate(
+      ([id, at, to]) => {
+        const send = (type: string, p: { x: number; y: number }, extra: object = {}) => {
+          const el = document.elementFromPoint(p.x, p.y) ?? document.body;
+          const init = { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y, pointerId: id, pointerType: 'touch', isPrimary: true, ...extra };
+          el.dispatchEvent(new PointerEvent(type, init));
+          return el.tagName;
+        };
+        send('pointerdown', at, { button: 0, buttons: 1 });
+        send('pointerup', at, { button: 0, buttons: 0 });
+        return send('click', to, { button: 0, buttons: 0, detail: 1 });
+      },
+      [IOS_TOUCH, go.mid, moved] as const,
+    );
+    const ev = await seen(page);
+    const reached = await page.evaluate(() => (window as any).__clicksReached as (number | null)[]);
+    await page.clock.resume();
+    await page.waitForTimeout(800);
+    await waitIdle(page);
+
+    const downs = ev.filter((e) => e.type === 'pointerdown');
+    expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
+    expect(downs[1].card, `the card had gone when the second finger came down: ${written(ev)}`).toBe(false);
+    expect(downs[1].reached, `the second touch was kept off the scene: ${written(ev)}`).toBe(false);
+    expect(reached, `the second touch's click, moved onto the ${sent}, was kept: clicks that went on into the page: ${JSON.stringify(reached)}`).toEqual([]);
+    expect(await moves(page), 'no slide after the double tap on "Let\'s go!"').toEqual([]);
     expectClean(faults);
   });
 });

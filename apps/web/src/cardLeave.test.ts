@@ -97,6 +97,74 @@ describe('the place kept after the card is gone', () => {
     expect(k.done).toBe(true);
   });
 
+  describe('iPhone touches numbered below zero', () => {
+    // iOS numbers touches by a count that can run below zero; these are from an iPhone SE simulator's touch log.
+    const touch = -1904263070;
+    /** Where iOS can move a touch's click: onto a button near the finger ("touch adjustment"), outside the place. */
+    const moved = { x: box.left + box.width + 20, y: box.top - 20 };
+
+    it('keeps the click of a kept touch by its own number, wherever iOS moves it, and then lets go', () => {
+      const k = afterStall();
+      expect(k.down({ pointerId: touch, ...on, made: 1400, now: 2900 })).toBe(true);
+      expect(k.keeps(touch)).toBe(true);
+      expect(k.lifted(touch, false)).toBe(true);
+      expect(k.click({ pointerId: touch, ...moved, detail: 1 })).toBe(true);
+      // A later touch of the player's own, after the scene showed: nothing is owed any more, and the place is let go.
+      expect(k.down({ pointerId: touch + 1, ...off, made: 2800, now: 2950 })).toBe(false);
+      expect(k.done).toBe(true);
+    });
+
+    it('lets the click of a touch that was not kept through, though it lands on the place', () => {
+      const k = afterStall();
+      k.down({ pointerId: touch, ...on, made: 1400, now: 2900 });
+      k.lifted(touch, false);
+      k.click({ pointerId: touch, ...on, detail: 1 });
+      // The player's own touch, made after the scene showed: not kept, nor is its click.
+      expect(k.down({ pointerId: touch + 1, ...on, made: 2800, now: 2950 })).toBe(false);
+      expect(k.lifted(touch + 1, false)).toBe(false);
+      expect(k.click({ pointerId: touch + 1, ...on, detail: 1 })).toBe(false);
+    });
+
+    it('a cancelled touch below zero is owed no click', () => {
+      const k = afterStall();
+      k.down({ pointerId: touch, ...on, made: 1400, now: 2900 });
+      k.lifted(touch, true);
+      expect(k.click({ pointerId: touch, ...on, detail: 1 })).toBe(false);
+    });
+  });
+
+  describe('clicks no pointer made (number -1, or none), as before', () => {
+    it('a key, a screen reader or a script (-1, no press counted) is never kept', () => {
+      const k = afterStall();
+      k.down({ pointerId: 3, ...on, made: 1400, now: 2900 });
+      k.lifted(3, false);
+      expect(k.click({ pointerId: -1, ...on, detail: 0 })).toBe(false);
+      // The kept touch's own click still comes, and is kept.
+      expect(k.click({ pointerId: 3, ...on, detail: 1 })).toBe(true);
+    });
+
+    it('-1 with a press counted goes by the place alone, as a click with no number does', () => {
+      const k = afterStall();
+      k.down({ pointerId: 4, ...on, made: 1400, now: 2900 });
+      k.lifted(4, false);
+      expect(k.click({ pointerId: -1, ...off, detail: 1 })).toBe(false);
+      expect(k.click({ pointerId: -1, ...on, detail: 1 })).toBe(true);
+      expect(k.done).toBe(false);
+      k.down({ pointerId: 5, ...off, made: 2800, now: 2950 });
+      expect(k.done).toBe(true);
+    });
+
+    it('a mouse (number 1) and pointer 0 are still pointers: their click goes by number, not by place', () => {
+      for (const id of [0, 1]) {
+        const k = afterStall();
+        k.down({ pointerId: id, ...on, made: 1400, now: 2900 });
+        k.lifted(id, false);
+        expect(k.click({ pointerId: id + 50, ...on, detail: 1 })).toBe(false);
+        expect(k.click({ pointerId: id, ...off, detail: 1 })).toBe(true);
+      }
+    });
+  });
+
   it('counts two frames before the scene is known to show', () => {
     const k = new AfterCard(box);
     expect(FRAMES_AFTER).toBe(2);
