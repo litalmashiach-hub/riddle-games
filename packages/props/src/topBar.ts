@@ -15,6 +15,13 @@ export const TOP_BAR = '[data-top-bar]';
 /** Room kept between the top bar and what a level pins under it. */
 export const TOP_BAR_GAP = 6;
 
+/**
+ * What a level pins under the top bar at a fixed place on the screen: level 5's torch clock and level 12's weighing
+ * ledger. The website's "Turn your phone sideways" tip, shown under the bar on an upright phone, steps down below
+ * them rather than being drawn under or over them (apps/web/src/tipPlace.ts).
+ */
+export const UNDER_BAR = '[data-under-bar]';
+
 /** How often the bar is measured again, in milliseconds: it changes only with the screen and the text size. */
 const REMEASURE_MS = 250;
 
