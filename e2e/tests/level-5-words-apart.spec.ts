@@ -8,7 +8,7 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  *
  * When the torch dies every explorer says something in a bubble over their eyes. Each bubble used to sit at a
  * fixed height over its explorer, and where explorers stood close the bubbles lay over each other: in the iPad app,
- * on the iPad Pro 13-inch, the walker's "Pfft… uh-oh!" lay on Grandpa Mo's "Is it bedtime?" mid-bridge, and in
+ * on the iPad mini and the iPad Pro 13-inch, the walker's "Pfft… uh-oh!" lay on Grandpa Mo's "Is it bedtime?" mid-bridge, and in
  * Chromium at an iPad mini's size two pairs met on the banks. The bubbles now step aside for each other, and keep off
  * the torch clock and the top bar. The name tags of explorers who stand side by side (Bram's and Grandpa Mo's at the
  * start) were 3 pixels apart, which read as one touching pair on an iPad; they now keep 6.
@@ -55,7 +55,7 @@ async function crowded(page: Page): Promise<{ words: string[]; tags: string[]; a
       const near = (a: B, b: B, g: number) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > -g && Math.min(a.b, b.b) - Math.max(a.t, b.t) > -g;
       const out: string[] = [];
       // A bubble is judged once it has popped in: on the way it swells a little past its size, for a third of a second.
-      const speech = [...document.querySelectorAll('[data-testid="speech"]')]
+      const speech = [...document.querySelectorAll('[data-speech]')]
         .filter((el) => el.getAnimations().length === 0)
         .map((el) => box(`"${el.textContent}"`, el))
         .filter((b): b is B => !!b);
@@ -121,7 +121,7 @@ test.describe('level 5: words apart', () => {
         await page.waitForFunction(() => window.__riddle!.getState().moves.length === 0);
         for (const [i, m] of path.slice(0, -1).entries()) await playMove(page, m, i + 1);
         await page.evaluate((m) => window.__riddle!.getState().play(m), path[path.length - 1]);
-        await expect(page.getByTestId('speech')).toHaveCount(4, { timeout: 15_000 });
+        await expect(page.locator('[data-speech]')).toHaveCount(4, { timeout: 15_000 });
         speechSeen++;
         await watch(page, 2500, `loss ${n + 1}, in the dark`, seen);
       }

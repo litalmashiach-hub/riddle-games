@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
-import { HintRing, HUD_PANEL, RefusalMark, useRefusal, type Mood } from '@riddle/props';
+import { Bubble, HintRing, HUD_PANEL, RefusalMark, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -157,8 +157,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     const out: LabelObstacle[] = [{ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } }];
     for (const el of document.querySelectorAll<HTMLElement>(SPEECH_AVOID)) {
       const r = el.getBoundingClientRect();
-      // Only what is drawn: not a screen reader's hidden list, nor a bar the page has hidden.
-      if (r.width < 8 || r.height < 8 || r.bottom > clock.bottom || getComputedStyle(el).visibility === 'hidden') continue;
+      // Not a screen reader's list, drawn at a pixel's size. The top bar is kept clear also while the loss card hides
+      // it: else the bubbles would hop up into its place as the card comes.
+      if (r.width < 8 || r.height < 8 || r.bottom > clock.bottom) continue;
       out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });
     }
     return out;
@@ -597,9 +598,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             </Html>}
             <DarkEyes flame={flame} height={EYE_HEIGHT[e]} seed={i} />
             {dark && (
-              <SpeechBubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} spreadRef={talk.ref(e)} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>
+              <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} spreadRef={talk.ref(e)} stem={<LabelStem />} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>
                 {cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}
-              </SpeechBubble>
+              </Bubble>
             )}
           </group>
         );
@@ -704,37 +705,5 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
       <Burst trigger={burst} position={[6.8, 1.8, -1.8]} />
     </group>
-  );
-}
-
-/**
- * @riddle/props' speech bubble, drawn the same, with a wrapper that `useLabelSpread` moves: it steps aside from the
- * other bubbles, with a thin line back to its explorer when it has moved far.
- */
-function SpeechBubble({ position, tone, spreadRef, children }: { position: Vec3; tone: 'white' | 'gold'; spreadRef: (el: HTMLElement | null) => void; children: string }) {
-  return (
-    <Html position={position} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-      <div ref={spreadRef} style={LABEL_WRAP}>
-        <div
-          data-testid="speech"
-          style={{
-            background: tone === 'gold' ? '#ffd166' : '#ffffff',
-            color: '#1f2937',
-            padding: '4px 12px',
-            borderRadius: 999,
-            fontFamily: FONT,
-            fontWeight: 700,
-            fontSize: 20,
-            boxShadow: '0 6px 16px rgba(0,0,0,.3)',
-            whiteSpace: 'nowrap',
-            animation: 'riddle-pop .35s cubic-bezier(.34,1.56,.64,1)',
-          }}
-        >
-          {children}
-        </div>
-        <LabelStem />
-      </div>
-      <style>{`@keyframes riddle-pop{from{transform:scale(0)}to{transform:scale(1)}}`}</style>
-    </Html>
   );
 }
