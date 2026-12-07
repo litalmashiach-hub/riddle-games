@@ -1,45 +1,43 @@
-name: QA app play of every level at 1d07f0b (test only)
+name: QA iPad play of every level at 1d07f0b (test only)
 
-# TEST ONLY, never for merging. Branch test/app-play-1d07f0b-MLamb: the launch head 1d07f0b (pull request 204 after
-# #207, #208 and #209) with test tools only on top (e2e/app, the read-only test hooks for the app build), built
-# unsigned as the iOS app for the simulator on a hosted Mac, then every level played to a win by real touches
-# (e2e/app, Appium with XCUITest), with the card screens: "Let's go!", the loss card's Undo and Restart, the win
-# card's "Play again" (then the level won again by taps) and "Next level"; level 5's quick loss repeated (probe5).
-# Four play jobs side by side, one per entry of e2e/app/final-plan.json (two iPhones, levels split in two halves).
-# Results go to the branch test/app-play-1d07f0b-MLamb-out, one folder for each job. No signing, no secrets.
+# TEST ONLY, never for merging. Branch test/ipad-play-1d07f0b-P2b96: the launch head 1d07f0b (pull request 204)
+# with test tools only on top (e2e/app, the two read-only test hook lines for the app build), built unsigned as the
+# iOS app for the simulator on a hosted Mac, then played held sideways on the smallest and the largest iPad: every
+# level to a win by real touches, with the card screens ("Let's go!", the loss card's Undo and Restart, "Play again"
+# and a second win, "Next level"), level 5's quick loss repeated, and a newcomer's level 1 twice. Each iPad plays
+# levels 1-17 and then, on a new Mac, 18-35, so this run holds at most two Macs; the large iPad starts ten minutes
+# after the small one. Jobs are set in e2e/app/ipad-plan.json. Results go to test/ipad-play-1d07f0b-P2b96-out.
+# No signing, no secrets.
 
 on:
   push:
-    branches: ['test/app-play-1d07f0b-MLamb']
+    branches: ['test/ipad-play-1d07f0b-P2b96']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-app-play-1d07f0b
+  group: qa-ipad-play-1d07f0b
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/app-play-1d07f0b-MLamb-out
+  OUT_BRANCH: test/ipad-play-1d07f0b-P2b96-out
 
 jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      a: ${{ steps.read.outputs.a }}
-      b: ${{ steps.read.outputs.b }}
-      c: ${{ steps.read.outputs.c }}
-      d: ${{ steps.read.outputs.d }}
+      mini-a: ${{ steps.read.outputs.mini-a }}
+      mini-b: ${{ steps.read.outputs.mini-b }}
+      pro-a: ${{ steps.read.outputs.pro-a }}
+      pro-b: ${{ steps.read.outputs.pro-b }}
     steps:
       - uses: actions/checkout@v4
       - id: read
         run: |
-          echo "a=$(jq -c '.a // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          echo "b=$(jq -c '.b // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          echo "c=$(jq -c '.c // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          echo "d=$(jq -c '.d // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          cat e2e/app/final-plan.json
+          for k in mini-a mini-b pro-a pro-b; do echo "$k=$(jq -c --arg k "$k" '.[$k] // empty' e2e/app/ipad-plan.json)" >> "$GITHUB_OUTPUT"; done
+          cat e2e/app/ipad-plan.json
 
   build:
     runs-on: macos-26
@@ -60,7 +58,7 @@ jobs:
         run: |
           xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           xcrun simctl list runtimes
-          xcrun simctl list devicetypes | grep -iE "ipad|iphone"
+          xcrun simctl list devicetypes | grep -i ipad
       - name: App content with the read-only test hooks, synced into the iOS project
         run: |
           VITE_APP_TEST_HOOKS=1 pnpm build:app
@@ -79,13 +77,21 @@ jobs:
           name: app
           path: app.tgz
 
-  play-a:
+  # The large iPad's first Mac is asked for ten minutes after the small one's: two asked for at once have lost one.
+  stagger:
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: sleep 600
+
+  mini-a:
     needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.a != '' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.mini-a != '' }}
     runs-on: macos-26
     timeout-minutes: 300
     env:
-      PLAN: ${{ needs.plan.outputs.a }}
+      PLAN: ${{ needs.plan.outputs.mini-a }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
@@ -110,13 +116,13 @@ jobs:
         if: always()
         run: e2e/app/ipad-job.sh publish
 
-  play-b:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.b != '' }}
+  pro-a:
+    needs: [plan, build, stagger]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.pro-a != '' }}
     runs-on: macos-26
     timeout-minutes: 300
     env:
-      PLAN: ${{ needs.plan.outputs.b }}
+      PLAN: ${{ needs.plan.outputs.pro-a }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
@@ -141,13 +147,15 @@ jobs:
         if: always()
         run: e2e/app/ipad-job.sh publish
 
-  play-c:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.c != '' }}
+  # The second half of each iPad runs on a new Mac once its first half has ended, whatever its result.
+
+  mini-b:
+    needs: [plan, build, mini-a]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.mini-b != '' }}
     runs-on: macos-26
     timeout-minutes: 300
     env:
-      PLAN: ${{ needs.plan.outputs.c }}
+      PLAN: ${{ needs.plan.outputs.mini-b }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
@@ -172,13 +180,13 @@ jobs:
         if: always()
         run: e2e/app/ipad-job.sh publish
 
-  play-d:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.d != '' }}
+  pro-b:
+    needs: [plan, build, pro-a]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.pro-b != '' }}
     runs-on: macos-26
     timeout-minutes: 300
     env:
-      PLAN: ${{ needs.plan.outputs.d }}
+      PLAN: ${{ needs.plan.outputs.pro-b }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
