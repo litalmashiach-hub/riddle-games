@@ -1,6 +1,6 @@
 import type { RiddleLevel } from '@riddle/engine';
 import { rules, type Move, type State } from './rules';
-import { END_DELAY_MS, MOVE_MS, Scene } from './Scene';
+import { MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
   id: 'bridge-and-torch',
@@ -23,7 +23,7 @@ const level: RiddleLevel<State, Move> = {
   // Every win takes 5 crossings, so the time is what a player has to watch, not the count.
   starLine: 'Get everyone over before the torch burns out, with no hint, for three stars.',
   moveDurationMs: MOVE_MS,
-  endDelayMs: END_DELAY_MS,
+  endDelayMs: 2800,
   camera: { position: [0, 4.6, 9.4], target: [0, -0.1, 0], fov: 46, fitAspect: 2 },
   Scene,
 };

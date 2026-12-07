@@ -13,7 +13,7 @@ import { expect, expectClean, passRulesCard, playMove, seedProgress, test, waitF
  *  - the hint stays up until a move or its own close button, and asking again for the same hint shows it again
  *    without counting a second one (hint.spec.ts holds the rest of Hint);
  *  - level 26: the "turns until moonset" pill stands clear of the back row's crystals, at iPhone and iPad sizes;
- *  - level 5: the explorers' words in the dark are gone when the "Oh no!" card is up.
+ *  - level 5: the explorers' words in the dark are hidden once the "Oh no!" card is up.
  *
  * Every tap is a touch on the screen. Sizes are set in the test, on the `iphone-landscape` project only, as
  * level-5-words-apart.spec.ts does; the `iphone-small-landscape` project runs the size it has.
@@ -35,7 +35,10 @@ const sizesHere = () => (test.info().project.name === 'iphone-landscape' ? SIZES
 async function openLevel(page: Page, id: string) {
   const l = level(id);
   await seedProgress(page, Object.fromEntries(LEVELS.filter((x) => x.number < l.number).map((x) => [x.id, 3])));
-  await page.goto(`?debug&quality=low#/level/${id}`);
+  // A fresh page at each size: the same address again would only be a jump within the page, with no rules card. The
+  // run left at the last size is forgotten, or the level would pick up where it stood (the stars are seeded again).
+  await page.evaluate(() => localStorage.clear()).catch(() => {});
+  await page.goto(`?debug&quality=low&w=${page.viewportSize()!.width}#/level/${id}`);
   await waitForSession(page, id);
   await passRulesCard(page, l.title);
   await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 180_000 });
@@ -215,7 +218,7 @@ test('level 26: the "turns until moonset" pill stands clear of the back row\'s c
 
 // ---- Level 5: the words in the dark and the loss card ----
 
-test('level 5: the explorers\' words in the dark are gone when the "Oh no!" card is up', async ({ page, faults }) => {
+test('level 5: the explorers\' words in the dark are hidden once the "Oh no!" card is up', async ({ page, faults }) => {
   for (const size of sizesHere()) {
     if (size) await page.setViewportSize(size);
     await openLevel(page, 'bridge-and-torch');
@@ -226,8 +229,9 @@ test('level 5: the explorers\' words in the dark are gone when the "Oh no!" card
     await expect(page.locator('[data-speech]'), `at ${sizeOf(page)}: the explorers speak in the dark`).toHaveCount(4, { timeout: 15_000 });
     const lost = page.getByRole('dialog', { name: 'Oh no!' });
     await expect(lost).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('[data-speech]'), `at ${sizeOf(page)}: none of their words is left round the card`).toHaveCount(0);
-    await expect(page.getByText('Who blew it out?!')).toHaveCount(0);
+    // Hidden the moment the card is up (a slow page draws them late; they still never stand round the card).
+    await expect(page.locator('[data-speech]').filter({ visible: true }), `at ${sizeOf(page)}: none of their words is left round the card`).toHaveCount(0, { timeout: 1000 });
+    await expect(page.getByText('Who blew it out?!').filter({ visible: true })).toHaveCount(0);
     // Undo brings the level back, with no words left over.
     await lost.getByRole('button', { name: 'Undo' }).tap();
     await expect(lost).toBeHidden();

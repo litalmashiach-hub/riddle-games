@@ -26,15 +26,14 @@ const STEP_MS = 450;
 /** Slower explorers take visibly longer on the bridge. */
 const walkMs = (minutes: number) => 800 + minutes * 170;
 export const MOVE_MS = PREP_MS + walkMs(10) + STEP_MS;
-/** From the end of the losing crossing to the "Oh no!" card (the level's `endDelayMs`). */
-export const END_DELAY_MS = 2800;
-/**
- * How long before the "Oh no!" card the explorers' words in the dark go. Left up, they stuck out round the card's
- * edges ("Who blew it out?!" half under it); the dark and the frightened eyes stay behind it. As level 1's gag words.
- */
-const WORDS_GO_BEFORE_CARD_MS = 300;
 
 const FONT = 'Fredoka, system-ui, sans-serif';
+/**
+ * The explorers' words in the dark go once a card is up: left there, they stuck out round the "Oh no!" card's edges
+ * ("Who blew it out?!" half under it). Tied to the card itself, not to a timer, so a slow page can't leave them up
+ * under it or take them away before they were seen. The dark and the frightened eyes stay behind the card.
+ */
+const DARK_WORDS_CSS = 'body:has([role="dialog"]) div:has(> [data-speech] [data-dark-words]){visibility:hidden}';
 /** The name labels' stacking on the page: drei's <Html> gives each a z-index from 0 to this by its distance. */
 const NAME_Z = 4;
 /** The torch clock lies above every name label, so none is ever drawn over its minutes. */
@@ -128,8 +127,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const [picked, setPicked] = useState<Explorer[]>([]);
   const [burst, setBurst] = useState(0);
   const [dark, setDark] = useState(false);
-  // The words in the dark are up: they go just before the "Oh no!" card comes.
-  const [talking, setTalking] = useState(false);
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
 
@@ -196,7 +193,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     lastCount.current = moveCount;
     setPicked([]);
     setDark(false);
-    setTalking(false);
     flame.outAt = null;
     cross.current = null;
     // The torch's last fizzle, if it is still to come, belongs to the crossing that just ended.
@@ -222,16 +218,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     };
     sfx.row();
     if (outAt != null) {
-      const t = setTimeout(() => {
-        setDark(true);
-        setTalking(true);
-      }, PREP_MS + outAt * walk);
-      // The card comes END_DELAY_MS after the move's whole time, however soon the torch went out.
-      const quiet = setTimeout(() => setTalking(false), MOVE_MS + END_DELAY_MS - WORDS_GO_BEFORE_CARD_MS);
-      return () => {
-        clearTimeout(t);
-        clearTimeout(quiet);
-      };
+      const t = setTimeout(() => setDark(true), PREP_MS + outAt * walk);
+      return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveCount, resetCount]);
@@ -624,9 +612,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               </div>
             </Html>}
             <DarkEyes flame={flame} height={EYE_HEIGHT[e]} seed={i} />
-            {dark && talking && (
+            {dark && (
               <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} spreadRef={talk.ref(e)} stem={<LabelStem />} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>
-                {cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}
+                <span data-dark-words="">{cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}</span>
+                <style>{DARK_WORDS_CSS}</style>
               </Bubble>
             )}
           </group>
