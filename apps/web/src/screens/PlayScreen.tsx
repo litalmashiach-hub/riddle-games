@@ -334,11 +334,15 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
       <AnimatePresence>
         {hintText && (
           <motion.div initial={{ y: HINT_SLIDE, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: HINT_SLIDE, opacity: 0 }} className="pointer-events-none absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+2.75rem+1.5rem*var(--text-grow))] z-10 flex justify-center px-4 short:bottom-[max(0.75rem,env(safe-area-inset-bottom))] short:px-28 grown:short:pr-36" data-hint-lift="0">
-            <div ref={hintPill} data-testid="hint-toast" data-refusal-avoid className="flex items-center gap-3 rounded-2xl bg-amber-300 py-2 pl-5 pr-2.5 font-display text-lg font-semibold text-amber-950 shadow-xl max-sm:text-base max-sm:leading-snug short:py-2 short:pl-4 short:pr-2">
-              <span>💡 {hintText}</span>
-              {/* Closes the hint. Its cross is drawn by CSS, so the toast's words are its whole text, for VoiceOver's live
-                  reading too. Only this button takes a touch: the rest of the toast lets touches through to the scene. */}
-              <motion.button type="button" aria-label="Close" onClick={() => setHintText(null)} exit={{ pointerEvents: 'none' }} className="touch-44 pointer-events-auto inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-950/15 text-sm leading-none text-amber-950 after:content-['✕']" />
+            <div ref={hintPill} data-testid="hint-toast" data-refusal-avoid className="relative rounded-2xl bg-amber-300 py-2 pl-4 pr-6 font-display text-lg font-semibold text-amber-950 shadow-xl max-sm:text-base max-sm:leading-snug short:py-2 short:pl-3 short:pr-5 short:text-base">
+              💡 {hintText}
+              {/* Closes the hint. It sits in the toast's right padding, the padding only shifted from left to right (the
+                  same 2.5rem in all, 2rem held sideways), so the toast is exactly as large as without it and finds the
+                  same free place over the scene: a wider toast found none at the small iPhone's size with the largest
+                  text. Its pad for a finger is 44 points all the same (`touch-44`). Its cross is drawn
+                  by CSS, so the toast's words are its whole text, for VoiceOver's live reading too. Only this button
+                  takes a touch: the rest of the toast lets touches through to the scene. */}
+              <motion.button type="button" aria-label="Close" onClick={() => setHintText(null)} exit={{ pointerEvents: 'none' }} className="touch-44 pointer-events-auto absolute right-1.5 top-1/2 inline-flex size-3.5 short:right-1 -translate-y-1/2 items-center justify-center rounded-full bg-amber-950/15 text-[0.5625rem] leading-none text-amber-950 after:content-['✕']" />
             </div>
           </motion.div>
         )}
