@@ -25,6 +25,7 @@ import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLe
 import { useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { HINT_SLIDE, useLiftClear, type NamedBox } from '../hintPlace';
+import { TIP_SLIDE, useTipClear } from '../tipPlace';
 import { namedBoxes, type StageView } from '../hintNamed';
 import { hintPlaceNames } from '../placeNames';
 import { DrawOnChange } from '../components/DrawOnChange';
@@ -143,6 +144,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
     const t = setTimeout(() => setRotateTip(false), 4500);
     return () => clearTimeout(t);
   }, [showRules]);
+  // The tip steps down below what a level pins under the top bar (level 5's clock, level 12's ledger), which stays put.
+  const rotateTipHolder = useRef<HTMLDivElement>(null);
+  useTipClear(rotateTip, rotateTipHolder);
 
   useEffect(() => {
     if (!hintText) return;
@@ -269,8 +273,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
 
       {/* Top bar. Sideways on a phone the counter moves beside the home button, so the top middle stays free for a level's own labels.
           The counter, the level name and the round buttons use the tinted readout glass, so they stay readable over a white sky.
-          The counter and the level name are marked data-hud-panel: a refused tap's note (RefusalMark) steps aside from them, as it is drawn under them. */}
-      <div ref={topBar} className={`safe-top pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 transition-opacity duration-300 sm:p-4 short:justify-start short:pt-2 ${cardOpen ? 'invisible opacity-0' : ''}`}>
+          The counter and the level name are marked data-hud-panel: a refused tap's note (RefusalMark) steps aside from them, as it is drawn under them.
+          The row is marked data-top-bar: what a level pins under the bar keeps below it (packages/props/src/topBar.ts). */}
+      <div ref={topBar} data-top-bar className={`safe-top pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 transition-opacity duration-300 sm:p-4 short:justify-start short:pt-2 ${cardOpen ? 'invisible opacity-0' : ''}`}>
         <div className="pointer-events-auto flex items-center gap-2">
           <Button onClick={onExit} tone="readout" aria-label="Back to levels" className="!px-3">
             <HomeIcon />
@@ -342,10 +347,12 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
       </AnimatePresence>
       </div>
 
-      {/* Turn-your-phone tip */}
+      {/* Turn-your-phone tip. Under the top bar, or below what a level pins there (tipPlace.ts): its top margin.
+          Drawn over the scene's own labels (their z-index goes up to 6) and under the top bar: stepped down, at the
+          largest text size on a small phone it reaches level 5's name tags, which were drawn over its words. */}
       <AnimatePresence>
         {rotateTip && (
-          <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] flex justify-center px-4">
+          <motion.div ref={rotateTipHolder} data-tip-drop="0" initial={{ y: -TIP_SLIDE, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -TIP_SLIDE, opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] z-[7] flex justify-center px-4">
             <div data-hud-panel className="glass rounded-2xl px-4 py-2 text-center font-display text-base font-semibold"><span aria-hidden>📱↻ </span>Turn your phone sideways for a bigger view</div>
           </motion.div>
         )}

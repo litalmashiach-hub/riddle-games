@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, HUD_PANEL, RefusalMark, useRefusal, type Mood } from '@riddle/props';
+import { Bubble, HintRing, HUD_PANEL, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -32,6 +32,8 @@ const FONT = 'Fredoka, system-ui, sans-serif';
 const NAME_Z = 4;
 /** The torch clock lies above every name label, so none is ever drawn over its minutes. */
 const CLOCK_Z = NAME_Z + 1;
+/** How far down the torch clock hangs, in pixels, unless the top bar reaches lower. */
+const CLOCK_TOP = 92;
 
 /** Head height of each explorer, for the eyes that glow in the dark. */
 const EYE_HEIGHT: Record<Explorer, number> = { pip: 0.75, juno: 0.86, bram: 0.97, mo: 0.84 };
@@ -134,6 +136,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const clockText = useRef<HTMLSpanElement>(null);
   const clockBar = useRef<HTMLDivElement>(null);
   const clockPanel = useRef<HTMLDivElement>(null);
+  // The clock hangs from 92 pixels down, or lower where the top bar has grown lower (the largest text size on an
+  // iPad, where the move counter reached 3 points over it): it keeps TOP_BAR_GAP under the bar.
+  const canvasEl = useThree((st) => st.gl.domElement);
+  const clockPlace = useMemo(() => {
+    const barBottom = topBarReader(canvasEl);
+    return (_el: THREE.Object3D, _cam: THREE.Camera, size: { width: number; height: number }) => [size.width / 2, Math.max(CLOCK_TOP, barBottom() + TOP_BAR_GAP)];
+  }, [canvasEl]);
   const lastCount = useRef(moveCount);
   // The sound that follows the torch's splash when it burns out. An undo, a restart or leaving the level cancels it.
   const fizzle = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -678,11 +687,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           pieces "0", "/", "17", "min" one by one, and no bar without a name (Apple's accessibility audit
           reported one element with no description in this level). */}
       {ready && (
-      <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[CLOCK_Z, CLOCK_Z]} style={{ pointerEvents: 'none' }}>
-        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts). */}
+      <Html calculatePosition={clockPlace} zIndexRange={[CLOCK_Z, CLOCK_Z]} style={{ pointerEvents: 'none' }}>
+        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts), and the website's
+            turn-your-phone tip steps down below it (data-under-bar, apps/web/src/tipPlace.ts). */}
         <div
           ref={clockPanel}
           data-hint-avoid
+          data-under-bar
           role="img"
           aria-label={torchTimeSpoken(0)}
           data-testid="torch-clock"
