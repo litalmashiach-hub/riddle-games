@@ -32,6 +32,12 @@ jobs:
   main-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # main's own checks run without RELEASE (the workflow-wide RELEASE=1 belongs to the store build below).
+    env:
+      RELEASE: "0"
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
         with:
