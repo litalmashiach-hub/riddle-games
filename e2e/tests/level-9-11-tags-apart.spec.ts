@@ -200,6 +200,7 @@ for (const c of CASES) {
           return Object.fromEntries(c.people.map((p) => [p, c.place(p, s)]));
         };
         const faults: string[] = [];
+        let closest = Infinity;
         const judge = async (where: string, withFigures: boolean) => {
           const l = await atRest(page, labels, withFigures ? await places() : null);
           // Measured, not passed by default: every person's figure found and read, and at most the one parasol left out.
@@ -208,6 +209,7 @@ for (const c of CASES) {
             expect(l.found.meshes, `${where}: the figures' meshes`).toBeGreaterThanOrEqual(c.people.length);
             expect(l.found.props, `${where}: only Mom's parasol left out`).toBe(c.number === 11 ? 1 : 0);
           }
+          closest = Math.min(closest, l.gap);
           if (l.gap < MIN_GAP) faults.push(`${where}: ${l.pair}'s tags are ${l.gap} pixels apart`);
           for (const o of l.over) if (Number(/\((\d+) square/.exec(o)![1]) > STRAY) faults.push(`${where}: ${o}`);
           return l.shown;
@@ -220,6 +222,8 @@ for (const c of CASES) {
           for (const who of c.riders(move)) {
             // A press with no finger, as VoiceOver makes: picks that one.
             const label = page.getByRole('button', { name: c.spoken(who), exact: true });
+            // After a crossing a label is drawn, but takes no press until it is switched on (level 9).
+            await expect(label).toBeEnabled();
             await label.dispatchEvent('click');
             await expect(label).toHaveAttribute('aria-pressed', 'true');
             looked += await judge(`crossing ${i + 1}, ${who} picked`, false);
@@ -230,11 +234,87 @@ for (const c of CASES) {
         }
         expect(await page.evaluate(() => window.__riddle!.getState().status.kind)).toBe('won');
         expect(looked, 'tags were read').toBeGreaterThan(level.moves.length * 2);
+        console.log(`level ${c.number} at ${size.width} by ${size.height}${size.largest ? ', largest text' : ''}: closest two tags ${closest} pixels apart`);
         expect(faults, `tags at ${size.width} by ${size.height} (${size.name})`).toEqual([]);
       });
     }
   });
 }
+
+/**
+ * Level 11: once a label is back after a crossing, it stays where it came back while the others come back.
+ *
+ * After a move the labels come back one at a time, a second or more on a small phone, and a quick player taps as they
+ * do. Spaced 6 pixels apart and kept off the figures, each label that came back moved the ones already back on, and
+ * the riders hopping home moved them again: a label slid from under the finger about one tap in five (it was one in
+ * seventy before), and a tap once picked another person. Now the labels that are away keep their room, and every
+ * label is placed where its person comes to rest. Here the spreader's own shift of each label shown (the `translate`
+ * on its wrapper; the label also rides along with its person as they hop, which is no slide) is read at every frame
+ * from the moment the game takes picks until a second after every label is back, at each crossing of the shortest win
+ * but the last, on a small iPhone held sideways. No label may move by more than 3 pixels in all from where it came back.
+ */
+test('level 11: a name label that is back after a crossing stays put while the others come back', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+  const level = LEVELS.find((l) => l.number === 11)!;
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seedProgress(page, Object.fromEntries(LEVELS.slice(0, 10).map((l) => [l.id, 3])));
+  await page.goto(`?debug&quality=low#/level/${level.id}`);
+  await waitForSession(page, level.id);
+  await passRulesCard(page, level.title);
+  const spoken = PEOPLE.map((p) => L11_SPOKEN[p]);
+  await expect(page.getByRole('button', { name: 'Dad', exact: true })).toBeEnabled();
+  await page.waitForTimeout(1000);
+  const faults: string[] = [];
+  let partial = 0;
+  for (const [i, move] of (level.moves as unknown[]).slice(0, -1).entries()) {
+    const seen = await page.evaluate(
+      ({ move, all }) =>
+        new Promise<{ moved: Record<string, number>; partial: number; timedOut: boolean }>((done) => {
+          const game = window.__riddle!;
+          game.getState().play(move);
+          const start = performance.now();
+          let free = -1;
+          let back = -1;
+          let partial = 0;
+          const last: Record<string, { dx: number; dy: number }> = {};
+          const moved: Record<string, number> = {};
+          const frame = () => {
+            const now = performance.now();
+            if (free < 0 && !game.getState().busy) free = now;
+            if (free >= 0) {
+              let shown = 0;
+              for (const n of all) {
+                const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
+                if (!b || b.disabled) {
+                  delete last[n];
+                  continue;
+                }
+                shown++;
+                const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(b.parentElement!.style.transform);
+                const at = { dx: m ? Number(m[1]) : 0, dy: m ? Number(m[2]) : 0 };
+                const was = last[n];
+                if (was) moved[n] = (moved[n] ?? 0) + Math.hypot(at.dx - was.dx, at.dy - was.dy);
+                last[n] = at;
+              }
+              if (shown < all.length) partial++;
+              else if (back < 0) back = now;
+            }
+            if (back >= 0 && now - back > 1000) return done({ moved, partial, timedOut: false });
+            if (now - start > 30_000) return done({ moved, partial, timedOut: true });
+            requestAnimationFrame(frame);
+          };
+          frame();
+        }),
+      { move, all: spoken },
+    );
+    expect(seen.timedOut, `crossing ${i + 1}: every label came back`).toBe(false);
+    partial += seen.partial;
+    for (const [who, px] of Object.entries(seen.moved)) if (px > 3) faults.push(`crossing ${i + 1}: ${who}'s label slid ${px.toFixed(0)} pixels after it came back`);
+  }
+  // The labels did come back one at a time, so there was something to see.
+  expect(partial, 'frames with some labels back and some still away').toBeGreaterThan(level.moves.length);
+  expect(faults).toEqual([]);
+});
 
 declare global {
   interface Window {

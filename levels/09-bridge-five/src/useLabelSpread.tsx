@@ -2,6 +2,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, type CSSProperties } from 'react';
 import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, type LabelBox, type Offset } from './labelSpread';
 
+/** A length to a quarter of a pixel, for telling whether a label moved. */
+const q = (v: number) => Math.round(v * 4) / 4;
+
 /** Space kept free at the screen's edges. */
 const EDGE = 6;
 /** A label moved further than this from its character gets a thin line back to them. */
@@ -65,13 +68,14 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
       live.push(e);
       ids.push(id);
       boxes.push(box);
-      key += `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)};`;
+      key += `${q(box.x)},${q(box.y)},${q(box.w)},${q(box.h)};`;
     }
 
     const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id) }));
     for (const { box } of blocks) key += `|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
 
-    // Only work the places out again when something moved by a pixel or more.
+    // Only work the places out again when a label moved by a quarter of a pixel, or a figure by a pixel, or more. A
+    // label's box measured a whole pixel stale (as before) could take up to a pixel from the gap that it keeps.
     if (key !== memo.key) {
       memo.key = key;
       const c = canvas.getBoundingClientRect();

@@ -3,6 +3,9 @@ import { hintLabelReach } from '@riddle/props';
 import { useMemo, type CSSProperties } from 'react';
 import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, withReach, type LabelBox, type Offset } from './labelSpread';
 
+/** A length to a quarter of a pixel, for telling whether a label moved. */
+const q = (v: number) => Math.round(v * 4) / 4;
+
 /** Space kept free at the screen's edges. */
 const EDGE = 6;
 /** A label moved further than this from its character gets a thin line back to them. */
@@ -16,6 +19,8 @@ interface Entry {
   target: Offset;
   /** Not shown on the last frame. */
   fresh: boolean;
+  /** Its size when last shown, and whether it wore Hint's band: room is kept for it while it is away (see `spots`). */
+  size: { w: number; h: number; reach: boolean } | null;
 }
 
 /** Something on the screen that labels keep off, like a character's body. `id` is the label that may cover it. */
@@ -23,6 +28,9 @@ export interface LabelObstacle {
   id?: string;
   box: LabelBox;
 }
+
+/** Where each label's middle is drawn at its own spot once its character is at rest, in page pixels: above the head. */
+export type LabelSpots = () => Partial<Record<string, { x: number; y: number }>>;
 
 export interface LabelSpread {
   /** Ref for the element wrapped around one label. The same function every time for the same id. */
@@ -41,51 +49,87 @@ export interface LabelSpread {
  * `obstacles`, read every frame, are screen boxes that labels keep off where they can (see `spreadLabels`):
  * a label drawn over another character would take the touches meant for that character. `gap` is the clear
  * space kept between two labels, and `obstacleGap` between a label and an obstacle.
+ *
+ * `spots`, read every frame, gives where each label that is to be shown sits at its own spot once its character
+ * comes to rest. Each label is placed there, so it rides along with its character as they hop to their place without
+ * moving the others; and a label that is away (after a move the labels come back one at a time, over a second or
+ * more on a slow phone) keeps its room there, at the size it had when last shown, so the labels already back keep
+ * their places as the others come back, and each comes back where it will stay. Without it, each label that came
+ * back moved the others on, under a finger aiming at them, and the riders hopping home moved them again.
  */
-export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GAP, obstacleGap = OBSTACLE_GAP): LabelSpread {
+export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GAP, obstacleGap = OBSTACLE_GAP, spots?: LabelSpots): LabelSpread {
   const canvas = useThree((s) => s.gl.domElement);
   const entries = useMemo(() => new Map<string, Entry>(), []);
   const memo = useMemo(() => ({ key: '' }), []);
 
   useFrame((_, dtRaw) => {
-    const live: Entry[] = [];
-    const boxes: LabelBox[] = [];
-    const ids: string[] = [];
+    // Every label to place, in the same order each frame: those shown, and those away whose room is kept (`spots`).
+    const items: { e: Entry; id: string; box: LabelBox; shown: boolean }[] = [];
+    const at = spots?.() ?? {};
     let key = '';
     for (const [id, e] of entries) {
       const el = e.el;
+      let item: (typeof items)[number] | null = null;
       if (!el || !el.isConnected || el.dataset.off != null) {
         e.now = { dx: 0, dy: 0 };
-        e.target = { dx: 0, dy: 0 };
         e.fresh = true;
-        continue;
+        const spot = at[id];
+        if (!spot || !e.size) {
+          e.target = { dx: 0, dy: 0 };
+          continue;
+        }
+        const own = { x: spot.x - e.size.w / 2, y: spot.y - e.size.h / 2, w: e.size.w, h: e.size.h };
+        item = { e, id, box: e.size.reach ? withReach(own, hintLabelReach(own.w, own.h)) : own, shown: false };
+      } else {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        // The box as it would be without our own shift, grown by any band drawn round it (`data-reach`): at its own
+        // spot where its character comes to rest (`spots`), else where it is drawn.
+        const spot = at[id];
+        const own = spot
+          ? { x: spot.x - r.width / 2, y: spot.y - r.height / 2, w: r.width, h: r.height }
+          : { x: r.left - e.now.dx, y: r.top - e.now.dy, w: r.width, h: r.height };
+        const reach = el.dataset.reach != null;
+        e.size = { w: own.w, h: own.h, reach };
+        item = { e, id, box: reach ? withReach(own, hintLabelReach(own.w, own.h)) : own, shown: true };
       }
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
-      // The box as it would be without our own shift, grown by any band drawn round it (`data-reach`).
-      const own = { x: r.left - e.now.dx, y: r.top - e.now.dy, w: r.width, h: r.height };
-      const box = el.dataset.reach != null ? withReach(own, hintLabelReach(own.w, own.h)) : own;
-      live.push(e);
-      ids.push(id);
-      boxes.push(box);
-      key += `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)};`;
+      items.push(item);
+      // The same whether the label is shown or away, so a label that comes back where its room was kept moves nobody.
+      const b = item.box;
+      key += `${id}:${q(b.x)},${q(b.y)},${q(b.w)},${q(b.h)};`;
     }
+    const shown = items.filter((t) => t.shown);
+    const live = shown.map((t) => t.e);
+    const boxes = shown.map((t) => t.box);
 
+    // With no label shown there is nothing to place yet: the room for the others is worked out when the first is back.
+    if (live.length === 0) {
+      memo.key = '';
+      return;
+    }
+    const ids = items.map((t) => t.id);
     const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id) }));
     for (const { box } of blocks) key += `|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
 
-    // Only work the places out again when something moved by a pixel or more.
+    // Only work the places out again when a label moved by a quarter of a pixel, or a figure by a pixel, or more. A
+    // label's box measured a whole pixel stale (as before) could take up to a pixel from the gap that it keeps.
     if (key !== memo.key) {
       memo.key = key;
       const c = canvas.getBoundingClientRect();
       const bounds = { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
-      const out = spreadLabels(
-        boxes,
-        bounds,
-        live.map((e) => e.target),
-        { obstacles: blocks, gap, obstacleGap },
-      );
-      live.forEach((e, i) => (e.target = { dx: Math.round(out[i].dx), dy: Math.round(out[i].dy) }));
+      const all = items.map((t) => t.box);
+      // Worked out again from its own answer until that answer stands (a few rounds at most): each label keeps a place
+      // that is still free, but one placed before it can take a better place than last time, and move it on. Done once,
+      // a label could change place the next time anything at all moved, even far from it.
+      let out = items.map((t) => t.e.target);
+      for (let round = 0; round < 4; round++) {
+        const next = spreadLabels(all, bounds, out, { obstacles: blocks, gap, obstacleGap }).map((o) => ({ dx: Math.round(o.dx), dy: Math.round(o.dy) }));
+        const same = next.every((o, i) => o.dx === out[i].dx && o.dy === out[i].dy);
+        out = next;
+        if (same) break;
+      }
+      // A label that is away keeps its place too, and comes back to it (`fresh`: without sliding).
+      items.forEach((t, i) => (t.e.target = out[i]));
     }
 
     const k = Math.min(1, Math.max(dtRaw, 1e-3) * 14);
@@ -155,6 +199,7 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
             now: { dx: 0, dy: 0 },
             target: { dx: 0, dy: 0 },
             fresh: true,
+            size: null,
           };
           entries.set(id, made);
           e = made;

@@ -74,11 +74,13 @@ const OWN_HEAD = 0.12;
 /**
  * Each person's box on the screen: from the feet to the top of the head, a body's width across. The name labels keep
  * off every box but their own person's (see `spreadLabels`), and off their own person's below the top of the head
- * (`OWN_HEAD`). A person drawn nowhere (the boys inside the brawl cloud) is no obstacle.
+ * (`OWN_HEAD`). A person drawn nowhere (the boys inside the brawl cloud) is no obstacle. Each box is where the person
+ * comes to rest (`rest`), not where they are drawn in the middle of a hop: as the riders hop home after a crossing,
+ * the labels already back would otherwise make way for them again at every frame, under a finger aiming at them.
  */
-function figureObstacles(figures: Partial<Record<Person, THREE.Object3D>>, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3): LabelObstacle[] {
+function figureObstacles(figures: Partial<Record<Person, THREE.Object3D>>, rest: (p: Person) => Vec3, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3): LabelObstacle[] {
   const out: LabelObstacle[] = [];
-  const box = (o: THREE.Object3D, height: number) => {
+  const box = (o: THREE.Object3D, at: Vec3, height: number) => {
     let left = Infinity;
     let right = -Infinity;
     let top = Infinity;
@@ -89,8 +91,8 @@ function figureObstacles(figures: Partial<Record<Person, THREE.Object3D>>, camer
       [-FIGURE_HALF, height],
       [FIGURE_HALF, height],
     ]) {
-      point.set(x, y, 0);
-      o.localToWorld(point).project(camera);
+      point.set(at[0] + x, at[1] + y, at[2]);
+      (o.parent ?? o).localToWorld(point).project(camera);
       const sx = c.left + ((point.x + 1) / 2) * c.width;
       const sy = c.top + ((1 - point.y) / 2) * c.height;
       left = Math.min(left, sx);
@@ -104,9 +106,31 @@ function figureObstacles(figures: Partial<Record<Person, THREE.Object3D>>, camer
     const o = figures[p];
     if (!o || !o.visible || o.children[0]?.visible === false) continue;
     const h = HEIGHT[roleOf(p)];
-    out.push({ id: p, box: box(o, h) });
+    const at = rest(p);
+    out.push({ id: p, box: box(o, at, h) });
     // Owned by nobody: their own label keeps off it too.
-    out.push({ box: box(o, h - OWN_HEAD) });
+    out.push({ box: box(o, at, h - OWN_HEAD) });
+  }
+  return out;
+}
+
+/** How high above a person's head their name label's middle sits (see `Actor`). */
+const LABEL_LIFT = 0.18;
+
+/**
+ * Where each person's name label sits at its own spot once they come to rest (`rest`), in page pixels. The label
+ * spreader places the labels there (see `useLabelSpread`): each label rides along with its person as they hop to
+ * their place, without moving the others, and a label that is away keeps its room.
+ */
+function labelSpots(figures: Partial<Record<Person, THREE.Object3D>>, rest: (p: Person) => Vec3, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3) {
+  const out: Partial<Record<Person, { x: number; y: number }>> = {};
+  for (const p of PEOPLE) {
+    const o = figures[p];
+    if (!o) continue;
+    const at = rest(p);
+    point.set(at[0], at[1] + HEIGHT[roleOf(p)] + LABEL_LIFT, at[2]);
+    (o.parent ?? o).localToWorld(point).project(camera);
+    out[p] = { x: c.left + ((point.x + 1) / 2) * c.width, y: c.top + ((1 - point.y) / 2) * c.height };
   }
   return out;
 }
@@ -138,10 +162,26 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const getThree = useThree((st) => st.get);
   const figures = useRef<Partial<Record<Person, THREE.Object3D>>>({});
   const figurePoint = useMemo(() => new THREE.Vector3(), []);
-  const spread = useLabelSpread(() => {
-    const { camera, gl } = getThree();
-    return figureObstacles(figures.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
-  });
+  // While the labels come back after a move, one at a time, those still away keep their room, so that the ones
+  // already back stay put under a finger aiming at them. Once the level is over the labels are gone for good.
+  const playing = useRef(true);
+  playing.current = status.kind === 'playing';
+  // Where each person comes to rest: on the raft if seated, else at their own place on their bank (as `Actor` moves them).
+  const rest = useRef<(p: Person) => Vec3>((p) => slot(p, state[p]));
+  rest.current = (p) => (loaded.includes(p) ? seat(state.raft, loaded.indexOf(p), state.raft) : slot(p, state[p]));
+  const spread = useLabelSpread(
+    () => {
+      const { camera, gl } = getThree();
+      return figureObstacles(figures.current, rest.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    },
+    undefined,
+    undefined,
+    () => {
+      if (!playing.current) return {};
+      const { camera, gl } = getThree();
+      return labelSpots(figures.current, rest.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    },
+  );
   // `forward` stays true from a new move until the next undo or restart, so the
   // crossing animation is not cut short when the seated people are cleared.
   const seen = useRef({ moveCount, resetCount, forward: false });
@@ -434,7 +474,7 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
         </Clickable>
       </group>
       {showLabel && !busy && (
-        <Html position={[0, h + 0.18, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, h + LABEL_LIFT, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
           <div ref={spread.ref(who)} style={LABEL_WRAP} data-reach={hinted ? '' : undefined}>
           <LabelButton taps={taps} id={who} name={SPOKEN[who]} pressed={seated} live={!disabled}>
           <div
