@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, RefusalMark, useRefusal, type Mood } from '@riddle/props';
+import { Bubble, HintRing, HUD_PANEL, RefusalMark, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -38,10 +38,26 @@ const EYE_HEIGHT: Record<Explorer, number> = { pip: 0.75, juno: 0.86, bram: 0.97
 /** A figure's touchable body around its eyes, for keeping name labels' touch areas off it: head over the eyes, half a body across. */
 const HEAD_TOP = 0.12;
 const FIGURE_HALF = 0.22;
-/** Bubble heights differ so two walkers side by side don't overlap. */
+/**
+ * Where each speech bubble would sit over its explorer's eyes when the torch dies. The heights differ, but a fixed
+ * height can't keep the words apart at every screen size: the bubbles also step aside for each other on the
+ * screen (`talk` in the Scene), as the name labels do.
+ */
 const BUBBLE_LIFT: Record<Explorer, number> = { pip: 0.45, juno: 0.75, bram: 1.0, mo: 0.55 };
 /** What each explorer squeaks when the torch dies. */
 const DARK_LINES: Record<Explorer, string> = { pip: 'Eek!', juno: 'Who blew it out?!', bram: 'My glasses! Oh wait…', mo: 'Is it bedtime?' };
+/** Clear space kept between two speech bubbles, and between a bubble and the torch clock or the top bar's panels and buttons. */
+const SPEECH_GAP = 6;
+/**
+ * What the speech bubbles keep off besides each other and the torch clock: the top bar's panels, and every button
+ * of the bars, the bottom controls (Undo, Redo, Restart, Hint) with the glass panel they sit on included. A card's
+ * own buttons (the loss card, which comes up later over the dark) are not stepped around.
+ */
+const SPEECH_AVOID = `${HUD_PANEL}, button`;
+/** A card over the scene: what is inside it is not stepped around. */
+const CARD = '[role="dialog"]';
+/** The glass panel a bar's buttons sit on, kept clear as a whole. */
+const BAR_PANEL = '.glass';
 
 /** One crossing being animated. */
 interface Crossing {
@@ -135,6 +151,28 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     if (clock && clock.width > 0) out.push({ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } });
     return out;
   });
+  // When the torch dies every explorer says something. Each bubble sits over its explorer's eyes, but where they
+  // stand close (a pair on the bridge side by side, a group on a bank) the bubbles would lie over each other: on an
+  // iPad the walker's "Pfft… uh-oh!" sat on Grandpa Mo's "Is it bedtime?". They step aside for each other as the
+  // name labels do, and keep off the torch clock and the bars' panels and buttons, which the stepping could otherwise reach.
+  const talk = useLabelSpread(() => {
+    if (!dark || !clockPanel.current) return [];
+    const clock = clockPanel.current.getBoundingClientRect();
+    const out: LabelObstacle[] = [{ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } }];
+    const seen = new Set<Element>();
+    for (const found of document.querySelectorAll<HTMLElement>(SPEECH_AVOID)) {
+      if (found.closest(CARD)) continue;
+      const el = (found.tagName === 'BUTTON' && found.parentElement?.closest<HTMLElement>(BAR_PANEL)) || found;
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const r = el.getBoundingClientRect();
+      // Not a screen reader's list, drawn at a pixel's size. The bars are kept clear also while the loss card hides
+      // them: else the bubbles would hop into their place as the card comes.
+      if (r.width < 8 || r.height < 8) continue;
+      out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+    }
+    return out;
+  }, SPEECH_GAP, SPEECH_GAP);
   // drei's <Html> can come up empty if it mounts before the canvas has wired up its events,
   // so the 3D labels wait one frame.
   const [ready, setReady] = useState(false);
@@ -568,7 +606,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               </div>
             </Html>}
             <DarkEyes flame={flame} height={EYE_HEIGHT[e]} seed={i} />
-            {dark && <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>{cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}</Bubble>}
+            {dark && (
+              <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} spreadRef={talk.ref(e)} stem={<LabelStem />} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>
+                {cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}
+              </Bubble>
+            )}
           </group>
         );
       })}

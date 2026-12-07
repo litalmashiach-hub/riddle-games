@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, type CSSProperties } from 'react';
-import { spreadLabels, type LabelBox, type Offset } from './labelSpread';
+import { LABEL_GAP, spreadLabels, type LabelBox, type Offset } from './labelSpread';
 
 /** Space kept free at the screen's edges. */
 const EDGE = 6;
@@ -28,9 +28,10 @@ export interface LabelSpread {
  * Wrap each label's content in `<div ref={spread.ref(id)}>` and put a `<LabelStem />` inside it.
  * Every frame the labels' boxes are read from the page; when some overlap they slide apart (see
  * `spreadLabels`), and a label that had to move away from its character points back at them.
- * Mark a label that is hidden with `data-off` so that it takes up no room.
+ * Mark a label that is hidden with `data-off` so that it takes up no room. `gap` is the clear space kept between
+ * two labels.
  */
-export function useLabelSpread(): LabelSpread {
+export function useLabelSpread(gap = LABEL_GAP): LabelSpread {
   const canvas = useThree((s) => s.gl.domElement);
   const entries = useMemo(() => new Map<string, Entry>(), []);
   const memo = useMemo(() => ({ key: '' }), []);
@@ -65,6 +66,7 @@ export function useLabelSpread(): LabelSpread {
         boxes,
         bounds,
         live.map((e) => e.target),
+        gap,
       );
       live.forEach((e, i) => (e.target = { dx: Math.round(out[i].dx), dy: Math.round(out[i].dy) }));
     }

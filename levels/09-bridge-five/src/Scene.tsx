@@ -37,6 +37,9 @@ function onBridge(from: Side, u: number, lane: number): Vec3 {
   return [x, deckY(x), LANES[lane]];
 }
 
+/** Clear space kept between the two walkers' shouts in the dark. */
+const SPEECH_GAP = 6;
+
 /** What each stranded walker shouts when the lights go out. */
 function walkerLine(walkers: Traveller[], t: Traveller): string | null {
   const i = walkers.indexOf(t);
@@ -197,6 +200,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const lastCount = useRef(moveCount);
   // The time badges step aside for each other when travellers stand close together.
   const spread = useLabelSpread();
+  // So do the two walkers' shouts when the lights go out mid-bridge: side by side in their lanes, each over its own
+  // walker's head, a fixed height kept them apart on a phone but not on an iPad, where "Eek! Lights out!" lay on
+  // "Nope! *hides*". They keep 6 pixels apart.
+  const talk = useLabelSpread(SPEECH_GAP);
   const forward = moveCount > lastCount.current;
   const stepKey = `${moveCount}|${resetCount}`;
 
@@ -470,6 +477,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             onClick={() => toggle(nearest(t))}
             register={(o) => (actors.current[t] = o)}
             spread={spread}
+            talk={talk}
             taps={labelTaps}
           />
         ))}
@@ -520,10 +528,12 @@ interface ActorProps {
   onClick(): void;
   register(o: THREE.Object3D): void;
   spread: LabelSpread;
+  /** Moves the shouts in the dark apart on the screen. */
+  talk: LabelSpread;
   taps: LabelTaps<Traveller>;
 }
 
-function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey, mood, bubble, blackout, canPick, hideBadge, disabled, onClick, register, spread, taps }: ActorProps) {
+function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey, mood, bubble, blackout, canPick, hideBadge, disabled, onClick, register, spread, talk, taps }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   useEffect(() => {
     if (ref.current) register(ref.current);
@@ -621,7 +631,11 @@ function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey,
         </div>
       </Html>
       {blackout && <GlowEyes kind={kind} seed={seed} />}
-      {bubble && <Bubble position={[0, h + (lane === 1 ? 0.85 : 0.4), 0]} tone={kind === 'tuk' ? 'white' : 'red'}>{bubble}</Bubble>}
+      {bubble && (
+        <Bubble position={[0, h + (lane === 1 ? 0.85 : 0.4), 0]} spreadRef={talk.ref(kind)} stem={<LabelStem />} tone={kind === 'tuk' ? 'white' : 'red'}>
+          {bubble}
+        </Bubble>
+      )}
     </group>
   );
 }
