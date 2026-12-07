@@ -260,7 +260,9 @@ async function main() {
         const merged = { ...now, stars: { ...s, ...(now.stars ?? {}) } };
         localStorage.setItem(key, JSON.stringify(merged));
         // TEST ONLY: no kept unfinished level, so that the reload opens the map (App.tsx firstLevel).
-        localStorage.removeItem('riddle-games:level:v1');
+        // TEST ONLY (MLamb): written empty, as the game clears it (levelSave.ts), not removed: the app's own copy
+        // (backup.ts) puts a removed entry back at start, and the app then reopens that unfinished level.
+        localStorage.setItem('riddle-games:level:v1', '');
         history.replaceState(null, '', location.pathname);
         return true;
       },
