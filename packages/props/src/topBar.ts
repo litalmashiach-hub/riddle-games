@@ -9,6 +9,9 @@ import { HUD_PANEL } from './RefusalMark';
  * bar's lower edge here instead, and keeps TOP_BAR_GAP below it.
  */
 
+/** The shell's top-bar row (apps/web/src/screens/PlayScreen.tsx): the home button, the level's name, the counter and the round buttons. */
+export const TOP_BAR = '[data-top-bar]';
+
 /** Room kept between the top bar and what a level pins under it. */
 export const TOP_BAR_GAP = 6;
 
@@ -17,14 +20,12 @@ const REMEASURE_MS = 250;
 
 /**
  * The lowest edge of the top bar's panels and buttons, in the canvas's pixels (0 where none shows). The bar is the
- * shell's row that holds its HUD panels (`data-hud-panel`: the move counter and the level's name). It is measured
- * also while a card hides it, so what keeps below it stays where it is behind the card.
+ * shell's row marked TOP_BAR, and only that row: other HUD panels elsewhere on the screen (the website's "Turn your
+ * phone sideways" tip, laid over the scene under the bar) are no part of it. It is measured also while a card hides
+ * it, so what keeps below it stays where it is behind the card.
  */
 export function topBarBottom(canvas: HTMLCanvasElement) {
-  const layer = canvas.parentElement;
-  const panels = [...document.querySelectorAll<HTMLElement>(HUD_PANEL)].filter((p) => !layer?.contains(p));
-  let bar = panels[0]?.parentElement ?? null;
-  while (bar && !panels.every((p) => bar!.contains(p))) bar = bar.parentElement;
+  const bar = document.querySelector<HTMLElement>(TOP_BAR);
   if (!bar) return 0;
   const origin = canvas.getBoundingClientRect();
   let bottom = 0;

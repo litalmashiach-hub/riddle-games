@@ -42,21 +42,31 @@ const MIN_GAP = 4;
 
 type Pin = (typeof PINNED)[number];
 
+/** The website's "Turn your phone sideways" tip: a HUD panel, but laid over the scene, not part of the top bar. */
+const ROTATE_TIP = 'Turn your phone sideways for a bigger view';
+/** The bottom bar's buttons, which the pinned panel must never reach down to. */
+const BOTTOM_BUTTONS = ['Undo', 'Redo', 'Restart', 'Hint'];
+
 /**
- * What is wrong with the pinned panel's place now, by name. The panel is the element `selector` finds or, with
- * `words`, the parent of the first such element whose words match. Once the level is over it may be gone.
+ * What is wrong with the pinned panel's place now, by name, and where its top is. The panel is the element
+ * `selector` finds or, with `words`, the parent of the first such element whose words match. Once the level is over
+ * it may be gone.
  */
-async function faults(page: Page, pin: Pin) {
+async function look(page: Page, pin: Pin) {
   return page.evaluate(
-    ({ selector, words, gap }) => {
+    ({ selector, words, gap, tip, bottom }) => {
       const found = [...document.querySelectorAll(selector)].find((e) => !words || new RegExp(words).test(e.textContent ?? ''));
       const pinned = words ? found?.parentElement : found;
-      if (!pinned) return window.__riddle!.getState().status.kind === 'playing' ? ['not shown'] : [];
+      if (!pinned) return { faults: window.__riddle!.getState().status.kind === 'playing' ? ['not shown'] : [], top: NaN };
       const m = pinned.getBoundingClientRect();
       const out: string[] = [];
       if (m.left < 0 || m.top < 0 || m.right > innerWidth || m.bottom > innerHeight) out.push('it leaves the screen');
+      for (const name of bottom) {
+        const b = document.querySelector(`button[aria-label="${name}"]`)?.getBoundingClientRect();
+        if (b && b.width >= 4 && Math.min(b.right, m.right) > Math.max(b.left, m.left) && Math.min(b.bottom, m.bottom) > Math.max(b.top, m.top)) out.push(`it lies over ${name}`);
+      }
       const bar = [...document.querySelectorAll('[data-hud-panel], button[aria-label="Back to levels"], button[aria-label="Sound"], button[aria-label="Rules"], [role="switch"]')]
-        .filter((e) => !e.closest('[role="dialog"]'))
+        .filter((e) => !e.closest('[role="dialog"]') && !e.textContent?.includes(tip))
         .map((e) => ({ k: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 40), b: e.getBoundingClientRect() }))
         .filter((p) => p.b.width >= 4 && p.b.height >= 4);
       for (const p of bar) {
@@ -64,10 +74,14 @@ async function faults(page: Page, pin: Pin) {
         const below = m.top - p.b.bottom;
         if (below < gap) out.push(`its top is ${below.toFixed(1)} px below the lower edge of "${p.k}"`);
       }
-      return out;
+      return { faults: out, top: m.top };
     },
-    { selector: pin.selector, words: pin.words, gap: MIN_GAP },
+    { selector: pin.selector, words: pin.words, gap: MIN_GAP, tip: ROTATE_TIP, bottom: BOTTOM_BUTTONS },
   );
+}
+
+async function faults(page: Page, pin: Pin) {
+  return (await look(page, pin)).faults;
 }
 
 /** Looks a few times over `ms`, and gathers what was wrong. */
@@ -119,3 +133,38 @@ for (const pin of PINNED) {
     }
   });
 }
+
+/**
+ * The website, a phone held upright: the first level of a visit shows the "Turn your phone sideways" tip for a few
+ * seconds, under the top bar. The tip is a HUD panel too, but no part of the bar: while it shows, each pinned panel
+ * stays where it is after the tip has gone, clear of the bar, on the screen and off the bottom buttons. (An earlier
+ * form of the fix took the tip for part of the bar, and dropped all three panels to the foot of the screen.)
+ */
+const UPRIGHT = { width: 390, height: 844, name: 'iPhone held upright' };
+
+test.describe('a phone held upright, while the turn-your-phone tip shows', () => {
+  for (const pin of PINNED) {
+    test(`${pin.what} stays put under the top bar while the tip shows (${UPRIGHT.width} by ${UPRIGHT.height})`, async ({ page }) => {
+      test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+      // A fresh page is a fresh visit, so the tip shows as the rules card goes.
+      await open(page, pin.level, UPRIGHT, SYSTEM_BODY.standard);
+      const tip = page.getByText(ROTATE_TIP);
+      await expect(tip).toBeVisible({ timeout: 5000 });
+      const seen = new Set<string>();
+      const during: number[] = [];
+      while (await tip.isVisible()) {
+        const l = await look(page, pin);
+        for (const f of l.faults) seen.add(`while the tip shows: ${f}`);
+        if (Number.isFinite(l.top)) during.push(l.top);
+        await page.waitForTimeout(150);
+      }
+      expect(during.length, 'the panel was read while the tip showed').toBeGreaterThan(3);
+      await page.waitForTimeout(800);
+      const after = await look(page, pin);
+      for (const f of after.faults) seen.add(`after the tip: ${f}`);
+      expect([...seen], `${pin.what}, upright phone`).toEqual([]);
+      const moved = Math.max(...during.map((t) => Math.abs(t - after.top)));
+      expect(moved, `${pin.what} moved while the tip showed`).toBeLessThanOrEqual(1);
+    });
+  }
+});
