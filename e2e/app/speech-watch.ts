@@ -19,6 +19,7 @@ import { sleep, type Backend } from './fake-page';
 export const SPEECH_SAMPLER = `() => {
   const w = window;
   if (w.__sw) return true;
+  const prevBox = new WeakMap();
   const sw = (w.__sw = { meet: {}, off: {}, q: [], samples: 0, withSpeech: 0, lastSet: '', t0: performance.now(), errors: 0, lastError: null });
   const shownBox = (el) => {
     const r = el.getBoundingClientRect();
@@ -40,6 +41,13 @@ export const SPEECH_SAMPLER = `() => {
     }
     return el;
   };
+  /** True when the element stands where it stood at the last look (a label slides to its place after a move). */
+  const still = (el, r) => {
+    const k = Math.round(r.left * 2) + ',' + Math.round(r.top * 2) + ',' + Math.round(r.width * 2) + ',' + Math.round(r.height * 2);
+    const was = prevBox.get(el);
+    prevBox.set(el, k);
+    return was === k;
+  };
   const gapOf = (a, b) => Math.max(Math.max(a.left, b.left) - Math.min(a.right, b.right), Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
   const R = (r) => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
   const now = () => {
@@ -47,19 +55,20 @@ export const SPEECH_SAMPLER = `() => {
     const level = s && s.level ? s.level.id : location.hash;
     const state = s ? s.status.kind + ' ' + s.moves.length : '-';
     const canvas = document.querySelector('canvas');
-    const scene = canvas ? canvas.parentElement : null;
+    // drei draws each label in a box of its own beside the canvas's own box, inside react-three-fiber's outer box.
+    const scene = canvas && canvas.parentElement ? canvas.parentElement.parentElement : null;
     const dialogs = Array.from(document.querySelectorAll('[role=dialog], [role=alertdialog]')).map((d) => shownBox(d)).filter(Boolean);
     const speech = [];
     const popping = [];
     for (const el of document.querySelectorAll('[data-speech]')) {
       const r = shownBox(el);
       if (!r) continue;
-      (el.getAnimations().length === 0 ? speech : popping).push({ k: 'speech "' + words(el) + '"', r, el });
+      (el.getAnimations().length === 0 ? speech : popping).push({ k: 'speech "' + words(el) + '"', r, el, rest: still(el, r) });
     }
     const labels = [];
     if (scene) {
       for (const root of scene.children) {
-        if (root === canvas) continue;
+        if (root.contains(canvas)) continue;
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         const seen = new Set();
         for (let t = walker.nextNode(); t; t = walker.nextNode()) {
@@ -70,7 +79,7 @@ export const SPEECH_SAMPLER = `() => {
           if (seen.has(c)) continue;
           seen.add(c);
           const r = shownBox(c);
-          if (r) labels.push({ k: 'label "' + words(c) + '"', r, el: c });
+          if (r) labels.push({ k: 'label "' + words(c) + '"', r, el: c, rest: still(c, r) });
         }
       }
     }
@@ -91,8 +100,20 @@ export const SPEECH_SAMPLER = `() => {
     const cov = covered(a.r, n.dialogs) || covered(b.r, n.dialogs);
     const m = sw.meet[key] || (sw.meet[key] = { level: n.level, kind, a: a.k, b: b.k, minGap: 1e9, n: 0, nTouching: 0, nTouchingUncovered: 0, first: t, last: t, states: [], worst: null });
     m.n++;
+    const rest = a.rest !== false && b.rest !== false;
+    if (rest) {
+      if (m.minGapRest === undefined || g < m.minGapRest) { m.minGapRest = Math.round(g * 10) / 10; m.worstRest = { t, state: n.state, covered: cov, a: R(a.r), b: R(b.r) }; }
+      if (g < 1 && !cov) m.nTouchingRestUncovered = (m.nTouchingRestUncovered || 0) + 1;
+    }
     m.last = t;
-    if (g < 1) { m.nTouching++; if (!cov) m.nTouchingUncovered++; }
+    if (g < 1) {
+      m.nTouching++;
+      if (!cov) {
+        // The first look at which these two touch in view: a picture now.
+        if (!m.nTouchingUncovered) sw.q.push({ t, level: n.level, state: n.state, set: 'TOUCH ' + a.k + ' ~ ' + b.k, touch: true });
+        m.nTouchingUncovered++;
+      }
+    }
     if (m.states.length < 6 && !m.states.includes(n.state)) m.states.push(n.state);
     if (g < m.minGap) { m.minGap = Math.round(g * 10) / 10; m.worst = { t, state: n.state, covered: cov, a: R(a.r), b: R(b.r), screen: [innerWidth, innerHeight] }; }
   };
@@ -100,7 +121,7 @@ export const SPEECH_SAMPLER = `() => {
     sw.samples++;
     const n = now();
     if (n.speech.length || n.popping.length) sw.withSpeech++;
-    const set = n.speech.concat(n.popping).map((x) => x.k).sort().join(' + ');
+    const set = n.speech.map((x) => x.k).sort().join(' + ');
     if (set && set !== sw.lastSet) sw.q.push({ t: Math.round(performance.now() - sw.t0), level: n.level, state: n.state, set });
     sw.lastSet = set;
     // Pairs worth keeping: anything within 12 px, so a near miss shows too.
@@ -160,7 +181,7 @@ export function startSpeechWatch(o: { backend: Backend; out: string; log(s: stri
     for (const [k, m] of Object.entries<any>(page?.meet ?? {})) {
       const was = meet[k];
       if (!was) meet[k] = m;
-      else meet[k] = { ...was, n: was.n + m.n, nTouching: was.nTouching + m.nTouching, nTouchingUncovered: was.nTouchingUncovered + m.nTouchingUncovered, minGap: Math.min(was.minGap, m.minGap), worst: m.minGap < was.minGap ? m.worst : was.worst, states: Array.from(new Set([...was.states, ...m.states])).slice(0, 8) };
+      else meet[k] = { ...was, minGapRest: Math.min(was.minGapRest ?? 1e9, m.minGapRest ?? 1e9), worstRest: (m.minGapRest ?? 1e9) < (was.minGapRest ?? 1e9) ? m.worstRest : was.worstRest, nTouchingRestUncovered: (was.nTouchingRestUncovered ?? 0) + (m.nTouchingRestUncovered ?? 0), n: was.n + m.n, nTouching: was.nTouching + m.nTouching, nTouchingUncovered: was.nTouchingUncovered + m.nTouchingUncovered, minGap: Math.min(was.minGap, m.minGap), worst: m.minGap < was.minGap ? m.worst : was.worst, states: Array.from(new Set([...was.states, ...m.states])).slice(0, 8) };
     }
     const off = { ...kept.off };
     for (const [k, v] of Object.entries<any>(page?.off ?? {})) off[k] = off[k] ? { ...off[k], n: off[k].n + v.n } : v;
@@ -191,12 +212,12 @@ export function startSpeechWatch(o: { backend: Backend; out: string; log(s: stri
         const r = await read();
         const sets = r.q.filter((x: any) => x.set);
         if (sets.length) {
-          const s = sets[sets.length - 1];
+          // A touch first, else the newest set of bubbles: the picture at once, while it is up.
+          const s = sets.find((x: any) => x.touch) ?? sets[sets.length - 1];
           const k = (perLabel[label] = (perLabel[label] ?? 0) + 1);
           if (k <= perLevel) {
-            await sleep(450);
             const measure = await backend.exec<any>('() => window.__sw.measure()').catch((e) => ({ error: String(e).slice(0, 200) }));
-            const file = await o.shot(`${label}-speech-${String(k).padStart(2, '0')}`);
+            const file = await o.shot(`${label}-speech-${String(k).padStart(2, '0')}${s.touch ? '-touch' : ''}`);
             shots.push({ label, file, queued: s, measure, between: sets.length });
             log(`speech watch: ${label}: picture ${k}: ${s.set} (${s.state}); measured ${JSON.stringify(measure).slice(0, 900)}`);
           }
@@ -207,7 +228,7 @@ export function startSpeechWatch(o: { backend: Backend; out: string; log(s: stri
         if (!/no web view|script link/i.test(String(e))) log(`speech watch: ${String(e).slice(0, 200)}`);
         await sleep(1500);
       }
-      await sleep(700);
+      await sleep(400);
     }
   })();
   return {
@@ -228,7 +249,7 @@ export function startSpeechWatch(o: { backend: Backend; out: string; log(s: stri
       await save();
       const all = merge(last);
       const touching = Object.values<any>(all.meet).filter((m) => m.nTouchingUncovered > 0);
-      log(`speech watch: ${all.samples} looks, ${all.withSpeech} with speech, ${shots.length} pictures; pairs that touched in view: ${touching.length}: ${JSON.stringify(touching.map((m) => `${m.level}: ${m.kind}: ${m.a} ~ ${m.b} (min gap ${m.minGap}, ${m.nTouchingUncovered} looks)`)).slice(0, 3000)}`);
+      log(`speech watch: ${all.samples} looks, ${all.withSpeech} with speech, ${shots.length} pictures; pairs that touched in view: ${touching.length}: ${JSON.stringify(touching.map((m) => `${m.level}: ${m.kind}: ${m.a} ~ ${m.b} (min gap ${m.minGap}, ${m.nTouchingUncovered} looks; at rest: min gap ${m.minGapRest ?? '-'}, ${m.nTouchingRestUncovered ?? 0} looks)`)).slice(0, 4000)}`);
     },
   };
 }
