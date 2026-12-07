@@ -1,6 +1,6 @@
 import { NO_WIN_LEFT } from '../../apps/web/src/hint';
 import { LEVELS } from '../levels';
-import { expect, passRulesCard, playMove, savedStars, seedProgress, test, waitForSession } from './fixtures';
+import { closeHint, expect, passRulesCard, playMove, savedStars, seedProgress, test, waitForSession } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /** Hint, where it has no move to give, and what a hint costs. Tapped as a player taps it. */
@@ -16,9 +16,6 @@ const session = (page: Page) =>
 
 /** The Hint button a finger can reach: the shell has two, one for each layout, and shows one. */
 const hintButton = (page: Page) => page.getByRole('button', { name: 'Hint' }).filter({ visible: true });
-
-/** Closes the hint by its own button, as a player does. */
-const closeHint = (page: Page) => page.getByRole('button', { name: 'Close', exact: true }).tap();
 
 /** The hint's line is whole on the screen and shares no pixel with a button. */
 async function expectClearOfButtons(page: Page, line: string) {

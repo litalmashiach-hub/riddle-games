@@ -110,6 +110,16 @@ export async function passRulesCard(page: Page, title: string, beforeTap?: () =>
 }
 
 /**
+ * Closes the hint's words by their own ✕ ("Close"), as a player does, and waits until they are gone. The words stay
+ * up until then, or until a move, an undo, a redo, a restart or a card (PlayScreen.tsx).
+ */
+export async function closeHint(page: Page) {
+  const toast = page.getByTestId('hint-toast');
+  await toast.getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(toast).toHaveCount(0, { timeout: 10_000 });
+}
+
+/**
  * The counter of the top bar, read while the level is being played: the moves made so far, and the
  * level's best. It is found by its "best N" text, wherever the layout puts it. It must be in view:
  * the game may hide the bar under a card, so this is only asked between the rules card and the end.

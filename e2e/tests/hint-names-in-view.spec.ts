@@ -312,6 +312,8 @@ async function hintAgainstNamed(page: Page, names: { word: string; name: string 
       }
     }
     for (const b of document.querySelectorAll('button')) {
+      // The hint's own ✕ ("Close") is part of it, not a button it lies over.
+      if (b.closest('[data-testid="hint-toast"]')) continue;
       const r = b.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
       let hidden = false;
@@ -495,14 +497,14 @@ test.describe('at the largest text size, the hint covers nothing it names once i
  */
 const QUICK_TURN: number[] = [30];
 
-/** How long the hint stays up in the group below, in milliseconds, in place of the game's five seconds. */
+/** How long a five-second timer runs in the group below, in milliseconds (the hint itself now stays until closed). */
 const HINT_HELD = 60_000;
 
 test.describe("at the largest text size, the hint's words come back to the size that fits after a quick turn of the scene", () => {
   for (const level of LEVELS.filter((l) => QUICK_TURN.includes(l.number))) {
     test(`level ${level.number} ${level.title}`, async ({ page }) => {
-      // The hint leaves after five seconds, and a scene drawn in software is often still turning then: the turn
-      // takes as long as its frames do. So the play screen's five-second timer, the hint's, runs longer here.
+      // The hint once left after five seconds, while a scene drawn in software was often still turning: the turn
+      // takes as long as its frames do. It now stays until closed; any five-second timer still runs longer here.
       // Nothing of how the toast is placed is touched.
       await page.addInitScript((held) => {
         const set = window.setTimeout;
