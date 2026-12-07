@@ -46,6 +46,8 @@ async function expectClearOfButtons(page: Page, line: string) {
   const buttons = page.getByRole('button').filter({ visible: true });
   expect(await buttons.count(), 'the buttons are up').toBeGreaterThanOrEqual(4);
   for (const button of await buttons.all()) {
+    // The toast's own Close sits in its padding: it is part of the line, not a button the line covers.
+    if (await button.evaluate((el) => el.closest('[data-testid="hint-toast"]') != null)) continue;
     const b = (await button.boundingBox())!;
     const apart = b.x >= box.x + box.width || b.x + b.width <= box.x || b.y >= box.y + box.height || b.y + b.height <= box.y;
     expect(apart, `the line is clear of the "${await button.getAttribute('aria-label') ?? await button.innerText()}" button at ${size}`).toBe(true);
