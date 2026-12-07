@@ -1,6 +1,6 @@
 {
- "samples": 4640,
- "samplesWithSpeech": 443,
+ "samples": 6966,
+ "samplesWithSpeech": 658,
  "errors": 0,
  "lastError": null,
  "touching": [
@@ -69,14 +69,18 @@
    "a": "label \"Zip · 1 min\"",
    "b": "label \"Mira · 3 min\"",
    "minGap": -21,
-   "n": 218,
-   "nTouching": 6,
-   "nTouchingUncovered": 0,
+   "n": 666,
+   "nTouching": 7,
+   "nTouchingUncovered": 1,
    "first": 42161,
-   "last": 104232,
+   "last": 277884,
    "states": [
     "playing 0",
-    "playing 2"
+    "playing 2",
+    "playing 1",
+    "playing 3",
+    "playing 6",
+    "won 7"
    ],
    "worst": {
     "t": 42161,
@@ -124,15 +128,18 @@
    "a": "label \"Zip · 1 min\"",
    "b": "label \"Granny Elm · 8 min\"",
    "minGap": -21,
-   "n": 33,
-   "nTouching": 6,
-   "nTouchingUncovered": 0,
+   "n": 120,
+   "nTouching": 9,
+   "nTouchingUncovered": 3,
    "first": 42161,
-   "last": 94877,
+   "last": 277008,
    "states": [
     "playing 0",
     "playing 2",
-    "lost 3"
+    "lost 3",
+    "playing 4",
+    "playing 5",
+    "won 7"
    ],
    "worst": {
     "t": 42161,
@@ -172,7 +179,8 @@
      125,
      21
     ]
-   }
+   },
+   "nTouchingRestUncovered": 1
   },
   {
    "level": "bridge-five",
@@ -180,13 +188,15 @@
    "a": "label \"Mira · 3 min\"",
    "b": "label \"Granny Elm · 8 min\"",
    "minGap": -21,
-   "n": 6,
+   "n": 15,
    "nTouching": 6,
    "nTouchingUncovered": 0,
    "first": 42161,
-   "last": 42778,
+   "last": 277008,
    "states": [
-    "playing 0"
+    "playing 0",
+    "playing 5",
+    "won 7"
    ],
    "worst": {
     "t": 42161,
@@ -293,13 +303,14 @@
    "a": "label \"Zip · 1 min\"",
    "b": "label \"Bo · 6 min\"",
    "minGap": -17.8,
-   "n": 6,
-   "nTouching": 6,
-   "nTouchingUncovered": 0,
+   "n": 50,
+   "nTouching": 7,
+   "nTouchingUncovered": 1,
    "first": 42161,
-   "last": 42778,
+   "last": 244185,
    "states": [
-    "playing 0"
+    "playing 0",
+    "playing 3"
    ],
    "worst": {
     "t": 42778,
@@ -347,16 +358,18 @@
    "a": "label \"Mira · 3 min\"",
    "b": "label \"Bo · 6 min\"",
    "minGap": -17.8,
-   "n": 452,
+   "n": 1141,
    "nTouching": 6,
    "nTouchingUncovered": 0,
    "first": 42161,
-   "last": 104232,
+   "last": 277884,
    "states": [
     "playing 0",
     "playing 1",
     "playing 2",
-    "lost 3"
+    "lost 3",
+    "playing 3",
+    "playing 4"
    ],
    "worst": {
     "t": 42778,
@@ -404,15 +417,18 @@
    "a": "label \"Bo · 6 min\"",
    "b": "label \"Granny Elm · 8 min\"",
    "minGap": -17.8,
-   "n": 350,
+   "n": 1140,
    "nTouching": 6,
    "nTouchingUncovered": 0,
    "first": 42161,
-   "last": 104232,
+   "last": 277884,
    "states": [
     "playing 0",
     "playing 1",
-    "playing 2"
+    "playing 2",
+    "playing 5",
+    "playing 6",
+    "won 7"
    ],
    "worst": {
     "t": 42778,
@@ -517,19 +533,80 @@
   {
    "level": "bridge-five",
    "kind": "label-label",
-   "a": "label \"Zip · 1 min\"",
+   "a": "label \"Granny Elm · 8 min\"",
    "b": "label \"Tuk · 12 min\"",
-   "minGap": -10.3,
-   "n": 118,
+   "minGap": -12.3,
+   "n": 1386,
    "nTouching": 7,
    "nTouchingUncovered": 1,
    "first": 42161,
-   "last": 83694,
+   "last": 277884,
+   "states": [
+    "playing 0",
+    "playing 2",
+    "lost 3",
+    "playing 1",
+    "playing 3",
+    "playing 4"
+   ],
+   "worst": {
+    "t": 258456,
+    "state": "playing 5",
+    "covered": false,
+    "a": [
+     349,
+     271,
+     125,
+     21
+    ],
+    "b": [
+     373,
+     280,
+     82,
+     21
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": -10.3,
+   "worstRest": {
+    "t": 42280,
+    "state": "playing 0",
+    "covered": true,
+    "a": [
+     504,
+     293,
+     125,
+     21
+    ],
+    "b": [
+     526,
+     304,
+     82,
+     21
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Zip · 1 min\"",
+   "b": "label \"Tuk · 12 min\"",
+   "minGap": -10.3,
+   "n": 276,
+   "nTouching": 10,
+   "nTouchingUncovered": 4,
+   "first": 42161,
+   "last": 277008,
    "states": [
     "playing 0",
     "playing 1",
     "playing 2",
-    "lost 3"
+    "lost 3",
+    "playing 3",
+    "playing 4"
    ],
    "worst": {
     "t": 42161,
@@ -577,78 +654,26 @@
    "a": "label \"Mira · 3 min\"",
    "b": "label \"Tuk · 12 min\"",
    "minGap": -10.3,
-   "n": 6,
-   "nTouching": 6,
-   "nTouchingUncovered": 0,
+   "n": 70,
+   "nTouching": 7,
+   "nTouchingUncovered": 1,
    "first": 42161,
-   "last": 42778,
-   "states": [
-    "playing 0"
-   ],
-   "worst": {
-    "t": 42161,
-    "state": "playing 0",
-    "covered": true,
-    "a": [
-     525,
-     293,
-     83,
-     21
-    ],
-    "b": [
-     526,
-     304,
-     82,
-     21
-    ],
-    "screen": [
-     1133,
-     744
-    ]
-   },
-   "minGapRest": -10.3,
-   "worstRest": {
-    "t": 42280,
-    "state": "playing 0",
-    "covered": true,
-    "a": [
-     525,
-     293,
-     83,
-     21
-    ],
-    "b": [
-     526,
-     304,
-     82,
-     21
-    ]
-   }
-  },
-  {
-   "level": "bridge-five",
-   "kind": "label-label",
-   "a": "label \"Granny Elm · 8 min\"",
-   "b": "label \"Tuk · 12 min\"",
-   "minGap": -10.3,
-   "n": 266,
-   "nTouching": 6,
-   "nTouchingUncovered": 0,
-   "first": 42161,
-   "last": 104232,
+   "last": 276760,
    "states": [
     "playing 0",
-    "playing 2",
-    "lost 3"
+    "playing 1",
+    "playing 5",
+    "playing 6",
+    "won 7"
    ],
    "worst": {
     "t": 42161,
     "state": "playing 0",
     "covered": true,
     "a": [
-     504,
+     525,
      293,
-     125,
+     83,
      21
     ],
     "b": [
@@ -668,9 +693,9 @@
     "state": "playing 0",
     "covered": true,
     "a": [
-     504,
+     525,
      293,
-     125,
+     83,
      21
     ],
     "b": [
@@ -741,18 +766,112 @@
    "nTouchingRestUncovered": 3
   },
   {
+   "level": "firefly-lanterns",
+   "kind": "label-topbar",
+   "a": "label \"Awake for 12 more taps\"",
+   "b": "top bar panel \"0 taps, best 6\"",
+   "minGap": -8.5,
+   "n": 2,
+   "nTouching": 2,
+   "nTouchingUncovered": 2,
+   "first": 93224,
+   "last": 93348,
+   "states": [
+    "playing 0"
+   ],
+   "worst": {
+    "t": 93224,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     599,
+     58,
+     299,
+     33
+    ],
+    "b": [
+     545,
+     12,
+     122,
+     54
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   }
+  },
+  {
+   "level": "firefly-lanterns",
+   "kind": "speech-label",
+   "a": "speech \"Blub!\"",
+   "b": "label \"SPLOOSH!\"",
+   "minGap": -7.2,
+   "n": 95,
+   "nTouching": 69,
+   "nTouchingUncovered": 5,
+   "first": 68703,
+   "last": 93099,
+   "states": [
+    "lost 12",
+    "playing 11",
+    "playing 0"
+   ],
+   "worst": {
+    "t": 68828,
+    "state": "lost 12",
+    "covered": true,
+    "a": [
+     456,
+     286,
+     70,
+     38
+    ],
+    "b": [
+     373,
+     217,
+     223,
+     76
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": -6.5,
+   "worstRest": {
+    "t": 92727,
+    "state": "lost 12",
+    "covered": true,
+    "a": [
+     456,
+     286,
+     70,
+     38
+    ],
+    "b": [
+     373,
+     218,
+     224,
+     75
+    ]
+   }
+  },
+  {
    "level": "bridge-five",
    "kind": "label-label",
    "a": "label \"Bo · 6 min\"",
    "b": "label \"Tuk · 12 min\"",
    "minGap": -7.1,
-   "n": 6,
+   "n": 26,
    "nTouching": 6,
    "nTouchingUncovered": 0,
    "first": 42161,
-   "last": 42778,
+   "last": 242060,
    "states": [
-    "playing 0"
+    "playing 0",
+    "playing 2",
+    "playing 3"
    ],
    "worst": {
     "t": 42161,
@@ -859,13 +978,14 @@
    "a": "label \"Tap 1 or 2 travellers\"",
    "b": "label \"🕯️ 30 / 30 min\"",
    "minGap": 4,
-   "n": 3,
+   "n": 6,
    "nTouching": 0,
    "nTouchingUncovered": 0,
    "first": 94509,
-   "last": 94752,
+   "last": 123292,
    "states": [
-    "playing 2"
+    "playing 2",
+    "playing 0"
    ],
    "worst": {
     "t": 94509,
@@ -913,13 +1033,14 @@
    "a": "label \"Tap 1 or 2 travellers\"",
    "b": "label \"🕯️ 29 / 30 min\"",
    "minGap": 4,
-   "n": 1,
+   "n": 17,
    "nTouching": 0,
    "nTouchingUncovered": 0,
    "first": 94877,
-   "last": 94877,
+   "last": 206664,
    "states": [
-    "playing 2"
+    "playing 2",
+    "playing 0"
    ],
    "worst": {
     "t": 94877,
@@ -963,15 +1084,69 @@
   },
   {
    "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 25 / 30 min\"",
+   "minGap": 4,
+   "n": 1,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 123418,
+   "last": 123418,
+   "states": [
+    "playing 0"
+   ],
+   "worst": {
+    "t": 123418,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     571,
+     553,
+     162,
+     64
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 4,
+   "worstRest": {
+    "t": 123418,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     571,
+     553,
+     162,
+     64
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
    "kind": "speech-speech",
    "a": "speech \"Eek! Lights out!\"",
    "b": "speech \"Oh my stars!\"",
    "minGap": 5.7,
-   "n": 63,
+   "n": 155,
    "nTouching": 0,
    "nTouchingUncovered": 0,
    "first": 86361,
-   "last": 94243,
+   "last": 122917,
    "states": [
     "lost 3"
    ],
@@ -1074,6 +1249,60 @@
    "level": "bridge-five",
    "kind": "label-label",
    "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 0 / 30 min\"",
+   "minGap": 9.3,
+   "n": 228,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 57088,
+   "last": 219137,
+   "states": [
+    "playing 0"
+   ],
+   "worst": {
+    "t": 123541,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     576,
+     556,
+     151,
+     60
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 57214,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
    "b": "label \"🕯️ 24 / 30 min\"",
    "minGap": 9.8,
    "n": 84,
@@ -1127,68 +1356,14 @@
   {
    "level": "bridge-five",
    "kind": "label-label",
-   "a": "label \"Tap 1 or 2 travellers\"",
-   "b": "label \"🕯️ 0 / 30 min\"",
-   "minGap": 10,
-   "n": 39,
-   "nTouching": 0,
-   "nTouchingUncovered": 0,
-   "first": 57088,
-   "last": 62117,
-   "states": [
-    "playing 0"
-   ],
-   "worst": {
-    "t": 57088,
-    "state": "playing 0",
-    "covered": true,
-    "a": [
-     406,
-     563,
-     161,
-     45
-    ],
-    "b": [
-     577,
-     556,
-     150,
-     59
-    ],
-    "screen": [
-     1133,
-     744
-    ]
-   },
-   "minGapRest": 10,
-   "worstRest": {
-    "t": 57214,
-    "state": "playing 0",
-    "covered": false,
-    "a": [
-     406,
-     563,
-     161,
-     45
-    ],
-    "b": [
-     577,
-     556,
-     150,
-     59
-    ]
-   }
-  },
-  {
-   "level": "bridge-five",
-   "kind": "label-label",
    "a": "label \"Cross, 1 minute\"",
    "b": "label \"🕯️ 0 / 30 min\"",
    "minGap": 10,
-   "n": 16,
+   "n": 60,
    "nTouching": 0,
    "nTouchingUncovered": 0,
    "first": 62291,
-   "last": 64273,
+   "last": 221848,
    "states": [
     "playing 0"
    ],
@@ -1454,11 +1629,11 @@
    "a": "label \"Cross, 1 minute\"",
    "b": "label \"🕯️ 24 / 30 min\"",
    "minGap": 10,
-   "n": 17,
+   "n": 32,
    "nTouching": 0,
    "nTouchingUncovered": 0,
    "first": 79491,
-   "last": 104232,
+   "last": 106257,
    "states": [
     "playing 2"
    ],
@@ -1508,11 +1683,11 @@
    "a": "label \"Cross, 8 minutes, more than the lantern \"",
    "b": "label \"🕯️ 24 / 30 min\"",
    "minGap": 10,
-   "n": 12,
+   "n": 27,
    "nTouching": 0,
    "nTouchingUncovered": 0,
    "first": 81563,
-   "last": 82936,
+   "last": 108181,
    "states": [
     "playing 2"
    ],
@@ -1550,6 +1725,924 @@
     ],
     "b": [
      597,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 3 minutes\"",
+   "b": "label \"🕯️ 0 / 30 min\"",
+   "minGap": 10,
+   "n": 31,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 139494,
+   "last": 224220,
+   "states": [
+    "playing 0"
+   ],
+   "worst": {
+    "t": 139494,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     419,
+     563,
+     135,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 139616,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     419,
+     563,
+     135,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 3 / 30 min\"",
+   "minGap": 10,
+   "n": 49,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 144928,
+   "last": 230347,
+   "states": [
+    "playing 1"
+   ],
+   "worst": {
+    "t": 144928,
+    "state": "playing 1",
+    "covered": false,
+    "a": [
+     566,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     406,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 145071,
+    "state": "playing 1",
+    "covered": false,
+    "a": [
+     566,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     406,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross back, 1 minute\"",
+   "b": "label \"🕯️ 3 / 30 min\"",
+   "minGap": 10,
+   "n": 23,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 148943,
+   "last": 231865,
+   "states": [
+    "playing 1"
+   ],
+   "worst": {
+    "t": 148943,
+    "state": "playing 1",
+    "covered": false,
+    "a": [
+     556,
+     563,
+     181,
+     45
+    ],
+    "b": [
+     396,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 149069,
+    "state": "playing 1",
+    "covered": false,
+    "a": [
+     556,
+     563,
+     181,
+     45
+    ],
+    "b": [
+     396,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 4 / 30 min\"",
+   "minGap": 10,
+   "n": 31,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 153884,
+   "last": 237536,
+   "states": [
+    "playing 2"
+   ],
+   "worst": {
+    "t": 153884,
+    "state": "playing 2",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 154009,
+    "state": "playing 2",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 1 minute\"",
+   "b": "label \"🕯️ 4 / 30 min\"",
+   "minGap": 10,
+   "n": 38,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 156125,
+   "last": 239861,
+   "states": [
+    "playing 2"
+   ],
+   "worst": {
+    "t": 156125,
+    "state": "playing 2",
+    "covered": false,
+    "a": [
+     421,
+     563,
+     132,
+     45
+    ],
+    "b": [
+     563,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 156265,
+    "state": "playing 2",
+    "covered": false,
+    "a": [
+     421,
+     563,
+     132,
+     45
+    ],
+    "b": [
+     563,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 6 minutes\"",
+   "b": "label \"🕯️ 4 / 30 min\"",
+   "minGap": 10,
+   "n": 22,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 159076,
+   "last": 241308,
+   "states": [
+    "playing 2"
+   ],
+   "worst": {
+    "t": 159076,
+    "state": "playing 2",
+    "covered": false,
+    "a": [
+     420,
+     563,
+     134,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 159200,
+    "state": "playing 2",
+    "covered": false,
+    "a": [
+     420,
+     563,
+     134,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 10 / 30 min\"",
+   "minGap": 10,
+   "n": 26,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 164029,
+   "last": 246990,
+   "states": [
+    "playing 3"
+   ],
+   "worst": {
+    "t": 164029,
+    "state": "playing 3",
+    "covered": false,
+    "a": [
+     566,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     406,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 164151,
+    "state": "playing 3",
+    "covered": false,
+    "a": [
+     566,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     406,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross back, 1 minute\"",
+   "b": "label \"🕯️ 10 / 30 min\"",
+   "minGap": 10,
+   "n": 20,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 165559,
+   "last": 248559,
+   "states": [
+    "playing 3"
+   ],
+   "worst": {
+    "t": 165559,
+    "state": "playing 3",
+    "covered": false,
+    "a": [
+     556,
+     563,
+     181,
+     45
+    ],
+    "b": [
+     396,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 165685,
+    "state": "playing 3",
+    "covered": false,
+    "a": [
+     556,
+     563,
+     181,
+     45
+    ],
+    "b": [
+     396,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 11 / 30 min\"",
+   "minGap": 10,
+   "n": 23,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 170205,
+   "last": 253892,
+   "states": [
+    "playing 4"
+   ],
+   "worst": {
+    "t": 170205,
+    "state": "playing 4",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 170341,
+    "state": "playing 4",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 8 minutes\"",
+   "b": "label \"🕯️ 11 / 30 min\"",
+   "minGap": 10,
+   "n": 31,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 171753,
+   "last": 256062,
+   "states": [
+    "playing 4"
+   ],
+   "worst": {
+    "t": 171753,
+    "state": "playing 4",
+    "covered": false,
+    "a": [
+     419,
+     563,
+     134,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 171877,
+    "state": "playing 4",
+    "covered": false,
+    "a": [
+     419,
+     563,
+     134,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 12 minutes\"",
+   "b": "label \"🕯️ 11 / 30 min\"",
+   "minGap": 10,
+   "n": 24,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 173719,
+   "last": 257936,
+   "states": [
+    "playing 4"
+   ],
+   "worst": {
+    "t": 173719,
+    "state": "playing 4",
+    "covered": false,
+    "a": [
+     417,
+     563,
+     140,
+     45
+    ],
+    "b": [
+     566,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 173844,
+    "state": "playing 4",
+    "covered": false,
+    "a": [
+     417,
+     563,
+     140,
+     45
+    ],
+    "b": [
+     566,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 23 / 30 min\"",
+   "minGap": 10,
+   "n": 30,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 178621,
+   "last": 263688,
+   "states": [
+    "playing 5"
+   ],
+   "worst": {
+    "t": 178621,
+    "state": "playing 5",
+    "covered": false,
+    "a": [
+     566,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     406,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 178749,
+    "state": "playing 5",
+    "covered": false,
+    "a": [
+     566,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     406,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross back, 3 minutes\"",
+   "b": "label \"🕯️ 23 / 30 min\"",
+   "minGap": 10,
+   "n": 20,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 180637,
+   "last": 265134,
+   "states": [
+    "playing 5"
+   ],
+   "worst": {
+    "t": 180637,
+    "state": "playing 5",
+    "covered": false,
+    "a": [
+     555,
+     563,
+     183,
+     45
+    ],
+    "b": [
+     395,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 180761,
+    "state": "playing 5",
+    "covered": false,
+    "a": [
+     555,
+     563,
+     183,
+     45
+    ],
+    "b": [
+     395,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 26 / 30 min\"",
+   "minGap": 10,
+   "n": 27,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 185493,
+   "last": 270532,
+   "states": [
+    "playing 6"
+   ],
+   "worst": {
+    "t": 185493,
+    "state": "playing 6",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 185620,
+    "state": "playing 6",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 1 minute\"",
+   "b": "label \"🕯️ 26 / 30 min\"",
+   "minGap": 10,
+   "n": 33,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 187296,
+   "last": 272740,
+   "states": [
+    "playing 6"
+   ],
+   "worst": {
+    "t": 187296,
+    "state": "playing 6",
+    "covered": false,
+    "a": [
+     421,
+     563,
+     132,
+     45
+    ],
+    "b": [
+     563,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 187421,
+    "state": "playing 6",
+    "covered": false,
+    "a": [
+     421,
+     563,
+     132,
+     45
+    ],
+    "b": [
+     563,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Cross, 3 minutes\"",
+   "b": "label \"🕯️ 26 / 30 min\"",
+   "minGap": 10,
+   "n": 27,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 189648,
+   "last": 274193,
+   "states": [
+    "playing 6"
+   ],
+   "worst": {
+    "t": 189648,
+    "state": "playing 6",
+    "covered": false,
+    "a": [
+     419,
+     563,
+     135,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 189771,
+    "state": "playing 6",
+    "covered": false,
+    "a": [
+     419,
+     563,
+     135,
+     45
+    ],
+    "b": [
+     564,
+     556,
+     150,
+     59
+    ]
+   }
+  },
+  {
+   "level": "bridge-five",
+   "kind": "label-label",
+   "a": "label \"Tap 1 or 2 travellers\"",
+   "b": "label \"🕯️ 27 / 30 min\"",
+   "minGap": 10,
+   "n": 2,
+   "nTouching": 0,
+   "nTouchingUncovered": 0,
+   "first": 207184,
+   "last": 207305,
+   "states": [
+    "playing 0"
+   ],
+   "worst": {
+    "t": 207184,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
+     556,
+     150,
+     59
+    ],
+    "screen": [
+     1133,
+     744
+    ]
+   },
+   "minGapRest": 10,
+   "worstRest": {
+    "t": 207184,
+    "state": "playing 0",
+    "covered": false,
+    "a": [
+     406,
+     563,
+     161,
+     45
+    ],
+    "b": [
+     577,
      556,
      150,
      59
@@ -3697,6 +4790,1678 @@
        509,
        12,
        164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L09",
+   "file": "ipad-mini-words-2-L09-speech-03.jpg",
+   "queued": {
+    "t": 111506,
+    "level": "bridge-five",
+    "state": "lost 3",
+    "set": "speech \"Eek! Lights out!\" + speech \"Oh my stars!\""
+   },
+   "measure": {
+    "level": "bridge-five",
+    "state": "lost 3",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [
+     {
+      "k": "speech \"Eek! Lights out!\"",
+      "box": [
+       560,
+       288,
+       164,
+       38
+      ]
+     },
+     {
+      "k": "speech \"Oh my stars!\"",
+      "box": [
+       573,
+       245,
+       137,
+       38
+      ]
+     }
+    ],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Mira · 3 min\"",
+      "box": [
+       193,
+       340,
+       83,
+       21
+      ]
+     },
+     {
+      "k": "label \"Bo · 6 min\"",
+      "box": [
+       150,
+       314,
+       71,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tuk · 12 min\"",
+      "box": [
+       279,
+       280,
+       82,
+       21
+      ]
+     },
+     {
+      "k": "label \"🕯️ 30 / 30 min\"",
+      "box": [
+       400,
+       553,
+       162,
+       64
+      ]
+     },
+     {
+      "k": "label \"POOF!\"",
+      "box": [
+       650,
+       343,
+       133,
+       51
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 9 · Sky IslandsBridge of Five\"",
+      "box": [
+       66,
+       12,
+       180,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"3 crossings, best 7\"",
+      "box": [
+       509,
+       12,
+       164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L09",
+   "file": "ipad-mini-words-2-L09-speech-04-touch.jpg",
+   "queued": {
+    "t": 123172,
+    "level": "bridge-five",
+    "state": "playing 0",
+    "set": "TOUCH label \"Zip · 1 min\" ~ label \"Granny Elm · 8 min\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "bridge-five",
+    "state": "playing 0",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zip · 1 min\"",
+      "box": [
+       279,
+       328,
+       72,
+       21
+      ]
+     },
+     {
+      "k": "label \"Mira · 3 min\"",
+      "box": [
+       193,
+       340,
+       83,
+       21
+      ]
+     },
+     {
+      "k": "label \"Bo · 6 min\"",
+      "box": [
+       150,
+       314,
+       71,
+       21
+      ]
+     },
+     {
+      "k": "label \"Granny Elm · 8 min\"",
+      "box": [
+       161,
+       283,
+       125,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tuk · 12 min\"",
+      "box": [
+       293,
+       280,
+       82,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tap 1 or 2 travellers\"",
+      "box": [
+       406,
+       563,
+       161,
+       45
+      ]
+     },
+     {
+      "k": "label \"🕯️ 0 / 30 min\"",
+      "box": [
+       577,
+       556,
+       150,
+       59
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 9 · Sky IslandsBridge of Five\"",
+      "box": [
+       66,
+       12,
+       180,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"0 crossings, best 7\"",
+      "box": [
+       509,
+       12,
+       164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L09",
+   "file": "ipad-mini-words-2-L09-speech-05-touch.jpg",
+   "queued": {
+    "t": 141498,
+    "level": "bridge-five",
+    "state": "playing 1",
+    "set": "TOUCH label \"Mira · 3 min\" ~ label \"Tuk · 12 min\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "bridge-five",
+    "state": "playing 1",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zip · 1 min\"",
+      "box": [
+       376,
+       286,
+       72,
+       21
+      ]
+     },
+     {
+      "k": "label \"Mira · 3 min\"",
+      "box": [
+       374,
+       262,
+       83,
+       21
+      ]
+     },
+     {
+      "k": "label \"Bo · 6 min\"",
+      "box": [
+       150,
+       314,
+       71,
+       21
+      ]
+     },
+     {
+      "k": "label \"Granny Elm · 8 min\"",
+      "box": [
+       161,
+       283,
+       125,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tuk · 12 min\"",
+      "box": [
+       290,
+       280,
+       82,
+       21
+      ]
+     },
+     {
+      "k": "label \"🕯️ 0 / 30 min\"",
+      "box": [
+       406,
+       556,
+       150,
+       59
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 9 · Sky IslandsBridge of Five\"",
+      "box": [
+       66,
+       12,
+       180,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"1 crossings, best 7\"",
+      "box": [
+       509,
+       12,
+       164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L09",
+   "file": "ipad-mini-words-2-L09-speech-06-touch.jpg",
+   "queued": {
+    "t": 143778,
+    "level": "bridge-five",
+    "state": "playing 1",
+    "set": "TOUCH label \"Zip · 1 min\" ~ label \"Mira · 3 min\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "bridge-five",
+    "state": "playing 1",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zip · 1 min\"",
+      "box": [
+       782,
+       328,
+       72,
+       21
+      ]
+     },
+     {
+      "k": "label \"Mira · 3 min\"",
+      "box": [
+       857,
+       340,
+       83,
+       21
+      ]
+     },
+     {
+      "k": "label \"Bo · 6 min\"",
+      "box": [
+       150,
+       314,
+       71,
+       21
+      ]
+     },
+     {
+      "k": "label \"Granny Elm · 8 min\"",
+      "box": [
+       161,
+       283,
+       125,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tuk · 12 min\"",
+      "box": [
+       290,
+       280,
+       82,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tap 1 or 2 travellers\"",
+      "box": [
+       566,
+       563,
+       161,
+       45
+      ]
+     },
+     {
+      "k": "label \"🕯️ 3 / 30 min\"",
+      "box": [
+       406,
+       556,
+       150,
+       59
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 9 · Sky IslandsBridge of Five\"",
+      "box": [
+       66,
+       12,
+       180,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"1 crossings, best 7\"",
+      "box": [
+       509,
+       12,
+       164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L09",
+   "file": "ipad-mini-words-2-L09-speech-07-touch.jpg",
+   "queued": {
+    "t": 161780,
+    "level": "bridge-five",
+    "state": "playing 3",
+    "set": "TOUCH label \"Zip · 1 min\" ~ label \"Bo · 6 min\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "bridge-five",
+    "state": "playing 3",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zip · 1 min\"",
+      "box": [
+       590,
+       314,
+       72,
+       21
+      ]
+     },
+     {
+      "k": "label \"Mira · 3 min\"",
+      "box": [
+       857,
+       340,
+       83,
+       21
+      ]
+     },
+     {
+      "k": "label \"Bo · 6 min\"",
+      "box": [
+       577,
+       290,
+       71,
+       21
+      ]
+     },
+     {
+      "k": "label \"Granny Elm · 8 min\"",
+      "box": [
+       161,
+       283,
+       125,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tuk · 12 min\"",
+      "box": [
+       290,
+       280,
+       82,
+       21
+      ]
+     },
+     {
+      "k": "label \"🕯️ 8 / 30 min\"",
+      "box": [
+       406,
+       556,
+       150,
+       59
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 9 · Sky IslandsBridge of Five\"",
+      "box": [
+       66,
+       12,
+       180,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"3 crossings, best 7\"",
+      "box": [
+       509,
+       12,
+       164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L09",
+   "file": "ipad-mini-words-2-L09-speech-08-touch.jpg",
+   "queued": {
+    "t": 258456,
+    "level": "bridge-five",
+    "state": "playing 5",
+    "set": "TOUCH label \"Granny Elm · 8 min\" ~ label \"Tuk · 12 min\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "bridge-five",
+    "state": "playing 5",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zip · 1 min\"",
+      "box": [
+       279,
+       328,
+       72,
+       21
+      ]
+     },
+     {
+      "k": "label \"Mira · 3 min\"",
+      "box": [
+       857,
+       340,
+       83,
+       21
+      ]
+     },
+     {
+      "k": "label \"Bo · 6 min\"",
+      "box": [
+       912,
+       314,
+       71,
+       21
+      ]
+     },
+     {
+      "k": "label \"Granny Elm · 8 min\"",
+      "box": [
+       353,
+       269,
+       125,
+       21
+      ]
+     },
+     {
+      "k": "label \"Tuk · 12 min\"",
+      "box": [
+       380,
+       294,
+       82,
+       21
+      ]
+     },
+     {
+      "k": "label \"🕯️ 12 / 30 min\"",
+      "box": [
+       406,
+       556,
+       150,
+       59
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 9 · Sky IslandsBridge of Five\"",
+      "box": [
+       66,
+       12,
+       180,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"5 crossings, best 7\"",
+      "box": [
+       509,
+       12,
+       164,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L14",
+   "file": "ipad-mini-words-2-L14-speech-01.jpg",
+   "queued": {
+    "t": 65036,
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "set": "speech \"*yaaawn*\" + speech \"Zzz…\""
+   },
+   "measure": {
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [
+     {
+      "k": "speech \"*yaaawn*\"",
+      "box": [
+       483,
+       269,
+       114,
+       38
+      ]
+     },
+     {
+      "k": "speech \"Zzz…\"",
+      "box": [
+       712,
+       227,
+       74,
+       38
+      ]
+     }
+    ],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zzz…\"",
+      "box": [
+       595,
+       105,
+       194,
+       33
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 14 · Firefly LagoonFirefly Lantern\"",
+      "box": [
+       66,
+       12,
+       212,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"12 taps, best 6\"",
+      "box": [
+       545,
+       12,
+       122,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L14",
+   "file": "ipad-mini-words-2-L14-speech-02.jpg",
+   "queued": {
+    "t": 68703,
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "set": "speech \"Blub!\""
+   },
+   "measure": {
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [
+     [
+      343,
+      224,
+      448,
+      284
+     ]
+    ],
+    "speech": [
+     {
+      "k": "speech \"Blub!\"",
+      "box": [
+       456,
+       286,
+       70,
+       38
+      ]
+     }
+    ],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zzz…\"",
+      "box": [
+       629,
+       107,
+       194,
+       33
+      ]
+     },
+     {
+      "k": "label \"SPLOOSH!\"",
+      "box": [
+       373,
+       219,
+       225,
+       72
+      ]
+     }
+    ],
+    "topbar": []
+   },
+   "between": 1
+  },
+  {
+   "label": "L14",
+   "file": "ipad-mini-words-2-L14-speech-03.jpg",
+   "queued": {
+    "t": 84353,
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "set": "speech \"*yaaawn*\" + speech \"Zzz…\""
+   },
+   "measure": {
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [
+     {
+      "k": "speech \"*yaaawn*\"",
+      "box": [
+       495,
+       279,
+       114,
+       38
+      ]
+     },
+     {
+      "k": "speech \"Zzz…\"",
+      "box": [
+       738,
+       236,
+       74,
+       38
+      ]
+     }
+    ],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zzz…\"",
+      "box": [
+       610,
+       106,
+       194,
+       33
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 14 · Firefly LagoonFirefly Lantern\"",
+      "box": [
+       66,
+       12,
+       212,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"12 taps, best 6\"",
+      "box": [
+       545,
+       12,
+       122,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 1
+  },
+  {
+   "label": "L14",
+   "file": "ipad-mini-words-2-L14-speech-04-touch.jpg",
+   "queued": {
+    "t": 86723,
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "set": "TOUCH speech \"Blub!\" ~ label \"SPLOOSH!\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "firefly-lanterns",
+    "state": "lost 12",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [
+     {
+      "k": "speech \"Blub!\"",
+      "box": [
+       456,
+       286,
+       70,
+       38
+      ]
+     }
+    ],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Zzz…\"",
+      "box": [
+       629,
+       107,
+       194,
+       33
+      ]
+     },
+     {
+      "k": "label \"SPLOOSH!\"",
+      "box": [
+       365,
+       221,
+       240,
+       69
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 14 · Firefly LagoonFirefly Lantern\"",
+      "box": [
+       66,
+       12,
+       212,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"12 taps, best 6\"",
+      "box": [
+       545,
+       12,
+       122,
+       54
+      ]
+     },
+     {
+      "k": "button \"HD graphics\"",
+      "box": [
+       935,
+       12,
+       78,
+       42
+      ]
+     },
+     {
+      "k": "button \"Sound\"",
+      "box": [
+       1021,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Rules\"",
+      "box": [
+       1075,
+       12,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "button \"Undo\"",
+      "box": [
+       375,
+       664,
+       100,
+       46
+      ]
+     },
+     {
+      "k": "button \"Redo\"",
+      "box": [
+       483,
+       664,
+       54,
+       46
+      ]
+     },
+     {
+      "k": "button \"Restart\"",
+      "box": [
+       545,
+       664,
+       116,
+       46
+      ]
+     },
+     {
+      "k": "button \"Hint\"",
+      "box": [
+       669,
+       664,
+       90,
+       46
+      ]
+     }
+    ]
+   },
+   "between": 2
+  },
+  {
+   "label": "L14",
+   "file": "ipad-mini-words-2-L14-speech-05-touch.jpg",
+   "queued": {
+    "t": 93224,
+    "level": "firefly-lanterns",
+    "state": "playing 0",
+    "set": "TOUCH label \"Awake for 12 more taps\" ~ top bar panel \"0 taps, best 6\"",
+    "touch": true
+   },
+   "measure": {
+    "level": "firefly-lanterns",
+    "state": "playing 0",
+    "screen": [
+     1133,
+     744
+    ],
+    "cards": [],
+    "speech": [],
+    "popping": [],
+    "labels": [
+     {
+      "k": "label \"Awake for 12 more taps\"",
+      "box": [
+       419,
+       98,
+       299,
+       33
+      ]
+     }
+    ],
+    "topbar": [
+     {
+      "k": "button \"Back to levels\"",
+      "box": [
+       12,
+       17,
+       46,
+       42
+      ]
+     },
+     {
+      "k": "top bar panel \"Level 14 · Firefly LagoonFirefly Lantern\"",
+      "box": [
+       66,
+       12,
+       212,
+       52
+      ]
+     },
+     {
+      "k": "top bar panel \"0 taps, best 6\"",
+      "box": [
+       545,
+       12,
+       122,
        54
       ]
      },
