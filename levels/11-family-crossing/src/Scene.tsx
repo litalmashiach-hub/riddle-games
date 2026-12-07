@@ -2,7 +2,7 @@ import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, DizzyStars, FocusCam, Shake, sfx, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HINT_LABEL_STYLE, HintRing, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { CANAL_HALF, Canal, QUAY_Y } from './Canal';
@@ -429,6 +429,36 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
   }, [animKey]);
 
   usePath(ref, segs, animKey, { face: false });
+
+  // While a rider hops home after a crossing, their label is switched off and not drawn (`data-off`): it would ride
+  // over the labels already back, and a tap aimed at one of those would land on it and pick the rider (a tap inside
+  // Dad's label picked the daughter hopping past). The label spreader keeps its room meanwhile, and it comes back on
+  // once they stand at their place.
+  const wrap = useRef<HTMLDivElement | null>(null);
+  const homeAt = useMemo(() => new THREE.Vector3(...home), [home[0], home[1], home[2]]);
+  const settle = () => {
+    const el = wrap.current;
+    const o = ref.current;
+    if (!el || !o) return;
+    const hopping = rode && !seated && o.position.distanceTo(homeAt) > 0.05;
+    if (hopping === (el.dataset.off != null)) return;
+    if (hopping) {
+      el.dataset.off = '';
+      el.style.visibility = 'hidden';
+    } else {
+      delete el.dataset.off;
+      el.style.visibility = '';
+    }
+  };
+  useFrame(settle);
+  const labelWrap = (el: HTMLDivElement | null) => {
+    spread.ref(who)(el);
+    if (el) {
+      wrap.current = el;
+      settle();
+    }
+  };
+
   useEffect(() => {
     register(ref.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -475,7 +505,7 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
       </group>
       {showLabel && !busy && (
         <Html position={[0, h + LABEL_LIFT, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-          <div ref={spread.ref(who)} style={LABEL_WRAP} data-reach={hinted ? '' : undefined}>
+          <div ref={labelWrap} style={LABEL_WRAP} data-reach={hinted ? '' : undefined}>
           <LabelButton taps={taps} id={who} name={SPOKEN[who]} pressed={seated} live={!disabled}>
           <div
             style={{

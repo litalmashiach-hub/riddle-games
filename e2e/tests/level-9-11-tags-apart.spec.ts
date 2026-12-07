@@ -285,7 +285,8 @@ test('level 11: a name label that is back after a crossing stays put while the o
               let shown = 0;
               for (const n of all) {
                 const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
-                if (!b || b.disabled) {
+                // Not back yet: gone, switched off, or not drawn (a rider's label while they hop home).
+                if (!b || b.disabled || b.closest('[data-off]')) {
                   delete last[n];
                   continue;
                 }
