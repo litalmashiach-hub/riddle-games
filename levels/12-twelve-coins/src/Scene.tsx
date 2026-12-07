@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, reducedMotion, seeded, sfx, useSettings, tapPadRaycast } from '@riddle/fx';
-import { Bubble, HINT_MARK, HintRing, RefusalMark, edgedBandGeometry, noHit, toon, useHintPulse, useRefusal } from '@riddle/props';
+import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import * as THREE from 'three';
@@ -788,10 +788,22 @@ function CoinRain({ trigger, count }: { trigger: number; count: number }) {
  * Pins its children to the screen (not to a point in 3D), in a DOM layer over the canvas.
  * Our own root rather than drei's <Html>: when the shell's Suspense hides and re-shows the scene,
  * <Html> recreates its root while the old one is still unmounting, which empties it.
+ *
+ * The layer carries `--bar-clear`: TOP_BAR_GAP below the top bar's lower edge, kept up to date on each drawn frame.
+ * The ledger hangs no higher (CONTROLS_CSS): the bar's panels grow with the player's text size, and at the largest,
+ * on an iPad held sideways, the level's name panel reached 9 points down over the ledger's fixed place.
  */
 function Overlay({ children }: { children: ReactNode }) {
   const gl = useThree((s) => s.gl);
   const holder = useRef<{ el: HTMLDivElement; root: Root; kill?: ReturnType<typeof setTimeout> } | null>(null);
+  const barBottom = useMemo(() => topBarReader(gl.domElement), [gl]);
+  const clearBar = () => {
+    const el = holder.current?.el;
+    if (!el) return;
+    const v = `${Math.ceil(barBottom() + TOP_BAR_GAP)}px`;
+    if (el.style.getPropertyValue('--bar-clear') !== v) el.style.setProperty('--bar-clear', v);
+  };
+  useFrame(clearBar);
   useLayoutEffect(() => {
     let h = holder.current;
     if (h?.kill) clearTimeout(h.kill);
@@ -802,6 +814,7 @@ function Overlay({ children }: { children: ReactNode }) {
     }
     const parent = gl.domElement.parentElement;
     if (parent && h.el.parentElement !== parent) parent.appendChild(h.el);
+    clearBar();
     const mine = h;
     return () => {
       mine.kill = setTimeout(() => {
@@ -931,7 +944,7 @@ interface ControlsProps {
  * rounds each pad to whole points, so one point is spare). Side by side on an upright phone, the rows are 11 apart.
  */
 const CONTROLS_CSS = `
-.tc-ledger{left:12px;top:84px;padding:10px 12px;width:min(250px,calc(100vw - 24px))}
+.tc-ledger{left:12px;top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
 .tc-row{gap:6px;margin-top:7px}
 .tc-chips{display:flex;flex-wrap:wrap;gap:2px;max-width:92px}
 .tc-chip{width:20px;height:20px;font-size:11px}
@@ -947,7 +960,7 @@ const CONTROLS_CSS = `
   .tc-buttons .tc-small{margin-top:3px}
 }
 @media (max-height:500px){
-  .tc-ledger{top:60px;left:max(12px,env(safe-area-inset-left));padding:8px;width:196px}
+  .tc-ledger{top:max(60px,var(--bar-clear,0px));left:max(12px,env(safe-area-inset-left));padding:8px;width:196px}
   .tc-row{gap:4px;margin-top:5px}
   .tc-chips{max-width:70px}
   .tc-chip{width:16px;height:16px;font-size:10px}

@@ -9,3 +9,4 @@ export * from './HintNamed';
 export * from './hintMark';
 export * from './RefusalMark';
 export * from './PlaceLabels';
+export * from './topBar';
