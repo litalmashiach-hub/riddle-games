@@ -1,115 +1,400 @@
-2026-12-07 07:50:25:267 [Appium] Welcome to Appium v3.9.0 (REV 363a4bb9e7cfc8d9aeef258a6b2132890bcf63f1)
-2026-12-07 07:50:25:268 [Appium] Non-default server args:
-2026-12-07 07:50:25:269 [Appium] { address: '127.0.0.1',
-  loglevel: 'info:debug',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-07 07:50:25:269 [Appium] The APPIUM_HOME environment variable: /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium
-2026-12-07 07:50:25:275 [Appium] Attempting to load driver xcuitest...
-2026-12-07 07:50:25:283 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-07 07:50:30:373 [Appium] XCUITestDriver has been successfully loaded in 5.097s
-2026-12-07 07:50:30:634 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-07 07:50:30:636 [Appium] Available drivers:
-2026-12-07 07:50:30:637 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-07 07:50:30:637 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-07 07:50:31:485 [HTTP] --> GET /status 
-2026-12-07 07:50:31:489 [AppiumDriver@c553] Calling AppiumDriver.getStatus() with args: []
-2026-12-07 07:50:31:490 [AppiumDriver@c553] Responding to client with driver.getStatus() result: {"ready":true,"message":"The server is ready to accept new connections","build":{"version":"3.9.0","git-sha":"363a4bb9e7cfc8d9aeef258a6b2132890bcf63f1","built":"2026-12-07 07:33:06 +0000"}}
-2026-12-07 07:50:31:528 [HTTP] <-- GET /status 200 39 ms - 199
-2026-12-07 07:50:48:503 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"F754BFB7-815D-4761-8044-930E28C68D71","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]}}
-2026-12-07 07:50:48:507 [AppiumDriver@c553] Calling AppiumDriver.createSession() with args: [{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"F754BFB7-815D-4761-8044-930E28C68D71","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]},{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"F754BFB7-815D-4761-8044-930E28C68D71","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appi…
-2026-12-07 07:50:48:507 [AppiumDriver@c553] Event 'newSessionRequested' logged at 1796629848507 (07:50:48 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:50:48:513 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-07 07:50:48:513 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-07 07:50:48:513 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-07 07:50:48:515 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-07 07:50:48:516 [AppiumDriver@c553] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-07 07:50:48:516 [AppiumDriver@c553] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-07 07:50:48:517 [AppiumDriver@c553] Appium's BaseDriver version is 10.8.2
-2026-12-07 07:50:48:517 [AppiumDriver@c553] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-07 07:50:48:521 [XCUITestDriver@0022] 
-2026-12-07 07:50:48:521 [XCUITestDriver@0022] Creating session with W3C capabilities: {
-  "alwaysMatch": {
-    "platformName": "iOS",
-    "appium:automationName": "XCUITest",
-    "appium:udid": "F754BFB7-815D-4761-8044-930E28C68D71",
-    "appium:bundleId": "com.example.riddlegames",
-    "appium:noReset": true,
-    "appium:newCommandTimeout": 3600,
-    "appium:wdaLaunchTimeout": 1800000,
-    "appium:wdaConnectionTimeout": 1800000,
-    "appium:webviewConnectTimeout": 120000,
-    "appium:includeSafariInWebviews": false,
-    "appium:autoWebview": false,
-    "appium:nativeWebScreenshot": true,
-    "appium:showXcodeLog": false,
-    "appium:waitForIdleTimeout": 0,
-    "appium:skipLogCapture": true,
-    "appium:webviewConnectRetries": 20,
-    "appium:additionalWebviewBundleIds": [
-      "*"
-    ],
-    "appium:forceAppLaunch": true
-  },
-  "firstMatch": [
-    {}
-  ]
-}
-2026-12-07 07:50:48:525 [XCUITestDriver@0022] The following provided capabilities were not recognized by this driver:
-2026-12-07 07:50:48:527 [XCUITestDriver@0022]   nativeWebScreenshot
-2026-12-07 07:50:48:527 [XCUITestDriver@0022] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-07 07:50:48:528 [c2cf066d][XCUITestDriver@0022] Session created with session id: c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3
-2026-12-07 07:50:48:538 [c2cf066d][XCUITest] Current user: 'runner'
-2026-12-07 07:50:49:237 [c2cf066d][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-07 07:50:49:237 [c2cf066d][XCUITestDriver@0022] Available real devices: 
-2026-12-07 07:51:33:573 [c2cf066d][XCUITestDriver@0022] Constructing iOS simulator for Xcode version 26.6 with udid 'F754BFB7-815D-4761-8044-930E28C68D71'
-2026-12-07 07:51:33:589 [c2cf066d][XCUITestDriver@0022] No platformVersion specified. Using device version: '26.5'
-2026-12-07 07:51:33:590 [c2cf066d][XCUITestDriver@0022] Determining device to run tests on: udid: 'F754BFB7-815D-4761-8044-930E28C68D71', real device: false
-2026-12-07 07:51:33:593 [c2cf066d][BaseDriver] Initialized new IPC object with max object size of 1048576 bytes and max topics of 1000
-2026-12-07 07:51:33:593 [c2cf066d][BaseDriver] Subscribing 00221aa4-9908-4466-b9c9-dac0d5be0b05 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-07 07:51:33:593 [c2cf066d][BaseDriver] Subscribing 00221aa4-9908-4466-b9c9-dac0d5be0b05 to topic 'xcuitest:sessionUdidContended'
-2026-12-07 07:51:33:593 [c2cf066d][BaseDriver] Subscribing 00221aa4-9908-4466-b9c9-dac0d5be0b05 to topic 'xcuitest:sessionUdidReleased'
-2026-12-07 07:51:33:593 [c2cf066d][BaseDriver] 00221aa4-9908-4466-b9c9-dac0d5be0b05 is publishing a message to topic xcuitest:sessionUdidClaimed
-2026-12-07 07:51:33:607 [c2cf066d][BaseDriver] Unsubscribing 00221aa4-9908-4466-b9c9-dac0d5be0b05 from topic 'xcuitest:sessionUdidContended'
-2026-12-07 07:51:33:607 [c2cf066d][BaseDriver] Unsubscribing 00221aa4-9908-4466-b9c9-dac0d5be0b05 from topic 'xcuitest:sessionUdidReleased'
-2026-12-07 07:51:33:608 [c2cf066d][XCUITestDriver@0022] Event 'xcodeDetailsRetrieved' logged at 1796629893608 (07:51:33 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:51:33:608 [c2cf066d][XCUITestDriver@0022] Event 'appConfigured' logged at 1796629893608 (07:51:33 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:51:33:608 [c2cf066d][XCUITestDriver@0022] Event 'resetStarted' logged at 1796629893608 (07:51:33 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:51:33:609 [c2cf066d][XCUITestDriver@0022] Reset: noReset is on. Leaving simulator as is
-2026-12-07 07:51:33:609 [c2cf066d][XCUITestDriver@0022] Event 'resetComplete' logged at 1796629893609 (07:51:33 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:51:33:609 [c2cf066d][XCUITestDriver@0022] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-07 07:51:33:609 [c2cf066d][XCUITestDriver@0022] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-07 07:51:33:624 [c2cf066d][XCUITestDriver@0022] 'skipLogCapture' is set. Skipping starting logs such as crash, system, safari console and safari network.
-2026-12-07 07:51:33:624 [c2cf066d][XCUITestDriver@0022] Setting up simulator
-2026-12-07 07:51:33:628 [c2cf066d][XCUITestDriver@0022] Setting preferences of F754BFB7-815D-4761-8044-930E28C68D71 Simulator to {"ConnectHardwareKeyboard":false}
-2026-12-07 07:51:33:628 [c2cf066d][XCUITestDriver@0022] Setting common Simulator preferences to {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false}
-2026-12-07 07:51:33:750 [c2cf066d][XCUITestDriver@0022] Updated F754BFB7-815D-4761-8044-930E28C68D71 Simulator preferences at '/Users/runner/Library/Preferences/com.apple.iphonesimulator.plist' with {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false,"DevicePreferences":{"F754BFB7-815D-4761-8044-930E28C68D71":{"ConnectHardwareKeyboard":false}}}
-2026-12-07 07:51:33:956 [c2cf066d][XCUITestDriver@0022] Simulator 'F754BFB7-815D-4761-8044-930E28C68D71' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-07 07:51:37:813 [c2cf066d][XCUITestDriver@0022] Starting UI client: open -Fn /Applications/Xcode_26.6.app/Contents/Developer/Applications/Simulator.app
-2026-12-07 07:51:40:055 [c2cf066d][XCUITestDriver@0022] Got UI client PID: 6915
-2026-12-07 07:53:35:319 [c2cf066d][XCUITestDriver@0022] Simulator with UDID F754BFB7-815D-4761-8044-930E28C68D71 booted in 119.320s
-2026-12-07 07:53:40:199 [c2cf066d][XCUITestDriver@0022] Event 'simStarted' logged at 1796630020061 (07:53:40 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:54:02:373 [c2cf066d][XCUITestDriver@0022] Requesting connection for device F754BFB7-815D-4761-8044-930E28C68D71 on local port 8100
-2026-12-07 07:54:02:536 [c2cf066d][XCUITestDriver@0022] Cached connections count: 0
-2026-12-07 07:54:02:575 [c2cf066d][XCUITestDriver@0022] Successfully requested the connection for F754BFB7-815D-4761-8044-930E28C68D71:8100
-2026-12-07 07:54:02:725 [c2cf066d][XCUITestDriver@0022] Starting WebDriverAgent initialization with the synchronization key '/Users/runner/Library/Developer/Xcode/DerivedData/WebDriverAgent-evjinxhtujyojpbxghptdwxeqgzq'
-2026-12-07 07:54:02:761 [c2cf066d][WD Proxy] NoSessionProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":3000}
-2026-12-07 07:54:03:674 [c2cf066d][WD Proxy] Matched '/status' to command name 'getStatus'
-2026-12-07 07:54:03:676 [c2cf066d][WD Proxy] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-07 07:54:20:950 [c2cf066d][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-07 07:54:26:424 [c2cf066d][XCUITestDriver@0022] WDA is not listening at 'http://127.0.0.1:8100/'. Original error:: Could not proxy command to the remote server. Original error: connect ECONNREFUSED 127.0.0.1:8100
-2026-12-07 07:54:27:339 [c2cf066d][XCUITestDriver@0022] WDA is currently not running. There is nothing to cache
-2026-12-07 07:54:45:675 [c2cf066d][XCUITestDriver@0022] Trying to start WebDriverAgent 2 times with 10000ms interval
-2026-12-07 07:54:49:034 [c2cf066d][XCUITestDriver@0022] These values can be customized by changing wdaStartupRetries/wdaStartupRetryInterval capabilities
-2026-12-07 07:54:55:491 [c2cf066d][XCUITestDriver@0022] Event 'wdaStartAttempted' logged at 1796630095437 (07:54:55 GMT+0000 (Coordinated Universal Time))
-2026-12-07 07:54:55:576 [c2cf066d][XCUITestDriver@0022] Selected 'simulator' WebDriverAgent startup strategy
-2026-12-07 07:54:55:628 [c2cf066d][XCUITestDriver@0022] Launching WebDriverAgent on the device
-2026-12-07 07:54:56:492 [c2cf066d][XCUITestDriver@0022] JWProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":1800000,"keepAlive":true}
-2026-12-07 07:54:56:493 [c2cf066d][XCUITestDriver@0022] NoSessionProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":1800000,"keepAlive":true}
-2026-12-07 07:55:15:057 [c2cf066d][XCUITestDriver@0022] There is no need to perform the project cleanup. A fresh install has been detected
-2026-12-07 07:55:15:942 [c2cf066d][WebDriverAgent] Killing running processes 'xcodebuild.*F754BFB7-815D-4761-8044-930E28C68D71, F754BFB7-815D-4761-8044-930E28C68D71.*XCTRunner, xctest.*F754BFB7-815D-4761-8044-930E28C68D71' for the device F754BFB7-815D-4761-8044-930E28C68D71...
-2026-12-07 07:55:16:505 [c2cf066d][WebDriverAgent] 'pgrep -if xctest.*F754BFB7-815D-4761-8044-930E28C68D71' didn't detect any matching processes. Return code: 1
-2026-12-07 07:55:16:508 [c2cf066d][WebDriverAgent] 'pgrep -if F754BFB7-815D-4761-8044-930E28C68D71.*XCTRunner' didn't detect any matching processes. Return code: 1
-2026-12-07 07:55:16:512 [c2cf066d][WebDriverAgent] 'pgrep -if xcodebuild.*F754BFB7-815D-4761-8044-930E28C68D71' didn't detect any matching processes. Return code: 1
-2026-12-07 07:55:16:535 [c2cf066d][XCUITestDriver@0022] Beginning test with command 'xcodebuild build-for-testing test-without-building -project /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination id=F754BFB7-815D-4761-8044-930E28C68D71 IPHONEOS_DEPLOYMENT_TARGET=26.5 GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO APPIUM_XCODEBUILD_WDA_MARKER=1' in directory '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-07 07:55:16:541 [c2cf066d][XCUITestDriver@0022] Output from xcodebuild will not be logged. To change this, use 'showXcodeLog' desired capability
+2026-12-07 08:00:06:490 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketSetup:' message to app 'PID:16836', page '1' (id: 8): 'setSenderKey'
+2026-12-07 08:00:06:492 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 1ms
+2026-12-07 08:00:06:492 [c2cf066d][RemoteDebugger] Waiting up to 215996ms for page '1' of app 'PID:16836' to be selected
+2026-12-07 08:00:06:508 [c2cf066d][RemoteDebugger] Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:16836': {"targetId":"frame-8589934593","type":"frame"}
+2026-12-07 08:00:06:509 [c2cf066d][RemoteDebugger] Target created for app 'PID:16836' and page '1': {"targetId":"page-8","type":"page"}
+2026-12-07 08:00:06:509 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 10): 'Target.setPauseOnStart'
+2026-12-07 08:00:06:520 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 11ms
+2026-12-07 08:00:06:524 [c2cf066d][RemoteDebugger] Initializing page '1' for app 'PID:16836'
+2026-12-07 08:00:06:524 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 12): 'Inspector.enable'
+2026-12-07 08:00:06:529 [c2cf066d][RemoteDebugger] Received data response from send (id: 12): '{}'
+2026-12-07 08:00:06:530 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 6ms
+2026-12-07 08:00:06:530 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 14): 'Page.enable'
+2026-12-07 08:00:06:540 [c2cf066d][RemoteDebugger] Received data response from send (id: 14): '{}'
+2026-12-07 08:00:06:541 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 11ms
+2026-12-07 08:00:06:542 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 16): 'Runtime.enable'
+2026-12-07 08:00:06:719 [c2cf066d][RemoteDebugger] Pages changed for PID:16836: [{"id":1,"title":"","url":"about:blank","isKey":false}] -> [{"id":1,"title":"","url":"about:blank","isKey":true}]
+2026-12-07 08:00:06:720 [c2cf066d][XCUITestDriver@0022] Remote debugger notified us of a new page listing: {"appIdKey":"16836","pageArray":[{"id":1,"title":"","url":"about:blank","isKey":true}]}
+2026-12-07 08:00:06:720 [c2cf066d][XCUITestDriver@0022] We are in the middle of selecting a page, ignoring
+2026-12-07 08:00:06:723 [c2cf066d][RemoteDebugger] Notified that an application has been updated
+2026-12-07 08:00:06:748 [c2cf066d][RemoteDebugger] Received data response from send (id: 16): '{}'
+2026-12-07 08:00:06:751 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 207ms
+2026-12-07 08:00:06:753 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 18): 'Network.enable'
+2026-12-07 08:00:06:756 [c2cf066d][RemoteDebugger] Received data response from send (id: 18): '{}'
+2026-12-07 08:00:06:756 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-07 08:00:06:756 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 20): 'Heap.enable'
+2026-12-07 08:00:06:759 [c2cf066d][RemoteDebugger] Received data response from send (id: 20): '{}'
+2026-12-07 08:00:06:759 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-07 08:00:06:759 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 22): 'Debugger.enable'
+2026-12-07 08:00:06:763 [c2cf066d][RemoteDebugger] Received data response from send (id: 22): '{}'
+2026-12-07 08:00:06:763 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-07 08:00:06:764 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 24): 'Console.enable'
+2026-12-07 08:00:06:767 [c2cf066d][RemoteDebugger] Received data response from send (id: 24): '{}'
+2026-12-07 08:00:06:767 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-07 08:00:06:767 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 26): 'Inspector.initialized'
+2026-12-07 08:00:06:769 [c2cf066d][RemoteDebugger] Received data response from send (id: 26): '{}'
+2026-12-07 08:00:06:769 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-07 08:00:06:769 [c2cf066d][RemoteDebugger] Simple initialization of page '1' for app 'PID:16836' completed in 245.116ms
+2026-12-07 08:00:06:769 [c2cf066d][RemoteDebugger] Waiting up to 5739.71625ms for page readiness
+2026-12-07 08:00:06:781 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 28): 'Runtime.evaluate'
+2026-12-07 08:00:06:793 [c2cf066d][RemoteDebugger] Received data response from send (id: 28): '"complete"'
+2026-12-07 08:00:06:793 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 23ms
+2026-12-07 08:00:06:793 [c2cf066d][RemoteDebugger] Page '1' for app 'PID:16836' is ready after 23.759459ms
+2026-12-07 08:00:06:793 [c2cf066d][RemoteDebugger] Selected the page 1@PID:16836 after 305.854916ms
+2026-12-07 08:00:06:793 [c2cf066d][RemoteDebugger] Selected page after 315ms
+2026-12-07 08:00:06:794 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.setContext() result: null
+2026-12-07 08:00:06:797 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context 200 321 ms - 14
+2026-12-07 08:00:06:841 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:06:841 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:06:844 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:06:845 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:06:849 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:06:850 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:06:853 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 30): 'Runtime.evaluate'
+2026-12-07 08:00:06:895 [c2cf066d][RemoteDebugger] Received data response from send (id: 30): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"ok\":false,\"href\":\"about:blank\",\"hooks\":\"undefined\",\"scene\":\"undefined\"}}}"'
+2026-12-07 08:00:06:895 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 44ms
+2026-12-07 08:00:06:895 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"}}
+2026-12-07 08:00:06:905 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"}}
+2026-12-07 08:00:06:907 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 66 ms - 99
+2026-12-07 08:00:08:996 [c2cf066d][HTTP] --> GET /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/contexts 
+2026-12-07 08:00:09:003 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.getContexts() with args: ["c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:09:015 [c2cf066d][XCUITestDriver@0022] Executing command 'getContexts'
+2026-12-07 08:00:09:015 [c2cf066d][XCUITestDriver@0022] Getting list of available contexts
+2026-12-07 08:00:09:015 [c2cf066d][XCUITestDriver@0022] Retrieving contexts and views
+2026-12-07 08:00:09:015 [c2cf066d][XCUITestDriver@0022] Selecting by url: false
+2026-12-07 08:00:09:016 [c2cf066d][XCUITestDriver@0022] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger] Selecting application
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger] Current applications available:
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger]     Application: "PID:16836"
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger]         id: "PID:16836"
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger]         name: "App"
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger]         bundleId: "process-App"
+2026-12-07 08:00:09:018 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]         isActive: true
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]         pageArray:
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]           - id: 1
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]             title: ""
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]             url: "about:blank"
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger]             isKey: true
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger] Trying out the possible app ids: PID:16836 (try #1 of 20)
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger] Attempting app 'PID:16836'
+2026-12-07 08:00:09:019 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:16836' (id: 32): 'connectToApp'
+2026-12-07 08:00:09:022 [c2cf066d][RemoteDebugger] Received response from send (id: 32): '["PID:16836",{"1":{"WIROverrideNameKey":"","WIRConnectionIdentifierKey":"a541e60e-f923-4b7d-9e7a-198b4ae1981d","WIRTypeKey":"WIRTypeWebPage","WIRPageIdentifierKey":1,"WIRTitleKey":"","WIRURLKey":"abo…'
+2026-12-07 08:00:09:022 [c2cf066d][RemoteDebugger] Received page change notice for app 'PID:16836' but the listing has not changed. Ignoring.
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger] Current applications available:
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]     Application: "PID:16836"
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         id: "PID:16836"
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         name: "App"
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         bundleId: "process-App"
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         isActive: true
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]         pageArray:
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]           - id: 1
+2026-12-07 08:00:09:023 [c2cf066d][RemoteDebugger]             title: ""
+2026-12-07 08:00:09:028 [c2cf066d][RemoteDebugger]             url: "about:blank"
+2026-12-07 08:00:09:029 [c2cf066d][RemoteDebugger]             isKey: true
+2026-12-07 08:00:09:029 [c2cf066d][RemoteDebugger] Finally selecting app PID:16836
+2026-12-07 08:00:09:029 [c2cf066d][RemoteDebugger] Selected app after 11ms
+2026-12-07 08:00:09:029 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.getContexts() result: ["NATIVE_APP","WEBVIEW_16836.1"]
+2026-12-07 08:00:09:030 [c2cf066d][HTTP] <-- GET /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/contexts 200 37 ms - 42
+2026-12-07 08:00:09:048 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context {"name":"WEBVIEW_16836.1"}
+2026-12-07 08:00:09:049 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.setContext() with args: ["WEBVIEW_16836.1","c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:09:049 [c2cf066d][XCUITestDriver@0022] Executing command 'setContext'
+2026-12-07 08:00:09:049 [c2cf066d][XCUITestDriver@0022] Attempting to set context to 'WEBVIEW_16836.1' from '16836.1'
+2026-12-07 08:00:09:049 [c2cf066d][XCUITestDriver@0022] Already in 'WEBVIEW_16836.1' context. Doing nothing.
+2026-12-07 08:00:09:049 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.setContext() result: null
+2026-12-07 08:00:09:050 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context 200 2 ms - 14
+2026-12-07 08:00:09:065 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:09:065 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:09:066 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:09:066 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:09:066 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:09:069 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:09:070 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 34): 'Runtime.evaluate'
+2026-12-07 08:00:09:081 [c2cf066d][RemoteDebugger] Received data response from send (id: 34): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"ok\":false,\"href\":\"about:blank\",\"hooks\":\"undefined\",\"scene\":\"undefined\"}}}"'
+2026-12-07 08:00:09:081 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 11ms
+2026-12-07 08:00:09:081 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"}}
+2026-12-07 08:00:09:081 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"}}
+2026-12-07 08:00:09:084 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 17 ms - 99
+2026-12-07 08:00:10:899 [c2cf066d][RemoteDebugger] Notified that new application 'PID:7599' has connected
+2026-12-07 08:00:10:900 [c2cf066d][RemoteDebugger] Notified that an application has been updated
+2026-12-07 08:00:11:116 [c2cf066d][HTTP] --> GET /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/contexts 
+2026-12-07 08:00:11:121 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.getContexts() with args: ["c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:11:121 [c2cf066d][XCUITestDriver@0022] Executing command 'getContexts'
+2026-12-07 08:00:11:124 [c2cf066d][XCUITestDriver@0022] Getting list of available contexts
+2026-12-07 08:00:11:124 [c2cf066d][XCUITestDriver@0022] Retrieving contexts and views
+2026-12-07 08:00:11:124 [c2cf066d][XCUITestDriver@0022] Selecting by url: false
+2026-12-07 08:00:11:124 [c2cf066d][XCUITestDriver@0022] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger] Selecting application
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger] Current applications available:
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]     Application: "PID:16836"
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         id: "PID:16836"
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         name: "App"
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         bundleId: "process-App"
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         isActive: true
+2026-12-07 08:00:11:125 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         pageArray:
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]           - id: 1
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]             title: ""
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]             url: "about:blank"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]             isKey: true
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]     Application: "PID:7599"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         id: "PID:7599"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         isActive: false
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-07 08:00:11:126 [c2cf066d][RemoteDebugger] Trying out the possible app ids: PID:16836, PID:7599 (try #1 of 20)
+2026-12-07 08:00:11:127 [c2cf066d][RemoteDebugger] Attempting app 'PID:16836'
+2026-12-07 08:00:11:127 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:16836' (id: 36): 'connectToApp'
+2026-12-07 08:00:11:130 [c2cf066d][RemoteDebugger] Received response from send (id: 36): '["PID:16836",{"1":{"WIROverrideNameKey":"","WIRConnectionIdentifierKey":"a541e60e-f923-4b7d-9e7a-198b4ae1981d","WIRTypeKey":"WIRTypeWebPage","WIRPageIdentifierKey":1,"WIRTitleKey":"","WIRURLKey":"abo…'
+2026-12-07 08:00:11:130 [c2cf066d][RemoteDebugger] Received page change notice for app 'PID:16836' but the listing has not changed. Ignoring.
+2026-12-07 08:00:11:130 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-07 08:00:11:130 [c2cf066d][RemoteDebugger] Current applications available:
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]     Application: "PID:16836"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         id: "PID:16836"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         name: "App"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         bundleId: "process-App"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         isActive: true
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         pageArray:
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]           - id: 1
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]             title: ""
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]             url: "about:blank"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]             isKey: true
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]     Application: "PID:7599"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         id: "PID:7599"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         isActive: false
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:11:131 [c2cf066d][RemoteDebugger] Finally selecting app PID:16836
+2026-12-07 08:00:11:132 [c2cf066d][RemoteDebugger] Selected app after 7ms
+2026-12-07 08:00:11:132 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.getContexts() result: ["NATIVE_APP","WEBVIEW_16836.1"]
+2026-12-07 08:00:11:133 [c2cf066d][HTTP] <-- GET /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/contexts 200 16 ms - 42
+2026-12-07 08:00:11:146 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context {"name":"WEBVIEW_16836.1"}
+2026-12-07 08:00:11:147 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.setContext() with args: ["WEBVIEW_16836.1","c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:11:147 [c2cf066d][XCUITestDriver@0022] Executing command 'setContext'
+2026-12-07 08:00:11:147 [c2cf066d][XCUITestDriver@0022] Attempting to set context to 'WEBVIEW_16836.1' from '16836.1'
+2026-12-07 08:00:11:147 [c2cf066d][XCUITestDriver@0022] Already in 'WEBVIEW_16836.1' context. Doing nothing.
+2026-12-07 08:00:11:147 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.setContext() result: null
+2026-12-07 08:00:11:148 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context 200 2 ms - 14
+2026-12-07 08:00:11:152 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:11:153 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:11:153 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:11:155 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:11:155 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:11:158 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:11:158 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 38): 'Runtime.evaluate'
+2026-12-07 08:00:11:163 [c2cf066d][RemoteDebugger] Received data response from send (id: 38): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"ok\":false,\"href\":\"about:blank\",\"hooks\":\"undefined\",\"scene\":\"undefined\"}}}"'
+2026-12-07 08:00:11:163 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-07 08:00:11:163 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"}}
+2026-12-07 08:00:11:163 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"ok":false,"href":"about:blank","hooks":"undefined","scene":"undefined"}}
+2026-12-07 08:00:11:164 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 11 ms - 99
+2026-12-07 08:00:11:910 [c2cf066d][RemoteDebugger] Pages changed for PID:16836: [{"id":1,"title":"","url":"about:blank","isKey":true}] -> [{"id":1,"title":"","url":"capacitor://localhost","isKey":true}]
+2026-12-07 08:00:11:911 [c2cf066d][XCUITestDriver@0022] Remote debugger notified us of a new page listing: {"appIdKey":"16836","pageArray":[{"id":1,"title":"","url":"capacitor://localhost","isKey":true}]}
+2026-12-07 08:00:11:911 [c2cf066d][XCUITestDriver@0022] New page listing is same as old, doing nothing
+2026-12-07 08:00:11:912 [c2cf066d][XCUITestDriver@0022] Redirected from 'null' to 'capacitor://localhost'
+2026-12-07 08:00:12:488 [c2cf066d][RemoteDebugger] Web Inspector garbage collected
+2026-12-07 08:00:12:707 [c2cf066d][RemoteDebugger] Pages changed for PID:16836: [{"id":1,"title":"","url":"capacitor://localhost","isKey":true}] -> [{"id":1,"title":"Riddlebrook","url":"capacitor://localhost","isKey":true}]
+2026-12-07 08:00:12:708 [c2cf066d][XCUITestDriver@0022] Remote debugger notified us of a new page listing: {"appIdKey":"16836","pageArray":[{"id":1,"title":"Riddlebrook","url":"capacitor://localhost","isKey":true}]}
+2026-12-07 08:00:12:708 [c2cf066d][XCUITestDriver@0022] New page listing is same as old, doing nothing
+2026-12-07 08:00:13:246 [c2cf066d][HTTP] --> GET /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/contexts 
+2026-12-07 08:00:13:247 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.getContexts() with args: ["c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:13:247 [c2cf066d][XCUITestDriver@0022] Executing command 'getContexts'
+2026-12-07 08:00:13:247 [c2cf066d][XCUITestDriver@0022] Getting list of available contexts
+2026-12-07 08:00:13:248 [c2cf066d][XCUITestDriver@0022] Retrieving contexts and views
+2026-12-07 08:00:13:248 [c2cf066d][XCUITestDriver@0022] Selecting by url: false
+2026-12-07 08:00:13:248 [c2cf066d][XCUITestDriver@0022] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger] Selecting application
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger] Current applications available:
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]     Application: "PID:16836"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         id: "PID:16836"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         name: "App"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         bundleId: "process-App"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         isActive: true
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         pageArray:
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]           - id: 1
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]             title: "Riddlebrook"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]             isKey: true
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]     Application: "PID:7599"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         id: "PID:7599"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         isActive: false
+2026-12-07 08:00:13:248 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:13:249 [c2cf066d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-07 08:00:13:249 [c2cf066d][RemoteDebugger] Trying out the possible app ids: PID:16836, PID:7599 (try #1 of 20)
+2026-12-07 08:00:13:249 [c2cf066d][RemoteDebugger] Attempting app 'PID:16836'
+2026-12-07 08:00:13:249 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:16836' (id: 40): 'connectToApp'
+2026-12-07 08:00:13:253 [c2cf066d][RemoteDebugger] Received response from send (id: 40): '["PID:16836",{"1":{"WIROverrideNameKey":"","WIRConnectionIdentifierKey":"a541e60e-f923-4b7d-9e7a-198b4ae1981d","WIRTypeKey":"WIRTypeWebPage","WIRPageIdentifierKey":1,"WIRTitleKey":"Riddlebrook","WIRU…'
+2026-12-07 08:00:13:253 [c2cf066d][RemoteDebugger] Received page change notice for app 'PID:16836' but the listing has not changed. Ignoring.
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger] Current applications available:
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]     Application: "PID:16836"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         id: "PID:16836"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         name: "App"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         bundleId: "process-App"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         isActive: true
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         pageArray:
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]           - id: 1
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]             title: "Riddlebrook"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]             isKey: true
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]     Application: "PID:7599"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         id: "PID:7599"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         isProxy: false
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         hostId: undefined
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         isActive: false
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger] Finally selecting app PID:16836
+2026-12-07 08:00:13:254 [c2cf066d][RemoteDebugger] Selected app after 6ms
+2026-12-07 08:00:13:254 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.getContexts() result: ["NATIVE_APP","WEBVIEW_16836.1"]
+2026-12-07 08:00:13:257 [c2cf066d][HTTP] <-- GET /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/contexts 200 8 ms - 42
+2026-12-07 08:00:13:437 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context {"name":"WEBVIEW_16836.1"}
+2026-12-07 08:00:13:497 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.setContext() with args: ["WEBVIEW_16836.1","c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:13:497 [c2cf066d][XCUITestDriver@0022] Executing command 'setContext'
+2026-12-07 08:00:13:505 [c2cf066d][XCUITestDriver@0022] Attempting to set context to 'WEBVIEW_16836.1' from '16836.1'
+2026-12-07 08:00:13:505 [c2cf066d][XCUITestDriver@0022] Already in 'WEBVIEW_16836.1' context. Doing nothing.
+2026-12-07 08:00:13:505 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.setContext() result: null
+2026-12-07 08:00:13:528 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context 200 90 ms - 14
+2026-12-07 08:00:13:564 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:13:566 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:13:567 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:13:568 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:13:569 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:13:571 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:13:573 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 42): 'Runtime.evaluate'
+2026-12-07 08:00:13:978 [c2cf066d][RemoteDebugger] Received data response from send (id: 42): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"ok\":true,\"href\":\"capacitor://localhost\",\"hooks\":\"function\",\"scene\":\"object\"}}}"'
+2026-12-07 08:00:13:978 [c2cf066d][RemoteDebugger] Web Inspector garbage collected
+2026-12-07 08:00:13:979 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 407ms
+2026-12-07 08:00:13:981 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"ok":true,"href":"capacitor://localhost","hooks":"function","scene":"object"}}
+2026-12-07 08:00:13:981 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"ok":true,"href":"capacitor://localhost","hooks":"function","scene":"object"}}
+2026-12-07 08:00:13:983 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 419 ms - 104
+2026-12-07 08:00:14:316 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:14:316 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:14:316 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:14:316 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:14:316 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:14:319 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:14:319 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 44): 'Runtime.evaluate'
+2026-12-07 08:00:14:364 [c2cf066d][RemoteDebugger] Received data response from send (id: 44): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1376,\"h\":1032}}}"'
+2026-12-07 08:00:14:364 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 45ms
+2026-12-07 08:00:14:364 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1376,"h":1032}}
+2026-12-07 08:00:14:365 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1376,"h":1032}}
+2026-12-07 08:00:14:366 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 50 ms - 45
+2026-12-07 08:00:14:434 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context {"name":"NATIVE_APP"}
+2026-12-07 08:00:14:435 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:14:435 [c2cf066d][XCUITestDriver@0022] Executing command 'setContext'
+2026-12-07 08:00:14:435 [c2cf066d][XCUITestDriver@0022] Attempting to set context to 'NATIVE_APP' from '16836.1'
+2026-12-07 08:00:14:435 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.setContext() result: null
+2026-12-07 08:00:14:436 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context 200 33 ms - 14
+2026-12-07 08:00:14:439 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/orientation {"orientation":"LANDSCAPE"}
+2026-12-07 08:00:14:440 [c2cf066d][XCUITestDriver@0022] The POST /session/:sessionId/orientation endpoint has been deprecated and will be removed in a future version of Appium or your driver/plugin. Please use a different endpoint or contact the driver/plugin author to add explicit support for the endpoint before it is removed
+2026-12-07 08:00:14:446 [c2cf066d][XCUITestDriver@0022] Driver proxy active, passing request on via HTTP proxy
+2026-12-07 08:00:14:448 [c2cf066d][XCUITestDriver@0022] Executing command 'proxyReqRes'
+2026-12-07 08:00:14:452 [c2cf066d][XCUITestDriver@0022] Matched '/session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/orientation' to command name 'setOrientation'
+2026-12-07 08:00:14:453 [c2cf066d][XCUITestDriver@0022] Proxying [POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/orientation] to [POST http://127.0.0.1:8100/session/72A9ECE3-9BB0-4366-8CE5-ABB96D258333/orientation] with body: {"orientation":"LANDSCAPE"}
+2026-12-07 08:00:18:388 [c2cf066d][XCUITestDriver@0022] Got response with status 200: {"value":null,"sessionId":"72A9ECE3-9BB0-4366-8CE5-ABB96D258333"}
+2026-12-07 08:00:18:395 [c2cf066d][XCUITestDriver@0022] Replacing sessionId 72A9ECE3-9BB0-4366-8CE5-ABB96D258333 with c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3
+2026-12-07 08:00:18:508 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/orientation 200 4006 ms - 14
+2026-12-07 08:00:20:231 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context {"name":"WEBVIEW_16836.1"}
+2026-12-07 08:00:20:235 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.setContext() with args: ["WEBVIEW_16836.1","c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:20:235 [c2cf066d][XCUITestDriver@0022] Executing command 'setContext'
+2026-12-07 08:00:20:236 [c2cf066d][XCUITestDriver@0022] Attempting to set context to 'WEBVIEW_16836.1' from 'NATIVE_APP'
+2026-12-07 08:00:20:237 [c2cf066d][RemoteDebugger] Selecting page '1' on app 'PID:16836' and forwarding socket setup
+2026-12-07 08:00:20:238 [c2cf066d][RemoteDebugger] Page '1' is already selected for app 'PID:16836'
+2026-12-07 08:00:20:239 [c2cf066d][RemoteDebugger] Selected page after 1ms
+2026-12-07 08:00:20:239 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.setContext() result: null
+2026-12-07 08:00:20:243 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/context 200 10 ms - 14
+2026-12-07 08:00:22:881 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:22:883 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:22:883 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:22:884 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:22:884 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:23:014 [c2cf066d][RemoteDebugger] Waited 127.412042ms until the page 1@PID:16836 is initialized
+2026-12-07 08:00:23:015 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:23:016 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 46): 'Runtime.evaluate'
+2026-12-07 08:00:24:651 [c2cf066d][RemoteDebugger] Received data response from send (id: 46): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1376,\"h\":1032}}}"'
+2026-12-07 08:00:24:651 [c2cf066d][RemoteDebugger] Web Inspector garbage collected
+2026-12-07 08:00:24:652 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 1636ms
+2026-12-07 08:00:24:652 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1376,"h":1032}}
+2026-12-07 08:00:24:652 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1376,"h":1032}}
+2026-12-07 08:00:24:653 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 1787 ms - 45
+2026-12-07 08:00:24:703 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:24:703 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:24:769 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:24:769 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:24:769 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:24:775 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:24:776 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 48): 'Runtime.evaluate'
+2026-12-07 08:00:24:838 [c2cf066d][RemoteDebugger] Received data response from send (id: 48): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1376,\"h\":1032}}}"'
+2026-12-07 08:00:24:841 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 64ms
+2026-12-07 08:00:24:841 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1376,"h":1032}}
+2026-12-07 08:00:24:841 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1376,"h":1032}}
+2026-12-07 08:00:24:844 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 150 ms - 45
+2026-12-07 08:00:24:904 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:24:904 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:24:904 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:24:905 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:24:905 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:24:916 [c2cf066d][RemoteDebugger] Waited 11.565041ms until the page 1@PID:16836 is initialized
+2026-12-07 08:00:24:916 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:24:917 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 50): 'Runtime.evaluate'
+2026-12-07 08:00:24:965 [c2cf066d][RemoteDebugger] Received data response from send (id: 50): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-07 08:00:24:966 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 49ms
+2026-12-07 08:00:24:967 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-07 08:00:24:967 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-07 08:00:24:968 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 63 ms - 30
+2026-12-07 08:00:24:987 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"mobile: tap","args":[{"x":413,"y":413}]}
+2026-12-07 08:00:24:987 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":413,"y":413}],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:24:987 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:25:356 [c2cf066d][XCUITestDriver@0022] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-07 08:00:25:382 [c2cf066d][XCUITestDriver@0022] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/72A9ECE3-9BB0-4366-8CE5-ABB96D258333/wda/tap] with body: {"x":413,"y":413}
+2026-12-07 08:00:26:569 [c2cf066d][XCUITestDriver@0022] Got response with status 200: {"value":null,"sessionId":"72A9ECE3-9BB0-4366-8CE5-ABB96D258333"}
+2026-12-07 08:00:26:574 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: null
+2026-12-07 08:00:26:580 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 1588 ms - 14
+2026-12-07 08:00:27:853 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-07 08:00:27:885 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:27:886 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:27:909 [c2cf066d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-07 08:00:27:911 [c2cf066d][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-07 08:00:28:001 [c2cf066d][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-07 08:00:28:026 [c2cf066d][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:16836', page '1', target 'page-8' (id: 52): 'Runtime.evaluate'
+2026-12-07 08:00:28:027 [c2cf066d][RemoteDebugger] Web Inspector garbage collected
+2026-12-07 08:00:28:193 [c2cf066d][RemoteDebugger] Received data response from send (id: 52): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"x\":413,\"y\":413}]}}"'
+2026-12-07 08:00:28:193 [c2cf066d][RemoteDebugger] Sending to Web Inspector took 169ms
+2026-12-07 08:00:28:195 [c2cf066d][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"x":413,"y":413}]}
+2026-12-07 08:00:28:197 [c2cf066d][XCUITestDriver@0022] Responding to client with driver.execute() result: {"ok":true,"v":[{"x":413,"y":413}]}
+2026-12-07 08:00:28:214 [c2cf066d][HTTP] <-- POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync 200 348 ms - 45
+2026-12-07 08:00:28:291 [c2cf066d][HTTP] --> POST /session/c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3/execute/sync {"script":"mobile: tap","args":[{"x":963,"y":774}]}
+2026-12-07 08:00:28:292 [c2cf066d][XCUITestDriver@0022] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":963,"y":774}],"c2cf066d-9a5b-44f2-b5a8-20cbd8028ed3"]
+2026-12-07 08:00:28:292 [c2cf066d][XCUITestDriver@0022] Executing command 'execute'
+2026-12-07 08:00:28:293 [c2cf066d][XCUITestDriver@0022] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-07 08:00:28:294 [c2cf066d][XCUITestDriver@0022] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/72A9ECE3-9BB0-4366-8CE5-ABB96D258333/wda/tap] with body: {"x":963,"y":774}
