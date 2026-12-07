@@ -861,8 +861,9 @@ function Chip({ n, tone }: { n: number; tone: 'L' | 'R' }) {
 }
 
 function Ledger({ log }: { log: Weighing[] }) {
+  // data-under-bar: the website's turn-your-phone tip steps down below the ledger (apps/web/src/tipPlace.ts).
   return (
-    <div className="tc-ledger" style={{ ...panel, position: 'absolute', pointerEvents: 'none' }}>
+    <div className="tc-ledger" data-under-bar style={{ ...panel, position: 'absolute', pointerEvents: 'none' }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#ffd27a' }}>Weighing ledger</div>
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];

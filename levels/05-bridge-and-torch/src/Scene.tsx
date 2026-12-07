@@ -688,10 +688,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           reported one element with no description in this level). */}
       {ready && (
       <Html calculatePosition={clockPlace} zIndexRange={[CLOCK_Z, CLOCK_Z]} style={{ pointerEvents: 'none' }}>
-        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts). */}
+        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts), and the website's
+            turn-your-phone tip steps down below it (data-under-bar, apps/web/src/tipPlace.ts). */}
         <div
           ref={clockPanel}
           data-hint-avoid
+          data-under-bar
           role="img"
           aria-label={torchTimeSpoken(0)}
           data-testid="torch-clock"
