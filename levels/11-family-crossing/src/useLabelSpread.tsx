@@ -194,7 +194,15 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
             // A label that drei builds again can report its new element before the old one reports that it
             // has gone, so "gone" is not trusted here: the frame loop checks that the element is on the page.
             ref: (el) => {
-              if (el) made.el = el;
+              if (!el) return;
+              made.el = el;
+              // A label that comes back is built by its own root, between frames, and the frame loop places it only
+              // on the next frame. Until then it would stand at its own spot, often where another label was moved
+              // to make room for it, and a tap there would land on it (a tap inside Mom's label picked the Thief).
+              // Its place was kept while it was away, so it is put there at once (the frame loop still checks it).
+              const { dx, dy } = made.target;
+              made.now = { dx, dy };
+              el.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : '';
             },
             now: { dx: 0, dy: 0 },
             target: { dx: 0, dy: 0 },

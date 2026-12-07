@@ -39,11 +39,22 @@ export function useLabelTaps<K extends string>(
   const getThree = useThree((s) => s.get);
   const labels = useRef<Partial<Record<K, HTMLElement>>>({});
   const pads = useRef<Partial<Record<K, HTMLElement>>>({});
+  // Where each label that takes taps was drawn on the last frame, and since when it has stood there.
+  const still = useRef<Partial<Record<K, { at: string; since: number }>>>({});
   // The newest pick, so the refs and taps below can stay the same functions from one render to the next.
   const pickNow = useRef(pick);
   pickNow.current = pick;
 
   useFrame(() => {
+    const now = performance.now();
+    for (const e of ids) {
+      const el = labels.current[e];
+      if (!el || !el.isConnected || !takesTaps(el)) delete still.current[e];
+      else {
+        const at = drawnAt(el.getBoundingClientRect());
+        if (still.current[e]?.at !== at) still.current[e] = { at, since: now };
+      }
+    }
     for (const e of ids) {
       const pad = pads.current[e];
       const own = labels.current[e];
@@ -99,19 +110,26 @@ export function useLabelTaps<K extends string>(
       },
       tap(id, x, y) {
         // The label that took the tap keeps it when the finger is on its drawing: where two labels overlap, it is
-        // the one drawn on top, the one the player sees.
+        // the one drawn on top, the one the player sees. But a label that has only just come back, or moved, since
+        // the last frame is no aim yet: where its drawing lies over one that stood still, the player aimed at that
+        // one (a label coming back between frames took a tap inside Mom's label, and picked the Thief). So of the
+        // drawings under the finger, the one that has stood still longest is picked.
         let best = id;
         let onDrawing = false;
         let bestD = Infinity;
+        let bestSince = Infinity;
         for (const k of [id, ...ids.filter((x) => x !== id)]) {
           const el = labels.current[k];
           if (!el || !el.isConnected || !takesTaps(el)) continue;
           const r = el.getBoundingClientRect();
           if (r.width === 0) continue;
           const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
-          if (d < bestD) {
+          const seen = still.current[k];
+          const since = d === 0 && seen?.at === drawnAt(r) ? seen.since : Infinity;
+          if (d < bestD || (d === 0 && since < bestSince)) {
             bestD = d;
             best = k;
+            bestSince = since;
           }
           if (d === 0) onDrawing = true;
         }
@@ -136,6 +154,9 @@ export function useLabelTaps<K extends string>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
+
+/** A drawn label's box, to the pixel, for telling whether it moved. */
+const drawnAt = (r: DOMRect) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
 
 const ray = new THREE.Raycaster();
 const hits: THREE.Intersection[] = [];

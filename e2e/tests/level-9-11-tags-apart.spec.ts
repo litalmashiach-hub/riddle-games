@@ -317,6 +317,69 @@ test('level 11: a name label that is back after a crossing stays put while the o
   expect(faults).toEqual([]);
 });
 
+test('level 11: a name label that comes back after a crossing is clear of the others from the moment it is in the page', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+  // Each label is built by its own root, between frames, and the label spreader places it on the next frame. A touch
+  // can land in between: a label that stood for that moment at its own spot, over a label already back, took a tap
+  // inside Mom's label and picked the Thief (on a small iPhone, after the sixth crossing). So each label is looked at
+  // the moment it is put in the page, before any touch could reach it: it must not lie over a label that is on.
+  const level = LEVELS.find((l) => l.number === 11)!;
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seedProgress(page, Object.fromEntries(LEVELS.slice(0, 10).map((l) => [l.id, 3])));
+  await page.goto(`?debug&quality=low#/level/${level.id}`);
+  await waitForSession(page, level.id);
+  await passRulesCard(page, level.title);
+  const spoken = PEOPLE.map((p) => L11_SPOKEN[p]);
+  await expect(page.getByRole('button', { name: 'Dad', exact: true })).toBeEnabled();
+  await page.waitForTimeout(1000);
+  await page.evaluate((all) => {
+    const w = window as unknown as { __arrivals: { looked: number; over: string[] } };
+    w.__arrivals = { looked: 0, over: [] };
+    const pill = (b: Element) => b.querySelector<HTMLElement>(':scope > span:not([aria-hidden])');
+    // On, and drawn: not switched off, not hidden (a rider's label while they hop home), not marked off.
+    const on = (b: HTMLButtonElement) => !b.disabled && getComputedStyle(b).visibility !== 'hidden' && !b.closest('[data-off]');
+    // Called right after the change that put the label in, in the same task: no touch can come between.
+    new MutationObserver((records) => {
+      for (const r of records)
+        for (const node of r.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          for (const b of [node, ...node.querySelectorAll('*')]) {
+            const name = b.getAttribute('aria-label');
+            if (!(b instanceof HTMLButtonElement) || !name || !all.includes(name) || !on(b)) continue;
+            w.__arrivals.looked++;
+            const a = pill(b)!.getBoundingClientRect();
+            for (const n of all) {
+              const o = n === name ? null : document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
+              if (!o || !on(o)) continue;
+              const c = pill(o)!.getBoundingClientRect();
+              const x = Math.min(a.right, c.right) - Math.max(a.left, c.left);
+              const y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+              if (x > 0 && y > 0) w.__arrivals.over.push(`${name}'s label came in over ${n}'s by ${x.toFixed(0)} x ${y.toFixed(0)} pixels`);
+            }
+          }
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+  }, spoken);
+  const faults: string[] = [];
+  for (const [i, move] of (level.moves as unknown[]).slice(0, -1).entries()) {
+    await page.evaluate((move) => window.__riddle!.getState().play(move), move);
+    await page.waitForFunction(
+      (all) => !window.__riddle!.getState().busy && all.every((n) => document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`)?.disabled === false),
+      spoken,
+      { timeout: 30_000 },
+    );
+    await page.waitForTimeout(1000);
+    const { over } = await page.evaluate(() => (window as unknown as { __arrivals: { over: string[] } }).__arrivals);
+    faults.push(...over.splice(0).map((f) => `crossing ${i + 1}: ${f}`));
+    await page.evaluate(() => ((window as unknown as { __arrivals: { over: string[] } }).__arrivals.over = []));
+  }
+  const { looked } = await page.evaluate(() => (window as unknown as { __arrivals: { looked: number } }).__arrivals);
+  // After every crossing every label but the riders' (at most two, which come in hidden and are shown once they
+  // land, in the same frame in which the spreader places them) was looked at as it came in.
+  expect(looked, 'labels looked at as they came back').toBeGreaterThanOrEqual((level.moves.length - 1) * (spoken.length - 2));
+  expect(faults).toEqual([]);
+});
+
 declare global {
   interface Window {
     __tagsScene(): any;
