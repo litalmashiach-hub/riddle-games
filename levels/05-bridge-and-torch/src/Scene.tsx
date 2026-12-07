@@ -49,11 +49,15 @@ const DARK_LINES: Record<Explorer, string> = { pip: 'Eek!', juno: 'Who blew it o
 /** Clear space kept between two speech bubbles, and between a bubble and the torch clock or the top bar's panels and buttons. */
 const SPEECH_GAP = 6;
 /**
- * What the speech bubbles keep off besides each other and the torch clock: the top bar's panels, and its buttons
- * (those no lower than the clock's foot; the loss card's buttons, which come up later over the dark, are not
- * stepped around).
+ * What the speech bubbles keep off besides each other and the torch clock: the top bar's panels, and every button
+ * of the bars, the bottom controls (Undo, Redo, Restart, Hint) with the glass panel they sit on included. A card's
+ * own buttons (the loss card, which comes up later over the dark) are not stepped around.
  */
 const SPEECH_AVOID = `${HUD_PANEL}, button`;
+/** A card over the scene: what is inside it is not stepped around. */
+const CARD = '[role="dialog"]';
+/** The glass panel a bar's buttons sit on, kept clear as a whole. */
+const BAR_PANEL = '.glass';
 
 /** One crossing being animated. */
 interface Crossing {
@@ -150,16 +154,21 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // When the torch dies every explorer says something. Each bubble sits over its explorer's eyes, but where they
   // stand close (a pair on the bridge side by side, a group on a bank) the bubbles would lie over each other: on an
   // iPad the walker's "Pfft… uh-oh!" sat on Grandpa Mo's "Is it bedtime?". They step aside for each other as the
-  // name labels do, and keep off the torch clock and the top bar, which the stepping could otherwise reach.
+  // name labels do, and keep off the torch clock and the bars' panels and buttons, which the stepping could otherwise reach.
   const talk = useLabelSpread(() => {
     if (!dark || !clockPanel.current) return [];
     const clock = clockPanel.current.getBoundingClientRect();
     const out: LabelObstacle[] = [{ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } }];
-    for (const el of document.querySelectorAll<HTMLElement>(SPEECH_AVOID)) {
+    const seen = new Set<Element>();
+    for (const found of document.querySelectorAll<HTMLElement>(SPEECH_AVOID)) {
+      if (found.closest(CARD)) continue;
+      const el = (found.tagName === 'BUTTON' && found.parentElement?.closest<HTMLElement>(BAR_PANEL)) || found;
+      if (seen.has(el)) continue;
+      seen.add(el);
       const r = el.getBoundingClientRect();
-      // Not a screen reader's list, drawn at a pixel's size. The top bar is kept clear also while the loss card hides
-      // it: else the bubbles would hop up into its place as the card comes.
-      if (r.width < 8 || r.height < 8 || r.bottom > clock.bottom) continue;
+      // Not a screen reader's list, drawn at a pixel's size. The bars are kept clear also while the loss card hides
+      // them: else the bubbles would hop into their place as the card comes.
+      if (r.width < 8 || r.height < 8) continue;
       out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });
     }
     return out;

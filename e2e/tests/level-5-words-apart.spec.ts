@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
 import { EXPLORERS, MINUTES, NAMES, type Explorer, type Move } from '../../levels/05-bridge-and-torch/src/rules';
+import { levelRules, lossPath } from '../loss-paths';
 import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
@@ -10,13 +11,13 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * fixed height over its explorer, and where explorers stood close the bubbles lay over each other: in the iPad app,
  * on the iPad mini and the iPad Pro 13-inch, the walker's "Pfft… uh-oh!" lay on Grandpa Mo's "Is it bedtime?" mid-bridge, and in
  * Chromium at an iPad mini's size two pairs met on the banks. The bubbles now step aside for each other, and keep off
- * the torch clock and the top bar. The name tags of explorers who stand side by side (Bram's and Grandpa Mo's at the
+ * the torch clock and the bars. The name tags of explorers who stand side by side (Bram's and Grandpa Mo's at the
  * start) were 3 pixels apart, which read as one touching pair on an iPad; they now keep 6.
  *
  * At each size (set in the test, on the `iphone-landscape` project only) the level is opened, the name tags are
- * read at the start, halfway (mid-bridge too) and at the win, and four losses are played, the speech looked at every
- * 100 ms while the dark lasts, each bubble once it has popped in. Bubbles must keep 4 pixels from each other and stay clear of the clock and the top
- * bar's panels and buttons, wholly on the screen; tags must keep 4 pixels from each other where they rest (two
+ * read at the start, halfway (mid-bridge too) and at the win, and five losses are played, the speech looked at every
+ * 100 ms while the dark lasts, each bubble once it has popped in. Bubbles must keep 4 pixels from each other and stay clear of the clock and the bars'
+ * panels and buttons, top and bottom (not the loss card's own), wholly on the screen; tags must keep 4 pixels from each other where they rest (two
  * looks alike in a row: after a move a tag slides to its place); the clock's title and its
  * minutes must not meet. Gaps are read from the drawn boxes, so a pixel of rounding is allowed for against the 6.
  */
@@ -30,7 +31,10 @@ const SIZES = [
   { width: 956, height: 440, name: 'iPhone Pro Max' },
 ];
 const W = (...walkers: Explorer[]): Move => ({ walkers });
-/** Losses that put bubbles on each other before: on the banks, mid-bridge beside a slow walker, and the torch dying early. */
+/**
+ * Losses that put bubbles on each other before: on the banks, mid-bridge beside a slow walker, and the torch dying early.
+ * The level's shortest loss is played first, besides these (at 667 by 375 it once pushed a bubble under Undo).
+ */
 const LOSSES: Move[][] = [
   [W('pip', 'mo'), W('pip'), W('pip', 'bram'), W('pip'), W('pip', 'juno')],
   [W('pip', 'juno'), W('juno'), W('juno', 'bram'), W('pip'), W('pip', 'mo')],
@@ -65,9 +69,13 @@ async function crowded(page: Page): Promise<{ words: string[]; tags: string[]; a
       const title = box('the clock\'s title', clock.children[0])!;
       const minutes = box('the clock\'s minutes', clock.children[1])!;
       if (near(title, minutes, 0)) out.push(`${title.k} meets ${minutes.k}`);
+      // Every panel and button of the bars, top and bottom (Undo, Redo, Restart and Hint with the glass panel they
+      // sit on), but not a card's own: the loss card comes up over the dark by design.
       const bar = [...document.querySelectorAll('[data-hud-panel], button')]
-        .map((el) => box(el.getAttribute('aria-label') ?? el.textContent ?? 'a top bar part', el))
-        .filter((b): b is B => !!b && b.b <= clockBox.b && b.r - b.l >= 8 && b.b - b.t >= 8);
+        .flatMap((el) => (el.tagName === 'BUTTON' && el.parentElement?.closest('.glass') ? [el, el.parentElement.closest('.glass')!] : [el]))
+        .filter((el) => !el.closest('[role="dialog"]'))
+        .map((el) => box(el.getAttribute('aria-label') ?? (el.matches('.glass') ? 'the bottom controls\' panel' : el.textContent) ?? 'a bar part', el))
+        .filter((b): b is B => !!b && b.r - b.l >= 8 && b.b - b.t >= 8);
       for (const [i, a] of speech.entries()) {
         for (const b of speech.slice(i + 1)) if (near(a, b, gap)) out.push(`${a.k} meets ${b.k}`);
         for (const b of [clockBox, ...bar]) if (near(a, b, 0)) out.push(`${a.k} meets ${b.k}`);
@@ -116,16 +124,17 @@ test.describe('level 5: words apart', () => {
       }
       expect(await page.evaluate(() => window.__riddle!.getState().status.kind)).toBe('won');
 
-      for (const [n, path] of LOSSES.entries()) {
+      const losses = [lossPath(await levelRules(level.dir)) as Move[], ...LOSSES];
+      for (const [n, path] of losses.entries()) {
         await page.evaluate(() => window.__riddle!.getState().restart());
         await page.waitForFunction(() => window.__riddle!.getState().moves.length === 0);
         for (const [i, m] of path.slice(0, -1).entries()) await playMove(page, m, i + 1);
         await page.evaluate((m) => window.__riddle!.getState().play(m), path[path.length - 1]);
         await expect(page.locator('[data-speech]')).toHaveCount(4, { timeout: 15_000 });
         speechSeen++;
-        await watch(page, 2500, `loss ${n + 1}, in the dark`, seen);
+        await watch(page, 3000, `loss ${n + 1}, in the dark`, seen);
       }
-      expect(speechSeen).toBe(LOSSES.length);
+      expect(speechSeen).toBe(losses.length);
       expect([...seen], `words that meet at ${size.width} by ${size.height}`).toEqual([]);
     });
   }
