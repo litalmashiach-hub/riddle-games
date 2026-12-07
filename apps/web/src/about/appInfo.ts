@@ -21,13 +21,13 @@ export const WEBSITE_NAME = 'Riddle Games';
 export const APP_VERSION = '1.0';
 
 /** PLACEHOLDER. The address players write to, e.g. 'hello@example.com'. The owner's to choose. */
-export const CONTACT_EMAIL: string | null = null;
+export const CONTACT_EMAIL: string | null = 'fake-build-test-only@not-the-owners-address.dev'; // TEST BRANCH ONLY: fake
 
 /** PLACEHOLDER. The publisher's name exactly as the App Store shows it. The owner's to choose. */
-export const PUBLISHER_NAME: string | null = null;
+export const PUBLISHER_NAME: string | null = 'FAKE PUBLISHER for a build test'; // TEST BRANCH ONLY: fake
 
 /** PLACEHOLDER. The day the privacy policy takes effect, written out, e.g. '1 December 2026'. */
-export const POLICY_EFFECTIVE_DATE: string | null = null;
+export const POLICY_EFFECTIVE_DATE: string | null = '1 January 2099'; // TEST BRANCH ONLY: fake
 
 /**
  * THE ONE SWITCH for the App Store rating request in the iPhone and iPad app (src/rating.ts, docs/ios-app.md,
