@@ -269,8 +269,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
 
       {/* Top bar. Sideways on a phone the counter moves beside the home button, so the top middle stays free for a level's own labels.
           The counter, the level name and the round buttons use the tinted readout glass, so they stay readable over a white sky.
-          The counter and the level name are marked data-hud-panel: a refused tap's note (RefusalMark) steps aside from them, as it is drawn under them. */}
-      <div ref={topBar} className={`safe-top pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 transition-opacity duration-300 sm:p-4 short:justify-start short:pt-2 ${cardOpen ? 'invisible opacity-0' : ''}`}>
+          The counter and the level name are marked data-hud-panel: a refused tap's note (RefusalMark) steps aside from them, as it is drawn under them.
+          The row is marked data-top-bar: what a level pins under the bar keeps below it (packages/props/src/topBar.ts). */}
+      <div ref={topBar} data-top-bar className={`safe-top pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 transition-opacity duration-300 sm:p-4 short:justify-start short:pt-2 ${cardOpen ? 'invisible opacity-0' : ''}`}>
         <div className="pointer-events-auto flex items-center gap-2">
           <Button onClick={onExit} tone="readout" aria-label="Back to levels" className="!px-3">
             <HomeIcon />
