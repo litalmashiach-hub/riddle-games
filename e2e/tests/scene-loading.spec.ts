@@ -1,6 +1,7 @@
 import { LEVELS } from '../levels';
 import { expect, expectClean, passRulesCard, playMove, test, waitForSession, type PageFaults } from './fixtures';
 import type { Page } from '@playwright/test';
+import { setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
 
 /**
  * A level is never a blank screen: while its scene is made a loading sign shows, and when the
@@ -91,6 +92,64 @@ test('a level shows a loading sign until its scene is drawn', async ({ page }) =
   await expect(curtain(page)).toHaveCount(0);
   await expect(page.getByText('Setting the scene')).toHaveCount(0);
   await playMove(page, one.moves[0], 1);
+});
+
+/**
+ * The rules card's own small loading line, with the words at their largest (Larger Text, docs/larger-text.md).
+ * Apple's accessibility audit showed it in pieces on the card in the iPhone simulator: "THE SCENE" on a small
+ * iPhone, "SCENE" on a large one. While the scene loads, every word of it shows, inside the card; once the
+ * scene is drawn the line is out of the drawing altogether, not only see-through, and keeps its room.
+ */
+test('at the largest text, the rules card says "Setting the scene" whole, and the line is gone once the scene is drawn', async ({ page }) => {
+  await holdShaders(page, 3_600_000);
+  await setSystemBodySize(page, SYSTEM_BODY.ax5);
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await expect(page.locator('html')).toHaveAttribute('data-text-grow', '2');
+  const card = page.getByRole('dialog', { name: `Rules: level ${one.number}, ${one.title}` });
+  const line = card.getByTestId('rules-loading');
+  await expect(line).toBeVisible();
+  await expect(line).toHaveCSS('opacity', '1');
+  // The card springs in; let it land.
+  await page.waitForTimeout(800);
+  expect(await textFaults(page), 'no word of the rules card is cut or covered').toEqual([]);
+  // Each line of the words, as laid out: inside the line's own box (nothing spills from it), the card's side column and the screen.
+  const laid = await line.evaluate((el) => {
+    const words = el.querySelector(':scope > span:last-child')!;
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const box = (r: DOMRect) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+    return {
+      text: words.textContent,
+      lines: [...range.getClientRects()].map(box),
+      own: box(el.getBoundingClientRect()),
+      column: box(el.parentElement!.getBoundingClientRect()),
+      columnScrolls: el.parentElement!.scrollHeight > el.parentElement!.clientHeight + 1,
+      view: { width: innerWidth, height: innerHeight },
+    };
+  });
+  expect(laid.text).toBe('Setting the scene');
+  expect(laid.lines.length, 'the words are laid out').toBeGreaterThan(0);
+  expect(laid.columnScrolls, 'the side column shows all it holds without scrolling').toBe(false);
+  for (const r of laid.lines) {
+    for (const [name, b] of [['its own box', laid.own], ['the side column', laid.column], ['the screen', { left: 0, top: 0, right: laid.view.width, bottom: laid.view.height }]] as const) {
+      expect(r.left, `a line of the words starts inside ${name}`).toBeGreaterThanOrEqual(b.left - 1);
+      expect(r.right, `a line of the words ends inside ${name}`).toBeLessThanOrEqual(b.right + 1);
+      expect(r.top, `a line of the words is under the top of ${name}`).toBeGreaterThanOrEqual(b.top - 1);
+      expect(r.bottom, `a line of the words is above the bottom of ${name}`).toBeLessThanOrEqual(b.bottom + 1);
+    }
+  }
+  await expect(card.getByRole('button', { name: "Let's go!" })).toBeInViewport({ ratio: 1 });
+  await test.info().attach('rules card while the scene loads, largest text', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // The scene is drawn: the line fades, then is taken out of the drawing, and "Let's go!" stays where it was.
+  const before = (await card.getByRole('button', { name: "Let's go!" }).boundingBox())!;
+  await page.evaluate(() => ((window as any).__compiled = true));
+  await expect(curtain(page)).toHaveCount(0);
+  await expect(line).toHaveCSS('visibility', 'hidden');
+  await expect(line).toHaveAttribute('aria-hidden', 'true');
+  const after = (await card.getByRole('button', { name: "Let's go!" }).boundingBox())!;
+  expect(Math.abs(after.y - before.y), 'the button did not move when the line went').toBeLessThanOrEqual(1);
 });
 
 test('a scene that is still not drawn after the wait gets the card, never a bare screen', async ({ page }) => {

@@ -216,7 +216,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     () =>
       Array.from({ length: COINS }, (_, i) => {
         const map = coinFaceTexture(coinName(i));
-        return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0, metalness: 0.75, roughness: 0.3 });
+        return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0, metalness: 0.2, roughness: 0.45 });
       }),
     [],
   );
@@ -397,12 +397,20 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </group>
       ))}
 
+      {/* A coin's place on the table still answers while the coin is on a pan: "tap again" works where the
+          player tapped the first time, as well as on the coin itself. */}
+      {canAct &&
+        !accusing &&
+        Array.from({ length: COINS }, (_, i) => i)
+          .filter((i) => left.includes(i) || right.includes(i))
+          .map((i) => <EmptySpot key={i} coin={i} onTap={() => onCoin(i)} />)}
+
       {hintRings.map(({ coin, color, square }) => {
         const p = traySlot(coin);
         return square ? (
           <HintSquare key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} color={color} />
         ) : (
-          <HintRing key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} radius={0.4} color={color} />
+          <HintRing key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} radius={0.4} color={color} hint />
         );
       })}
       {accusing && picked != null && (
@@ -428,8 +436,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           {canAct && (
             <Controls
               used={used}
-              left={left.length}
-              right={right.length}
+              left={left}
+              right={right}
               accusing={accusing}
               picked={picked}
               clues={clues}
@@ -846,7 +854,7 @@ function Ledger({ log }: { log: Weighing[] }) {
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];
         return (
-          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.45, fontSize: 13 }}>
+          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.72, fontSize: 13 }}>
             <span style={{ width: 9, height: 9, borderRadius: 99, flexShrink: 0, background: w ? '#4a3a34' : '#ffb84a', boxShadow: w ? 'none' : '0 0 8px #ffae2b' }} />
             {w ? (
               <>
@@ -896,8 +904,8 @@ const btn = (tone: 'gold' | 'plain' | 'red' | 'blue', disabled = false): CSSProp
 
 interface ControlsProps {
   used: number;
-  left: number;
-  right: number;
+  left: number[];
+  right: number[];
   accusing: boolean;
   picked: number | null;
   clues: boolean;
@@ -931,6 +939,7 @@ const CONTROLS_CSS = `
 .tc-buttons{display:flex;flex-wrap:wrap;gap:11px 8px;justify-content:center}
 .tc-buttons button{position:relative}
 .tc-buttons button::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}
+.tc-short{display:none}
 @media (min-width:760px){
   .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
@@ -948,14 +957,55 @@ const CONTROLS_CSS = `
 }
 @media (max-height:500px) and (max-width:759px){
   .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:60px;width:172px;padding:0}
+  .tc-long{display:none}
+  .tc-short{display:inline}
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
 }`;
 
+/**
+ * A status line with a shorter form for the narrow column of a small phone held sideways (667 by 375). There the
+ * pans line already names every coin on each pan, and the long form took two more lines, which pushed "Clues"
+ * down under the shell's Hint button. Only one of the two is shown, and only that one is read out.
+ */
+const withShort = (long: string, short: string) => (
+  <>
+    <span className="tc-long">{long}</span>
+    <span className="tc-short">{short}</span>
+  </>
+);
+
+/** "1, 2, 5" in the order of the numbers, or "none". */
+const panList = (coins: number[]) => (coins.length ? [...coins].sort((a, b) => a - b).map(coinName).join(', ') : 'none');
+
+/**
+ * The empty place on the table of a coin that is on a pan. It answers a tap as the coin does (left pan,
+ * then right pan, then back), and a faint ring shows that it is there.
+ */
+function EmptySpot({ coin, onTap }: { coin: number; onTap(): void }) {
+  const p = traySlot(coin);
+  return (
+    <group position={[p.x, TABLE_Y + 0.014, p.z]}>
+      <Clickable onClick={onTap} hoverScale={1.08}>
+        <mesh rotation-x={-Math.PI / 2} raycast={noHit}>
+          <ringGeometry args={[COIN_R * 0.86, COIN_R, 36]} />
+          <meshBasicMaterial color="#ffe6b0" transparent opacity={0.35} depthWrite={false} />
+        </mesh>
+        <mesh visible={false} raycast={coinPad} position-y={0.12}>
+          <cylinderGeometry args={[0.4, 0.4, 0.34, 10]} />
+        </mesh>
+      </Clickable>
+    </group>
+  );
+}
+
 function Controls(p: ControlsProps) {
   const left = MAX_WEIGHINGS - p.used;
-  let message: string;
+  const nL = p.left.length;
+  const nR = p.right.length;
+  let pans: string | null = null;
+  let message: ReactNode;
   let buttons: ReactNode;
   if (p.accusing) {
     message = p.picked == null ? 'Tap the coin you think is fake.' : `Coin ${coinName(p.picked)} is the fake, and it is…`;
@@ -974,14 +1024,16 @@ function Controls(p: ControlsProps) {
     message =
       left === 0
         ? 'The balance is spent. Name the fake!'
-        : p.left + p.right === 0
+        : nL + nR === 0
           ? 'Tap coins to load the pans.'
-          : p.left !== p.right
-            ? `Left ${p.left} · Right ${p.right}: the pans need the same number.`
-            : `Left ${p.left} · Right ${p.right}: ready to weigh.`;
+          : nL !== nR
+            ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
+            : withShort(`${nL} against ${nR}: ready to weigh.`, 'Ready to weigh.');
+    // Which coins lie on each pan: on the pans they lie flat in a pile, and their numbers can't be read there.
+    if (left > 0 && nL + nR > 0) pans = `Left: ${panList(p.left)} · Right: ${panList(p.right)}`;
     buttons = (
       <>
-        {p.left + p.right > 0 && (
+        {nL + nR > 0 && (
           <button style={btn('plain')} onClick={p.onClear}>Clear</button>
         )}
         {left > 0 && (
@@ -999,6 +1051,11 @@ function Controls(p: ControlsProps) {
   return (
     <div className="tc-controls">
       <div style={{ ...panel, padding: '8px 10px', maxWidth: 560 }}>
+        {pans && (
+          <div className="tc-pans" style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, marginBottom: 2, color: '#fff3d6' }}>
+            {pans}
+          </div>
+        )}
         <div style={{ textAlign: 'center', fontSize: 13, marginBottom: 6, color: '#ffe6b0' }}>{message}</div>
         <div className="tc-buttons">{buttons}</div>
       </div>

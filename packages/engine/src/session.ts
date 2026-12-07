@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { nextHint } from './solver';
+import type { Resume } from './levelSave';
 import type { RiddleLevel, RiddleStatus } from './types';
 
 /** The live state of one play-through of a level. */
@@ -25,9 +26,13 @@ export interface SessionState<S = any, M = any> {
   askHint(): string | null;
 }
 
-/** Creates the store for one play of a level. Plain zustand, testable without React. */
-export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionState<S, M>> {
+/**
+ * Creates the store for one play of a level. Plain zustand, testable without React.
+ * With `resume`, the run picks up where a saved one stood (levelSave.ts) instead of at the start.
+ */
+export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S, M> | null): StoreApi<SessionState<S, M>> {
   const { rules } = level;
+  const startHistory = resume ? resume.history : [rules.initialState];
   let timers: ReturnType<typeof setTimeout>[] = [];
   const clearTimers = () => {
     timers.forEach(clearTimeout);
@@ -36,13 +41,13 @@ export function createSession<S, M>(level: RiddleLevel<S, M>): StoreApi<SessionS
 
   return createStore<SessionState<S, M>>((set, get) => ({
     level,
-    history: [rules.initialState],
-    moves: [],
-    future: [],
-    status: rules.status(rules.initialState),
+    history: startHistory,
+    moves: resume ? resume.moves : [],
+    future: resume ? resume.future : [],
+    status: rules.status(startHistory[startHistory.length - 1]),
     busy: false,
     hint: null,
-    hintsUsed: 0,
+    hintsUsed: resume ? resume.hintsUsed : 0,
     resetCount: 0,
     ended: false,
 

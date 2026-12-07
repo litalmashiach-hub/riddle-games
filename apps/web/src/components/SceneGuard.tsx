@@ -3,6 +3,7 @@ import { hasTestFlag } from '../appShell';
 import { returnFocus } from '../focusReturn';
 import { Button } from './Button';
 import { HomeIcon, RestartIcon } from './Icons';
+import { stageLost, whenStageBack } from './sceneStage';
 
 /**
  * How long a lost 3D context may stay lost before the player is told. The browser often hands it
@@ -36,12 +37,21 @@ interface Props {
  * does not come back. Or the scene is simply never drawn: the shell says so with `stuck`. Either way
  * a card says so in plain words, with two ways out: build the scene again, or go back to the map.
  * The play session lives outside, so trying again keeps the moves.
+ *
+ * A scene that throws because its context was taken while it, or the context itself, was made (an iPhone does so
+ * when its graphics process answers too late or goes away, or the app is sent away as a level opens) is not a
+ * broken scene: it is made again by itself when the context is back, as any lost context is waited for, and the
+ * card comes only if it stays away.
  */
 export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) {
-  // A new attempt gets a new key: the boundary and the whole canvas are thrown away and made afresh.
+  // A new attempt gets a new key: the boundary and the level's scene are thrown away and made afresh. The canvas
+  // and its 3D context are the sitting's own (sceneStage.ts): the new scene is drawn in them again, unless the
+  // context is lost, in which case one new canvas with a new context takes their place.
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [lost, setLost] = useState(false);
+  // The scene threw while its context was lost: it is made again when the context is back.
+  const [failedWhileLost, setFailedWhileLost] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   // These two events do not bubble, but they can be caught on the way down to the canvas.
@@ -66,13 +76,28 @@ export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) 
     };
   }, [attempt]);
 
-  const onError = useCallback(() => setFailed(true), []);
+  const onError = useCallback(() => (stageLost() ? setFailedWhileLost(true) : setFailed(true)), []);
   const retry = () => {
     onRetry?.();
     setFailed(false);
     setLost(false);
+    setFailedWhileLost(false);
     setAttempt((n) => n + 1);
   };
+  const retryNow = useRef(retry);
+  retryNow.current = retry;
+
+  // The canvas has left with the failed scene, so its events no longer pass through the box: the stage tells.
+  // The card comes after the same grace as for any lost context, and goes by itself if the context comes back later.
+  useEffect(() => {
+    if (!failedWhileLost) return;
+    const timer = setTimeout(() => setLost(true), CONTEXT_LOST_GRACE_MS);
+    const stop = whenStageBack(() => retryNow.current());
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [failedWhileLost]);
 
   return (
     <>

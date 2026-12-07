@@ -104,4 +104,45 @@ export const rules: RiddleRules<State, Move> = {
     const who = m.riders.map(nameOf);
     return `Fly ${who.join(' and ')} ${dir}`;
   },
+
+  // The moves list's button names. Not the hint's "Fly … over": the scene has its own "Fly over" button, and two
+  // buttons that sound alike would leave a VoiceOver player guessing which one they are on (as in levels 1 and 6).
+  moveLabel(m, s) {
+    return `Send ${groupWords(m.riders)} ${s.balloon === 'L' ? 'over' : 'back'}`;
+  },
+
+  // Up to 21 buttons at once: grouped, so a VoiceOver player can jump by heading to the kind of flight they want.
+  moveGroups: [
+    { name: 'One bird flies', has: (m) => m.riders.length === 1 },
+    { name: 'A couple flies', has: (m) => coupleOf(m.riders[0]) === coupleOf(m.riders[1]) },
+    { name: 'Two of different couples fly', has: () => true },
+  ],
+
+  // Spoken after every move: who is on each island, couples together named as one, and where the balloon is.
+  // With the names (Mr and Mrs of one colour are a couple) and the rules card, that is all a player who sees uses.
+  describeState(s) {
+    const island = (side: Side) => {
+      const here = onIsland(s, side);
+      const who = [...(s.balloon === side ? ['the balloon'] : []), ...(here.length ? groupParts(here) : [])];
+      return who.length ? andList(who) : 'nobody';
+    };
+    return `Near island: ${island('L')}. Far island: ${island('R')}.`;
+  },
 };
+
+/**
+ * A group of birds in words, couples first and named as one: "the Coral couple and Mrs Teal", "Mr Coral and
+ * Mrs Teal", "all three couples". In the rules' own order of couples (Coral, Teal, Plum).
+ */
+export const groupWords = (group: Bird[]) => andList(groupParts(group));
+
+function groupParts(group: Bird[]): string[] {
+  if (group.length === BIRDS.length) return ['all three couples'];
+  const couples = COUPLES.filter((c) => group.includes(gent(c)) && group.includes(lady(c)));
+  return [
+    ...couples.map((c) => `the ${COUPLE_NAMES[c]} couple`),
+    ...BIRDS.filter((b) => group.includes(b) && !couples.includes(coupleOf(b))).map(nameOf),
+  ];
+}
+
+const andList = (parts: string[]) => (parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);

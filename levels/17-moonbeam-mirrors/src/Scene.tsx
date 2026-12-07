@@ -2,14 +2,15 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, ComicWord, FocusCam, Shake, sfx, usePhases } from '@riddle/fx';
-import { HintRing } from '@riddle/props';
+import { HintRing, PlaceLabels, type PlaceLabel } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { moonSfx, useSoundUnlock } from './audio';
-import { Beam } from './Beam';
+import { BEAM_RENDER_ORDER, Beam } from './Beam';
+import { TurnPreview } from './Preview';
 import { Fireflies, LagoonShore, NightWater } from './Lagoon';
 import { useLayout } from './context';
-import { PAD_Y, beamPath, cellPos, cellZ, sharedLength, sourcePos, type V3 } from './layout';
+import { LABEL_MIN_PX, LABEL_SIZE, LABEL_TILT, PAD_Y, beamPath, cellLabels, cellPos, cellZ, gridLabels, labelsUnderBeam, sharedLength, sourcePos, type V3 } from './layout';
 import { Crystal, MoonFlower, MoonLantern, MossRock, Toad, type ToadMode } from './Pieces';
 import type { Move, State } from './rules';
 
@@ -40,6 +41,8 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   const LAYOUT = useLayout();
   const TOAD_HOME = useMemo(() => cellPos(LAYOUT.toad.c, LAYOUT.toad.r, 0), [LAYOUT]);
   const path = useMemo(() => beamPath(state, LAYOUT), [state, LAYOUT]);
+  const labels = useMemo(() => gridLabels(LAYOUT), [LAYOUT]);
+  const underBeam = useMemo(() => labelsUnderBeam(path, labels), [path, labels]);
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
   const toadLost = status.kind === 'lost' && path.end === 'toad';
@@ -70,6 +73,9 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     if (busy || introDone.current) return;
     introDone.current = true;
     if (moveCount === 0) grow.current = { from: 0, start: performance.now() + INTRO_MS, speed: 9 };
+    // Opened on a run brought back from a save (or drawn again mid-level): the beam grows quickly into its shape,
+    // as after a restart, instead of staying dark until the next turn.
+    else grow.current = { from: 0, start: performance.now(), speed: 26 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy]);
 
@@ -154,6 +160,9 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   const moonGlow = useRef(1);
   const frac = state.turns / LAYOUT.maxTurns;
 
+  // The would-be beams show once today's beam has reached its end, and hide while anything moves.
+  const [settled, setSettled] = useState(false);
+
   useFrame((_, dt) => {
     const g = grow.current;
     const now = performance.now();
@@ -171,6 +180,8 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     });
     // The quiet relight ends on the first frame that shows the whole beam, undimmed.
     if (quiet && !dark && rv >= path.total) quietRelight.current = false;
+    const nowSettled = !grow.current && reveal.current >= path.total - 0.01;
+    if (nowSettled !== settled) setSettled(nowSettled);
     path.mirrorAt.forEach((d, i) => {
       const on = rv >= d - 0.01;
       if (on && !litMirrors.current[i] && (grow.current || rv < path.total)) moonSfx.ping();
@@ -190,6 +201,10 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   };
 
   const hintCell = hint ? LAYOUT.mirrors[hint.mirror] : null;
+  // The numbers the hint names ("row 3, column 4") stand on solid discs while Hint rings their crystal, and so do
+  // those the beam shoots over.
+  const hinted = hintCell && !busy && !over ? cellLabels(labels, hintCell.c, hintCell.r) : [];
+  const strongLabel = (l: PlaceLabel) => underBeam.includes(l) || hinted.includes(l);
   const turnsLeft = LAYOUT.maxTurns - state.turns;
   const toadMode: ToadMode = toadPhase ?? (moonPhase ? 'yawn' : party ? 'dream' : 'sleep');
   const toadFocus: V3 = toadPhase === 'after' ? [landing[0], 0.4, landing[2]] : [TOAD_HOME[0], 0.5, TOAD_HOME[2]];
@@ -200,6 +215,11 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       <LagoonShore />
       <Fireflies swarm={party} />
       <MoonLantern position={sourcePos(LAYOUT)} />
+      {/* The row and column numbers that the hint and the moves list count by. Drawn after the beam, and on a solid
+          disc where the beam leaves the pond over one or Hint names one, so neither its glow nor Hint's ring can wash
+          the number out; leaning toward the
+          camera, and never smaller on the screen than LABEL_MIN_PX, so the far rows' numbers read on a small iPhone too. */}
+      <PlaceLabels labels={labels} size={LABEL_SIZE} rotation={LABEL_TILT} renderOrder={BEAM_RENDER_ORDER + 1} minPx={LABEL_MIN_PX} strong={strongLabel} />
 
       {LAYOUT.rocks.map((k, i) => (
         <MossRock key={i} c={k.c} r={k.r} />
@@ -210,9 +230,10 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       {LAYOUT.mirrors.map((m, i) => (
         <Crystal key={i} c={m.c} r={m.r} index={i} tilt={state.tilts[i]} lit={litMirrors} onClick={() => onCrystal(i)} disabled={busy || over} blown={blown} party={party} />
       ))}
-      <Toad c={LAYOUT.toad.c} r={LAYOUT.toad.r} mode={toadMode} facing={facing} fly={fly} />
+      <Toad c={LAYOUT.toad.c} r={LAYOUT.toad.r} mode={toadMode} facing={facing} fly={fly} labels={labels} />
 
       <Beam path={path} reveal={reveal} power={power} />
+      <TurnPreview state={state} layout={LAYOUT} path={path} show={settled && !busy && !over} />
 
       {hintCell && !busy && !over && <HintRing position={cellPos(hintCell.c, hintCell.r, PAD_Y + 0.09)} radius={0.66} />}
       <TurnsBadge left={turnsLeft} />
