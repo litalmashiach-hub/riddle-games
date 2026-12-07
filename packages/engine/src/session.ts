@@ -123,6 +123,9 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
       const s = get();
       if (s.status.kind !== 'playing') return null;
       const current = s.history[s.history.length - 1];
+      // Asked again before any move: the same hint, shown again for a player who wants to read it once more. It was
+      // counted when it was first given, and isn't again (`hint` is cleared by every move, undo, redo and restart).
+      if (s.hint != null) return rules.describeMove(s.hint, current);
       const move = nextHint(rules, current);
       if (move == null) return null;
       set({ hint: move, hintsUsed: s.hintsUsed + 1 });

@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import * as THREE from 'three';
 import { coinFaceTexture, vaultSfx } from './art';
 import { Balance, PIVOT_Y, SCALE_POS, panCentre, type Beam } from './Balance';
-import { COINS, MAX_WEIGHINGS, coinName, revealFake, type Know, type Move, type State, type Tilt, type Weighing } from './rules';
+import { COINS, MAX_WEIGHINGS, coinName, fakeLine, revealFake, type Know, type Move, type State, type Tilt, type Weighing } from './rules';
 import { DOOR_POS, TABLE_Y, TABLE_Z, Vault } from './Vault';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -145,7 +145,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           vaultSfx.steam();
           vaultSfx.giggle();
           setGag(2);
-          setBubble({ text: `Hehe! I was ${fake.heavy ? 'heavier' : 'lighter'}!`, pos: [SHOWCASE.x, SHOWCASE.y + 1.2, SHOWCASE.z], tone: 'red' });
+          setBubble({ text: fakeLine(state)!, pos: [SHOWCASE.x, SHOWCASE.y + 1.2, SHOWCASE.z], tone: 'red' });
         });
         at(T_CUCKOO, () => {
           sfx.boing();
@@ -969,10 +969,29 @@ const CONTROLS_CSS = `
  * pans line already names every coin on each pan, and the long form took two more lines, which pushed "Clues"
  * down under the shell's Hint button. Only one of the two is shown, and only that one is read out.
  */
-const withShort = (long: string, short: string) => (
+const withShort = (long: ReactNode, short: ReactNode) => (
   <>
     <span className="tc-long">{long}</span>
     <span className="tc-short">{short}</span>
+  </>
+);
+
+/**
+ * What "Clues on" shows, in words: the arrow over a coin that can only be heavier (orange, up) or only lighter (blue,
+ * down), drawn as the Heavier and Lighter buttons draw them, and the coins the weighings have proven real, faded.
+ * Shown under the pans line once a weighing has left marks. A screen reader hears the same after each weighing
+ * (rules.describeState), so the arrows are not read out.
+ */
+const CLUES_KEY = (
+  <>
+    Clues: <span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> can only be heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded coins are real.
+  </>
+);
+
+/** The same, for the narrow column of a small phone held sideways. */
+const CLUES_SHORT = (
+  <>
+    Clues: <span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> only heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded: real.
   </>
 );
 
@@ -1025,7 +1044,10 @@ function Controls(p: ControlsProps) {
       left === 0
         ? 'The balance is spent. Name the fake!'
         : nL + nR === 0
-          ? 'Tap coins to load the pans.'
+          ? p.clues && p.used > 0
+            ? // The marks the weighings leave on the coins, said where "Clues on" is, once there are marks to see.
+              withShort(<>Tap coins to load the pans. {CLUES_KEY}</>, CLUES_SHORT)
+            : 'Tap coins to load the pans.'
           : nL !== nR
             ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
             : withShort(`${nL} against ${nR}: ready to weigh.`, 'Ready to weigh.');
