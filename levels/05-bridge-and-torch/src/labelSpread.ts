@@ -29,8 +29,12 @@ export interface Offset {
   dy: number;
 }
 
-/** Clear space kept between two labels. */
-export const LABEL_GAP = 3;
+/**
+ * Clear space kept between two labels. At 3 pixels two name tags side by side read as one touching pair on an
+ * iPad (Bram's and Grandpa Mo's at the start, in the iPad app on the iPad mini and the iPad Pro 13-inch): their
+ * faint rims nearly meet. At 6 each tag stands on its own.
+ */
+export const LABEL_GAP = 6;
 
 /**
  * Something drawn on the screen that labels should stand clear of, like a character's body: a label
