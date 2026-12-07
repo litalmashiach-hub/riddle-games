@@ -172,7 +172,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });
     }
     return out;
-  }, SPEECH_GAP);
+  }, SPEECH_GAP, SPEECH_GAP);
   // drei's <Html> can come up empty if it mounts before the canvas has wired up its events,
   // so the 3D labels wait one frame.
   const [ready, setReady] = useState(false);
