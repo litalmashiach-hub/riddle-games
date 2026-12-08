@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, HUD_PANEL, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -25,6 +25,9 @@ const PREP_MS = 450;
 const STEP_MS = 450;
 /** Slower explorers take visibly longer on the bridge. */
 const walkMs = (minutes: number) => 800 + minutes * 170;
+/** How long one crossing is drawn: from the first step towards the bridge until the walkers have stepped off it. */
+export const crossingMs = (move: Move) => PREP_MS + walkMs(crossingMinutes(move)) + STEP_MS;
+/** The longest crossing, Grandpa Mo's. */
 export const MOVE_MS = PREP_MS + walkMs(10) + STEP_MS;
 
 const FONT = 'Fredoka, system-ui, sans-serif';
@@ -290,7 +293,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       let pos: THREE.Vector3 | null = null;
       if (c && c.walkers.includes(e)) {
         pos = walkerPos(c, e, now);
-        if (pos) hops.current[e] = { from: target.clone(), to: target.clone(), start: 0, dur: 1 };
+        // Where the walk ends. The game takes taps again as the walkers step off the bridge (moveMsFor in index.ts),
+        // and on a slow page the drawing can be a frame or two behind: a walker picked in that moment hops on from
+        // there to the bridgehead, as any picked explorer does, instead of jumping.
+        if (pos) {
+          const end = v(slot(e, c.to));
+          hops.current[e] = { from: end, to: end.clone(), start: 0, dur: 1 };
+        }
       }
       if (!pos) {
         let h = hops.current[e];
@@ -419,8 +428,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // and from the phone's camera Bram stands behind Juno. Each label takes touches over 44 points high; where two
   // labels' touch areas meet, the label nearest the finger takes the tap, and no touch area covers another label.
   const labelEls = useRef<Partial<Record<Explorer, HTMLElement>>>({});
-  const downAt = useRef<{ e: Explorer; x: number; y: number; t: number } | null>(null);
-  const tapLabel = (e: Explorer, x: number, y: number) => {
+  const downAt = useRef<{ e: Explorer; who: Explorer; t: number } | null>(null);
+  // The labels take touches for as long as the level is played, also while a crossing is drawn, as the explorers'
+  // figures do (Clickable): who was tapped is told as the finger comes down, by what is drawn under it then (a label
+  // that walks on before the finger lifts can't hand the tap to the label beside it), and the tap is
+  // held and acted on when the crossing is over (heldTaps.tsx). Up to the first update after launch the labels let
+  // every touch through to the scene while the game was busy, and each label is its own little page root, switched
+  // back on in its own turn after the lock: a tap on a label that already stood still, before its walk's lock was
+  // over or in the moment after, reached the scene behind it and picked nobody.
+  const heldToggle = useHeldTap(toggle, busy || over);
+  /** The explorer a touch on `e`'s label at (x, y) is meant for. */
+  const labelPick = (e: Explorer, x: number, y: number): Explorer => {
     let best = e;
     let bestD = Infinity;
     for (const k of EXPLORERS) {
@@ -439,7 +457,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     // Off every label's drawing, a touch on an explorer's drawn figure picks that explorer. The touch areas are cut
     // back off the figures, but a browser may still hand a touch beside a label to that label.
     if (bestD > 0) best = figureAt(x, y) ?? best;
-    toggle(best);
+    return best;
   };
   /** The explorer whose drawn figure (not its invisible tap padding) is nearest under the screen point, if any. */
   const getThree = useThree((s) => s.get);
@@ -560,11 +578,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 type="button"
                 aria-label={`${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ? 'minute' : 'minutes'}`}
                 aria-pressed={picked.includes(e)}
-                disabled={busy || over}
+                disabled={over}
                 // The scene's own tap handling listens on the canvas's parent: a tap here is the label's alone.
                 onPointerDown={(ev) => {
                   ev.stopPropagation();
-                  downAt.current = { e, x: ev.clientX, y: ev.clientY, t: performance.now() };
+                  downAt.current = { e, who: labelPick(e, ev.clientX, ev.clientY), t: performance.now() };
                 }}
                 onPointerUp={(ev) => ev.stopPropagation()}
                 onClick={(ev) => {
@@ -576,10 +594,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                   // A click with no finger or pointer behind it (Enter or Space on the focused label, or an assistive
                   // tool that clicks the button itself) carries no real point: it picks this label's own explorer.
                   if (ev.detail === 0 || !d || d.e !== e || performance.now() - d.t >= 1500) {
-                    toggle(e);
+                    heldToggle(e);
                     return;
                   }
-                  tapLabel(e, d.x, d.y);
+                  heldToggle(d.who);
                 }}
                 style={{
                   position: 'relative',
@@ -590,7 +608,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                   background: 'none',
                   font: 'inherit',
                   color: 'inherit',
-                  pointerEvents: busy || over ? 'none' : 'auto',
+                  pointerEvents: over ? 'none' : 'auto',
                   cursor: active ? 'pointer' : 'default',
                   touchAction: 'manipulation',
                   WebkitTapHighlightColor: 'transparent',

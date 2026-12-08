@@ -156,8 +156,15 @@ export interface RiddleLevel<S = any, M = any> {
    * would point at the wrong goal (in level 5 every win takes the same number of crossings).
    */
   starLine?: string;
-  /** How long a move animates, in ms. Input is locked for this long. */
+  /** How long a move animates, in ms. Input is locked for this long, unless `moveMsFor` says otherwise. */
   moveDurationMs: number;
+  /**
+   * Where moves take different times: how long this move animates, in ms, from the position before it to the one
+   * after. Input is locked for this long, so a short move gives the scene back as soon as it is over (level 5: Pip's
+   * 1-minute crossing is over 1.5 s before Grandpa Mo's). Kept to at most `moveDurationMs`, which stays the longest
+   * any move takes. Left out, every move takes `moveDurationMs`.
+   */
+  moveMsFor?: (move: M, before: S, after: S) => number;
   /** Extra delay before the win/lose screen, so a fail animation can play. */
   endDelayMs?: number;
   /** Starting camera. The player can orbit a little around `target`. */
