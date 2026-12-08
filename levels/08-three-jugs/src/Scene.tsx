@@ -6,7 +6,7 @@ import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, to
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
-import { BURP_MS, EMPTY_MS, GagFx, gagSound, type GagEvent, type GagKind } from './Gags';
+import { BURP_MS, EMPTY_MS, GagFx, gagHoldsTaps, gagSound, type GagEvent, type GagKind } from './Gags';
 import { CAPACITY, FLASKS, GOAL, pourAmount, rules, type Flask, type Move, type State } from './rules';
 import { SkyLab } from './SkyLab';
 
@@ -535,6 +535,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const anim = useRef<Anim | null>(null);
   const gags = useRef<{ kind: GagKind; t0: number }[]>(FLASKS.map(() => ({ kind: 'burp' as GagKind, t0: -1e9 })));
   const gagEvents = useRef<GagEvent[]>([]);
+  /** A gag's words still to come (the empty flask's "plip…"). */
+  const gagTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const potion = useRef(POTION.clone());
   const [shake, setShake] = useState(0);
   const [reaction, setReaction] = useState<{ mood: AlchemistMood; quip?: string; id: number } | null>(null);
@@ -557,6 +559,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     if (moveCount === 0) path.current = [k];
     if (forward && previous && lastMove) {
       anim.current = { start: performance.now(), move: lastMove, prev: previous, next: state };
+      // A new pour: the last gag's words are done. With Reduce Motion on a pour can start straight after a
+      // gag (gagTimes.ts), and its "plip…" or quip must not come up over the flasks as they pour.
+      gagTimers.current.forEach(clearTimeout);
+      gagTimers.current = [];
+      setNote(null);
+      setReaction((r) => (r && (r.mood === 'facepalm' || r.mood === 'shrug') ? null : r));
       const timers = [setTimeout(() => glug(LEVEL_END - LEVEL_START), LEVEL_START)];
       // Back where you already were: the alchemist gets dizzy.
       if (wasted)
@@ -584,6 +592,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     return () => clearTimeout(t);
   }, [reaction]);
 
+  // Leaving the level: no word of a gag comes up afterwards.
+  useEffect(() => () => gagTimers.current.forEach(clearTimeout), []);
+
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 1400);
@@ -598,12 +609,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     potion.current.copy(POTION_GLOW).lerp(GOLD_GLOW, winBlend.current);
   });
 
-  const gagBusy = () => gags.current.some((g) => performance.now() - g.t0 < (g.kind === 'burp' ? BURP_MS : EMPTY_MS));
+  // Taps wait only while a gag's flask moves; with Reduce Motion on it stays still, so a tap is taken at once (gagTimes.ts).
+  const gagBusy = () => gagHoldsTaps(gags.current, performance.now(), reducedMotion());
 
   /** A silly tap: play a funny reaction on flask f instead of a plain "no". */
   const gag = (f: Flask, kind: GagKind) => {
     const t0 = performance.now();
     gags.current[f] = { kind, t0 };
+    // The words of a gag still to come give way to this one's.
+    gagTimers.current.forEach(clearTimeout);
+    gagTimers.current = [];
     if (kind === 'burp') {
       sfx.burp();
       setTimeout(sfx.poof, 120);
@@ -615,7 +630,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       sfx.squeak();
       gagSound.plip();
       gagEvents.current.push({ kind, at: [X[f], PEDESTAL + 0.95, 0], floor: PEDESTAL, t0 });
-      setTimeout(() => setNote({ f, text: 'plip…', tone: 'white', id: Math.random() }), 700);
+      gagTimers.current.push(setTimeout(() => setNote({ f, text: 'plip…', tone: 'white', id: Math.random() }), 700));
       setReaction({ mood: 'shrug', quip: 'Nothing in it!', id: Math.random() });
     }
   };

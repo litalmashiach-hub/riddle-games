@@ -3,13 +3,15 @@ import { gameAudio, reducedMotion, useSettings } from '@riddle/fx';
 import { toon } from '@riddle/props';
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
+import { EMPTY_DROP_AT, type GagKind } from './gagTimes';
+
+export { BURP_MS, EMPTY_DROP_AT, EMPTY_MS, gagHoldsTaps, type GagKind } from './gagTimes';
 
 /**
  * Funny reactions for silly taps:
  * - "burp": pouring into a full flask makes it burp, spit a spray of potion that splats on the ground, and puff a smoke ring.
  * - "empty": an empty flask flips over and shakes; one sad drop falls ("plip"), a dust puff and a little moth flutter out.
  */
-export type GagKind = 'burp' | 'empty';
 export interface GagEvent {
   kind: GagKind;
   /** World position of the flask's mouth when the gag fires. */
@@ -18,11 +20,6 @@ export interface GagEvent {
   floor: number;
   t0: number;
 }
-
-export const BURP_MS = 900;
-export const EMPTY_MS = 1350;
-/** When, inside the "empty" gag, the flask hangs upside down and the drop falls. */
-export const EMPTY_DROP_AT = 520;
 
 // ---- Little synthesized sounds, on the game's one sound engine ----
 function audio() {
