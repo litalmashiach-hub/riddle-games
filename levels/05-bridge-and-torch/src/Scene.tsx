@@ -428,9 +428,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // and from the phone's camera Bram stands behind Juno. Each label takes touches over 44 points high; where two
   // labels' touch areas meet, the label nearest the finger takes the tap, and no touch area covers another label.
   const labelEls = useRef<Partial<Record<Explorer, HTMLElement>>>({});
-  const downAt = useRef<{ e: Explorer; x: number; y: number; t: number } | null>(null);
+  const downAt = useRef<{ e: Explorer; who: Explorer; t: number } | null>(null);
   // The labels take touches for as long as the level is played, also while a crossing is drawn, as the explorers'
-  // figures do (Clickable): who was tapped is told at once, by what is drawn under the finger then, and the tap is
+  // figures do (Clickable): who was tapped is told as the finger comes down, by what is drawn under it then (a label
+  // that walks on before the finger lifts can't hand the tap to the label beside it), and the tap is
   // held and acted on when the crossing is over (heldTaps.tsx). Up to the first update after launch the labels let
   // every touch through to the scene while the game was busy, and each label is its own little page root, switched
   // back on in its own turn after the lock: a tap on a label that already stood still, before its walk's lock was
@@ -581,7 +582,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 // The scene's own tap handling listens on the canvas's parent: a tap here is the label's alone.
                 onPointerDown={(ev) => {
                   ev.stopPropagation();
-                  downAt.current = { e, x: ev.clientX, y: ev.clientY, t: performance.now() };
+                  downAt.current = { e, who: labelPick(e, ev.clientX, ev.clientY), t: performance.now() };
                 }}
                 onPointerUp={(ev) => ev.stopPropagation()}
                 onClick={(ev) => {
@@ -596,7 +597,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                     heldToggle(e);
                     return;
                   }
-                  heldToggle(labelPick(e, d.x, d.y));
+                  heldToggle(d.who);
                 }}
                 style={{
                   position: 'relative',

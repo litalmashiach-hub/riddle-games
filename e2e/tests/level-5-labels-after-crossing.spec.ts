@@ -23,6 +23,8 @@ const spoken = (e: Explorer) => `${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ?
 const label = (page: Page, e: Explorer) => page.getByRole('button', { name: spoken(e), exact: true });
 /** How long the scene draws a crossing (Scene.tsx): a step to the bridge, the walk at the slower one's pace, a step off. */
 const crossingMs = (m: Move) => 450 + 800 + crossingMinutes(m) * 170 + 450;
+/** Grandpa Mo's crossing, the longest: how long the game used to lock after every crossing. */
+const MO_MS = crossingMs({ walkers: ['mo'] });
 
 async function open(page: Page) {
   await seedProgress(page, Object.fromEntries(LEVELS.slice(0, 4).map((l) => [l.id, 3])));
@@ -53,7 +55,16 @@ const picked = (page: Page) =>
 async function play(page: Page, move: Move): Promise<number> {
   await page.waitForFunction(() => !window.__riddle!.getState().busy, undefined, { timeout: 30_000 });
   return page.evaluate((m) => {
+    const w = window as any;
     const at = performance.now();
+    // When the game takes taps again after this crossing.
+    w.__freeAt = null;
+    const stop = (window.__riddle as any).subscribe((now: { busy: boolean }) => {
+      if (!now.busy) {
+        w.__freeAt = performance.now();
+        stop();
+      }
+    });
     window.__riddle!.getState().play(m);
     return at;
   }, move);
@@ -116,16 +127,24 @@ test.describe('level 5: a label takes a tap as soon as its crossing is over', ()
         /* reported below */
       }
       const ms = Math.round(seen.at - since);
-      testInfo.annotations.push({ type: 'label tap', description: JSON.stringify({ size: testInfo.project.name, crossing: i + 1, who, ms, lockedAtTouch: seen.busy, reached: seen.label ?? seen.tag, picked: got }) });
+      const freeAt = await page.evaluate(() => (window as any).__freeAt as number | null);
+      const free = freeAt == null ? null : Math.round(freeAt - since);
+      testInfo.annotations.push({ type: 'label tap', description: JSON.stringify({ size: testInfo.project.name, crossing: i + 1, who, ms, free, lockedAtTouch: seen.busy, reached: seen.label ?? seen.tag, picked: got }) });
+      // The game takes taps again once the walkers are off the bridge, not after Grandpa Mo's 3.4 s walk. A timer on a
+      // slow page can fire late, but by far less than the 1.4 s or more that the shorter crossings save here.
+      if (crossingMs(move) < MO_MS) {
+        expect.soft(free, `${where}: the game took taps again ${free} ms after the crossing began, before Grandpa Mo's walk would have ended`).toBeLessThan(MO_MS);
+      }
       expect.soft(seen.label, `${where}: the touch on ${NAMES[who]}'s label ${ms} ms after the crossing began reached that label`).toBe(spoken(who));
       expect.soft(got, `${where}: the touch on ${NAMES[who]}'s label picked them`).toEqual([who]);
-      // Put them back, at rest, so that the next crossing is the one planned.
-      if (got.length) {
-        await page.waitForTimeout(600);
-        await label(page, who).focus();
-        await label(page, who).press('Enter');
-        await expect.poll(() => picked(page)).toEqual([]);
+      // Put back whoever was picked, at rest, so that the next crossing is the one planned.
+      if (got.length) await page.waitForTimeout(600);
+      for (const e of got as Explorer[]) {
+        await label(page, e).focus();
+        await label(page, e).press('Enter');
+        await page.waitForTimeout(500);
       }
+      await expect.poll(() => picked(page)).toEqual([]);
     }
     expectClean(faults);
   });
