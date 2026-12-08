@@ -221,6 +221,15 @@ stamped with the late time, as iOS does. Each test's name says how its touches a
 For each click it gives back, the file notes whether the game stopped it, and a late-click test fails
 where one was let through, also where the figure has moved away and the click would do nothing to see.
 
+iOS before 18.2 (the app allows 16.4) sends a touch's click as a plain mouse event, with no number of its
+touch, so there the click is told by the order of things alone. The file's last level 14 group begins the
+next touch before the first touch's late click comes: open sky then a pad, two or three quick touches, two
+pads, and a pad then Undo, with clicks handed over 3 s late with no number, or with the number 1 (a number
+that is not the touch's), and each touch must make exactly one move. The same orders, and every other order
+of up to four touches on two pads, open sky and Undo with their clicks coming or not, are played through the
+real guard in `packages/fx/src/lateClickOrders.test.ts` (67,336 orders for each kind of click), with the 46
+patterns of the 5 December look in the orders they were recorded in.
+
 ## Level 11's raft
 
 `e2e/taps/tests/level-11-raft-taps.spec.ts` runs with the commands above (about three minutes a size).
