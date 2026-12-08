@@ -9,10 +9,15 @@
  */
 
 /**
- * Working name, shown by the app build only. Change it here when the owner picks the final one.
- * The website build never shows it: see WEBSITE_NAME, and src/about/shown.ts for which build shows what.
+ * The game's name in the app: the level map's heading, the About screen, the privacy policy, the page title
+ * and the spoken loading label of the app build. The website build never shows it: see WEBSITE_NAME, and
+ * src/about/shown.ts for which build shows what.
+ *
+ * Riddle Isles is the team's pick; the owner confirms it or names another. To change it, change this line and
+ * APP_DISPLAY_NAME in apps/mobile/ios/AppIdentity.xcconfig to the same text: a RELEASE=1 build refuses while
+ * the two differ. About 12 characters fit under the home-screen icon.
  */
-export const APP_NAME = 'Riddlebrook';
+export const APP_NAME = 'Riddle Isles';
 
 /** The name the public website carries today, as on the level map and the browser tab. The website build shows this one. */
 export const WEBSITE_NAME = 'Riddle Games';
@@ -20,14 +25,22 @@ export const WEBSITE_NAME = 'Riddle Games';
 /** The version players see. Keep in step with APP_VERSION in apps/mobile/ios/AppIdentity.xcconfig. */
 export const APP_VERSION = '1.0';
 
-/** PLACEHOLDER. The address players write to, e.g. 'hello@example.com'. The owner's to choose. */
+// ─────────────────────────────────────────────────────────────────────────────
+//  THE OWNER'S VALUES: still blank. Fill each from the owner's answer, as a quoted string in place of `null`.
+//  (The fourth, the bundle identifier's prefix, is APP_BUNDLE_ID in apps/mobile/ios/AppIdentity.xcconfig.)
+//  Never fill one with a made-up address or name: a RELEASE=1 build refuses `null` and example addresses.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** OWNER: the address players write to, e.g. 'hello@example.com'. Shown in the app, so it is public. */
 export const CONTACT_EMAIL: string | null = null;
 
-/** PLACEHOLDER. The publisher's name exactly as the App Store shows it. The owner's to choose. */
+/** OWNER: the publisher's name exactly as the App Store shows it (an individual enrolment shows the legal name). */
 export const PUBLISHER_NAME: string | null = null;
 
-/** PLACEHOLDER. The day the privacy policy takes effect, written out, e.g. '1 December 2026'. */
+/** TODO(team, at release): the day the privacy policy takes effect, written out, e.g. '1 December 2026'. */
 export const POLICY_EFFECTIVE_DATE: string | null = null;
+
+// ── end of the owner's values ────────────────────────────────────────────────
 
 /**
  * THE ONE SWITCH for the App Store rating request in the iPhone and iPad app (src/rating.ts, docs/ios-app.md,

@@ -17,7 +17,7 @@ Everything is text inside the bundle. The screen reads no file and makes no netw
 | | Website build (`pnpm build`) | App build (`pnpm build:app`) |
 | --- | --- | --- |
 | Pages | Settings, Credits | Settings, Privacy, Contact, Credits |
-| Name shown | Riddle Games (`WEBSITE_NAME`) | the working name (`APP_NAME`) |
+| Name shown | Riddle Games (`WEBSITE_NAME`) | Riddle Isles, the team's pick (`APP_NAME`) |
 
 Every merge to main publishes the website build at once. The privacy policy and the contact line are not public
 until the owner has read and published them, and the working name is not chosen yet, so the website build shows
@@ -42,8 +42,8 @@ page's email link) must stay true of the code: change the two together.
 
 `apps/web/src/about/appInfo.ts` holds the game's name, its version, the contact email, the publisher's name and the
 privacy policy's date. The screen and the policy read them from there. (The name under the home-screen icon and the
-bundle identifier are in `apps/mobile/ios/AppIdentity.xcconfig`; the title on the level map is still written in
-`LevelMap.tsx`.)
+bundle identifier are in `apps/mobile/ios/AppIdentity.xcconfig`; the level map's title, the page title and the
+loading label follow `APP_NAME` in the app build and `WEBSITE_NAME` in the website build.)
 
 The contact email, the publisher's name and the policy's date are **placeholders** (`null`) until the owner gives
 them. Meanwhile the screen leaves those lines out.

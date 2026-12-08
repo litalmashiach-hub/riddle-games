@@ -5,16 +5,20 @@
 //  capacitor.config.ts reads it too. Nothing else in the repository repeats
 //  these four values.
 //
-//  The identifier and the name are PLACEHOLDERS until the owner chooses the
-//  final ones. The bundle identifier must match the App ID registered in the Apple
-//  developer account, and can never change once the app is on the store.
+//  The name is the team's pick, Riddle Isles; it must be the same text as
+//  APP_NAME in apps/web/src/about/appInfo.ts (a RELEASE=1 build checks).
+//  The bundle identifier is still a PLACEHOLDER: it must match the App ID
+//  registered in the owner's Apple developer account, and can never change
+//  once a build is uploaded.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Bundle identifier (reverse-domain, e.g. com.yourname.riddlegames). PLACEHOLDER.
-APP_BUNDLE_ID = com.example.riddlegames
+// OWNER: bundle identifier, <owner's reverse-domain prefix>.riddleisles
+// (reverse-domain, e.g. com.yourname.riddleisles). PLACEHOLDER: replace only "com.example".
+APP_BUNDLE_ID = com.example.riddleisles
 
-// Name under the icon on the home screen (about 12 characters fit). PLACEHOLDER.
-APP_DISPLAY_NAME = Riddle Games
+// Name under the home-screen icon (about 12 characters fit; Riddle Isles is 12).
+// Same text as APP_NAME in apps/web/src/about/appInfo.ts.
+APP_DISPLAY_NAME = Riddle Isles
 
 // Version players see on the store (CFBundleShortVersionString). Must be the same text as the
 // version typed into App Store Connect: "1.0" there means "1.0" here.

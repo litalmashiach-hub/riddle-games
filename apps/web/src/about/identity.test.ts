@@ -32,7 +32,7 @@ describe('the name under the icon and the name in the game', () => {
     // And the real file's example, read from the file itself.
     const real = readFileSync(FILE, 'utf8');
     const example = /e\.g\.\s*([A-Za-z0-9.-]+[A-Za-z0-9])/.exec(real)?.[1];
-    expect(example).toBe('com.yourname.riddlegames');
+    expect(example).toBe('com.yourname.riddleisles');
     expect(identityBlockers(`${real}\nAPP_BUNDLE_ID = ${example}\nAPP_DISPLAY_NAME = Riddlebrook\n`, info)).toEqual([expect.stringMatching(/example one/)]);
     // A real-looking identifier still passes.
     expect(identityBlockers(withId('io.riddlebrook.game'), info)).toEqual([]);

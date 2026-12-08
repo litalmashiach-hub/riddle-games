@@ -21,6 +21,8 @@ const WEBSITE_PAGES = ['Settings', 'Credits'] as const;
 /** True in the projects that open the app build. */
 const appBuild = () => test.info().project.name.startsWith('app-');
 const pagesHere = () => (appBuild() ? ALL_PAGES : WEBSITE_PAGES);
+/** The app's own name, as a pattern: the website must never show it, whatever the name is. */
+const appNamePattern = APP_ONLY_WORDS.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const nameHere = () => (appBuild() ? APP_ONLY_WORDS.name : 'Riddle Games');
 
 /** Every built file of a build, as text. */
@@ -293,14 +295,14 @@ test('the website build leaves the policy, the contact and the working name out;
     await expect(page.getByRole('tab', { name: /Privacy|Contact/ })).toHaveCount(0);
     for (const name of pagesHere()) {
       await page.getByRole('tab', { name }).tap();
-      await expect(page.locator('#root')).not.toContainText(/privacy|contact|Riddlebrook/i);
+      await expect(page.locator('#root')).not.toContainText(new RegExp(`privacy|contact|${appNamePattern}`, 'i'));
     }
     // No address opens them either.
     for (const hash of ['#/about/privacy', '#/about/contact', '#/privacy', '#/contact', '#/about?page=privacy']) {
       await page.goto('about:blank');
       await page.goto(hash);
       await expect(page.locator('#root')).not.toBeEmpty();
-      await expect(page.locator('#root')).not.toContainText(/privacy policy|contact address|Riddlebrook/i);
+      await expect(page.locator('#root')).not.toContainText(new RegExp(`privacy policy|contact address|${appNamePattern}`, 'i'));
     }
   }
   // In the built files themselves, as served.
