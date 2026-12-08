@@ -1,26 +1,26 @@
-name: QA app play of every level at 1d07f0b (test only)
+name: QA app play of every level at 27fabe0 (test only)
 
-# TEST ONLY, never for merging. Branch test/app-play-1d07f0b-MLamb: the launch head 1d07f0b (pull request 204 after
-# #207, #208 and #209) with test tools only on top (e2e/app, the read-only test hooks for the app build), built
+# TEST ONLY, never for merging. Branch test/app-play-27fabe0-RQjHp: the launch head 27fabe0 (pull request 204 after #210 to
+# #214, frozen for the owner's merge) with test tools only on top (e2e/app, the read-only test hooks for the app build), built
 # unsigned as the iOS app for the simulator on a hosted Mac, then every level played to a win by real touches
 # (e2e/app, Appium with XCUITest), with the card screens: "Let's go!", the loss card's Undo and Restart, the win
 # card's "Play again" (then the level won again by taps) and "Next level"; level 5's quick loss repeated (probe5).
 # Four play jobs side by side, one per entry of e2e/app/final-plan.json (two iPhones, levels split in two halves).
-# Results go to the branch test/app-play-1d07f0b-MLamb-out, one folder for each job. No signing, no secrets.
+# Results go to the branch test/app-play-27fabe0-RQjHp-out, one folder for each job. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/app-play-1d07f0b-MLamb']
+    branches: ['test/app-play-27fabe0-RQjHp']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-app-play-1d07f0b-${{ github.sha }}
+  group: qa-app-play-27fabe0-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/app-play-1d07f0b-MLamb-out
+  OUT_BRANCH: test/app-play-27fabe0-RQjHp-out
 
 jobs:
   plan:
