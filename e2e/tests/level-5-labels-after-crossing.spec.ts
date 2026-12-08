@@ -95,6 +95,28 @@ async function stillPill(page: Page, e: Explorer, since: number, walk: number) {
   return (await found.jsonValue()) as { x: number; y: number };
 }
 
+/** `e`'s drawn label once `from` ms have passed since `since` and that label has stood still for two drawn frames. */
+async function stillOne(page: Page, e: Explorer, since: number, from: number) {
+  const found = await page.waitForFunction(
+    ({ name, since, from }) => {
+      const w = window as unknown as { __one?: { key: string; frames: number } };
+      if (performance.now() < since + from) return false;
+      const r = document.querySelector(`button[aria-label="${name}"] > div`)?.getBoundingClientRect();
+      if (!r || r.width === 0) return false;
+      const key = `${Math.round(r.x)},${Math.round(r.y)}`;
+      if (w.__one?.key !== key) {
+        w.__one = { key, frames: 1 };
+        return false;
+      }
+      if (++w.__one.frames < 2) return false;
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    },
+    { name: spoken(e), since, from },
+    { polling: 'raf', timeout: 30_000 },
+  );
+  return (await found.jsonValue()) as { x: number; y: number };
+}
+
 async function touch(page: Page, x: number, y: number) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
@@ -138,6 +160,46 @@ test.describe('level 5: a label takes a tap as soon as its crossing is over', ()
       expect.soft(seen.label, `${where}: the touch on ${NAMES[who]}'s label ${ms} ms after the crossing began reached that label`).toBe(spoken(who));
       expect.soft(got, `${where}: the touch on ${NAMES[who]}'s label picked them`).toEqual([who]);
       // Put back whoever was picked, at rest, so that the next crossing is the one planned.
+      if (got.length) await page.waitForTimeout(600);
+      for (const e of got as Explorer[]) {
+        await label(page, e).focus();
+        await label(page, e).press('Enter');
+        await page.waitForTimeout(500);
+      }
+      await expect.poll(() => picked(page)).toEqual([]);
+    }
+    expectClean(faults);
+  });
+
+  test('a touch on a label that stands still while the game is still busy with a crossing picks them when it is over', async ({ page, faults }, testInfo) => {
+    await open(page);
+    // Each crossing; whose label is touched; from when on (ms after the crossing began), once that label stands still.
+    // Pip's label the moment his walk is over; Bram's while Pip walks back to him; Juno's while Bram and Grandpa Mo
+    // walk over to her. The last two are touched in the lock: the tap is held, and picks once the walk is over.
+    const steps: [Move, Explorer, number][] = [
+      [{ walkers: ['pip', 'juno'] }, 'pip', crossingMs({ walkers: ['pip', 'juno'] })],
+      [{ walkers: ['pip'] }, 'bram', 600],
+      [{ walkers: ['bram', 'mo'] }, 'juno', 600],
+    ];
+    for (const [i, [move, who, from]] of steps.entries()) {
+      const where = `crossing ${i + 1} (${move.walkers.map((w) => NAMES[w]).join(' and ')}, ${crossingMs(move)} ms)`;
+      const since = await play(page, move);
+      const at = await stillOne(page, who, since, from);
+      const before = await page.evaluate(() => (window as any).__touched.length as number);
+      await touch(page, at.x, at.y);
+      await expect.poll(() => page.evaluate(() => (window as any).__touched.length as number)).toBeGreaterThan(before);
+      const seen = await page.evaluate((n) => (window as any).__touched[n] as { label: string | null; tag: string; busy: boolean; at: number }, before);
+      let got: string[] = [];
+      try {
+        await expect.poll(async () => (got = (await picked(page)) as string[]), { timeout: 10_000 }).toEqual([who]);
+      } catch {
+        /* reported below */
+      }
+      const ms = Math.round(seen.at - since);
+      testInfo.annotations.push({ type: 'label tap in lock', description: JSON.stringify({ size: testInfo.project.name, crossing: i + 1, who, ms, lockedAtTouch: seen.busy, reached: seen.label ?? seen.tag, picked: got }) });
+      expect.soft(seen.label, `${where}: the touch on ${NAMES[who]}'s still label ${ms} ms after the crossing began reached that label`).toBe(spoken(who));
+      expect.soft(got, `${where}: the touch on ${NAMES[who]}'s still label picked them`).toEqual([who]);
+      await page.waitForFunction(() => !window.__riddle!.getState().busy, undefined, { timeout: 30_000 });
       if (got.length) await page.waitForTimeout(600);
       for (const e of got as Explorer[]) {
         await label(page, e).focus();
