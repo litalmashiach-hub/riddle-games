@@ -21,8 +21,12 @@ const level = LEVELS.find((l) => l.id === 'bridge-and-torch')!;
  * are off the bridge (moveMsFor in the level's index.ts), and the floor follows the locks the game really had.
  */
 const LOOK_EVERY_MS = 680;
-/** Looks the test must have taken during each crossing, the shortest (Pip's, 1.87 s) included. */
-const LOOKS_PER_CROSSING = 2;
+/**
+ * Looks the test must have taken during each crossing, the shortest (Pip's, 1.87 s) included: one, so that no crossing
+ * goes unseen. Two was too many for Pip's walk with three browsers side by side (2 of 48 runs got only one); the
+ * floor above still asks for many looks over all the crossings.
+ */
+const LOOKS_PER_CROSSING = 1;
 const spoken = EXPLORERS.map((e) => `${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ? 'minute' : 'minutes'}`);
 
 interface Look {
