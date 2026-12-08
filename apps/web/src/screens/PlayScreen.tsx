@@ -1,5 +1,5 @@
 import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
-import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, sfx, steadyClock, useSettings, viewTurned } from '@riddle/fx';
+import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, restingPose, sfx, steadyClock, useSettings, viewTurned } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
@@ -699,8 +699,14 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
   const from = useMemo(() => end.clone().sub(goal).multiplyScalar(1.7).add(goal).add(new THREE.Vector3(6, 4, 0)), [end, goal]);
 
   // Where the camera stands with nobody's hand on it: the end of the fly-in, and after each Restart. Until the fly-in
-  // ends there is none, and the view is not turned. A turned screen moves it as it moves an untouched camera.
+  // ends there is none, and the view is not turned. A turned screen moves it as it moves an untouched camera. It is
+  // the opening view as the controls hold it (restingPose): level 10's lies past the lowest tilt, and is settled there.
   const home = useRef<THREE.Vector3 | null>(null);
+  // Measured round the level's own target: during a loss's zoom the controls' target is elsewhere for a while.
+  const settled = (pos: THREE.Vector3) => {
+    const c = controls.current;
+    return c ? restingPose({ minAzimuthAngle: c.minAzimuthAngle, maxAzimuthAngle: c.maxAzimuthAngle, minPolarAngle: c.minPolarAngle, maxPolarAngle: c.maxPolarAngle, minDistance: c.minDistance, maxDistance: c.maxDistance, target: goal }, pos) : pos.clone();
+  };
   const turned = useRef(false);
   const tell = useCallback(() => {
     const c = controls.current;
@@ -723,7 +729,7 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
     if (flown.current && c) {
       const offset = cam.position.clone().sub(c.target);
       cam.position.copy(c.target).add(offset.setLength(dist));
-      home.current?.sub(goal).setLength(dist).add(goal);
+      if (home.current) home.current = settled(home.current.sub(goal).setLength(dist).add(goal));
       c.update();
       tell();
     }
@@ -743,7 +749,7 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
     c.enableDamping = false;
     c.update();
     c.enableDamping = true;
-    home.current = end.clone();
+    home.current = settled(end);
     restartView(c, camera, { target: goal, pos: end });
     tell();
   }, [resetCount, camera, goal, end]);
@@ -757,7 +763,7 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
     controls.current?.target.copy(goal);
     if (t >= 1) {
       flown.current = true;
-      home.current = end.clone();
+      home.current = settled(end);
     }
   });
 

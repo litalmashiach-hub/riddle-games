@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { finishGlide, glideBack, heldView, holdView, isZooming, restartView, viewTurned, zoomEnded, zoomStarted } from './focusView';
+import { finishGlide, glideBack, heldView, holdView, isZooming, restartView, restingPose, TURNED, viewTurned, zoomEnded, zoomStarted } from './focusView';
 
 const rig = () => ({
   controls: { target: new THREE.Vector3(0, 0.9, -0.9) },
@@ -175,5 +175,40 @@ describe('viewTurned', () => {
     holdView(r.controls, r.camera);
     r.camera.position.set(-4.6, 3.9, 6.4);
     expect(viewTurned(r.controls, r.camera, home, dist)).toBe(false);
+  });
+});
+
+describe('restingPose', () => {
+  const target = new THREE.Vector3(0, 0.6, 0);
+  const limits = { target, minAzimuthAngle: -0.7, maxAzimuthAngle: 0.7, minPolarAngle: 0.35, maxPolarAngle: 1.0, minDistance: 6, maxDistance: 14 };
+  const at = (theta: number, phi: number, r: number) => new THREE.Vector3().setFromSpherical(new THREE.Spherical(r, phi, theta)).add(target);
+
+  it('leaves a view inside every limit where it is', () => {
+    const pos = at(0.2, 0.8, 10);
+    expect(restingPose(limits, pos).distanceTo(pos)).toBeLessThan(1e-9);
+  });
+
+  it('settles a view tilted past the lowest one at that lowest tilt, as the controls do (level 10 opens so)', () => {
+    const pos = at(0, 1.08, 10);
+    const rest = restingPose(limits, pos);
+    const s = new THREE.Spherical().setFromVector3(rest.clone().sub(target));
+    expect(s.phi).toBeCloseTo(1.0, 9);
+    expect(s.radius).toBeCloseTo(10, 9);
+    // The settled view is more than TURNED away from the asked-for one, so it, not the asked-for one, must be home.
+    expect(rest.distanceTo(pos)).toBeGreaterThan(10 * TURNED);
+  });
+
+  it('holds the turn and the distance within their limits too', () => {
+    const s = new THREE.Spherical().setFromVector3(restingPose(limits, at(1.2, 0.8, 20)).sub(target));
+    expect(s.theta).toBeCloseTo(0.7, 9);
+    expect(s.radius).toBeCloseTo(14, 9);
+  });
+
+  it('with home taken where the controls settle the opening view, an untouched camera there is not turned', () => {
+    const asked = at(0, 1.08, 10);
+    const home = restingPose(limits, asked);
+    const r = { controls: { target: target.clone() }, camera: { position: home.clone() } };
+    expect(viewTurned(r.controls, r.camera, home, 10)).toBe(false);
+    expect(viewTurned(r.controls, r.camera, asked, 10)).toBe(true);
   });
 });

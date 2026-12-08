@@ -576,6 +576,23 @@ for (const id of ['log-jam', 'timber-tangle']) {
   });
 }
 
+// Level 10 opens tilted a little past the lowest view the player may turn to, and the controls settle it there on
+// landing. That settling is not the player's turn: Restart stays greyed, with the fly-in and with Reduce Motion.
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test.describe(`motion: ${motion}`, () => {
+    test.use({ reducedMotion: motion });
+    test(`level 10, untouched (motion: ${motion}): Restart stays greyed once the camera has landed`, async ({ page, faults }) => {
+      await page.addInitScript(READ_SCENE);
+      await openLevel(page, 'four-pillar-tower');
+      await page.waitForFunction(() => window.__taps.ready());
+      await waitCameraStill(page);
+      await page.waitForTimeout(1500);
+      await expect(page.getByRole('button', { name: 'Restart', exact: true }).filter({ visible: true }), `level 10 at ${sizeOf(page)}: Restart on the view the level opened with`).toBeDisabled();
+      expectClean(faults);
+    });
+  });
+}
+
 test('level 1: Restart on the "Oh no!" card, from a turned view that the loss zoomed in on, glides back to the starting view', async ({ page, faults }) => {
   await page.addInitScript(READ_SCENE);
   await openLevel(page, 'wolf-two-sheep');
