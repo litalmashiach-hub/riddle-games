@@ -124,29 +124,52 @@ function askOverWinCard(asked: () => void) {
   }, RATING_RULE.afterCardMs);
 }
 
+/** What a win kept at its move leaves for its card: the day it was won on, and whether to ask for a rating over the card. */
+export interface KeptWin {
+  day: string;
+  ask: boolean;
+}
+
 /**
- * What App.tsx does when a riddle is solved, in place of recordStars alone. On the website, and with the switch off,
- * it is exactly recordStars, as before. In the app it also notes the first win's day and, when the rule says so,
- * asks for a rating over the win card. `set` is React's state setter for the progress.
+ * What App.tsx does at the winning move itself (PlayScreen's `onWon`), before the celebration and the win card:
+ * the stars are saved on the device at once, and in the app the first win's day with them. So a game closed in
+ * the celebration, as iOS may close an app in the background, keeps the win. `set` is React's state setter for
+ * the progress. Returns what the card needs (`askOverCard`). A second call for the same win (after an Undo of it
+ * and another winning move) changes nothing: a save keeps a level's best stars, and the riddle is already solved.
  */
-export function recordWin(set: (next: (p: Progress) => Progress) => void, current: Progress, levelId: string, stars: number, now = new Date()) {
-  if (!RATING_ON) {
-    set((p) => recordStars(p, levelId, stars));
-    return;
-  }
+export function keepWin(set: (next: (p: Progress) => Progress) => void, current: Progress, levelId: string, stars: number, now = new Date()): KeptWin {
   const day = dayOf(now);
+  if (!RATING_ON) {
+    // Saved now, not when React next draws: a save only adds to what is stored (progress.ts in the engine).
+    recordStars(current, levelId, stars);
+    set((p) => recordStars(p, levelId, stars));
+    return { day, ask: false };
+  }
   const won = recordStars(current, levelId, stars);
   const { progress, ask } = afterWin(current, won, day);
   if (progress !== won) saveProgress(progress);
   // What is now stored: a save only adds to it, so it also holds stars that came back from the app's copy after
   // `current` was drawn (backup.ts in the engine).
   set(() => loadProgress());
-  if (ask)
-    askOverWinCard(() =>
-      set((p) => {
-        const next = withAsk(p, day);
-        saveProgress(next);
-        return next;
-      }),
-    );
+  return { day, ask };
+}
+
+/** What App.tsx does when the win card comes up for a win kept at its move: asks for a rating, if `keepWin` said to. */
+export function askOverCard(set: (next: (p: Progress) => Progress) => void, kept: KeptWin) {
+  if (!RATING_ON || !kept.ask) return;
+  askOverWinCard(() =>
+    set((p) => {
+      const next = withAsk(p, kept.day);
+      saveProgress(next);
+      return next;
+    }),
+  );
+}
+
+/**
+ * Both at once, for a win kept only when its card comes up: `keepWin`, then `askOverCard`. On the website, and with
+ * the switch off, it is recordStars alone.
+ */
+export function recordWin(set: (next: (p: Progress) => Progress) => void, current: Progress, levelId: string, stars: number, now = new Date()) {
+  askOverCard(set, keepWin(set, current, levelId, stars, now));
 }

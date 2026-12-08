@@ -41,7 +41,14 @@ interface Props {
   level: RiddleLevel;
   onExit(): void;
   onNext?: () => void;
+  /** Called when the win card comes up, with the run's stars. */
   onSolved(stars: number): void;
+  /**
+   * Called at the winning move itself, before the celebration and the win card, with the run's stars: the place
+   * to keep the win, so that a game closed in the celebration (iOS may close an app in the background) keeps it.
+   * Not for a riddle that keeps nothing. Called again only for another winning move after an Undo of the win.
+   */
+  onWon?(stars: number): void;
   /** For the last level when every other one is solved: the line on its win card that says the game is finished. */
   finale?: string;
   /** True once this level's first-play guide has been shown on this device. */
@@ -60,12 +67,15 @@ interface Props {
   keepsNothing?: boolean;
 }
 
-export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
+export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
   // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
-  // engine). The save follows every move from then on, and is cleared on a win, a loss, a restart or leaving.
+  // engine). The save follows every move from then on, and is cleared on a win, a restart or leaving; a loss is
+  // kept as one Undo leaves it. A win is kept at its move (`onWon`), before the save is cleared.
   // Not a riddle that keeps nothing (the endless mode's): it is neither read from a save nor written to one.
   const session = useMemo(() => createSession(level, keepsNothing ? null : resumeLevel(level)), [level, keepsNothing]);
-  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session)), [session, keepsNothing]);
+  const onWonNow = useRef(onWon);
+  onWonNow.current = onWon;
+  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session, { onWon: (n) => onWonNow.current?.(n) })), [session, keepsNothing]);
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;
