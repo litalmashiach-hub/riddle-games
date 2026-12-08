@@ -1,11 +1,12 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, reducedMotion, sfx, usePath, usePhases, type Vec3 } from '@riddle/fx';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, toon } from '@riddle/props';
-import { Html, RoundedBox } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Html, RoundedBox, useCursor } from '@react-three/drei';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { mosaicTexture, outlineTexture, pieceGeometry } from './art';
+import { heldTexture, mosaicTexture, outlineTexture, pieceGeometry } from './art';
+import { heldChoice, heldWords, lastSlid, slidesStraightBack } from './heldStones';
 import { ISLAND_TOP, Lagoon, WATER_Y } from './Lagoon';
 import { useTiles } from './context';
 import { SIZE, canSlide, colOf, rowOf, slideDir, type Move, type State } from './rules';
@@ -31,8 +32,16 @@ const SHELLY_YAW = 0.75;
 const SPARE_PAD: Vec3 = [4.55, WATER_Y + 0.06, 0.9];
 const SPARE_FLOAT: Vec3 = [SPARE_PAD[0], SPARE_PAD[1] + 0.16, SPARE_PAD[2]];
 const DIR_YAW = { up: 0, down: Math.PI, right: -Math.PI / 2, left: Math.PI / 2 } as const;
+/** How far a stone whose tap waits sinks into the table, as a key held down (heldStones.ts). */
+const HELD_SINK = 0.05;
+/**
+ * The game lets a waiting tap go without a word at times (the rules card comes up, say). Its stone's mark goes
+ * too, at the latest this long after the slide is over and no slide has started. A kept tap is otherwise played
+ * within a frame or two of the slide's end, and its mark goes then.
+ */
+const HELD_LET_GO_MS = 600;
 
-export function Scene({ state, status, play, busy, hint, resetCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
   const lostNow = status.kind === 'lost' && !busy;
@@ -91,6 +100,54 @@ export function Scene({ state, status, play, busy, hint, resetCount }: SceneProp
     play({ cell });
   };
 
+  // ---- A tap made while a stone slides: kept, and shown until it is played (heldStones.ts) ----
+  // The stones whose taps wait, oldest first: drawn from the state, read at once from the ref.
+  const [waiting, setWaiting] = useState<readonly number[]>([]);
+  const waitingNow = useRef<readonly number[]>([]);
+  const wait = (next: readonly number[]) => {
+    waitingNow.current = next;
+    setWaiting(next);
+  };
+  const say = useHeldSpoken(waiting);
+  const slid = lastSlid(state.tiles, previous?.tiles ?? null);
+  // True while a press is handed to the game; `ran` says whether the game acted on it there and then.
+  const pressing = useRef(false);
+  const ran = useRef(false);
+  const slideLater = useHeldTap((piece: number, madeAt: number) => {
+    ran.current = true;
+    if (waitingNow.current.includes(piece)) wait(waitingNow.current.filter((p) => p !== piece));
+    if (!pressing.current && slidesStraightBack(piece, madeAt, moveCount, slid)) return;
+    tap(state.tiles.indexOf(piece));
+  }, busy || over);
+  const press = (piece: number) => {
+    if (over) return;
+    const choice = heldChoice(piece, busy, waitingNow.current, busy ? slid : null);
+    if (choice === 'again' || choice === 'back') return;
+    ran.current = false;
+    pressing.current = true;
+    try {
+      slideLater(piece, moveCount);
+    } finally {
+      pressing.current = false;
+    }
+    // Acted on at once, or dropped by the game as one too many (with its "no" sound).
+    if (ran.current || choice === 'full') return;
+    wait([...waitingNow.current, piece]);
+    say(heldWords(piece));
+  };
+  // Let go by the game: the level is over, Undo or Restart. The game drops the taps; the marks go with them.
+  const seen = useRef({ moveCount, resetCount });
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { moveCount, resetCount };
+    if (waitingNow.current.length > 0 && (over || resetCount !== was.resetCount || moveCount < was.moveCount)) wait([]);
+  }, [over, moveCount, resetCount]);
+  useEffect(() => {
+    if (busy || waiting.length === 0) return;
+    const t = setTimeout(() => wait([]), HELD_LET_GO_MS);
+    return () => clearTimeout(t);
+  }, [busy, waiting]);
+
   // Drei <Html> mounted on the very first render can stay empty, so show the meter a moment later.
   const [uiReady, setUiReady] = useState(false);
   useEffect(() => {
@@ -119,8 +176,9 @@ export function Scene({ state, status, play, busy, hint, resetCount }: SceneProp
             resetCount={resetCount}
             slidable={!busy && !over && canSlide(state, cell)}
             dirYaw={DIR_YAW[slideDir(state, cell)]}
-            onTap={() => tap(cell)}
-            disabled={busy || over}
+            onTap={() => press(piece)}
+            lit={!busy && !over}
+            waiting={waiting.includes(piece)}
             wonSince={wonNow ? since : null}
             nopeAt={nope?.piece === piece ? nope.at : 0}
           />
@@ -232,13 +290,16 @@ interface TileProps {
   resetCount: number;
   slidable: boolean;
   dirYaw: number;
-  disabled: boolean;
+  /** No slide plays and the level is on: the stone lifts a little under the pointer. */
+  lit: boolean;
+  /** A tap on this stone waits for the slide to end (heldStones.ts). */
+  waiting: boolean;
   wonSince: number | null;
   nopeAt: number;
   onTap(): void;
 }
 
-function Tile({ piece, cell, resetCount, slidable, dirYaw, disabled, wonSince, nopeAt, onTap }: TileProps) {
+function Tile({ piece, cell, resetCount, slidable, dirYaw, lit, waiting, wonSince, nopeAt, onTap }: TileProps) {
   const ref = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
   const outline = useRef<THREE.MeshBasicMaterial>(null);
@@ -281,7 +342,7 @@ function Tile({ piece, cell, resetCount, slidable, dirYaw, disabled, wonSince, n
         glow = k < 0.45 ? 0.3 + Math.sin((k / 0.45) * Math.PI) * 1.6 : 0.75 + Math.sin(t * 3 + piece) * 0.1;
       }
     }
-    g.position.y = lift;
+    g.position.y = lift - (waiting ? HELD_SINK : 0);
     mat.emissiveIntensity = glow;
     if (outline.current) outline.current.opacity = 0.55 + Math.sin(t * 5) * 0.3;
   });
@@ -289,10 +350,17 @@ function Tile({ piece, cell, resetCount, slidable, dirYaw, disabled, wonSince, n
   return (
     <group ref={ref}>
       <group ref={inner}>
-        <Clickable onClick={onTap} disabled={disabled} hoverScale={slidable ? 1.05 : 1.02}>
+        <StoneTap onTap={onTap} lit={lit} hoverScale={slidable ? 1.05 : 1.02}>
           <RoundedBox args={[0.98, TILE_H, 0.98]} radius={0.07} smoothness={2} castShadow receiveShadow material={stone} />
           <mesh geometry={geo} material={mat} position-y={TILE_H / 2 + 0.003} rotation-x={-Math.PI / 2} receiveShadow />
-        </Clickable>
+        </StoneTap>
+        {/* Its tap waits: a steady frame, the same with Reduce Motion on, as nothing in it moves. */}
+        {waiting && (
+          <mesh name="held-mark" rotation-x={-Math.PI / 2} position-y={TILE_H / 2 + 0.012} renderOrder={2}>
+            <planeGeometry args={[1.0, 1.0]} />
+            <meshBasicMaterial map={heldTexture()} transparent toneMapped={false} depthWrite={false} />
+          </mesh>
+        )}
         {slidable && (
           <group rotation-y={dirYaw} position-y={TILE_H / 2 + 0.008}>
             <mesh rotation-x={-Math.PI / 2}>
@@ -304,6 +372,88 @@ function Tile({ piece, cell, resetCount, slidable, dirYaw, disabled, wonSince, n
       </group>
     </group>
   );
+}
+
+/** Lifts that a stone has already taken (as in the shared Clickable). */
+const takenLifts = new WeakSet<Event>();
+
+/**
+ * A stone's tap target: the shared Clickable's touch rules (pressOnLift.ts in @riddle/fx: a tap counts when the
+ * finger lifts, a drag or two fingers turn the camera, the click that follows is held off), but it hands every
+ * tap to the scene at once, slide or no slide. The scene keeps a tap made during a slide itself, through the same
+ * held taps as Clickable, so that it knows the tap was kept and can show it (heldStones.ts).
+ */
+function StoneTap({ onTap, lit, hoverScale, children }: { onTap(): void; lit: boolean; hoverScale: number; children: ReactNode }) {
+  const [hover, setHover] = useState(false);
+  const [press] = useState(() => new LiftPress());
+  useCursor(hover && lit);
+  return (
+    <group
+      scale={hover && lit ? hoverScale : 1}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        setHover(true);
+      }}
+      onPointerOut={() => setHover(false)}
+      onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+        press.press(e.nativeEvent);
+        clickGuard().watch(press);
+      }}
+      onPointerUp={(e: ThreeEvent<PointerEvent>) => {
+        const lift = e.nativeEvent;
+        if (takenLifts.has(lift)) return;
+        const was = press.lift(lift);
+        if (was === 'none') return;
+        takenLifts.add(lift);
+        // A drag that began here turned the camera: its click is no tap either.
+        clickGuard().holdOffClick(lift);
+        if (was !== 'tap') return;
+        liftTapped();
+        onTap();
+      }}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        if (e.delta <= PRESS_SLOP) onTap();
+      }}
+    >
+      {children}
+    </group>
+  );
+}
+
+/**
+ * The words for a kept tap, spoken through one live region (role "status", polite) that lasts as long as the scene,
+ * so it is in the page before the tap and VoiceOver reads each new line. Its `data-waiting` names the stones whose
+ * taps wait, for the tests. Emptied once none waits, so the same words are read again next time.
+ */
+function useHeldSpoken(waiting: readonly number[]) {
+  const gl = useThree((s) => s.gl);
+  const region = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const parent = gl.domElement.parentNode as HTMLElement | null;
+    if (!parent) return;
+    const div = document.createElement('div');
+    div.dataset.heldStones = '';
+    div.dataset.waiting = '';
+    div.setAttribute('role', 'status');
+    div.setAttribute('aria-live', 'polite');
+    div.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none;';
+    parent.appendChild(div);
+    region.current = div;
+    return () => {
+      div.remove();
+      region.current = null;
+    };
+  }, [gl]);
+  useEffect(() => {
+    const div = region.current;
+    if (!div) return;
+    div.dataset.waiting = waiting.join(' ');
+    if (waiting.length === 0) div.textContent = '';
+  }, [waiting]);
+  return (words: string) => {
+    if (region.current) region.current.textContent = words;
+  };
 }
 
 /** Piece ★ (bottom-right of the picture) bobs on a lily pad, then hops into place on a win. */
