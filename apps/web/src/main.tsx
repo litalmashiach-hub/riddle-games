@@ -10,6 +10,7 @@ import { startMusic, startSoundLife } from '@riddle/fx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { reloadSettings } from '@riddle/fx';
+import { onStoredRestored } from '@riddle/engine';
 import { App } from './App';
 import { hasTestFlag } from './appShell';
 import { restoreBackup } from './backup';
@@ -33,13 +34,14 @@ const draw = () =>
   );
 
 // In the app, progress lost from the web view's storage comes back from the app's own copy before the first
-// screen (backup.ts). On the website, and on a usual app start, this draws at once, as before.
+// screen (backup.ts), or, if the copy is slow to answer, as soon as it does: settings here, stars in App.tsx.
+// On the website, and on a usual app start, this draws at once, as before.
+onStoredRestored((key) => {
+  if (key === 'riddle-games:settings:v1') reloadSettings();
+});
 const restoring = restoreBackup();
 if (restoring) {
-  void restoring.then((back) => {
-    if (back.includes('riddle-games:settings:v1')) reloadSettings();
-    draw();
-  });
+  void restoring.then(draw);
 } else {
   draw();
 }

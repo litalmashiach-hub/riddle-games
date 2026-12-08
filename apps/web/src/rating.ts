@@ -1,4 +1,4 @@
-import { recordStars, saveProgress, type Progress } from '@riddle/engine';
+import { loadProgress, recordStars, saveProgress, type Progress } from '@riddle/engine';
 import { ASK_FOR_RATING } from './about/appInfo';
 import { APP_SHELL } from './appShell';
 
@@ -138,7 +138,9 @@ export function recordWin(set: (next: (p: Progress) => Progress) => void, curren
   const won = recordStars(current, levelId, stars);
   const { progress, ask } = afterWin(current, won, day);
   if (progress !== won) saveProgress(progress);
-  set(() => progress);
+  // What is now stored: a save only adds to it, so it also holds stars that came back from the app's copy after
+  // `current` was drawn (backup.ts in the engine).
+  set(() => loadProgress());
   if (ask)
     askOverWinCard(() =>
       set((p) => {

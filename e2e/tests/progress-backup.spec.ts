@@ -3,7 +3,7 @@ import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, expectCounter, passRulesCard, playMove, PROGRESS_KEY, SETTINGS_KEY, test, waitForSession } from './fixtures';
+import { expect, expectCounter, mapButton, passRulesCard, playMove, PROGRESS_KEY, SETTINGS_KEY, test, waitForSession } from './fixtures';
 
 /**
  * The app's second copy of the stars and settings (docs/ios-app.md, "Keeping progress safe"), in the app build
@@ -36,7 +36,14 @@ async function openAppBuild(page: Page) {
         nativePromise: (plugin: string, method: string, options: { key?: string; value?: string }) => {
           calls.push({ plugin, method, key: options?.key });
           if (plugin !== 'Preferences') return Promise.resolve();
-          if (method === 'get') return Promise.resolve({ value: sessionStorage.getItem(PREFIX + options.key) });
+          if (method === 'get') {
+            // How the read answers, set by a test: 'never', or after so many milliseconds; at once by default.
+            const read = sessionStorage.getItem('stand-in-read');
+            const answer = () => ({ value: sessionStorage.getItem(PREFIX + options.key) });
+            if (read === 'never') return new Promise(() => {});
+            if (read) return new Promise((resolve) => setTimeout(() => resolve(answer()), Number(read)));
+            return Promise.resolve(answer());
+          }
           if (method === 'set') sessionStorage.setItem(PREFIX + options.key!, options.value!);
           return Promise.resolve();
         },
@@ -129,4 +136,70 @@ test('the website asks no native store and keeps its storage as before', async (
   await page.getByRole('button', { name: 'Sound', pressed: true }).tap();
   expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([SETTINGS_KEY]);
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
+});
+
+/** The player's copy in the app's own store, and the web storage wiped: what iOS may leave after a low-space cleanup. */
+async function wipedWithCopy(page: Page, copyOf: Record<string, string>, read: 'never' | number) {
+  await page.goto('app-build/index.html');
+  await page.evaluate(
+    ([entries, how]) => {
+      localStorage.clear();
+      sessionStorage.clear();
+      for (const [k, v] of Object.entries(entries)) sessionStorage.setItem('stand-in-userdefaults:' + k, v);
+      sessionStorage.setItem('stand-in-read', String(how));
+    },
+    [copyOf, read] as const,
+  );
+}
+
+const preferenceSets = (page: Page) =>
+  page.evaluate(() => (window as any).__native.filter((c: { plugin: string; method: string }) => c.plugin === 'Preferences' && c.method === 'set').map((c: { key: string }) => c.key));
+
+test('the app build: a read of the copy that never answers holds the start about a second at most, and the copy is never written over', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two] = LEVELS;
+  const total = LEVELS.length * 3;
+  const stars = JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } });
+  await openAppBuild(page);
+  await wipedWithCopy(page, { [PROGRESS_KEY]: stars, [SETTINGS_KEY]: '{"quality":"low","sound":false}' }, 'never');
+
+  const started = Date.now();
+  await page.reload();
+  // The map, with what the web storage has, once the start has stopped waiting (about a second).
+  await expect(page.getByText(`0 / ${total}`), 'the map, after the start stopped waiting').toBeVisible({ timeout: 3000 });
+  test.info().annotations.push({ type: 'map after', description: `${Date.now() - started} ms from the reload` });
+
+  // The player opens level 1: its guide is shown, and that is saved with the stars. It must not reach the copy.
+  await mapButton(page, one.number, one.title).tap();
+  await passRulesCard(page, one.title);
+  await expect.poll(async () => JSON.parse((await local(page)).progress ?? '{}').guidesSeen, 'the guide, saved').toEqual([one.id]);
+  expect(await preferenceSets(page), 'nothing written to the copy before it was read').toEqual([]);
+  expect((await copy(page)).progress, "the copy keeps the player's stars").toBe(stars);
+
+  // The app is ended, and started again; now the copy answers. Nothing is lost: the stars and the guide seen.
+  await page.evaluate(() => sessionStorage.removeItem('stand-in-read'));
+  await page.goto('about:blank');
+  await page.goto('app-build/index.html#/');
+  await expect(page.getByText(`5 / ${total}`)).toBeVisible();
+  const merged = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id] };
+  expect(JSON.parse((await local(page)).progress!)).toEqual(merged);
+  await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual(merged);
+});
+
+test('the app build: a read of the copy that answers late puts the stars and settings on screen when it comes', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two] = LEVELS;
+  const total = LEVELS.length * 3;
+  await openAppBuild(page);
+  await wipedWithCopy(page, { [PROGRESS_KEY]: JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), [SETTINGS_KEY]: '{"quality":"low","sound":false}' }, 4000);
+
+  await page.reload();
+  // The start doesn't wait for the slow read: the map, with what the web storage has.
+  await expect(page.getByText(`0 / ${total}`)).toBeVisible({ timeout: 3000 });
+  await expect(page.getByRole('button', { name: 'Sound', pressed: true })).toBeVisible();
+  // Then the read answers, and the map shows the stars, and the sound choice, as they were.
+  await expect(page.getByText(`5 / ${total}`)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
+  expect(JSON.parse((await local(page)).progress!).stars).toEqual({ [one.id]: 3, [two.id]: 2 });
+  expect(await preferenceSets(page), 'the copy held them already: nothing to write').toEqual([]);
 });

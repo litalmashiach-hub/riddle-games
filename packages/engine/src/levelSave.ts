@@ -12,7 +12,7 @@ import type { RiddleLevel, RiddleRules } from './types';
  * one that would open into a won or lost level: each is dropped, and the level starts fresh, as before.
  *
  * There is at most one save, of one level. It is cleared on a win, a loss, a restart, and when the player
- * leaves the level for the map or another level. It is kept beside the stars and settings, in localStorage and,
+ * leaves the level for the map or another level (not when it never opened: its code didn't come, App.tsx). It is kept beside the stars and settings, in localStorage and,
  * in the app, in the app's own copy (backup.ts). A cleared save is written as an empty entry, not removed, so
  * that the app's copy (which is only ever written) clears with it.
  */
