@@ -38,6 +38,11 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
     timers.forEach(clearTimeout);
     timers = [];
   };
+  /** How long input stays locked for this move (RiddleLevel.moveMsFor), never longer than the level's longest move. */
+  const lockMs = (move: M, before: S, after: S) => {
+    const ms = level.moveMsFor?.(move, before, after);
+    return ms != null && Number.isFinite(ms) ? Math.max(0, Math.min(level.moveDurationMs, ms)) : level.moveDurationMs;
+  };
 
   return createStore<SessionState<S, M>>((set, get) => ({
     level,
@@ -65,10 +70,11 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         busy: true,
         hint: null,
       });
-      timers.push(setTimeout(() => set({ busy: false }), level.moveDurationMs));
+      const ms = lockMs(move, current, next);
+      timers.push(setTimeout(() => set({ busy: false }), ms));
       if (status.kind !== 'playing') {
         timers.push(
-          setTimeout(() => set({ ended: true }), level.moveDurationMs + (level.endDelayMs ?? 400)),
+          setTimeout(() => set({ ended: true }), ms + (level.endDelayMs ?? 400)),
         );
       }
     },
@@ -96,10 +102,11 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
       if (s.future.length === 0 || s.busy || s.status.kind !== 'playing') return;
       const [{ state, move }, ...future] = s.future;
       const status = rules.status(state);
+      const ms = lockMs(move, s.history[s.history.length - 1], state);
       set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true });
-      timers.push(setTimeout(() => set({ busy: false }), level.moveDurationMs));
+      timers.push(setTimeout(() => set({ busy: false }), ms));
       if (status.kind !== 'playing') {
-        timers.push(setTimeout(() => set({ ended: true }), level.moveDurationMs + (level.endDelayMs ?? 400)));
+        timers.push(setTimeout(() => set({ ended: true }), ms + (level.endDelayMs ?? 400)));
       }
     },
 
