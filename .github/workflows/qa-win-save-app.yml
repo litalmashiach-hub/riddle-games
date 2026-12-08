@@ -1,0 +1,87 @@
+name: QA a win and a loss kept across the app ended before its card (test only)
+
+# TEST ONLY, never for merging. Branch test/win-save-app-QdPZS: the fix's head (75447f9, branch
+# claude/first-update-win-save) with the app-play test tools of test/saving-app-GN42P on top, plus e2e/app/winsave.ts.
+# One unsigned simulator build; on a small iPhone simulator: levels 1, 12 and 35 won and the app ended at once,
+# before the "Solved!" card (level 12 also with a cold boot), and levels 1 and 5 lost and the app ended before and on
+# the "Oh no!" card; each time a launch and a look at the stars and the level. Results go to the branch
+# test/win-save-app-QdPZS-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/win-save-app-QdPZS']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-win-save-app-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/win-save-app-QdPZS-out
+  BASE_SHA: 75447f9
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Build the app (75447f9 plus the test hooks)
+        run: e2e/app/winsave-build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: |
+            app.tgz
+            build-trees.txt
+
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        sim: ['iPhone SE (3rd generation)']
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      SIM: ${{ matrix.sim }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Mac
+        run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; xcrun simctl list runtimes
+      - name: Wins and losses, the app ended before the card
+        timeout-minutes: 100
+        run: e2e/app/winsave-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/winsave-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/app/winsave-job.sh publish
