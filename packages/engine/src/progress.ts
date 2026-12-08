@@ -1,4 +1,4 @@
-import { readStored, writeStored } from './backup';
+import { MERGE_MARK, mergeProgressText, readStored, writeStored } from './backup';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -24,15 +24,36 @@ const KEY = 'riddle-games:progress:v1';
 export function loadProgress(): Progress {
   try {
     const raw = readStored(KEY);
-    if (raw) return { stars: {}, ...JSON.parse(raw) };
+    if (raw) {
+      // The mark of a save made before the app's copy was read is the storage's own business (backup.ts).
+      const { [MERGE_MARK]: _mark, ...p } = JSON.parse(raw) as Progress & { [MERGE_MARK]?: unknown };
+      return { ...p, stars: p.stars ?? {} };
+    }
   } catch {
     /* private mode or blocked storage: start fresh */
   }
   return { stars: {} };
 }
 
+/**
+ * Saves progress. A save only ever adds: a level's stars that are stored already are never lowered, and a guide
+ * noted as seen stays seen, so that a screen holding older progress (one drawn before the app's copy came back,
+ * backup.ts) can never write over newer stars. Only `resetSavedProgress` takes them away.
+ */
 export function saveProgress(p: Progress): void {
-  writeStored(KEY, JSON.stringify(p));
+  const text = JSON.stringify(p);
+  const stored = readStored(KEY);
+  writeStored(KEY, stored ? mergeProgressText(text, stored) : text);
+}
+
+/**
+ * Reset progress: no stars, and the guides show again. This replaces the stars in the app's copy too, also when
+ * the copy has not been read back yet: it is never merged with them (backup.ts). The settings are kept apart, and stay.
+ */
+export function resetSavedProgress(): Progress {
+  const empty: Progress = { stars: {} };
+  writeStored(KEY, JSON.stringify(empty), { replacesCopy: true });
+  return empty;
 }
 
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {

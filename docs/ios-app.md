@@ -218,11 +218,20 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   `localStorage`.
 - At start (`apps/web/src/backup.ts`, from `main.tsx`), an entry missing from `localStorage` is put back from the
   copy before the first screen is drawn, and an entry the copy lacks or holds differently is copied to it.
-  The start waits for the copy only when an entry is missing, which on a usual start it isn't; the launch
-  picture stays up meanwhile.
+  The start waits for the copy only when an entry is missing; the launch picture stays up meanwhile.
+- It waits at most a second (`RESTORE_WAIT_MS`). A read of the copy that hasn't answered by then doesn't keep the
+  player on the launch picture: the game starts with what `localStorage` has. The copy is never written over
+  with less than it holds: until the copy of an entry has been read in this run of the app, saves of that entry
+  go to `localStorage` alone. Progress saved meanwhile, when the stars were missing at start, carries a mark
+  (`mergeWithCopy`, kept out of the game's own view by `loadProgress`), and when the read answers, now or at a
+  later start, the two are merged: each level's best stars, every guide seen. A late answer puts the stars and
+  settings on screen (`App.tsx`, `main.tsx`). Reset progress is never merged: it replaces the copy's stars. A
+  read that fails leaves that entry's copy alone for the rest of the run.
 - The website build holds none of it: no plugin is loaded, and its storage is as before.
 
-`packages/engine/src/backup.test.ts` checks the logic. In the built app on a simulator: win a level, end the
+`packages/engine/src/backup.test.ts` checks the logic, a slow read and one that never answers included;
+`e2e/tests/progress-backup.spec.ts` checks the app build with a stand-in for the native store, also with a read
+that never answers and one that answers late. In the built app on a simulator: win a level, end the
 app, delete the web view's `localStorage` file (`Library/WebKit/<bundle id>/WebsiteData/Default/…/LocalStorage`),
 start it again, and the stars are back.
 

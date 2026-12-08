@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { guideLearned, hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type FirstPlayGuide } from './index';
+import { guideLearned, hasSeenGuide, loadProgress, markGuideSeen, recordStars, resetSavedProgress, type FirstPlayGuide } from './index';
 
 const KEY = 'riddle-games:progress:v1';
 
@@ -58,7 +58,7 @@ describe('guide seen, kept with the stars', () => {
 
   it('comes back when progress is reset to no stars', () => {
     markGuideSeen(loadProgress(), 'wolf-two-sheep');
-    saveProgress({ stars: {} });
+    resetSavedProgress();
     expect(hasSeenGuide(loadProgress(), 'wolf-two-sheep')).toBe(false);
   });
 

@@ -43,9 +43,10 @@ function here(entry: LevelEntry): Ready | null {
  *
  * Give it a `key` per level, so that each level opened is a new gate.
  */
-export function LevelGate({ entry, ...play }: { entry: LevelEntry } & PlayProps) {
+export function LevelGate({ entry, onOpened, ...play }: { entry: LevelEntry; onOpened?(): void } & PlayProps) {
   return (
     <Gate
+      onReady={onOpened}
       world={entry.world}
       mark={entry.number}
       opening={`Opening level ${entry.number}`}
@@ -81,6 +82,11 @@ interface GateProps<T> {
   /** The title of the card for a load that failed. */
   failed: string;
   onExit(): void;
+  /**
+   * Called once, when what was wanted is here and shown. Until then nothing of it was played: leaving the gate
+   * before that keeps a level's saved moves (App.tsx).
+   */
+  onReady?(): void;
   /** What is wanted, if it is already here. */
   here(): T | null | undefined;
   /** Fetches it. Called anew for each try. */
@@ -88,7 +94,7 @@ interface GateProps<T> {
   children(got: T): React.ReactNode;
 }
 
-function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load, children }: GateProps<T>) {
+function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, here, load, children }: GateProps<T>) {
   const [ready, setReady] = useState<{ got: T } | null>(() => {
     const got = here();
     return got ? { got } : null;
@@ -132,6 +138,16 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
     // `load` and `opening` are the same for the life of a gate (it has a key per level).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tries, waiting]);
+
+  const isReady = !!ready;
+  const readyCalled = useRef(false);
+  useEffect(() => {
+    if (!isReady || readyCalled.current) return;
+    readyCalled.current = true;
+    onReady?.();
+    // `onReady` is the same for the life of a gate (it has a key per level).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isReady]);
 
   if (ready) return <>{children(ready.got)}</>;
   return (
