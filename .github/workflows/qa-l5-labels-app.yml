@@ -1,0 +1,88 @@
+name: QA level 5 labels after a crossing, as the iPhone app (test only)
+
+# TEST ONLY, never for merging. Branch test/l5-labels-app-49qUD: the head of pull request 215 (892e706) with the
+# app-play test tools of test/app-play-1d07f0b-MLamb on top, plus e2e/app/labels5.ts. Two unsigned simulator builds
+# of the app: "fix" (892e706's game) and "launch" (the game files of 27fabe0, the launch branch, put back over it).
+# On a small and a large iPhone simulator, each build in turn: level 5 opened, its name labels touched by real
+# touches (XCTest) right after short crossings and while a crossing still plays, then the level won by taps.
+# Results go to the branch test/l5-labels-app-49qUD-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/l5-labels-app-49qUD']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-l5-labels-app-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/l5-labels-app-49qUD-out
+  LAUNCH_SHA: 27fabe0f5d0b63e45477be4047ec53fd22ecbd66
+  FIX_SHA: 892e70676e878220a2ae7e09b095f64c512a1557
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Build "fix" (the game of 892e706) and "launch" (the game files of 27fabe0)
+        run: e2e/app/l5-build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps
+          path: |
+            app-fix.tgz
+            app-launch.tgz
+            build-trees.txt
+
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sim: ['iPhone SE (3rd generation)', 'iPhone 17 Pro Max']
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      SIM: ${{ matrix.sim }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps
+      - name: Label touches, each build in turn
+        timeout-minutes: 130
+        run: e2e/app/l5-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/l5-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/app/l5-job.sh publish
