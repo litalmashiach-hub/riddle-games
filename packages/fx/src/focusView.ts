@@ -80,6 +80,19 @@ export function restartView(controls: Controls & { update?(): void }, camera: Ca
   controls.update?.();
 }
 
+/** Farther than this share of the camera's distance from its target, the view counts as turned: about one degree. */
+export const TURNED = 0.02;
+
+/**
+ * Whether the player has turned or pinched the view away from `home`, where the camera stands with nobody's hand on
+ * it, `dist` from its target. A fail scene's zoom is not the player's doing: while one is to be undone, the view it
+ * goes back to is what counts.
+ */
+export function viewTurned(controls: Controls, camera: Cam, home: THREE.Vector3, dist: number): boolean {
+  const pos = homes.get(controls)?.pos ?? camera.position;
+  return pos.distanceTo(home) > dist * TURNED;
+}
+
 type Schedule = (step: (nowMs: number) => void) => unknown;
 
 /**

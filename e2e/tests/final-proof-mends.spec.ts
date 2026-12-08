@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { READ_SCENE, waitCameraStill } from '../taps/harness';
+import { READ_SCENE, Taps, waitCameraStill } from '../taps/harness';
+import { players as LOG_PLAYERS } from '../taps/players/18-log-jam';
+import { rules as RULES_18 } from '../../levels/18-log-jam/src/rules';
+import { rules as RULES_27 } from '../../levels/27-timber-tangle/src/rules';
 import { SYSTEM_BODY, setSystemBodySize } from '../textFit';
 import { MINUTES as MINUTES9, NAMES as NAMES9, TRAVELLERS, type Move as Move9 } from '../../levels/09-bridge-five/src/rules';
 import { closeHint, expect, expectClean, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
@@ -20,6 +23,8 @@ import { closeHint, expect, expectClean, passRulesCard, playMove, seedProgress, 
  *  - level 8 at the largest text, the scene turned: the hint keeps off Hint's gold band and the plate inside it;
  *  - Restart shows a level from its starting view again after a drag turned it (levels 18 and 27, where a drag that
  *    starts beside a log turns the pond), also from the "Oh no!" card of a loss that zoomed in. Undo leaves the view.
+ *    Before the first move too (a fix for the first update): there Restart lights up once the view is turned, and
+ *    puts back only the view; the level, and a hint already shown, stay as they were.
  *
  * Level 5's Cross button, which now warns as level 9's does, is in level-5-newcomer.spec.ts; Endless Jugs' "an 8 L
  * jug" in apps/web/src/endless/jugRiddles.test.ts. Every tap on the scene here is a touch on the screen.
@@ -514,6 +519,59 @@ for (const id of ['log-jam', 'timber-tangle', 'wolf-two-sheep']) {
 
     // The view can be turned again afterwards, as before.
     await turn();
+    expectClean(faults);
+  });
+}
+
+for (const id of ['log-jam', 'timber-tangle']) {
+  test(`level ${level(id).number}, before the first move: a drag that misses every log turns the view, and Restart puts the starting view back`, async ({ page, faults }) => {
+    await page.addInitScript(READ_SCENE);
+    await openLevel(page, id);
+    await page.waitForFunction(() => window.__taps.ready());
+    await waitCameraStill(page);
+    const start = await view(page);
+    const where = `level ${level(id).number} at ${sizeOf(page)}`;
+    const restart = page.getByRole('button', { name: 'Restart', exact: true }).filter({ visible: true });
+    const game = () => page.evaluate(() => { const s = window.__riddle!.getState(); return { moves: s.moves.length, hint: s.hint, hintsUsed: s.hintsUsed, resets: s.resetCount }; });
+
+    // Nothing to put back yet: Restart is greyed out, as before.
+    await expect(restart, `${where}: Restart on the view the level opened with`).toBeDisabled();
+
+    // A hint, asked before any move, and closed: it stays marked on the pond.
+    await page.getByRole('button', { name: 'Hint' }).filter({ visible: true }).tap();
+    await expect(page.getByTestId('hint-toast')).toBeVisible();
+    await closeHint(page);
+    const before = await game();
+    expect(before.hint, `${where}: the hint's move`).not.toBeNull();
+
+    // A finger on the water, on no log, dragged sideways and up: the whole view turns, and Restart lights up.
+    const from = (await emptyPoint(page))!;
+    expect(from, `${where}: a point of the water with no log under it`).not.toBeNull();
+    await touchDrag(page, from, { x: from.x + 170, y: from.y - 90 });
+    await waitCameraStill(page);
+    expect(moved(await view(page), start), `${where}: how far the missed drag moved the camera`).toBeGreaterThan(1);
+    expect((await game()).moves, `${where}: moves after the missed drag`).toBe(0);
+    await expect(restart, `${where}: Restart once the view is turned, before any move`).toBeEnabled();
+
+    // Restart, by a tap: the level's own view is back, Restart greys out again, and nothing else changed.
+    await restart.tap();
+    await waitCameraStill(page);
+    const back = await view(page);
+    expect(moved(back, start), `${where}: how far the view after Restart (${back}) is from the view the level opened with (${start})`).toBeLessThan(0.05);
+    expect(turnedBy(back, start), `${where}: how far the view after Restart is turned from the view the level opened with`).toBeLessThan(0.02);
+    await expect(restart, `${where}: Restart once the starting view is back`).toBeDisabled();
+    expect(await game(), `${where}: the game after a Restart that only put the view back`).toEqual(before);
+
+    // Play goes on as before: the first move by taps on a log and its ring, and Restart then starts the level over.
+    const taps = new Taps(page, level(id), page.viewportSize()!);
+    const rules = id === 'log-jam' ? RULES_18 : RULES_27;
+    await LOG_PLAYERS[id].move(taps, level(id).moves[0], rules.initialState, 0);
+    await expect.poll(() => page.evaluate(() => window.__riddle!.getState().moves.length), { message: `${where}: the first move, by taps` }).toBe(1);
+    await idle(page);
+    await restart.tap();
+    await expect.poll(() => page.evaluate(() => window.__riddle!.getState().moves.length)).toBe(0);
+    expect((await game()).resets, `${where}: Restart after a move starts the level over`).toBe(before.resets + 1);
+    await expect(restart).toBeDisabled();
     expectClean(faults);
   });
 }

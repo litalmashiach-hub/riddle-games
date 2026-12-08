@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { finishGlide, glideBack, heldView, holdView, isZooming, restartView, zoomEnded, zoomStarted } from './focusView';
+import { finishGlide, glideBack, heldView, holdView, isZooming, restartView, viewTurned, zoomEnded, zoomStarted } from './focusView';
 
 const rig = () => ({
   controls: { target: new THREE.Vector3(0, 0.9, -0.9) },
@@ -135,5 +135,45 @@ describe('Restart puts the starting view back', () => {
     restartView(r.controls, r.camera, START);
     heldView(r.controls)!.pos.set(9, 9, 9);
     expect(START.pos.toArray()).toEqual([0, 5.7, 9.61]);
+  });
+});
+
+describe('viewTurned', () => {
+  // Level 18's camera (levels/18-log-jam/src/index.ts): its target and where it stands once landed.
+  const target = new THREE.Vector3(0, 0, 0.2);
+  const home = new THREE.Vector3(0, 9.2, 7.4);
+  const dist = home.distanceTo(target);
+  const rig = () => ({ controls: { target: target.clone(), update() {} }, camera: { position: home.clone() } });
+  /** Turns the camera round the target by `angle` radians, as a sideways drag does. */
+  const turn = (pos: THREE.Vector3, angle: number) => pos.sub(target).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle).add(target);
+
+  it('is false on the starting view, and for a turn too small to see (a finger that shook on a tap)', () => {
+    const r = rig();
+    expect(viewTurned(r.controls, r.camera, home, dist)).toBe(false);
+    turn(r.camera.position, 0.005);
+    expect(viewTurned(r.controls, r.camera, home, dist)).toBe(false);
+  });
+
+  it('is true once a drag has turned the view, or a pinch has moved the camera in or out', () => {
+    const r = rig();
+    turn(r.camera.position, 0.3);
+    expect(viewTurned(r.controls, r.camera, home, dist)).toBe(true);
+    const p = rig();
+    p.camera.position.sub(target).multiplyScalar(0.8).add(target);
+    expect(viewTurned(p.controls, p.camera, home, dist)).toBe(true);
+  });
+
+  it('is false again once Restart has put the starting view back', () => {
+    const r = rig();
+    turn(r.camera.position, 0.4);
+    restartView(r.controls, r.camera, { target, pos: home });
+    expect(viewTurned(r.controls, r.camera, home, dist)).toBe(false);
+  });
+
+  it('goes by the view a fail zoom will go back to, not by the zoom itself', () => {
+    const r = rig();
+    holdView(r.controls, r.camera);
+    r.camera.position.set(-4.6, 3.9, 6.4);
+    expect(viewTurned(r.controls, r.camera, home, dist)).toBe(false);
   });
 });
