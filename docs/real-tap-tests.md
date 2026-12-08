@@ -220,3 +220,24 @@ page before the game sees it and gives it back later as a click of the same poin
 stamped with the late time, as iOS does. Each test's name says how its touches and clicks were made.
 For each click it gives back, the file notes whether the game stopped it, and a late-click test fails
 where one was let through, also where the figure has moved away and the click would do nothing to see.
+
+## Level 11's raft
+
+`e2e/taps/tests/level-11-raft-taps.spec.ts` runs with the commands above (about three minutes a size).
+Two raft faults, both judged by what the game does after each touch, in order, never by how long it took.
+The front paddle wheel turns even while the raft waits, low on the screen next to the Cast off button, and a
+touch that landed between two blades did nothing. The raft's unseen hit box now reaches over the whole sweep
+of both wheels (`levels/11-family-crossing/src/Scene.tsx`). Beside a rider's knees, as they stand on the
+raft, the finger sees the deck, so the touch went to the raft: no rider stood up, and a crew that may sail
+cast off. A rider's padding on the raft is now solid, at the depth of the rider's middle line
+(`levels/11-family-crossing/src/tapTargets.ts`): the deck behind them loses, and the deck in front of their
+feet still wins.
+
+The file reads what lies under each screen point from the live scene by three.js's own mesh test, past the
+level's picking rules, at several moments of the wheel's turn. It touches the wheel where blades are drawn at
+some moments and not at others, and where they always are, and each touch must give the raft's warning with
+no move made. With the thief, then the thief and a son aboard, it touches beside each rider's knees, where
+the deck is drawn and the rider's padding lies, within 10 pixels of the figure on both sides: each touch
+must stand that rider up and cast nothing off. Then it checks that nothing else lost its room: each rider's
+figure still picks them, the Cast off button answers all over, rim included, and with the guard and the
+thief aboard a touch on the deck clear of them casts off. Run it alone with `-g "paddle wheel"`.
