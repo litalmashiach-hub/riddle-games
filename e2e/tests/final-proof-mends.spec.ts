@@ -3,7 +3,7 @@ import { LEVELS } from '../levels';
 import { READ_SCENE, waitCameraStill } from '../taps/harness';
 import { SYSTEM_BODY, setSystemBodySize } from '../textFit';
 import { MINUTES as MINUTES9, NAMES as NAMES9, TRAVELLERS, type Move as Move9 } from '../../levels/09-bridge-five/src/rules';
-import { expect, expectClean, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
+import { closeHint, expect, expectClean, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
  * The small faults that the final proof of the launch version found (the newcomer's walk, the app play and the
@@ -573,7 +573,7 @@ test("level 8 at the largest text size, the scene turned: the hint keeps off Hin
   for (let hint = 0; hint < 3; hint++) {
     for (const angle of [0, 0.3, 0.5, 0.7, -0.3, -0.5, -0.7]) {
       await idle(page);
-      await expect(toast).toBeHidden({ timeout: 9000 });
+      await expect(toast).toBeHidden();
       await turnTo(angle);
       await hintButton.tap();
       await expect(toast).toBeVisible();
@@ -607,7 +607,8 @@ test("level 8 at the largest text size, the scene turned: the hint keeps off Hin
       // The scene as it opens stays clear of all three plates, as before.
       if (angle === 0 && look.covered.length) found.push(`hint ${hint + 1}, "${look.text}", the scene as it opens: over the plates of ${look.covered.join(', ')} L`);
       expect(look.px, `hint ${hint + 1} turned ${angle}: words no smaller than the standard size`).toBeGreaterThanOrEqual(16);
-      await expect(toast).toBeHidden({ timeout: 9000 });
+      // The words stay until closed: closed here, so the next look asks for them afresh with the scene turned.
+      await closeHint(page);
     }
     await turnTo(0);
     await playMove(page, l.moves[hint], hint + 1);

@@ -313,8 +313,13 @@ export function Butterflies() {
   );
 }
 
-/** The water a tap may land on, in the scene's units: the river from bank to bank (RiverValley's), as far as it is drawn. */
-const RIVER_WIDTH = 5.8;
+/**
+ * The water a tap may land on, in the scene's units: the river from bank to bank, as far as it is drawn. RiverValley
+ * draws its water 6.0 wide, and the banks only rise out of it a little further out (at about 3.03 from the middle):
+ * so the target reaches to 3.1 on each side, and a finger on the water's far edge, or on the wet lip of either bank,
+ * still finds the river. Nothing else that takes a tap stands there (the yard starts at 3.3).
+ */
+const RIVER_WIDTH = 6.2;
 const RIVER_LENGTH = 70;
 
 /**

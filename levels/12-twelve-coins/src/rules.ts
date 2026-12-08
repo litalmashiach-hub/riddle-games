@@ -179,6 +179,20 @@ export function revealFake(s: State): { coin: number; heavy: boolean } | null {
   return c.find((x) => !acc || x.coin !== acc.coin || x.heavy !== acc.heavy) ?? null;
 }
 
+/**
+ * What the revealed coin says as it pops up after a wrong naming, in step with the loss card (rules.status). Where the
+ * weighings had proven the fake, it says what it was. Where they hadn't, the vault only shows one answer that still
+ * fits, and the coin says so: "I was lighter!" just after the player said "heavier" read as the game contradicting
+ * them, while the card under it said "it could just as well be coin 1, lighter".
+ */
+export function fakeLine(s: State): string | null {
+  const real = revealFake(s);
+  if (!real || !s.accused) return null;
+  const how = real.heavy ? 'heavier' : 'lighter';
+  if (candidates(s.know).length === 1) return `Hehe! I was ${how}!`;
+  return real.coin === s.accused.coin ? `Hehe! I could just as well be ${how}!` : `Hehe! It could just as well be me, ${how}!`;
+}
+
 /** Coins of each class in index order, for building concrete weighings from class counts. */
 function concrete(know: Know[], s: Split): { left: number[]; right: number[] } {
   const pool: Record<Know, number[]> = { '?': [], H: [], L: [], G: [] };
@@ -192,6 +206,8 @@ function concrete(know: Know[], s: Split): { left: number[]; right: number[] } {
 
 export const coinName = (i: number) => `${i + 1}`;
 const list = (xs: number[]) => xs.map(coinName).join(', ');
+/** "coin 9", "coins 1, 2, 3, 4". */
+const coinsNamed = (xs: number[]) => `${xs.length === 1 ? 'coin' : 'coins'} ${list(xs)}`;
 
 export const rules: RiddleRules<State, Move> = {
   initialState: { know: Array<Know>(COINS).fill('?'), log: [], accused: null },
@@ -249,9 +265,11 @@ export const rules: RiddleRules<State, Move> = {
     return `${ckey(c)}|${s.log.length}|${acc}`;
   },
 
+  // The hint's words. A weighing says which coins go on which pan, by the numbers the coins wear, with "coin" or "coins"
+  // before each group, so a reader (and the toast, which keeps clear of every coin its words name) finds both groups.
   describeMove(m) {
     if (m.kind === 'accuse') return `Coin ${coinName(m.coin)} is the fake, and it is ${m.heavy ? 'heavier' : 'lighter'}`;
-    return `Weigh coins ${list(m.left)} against ${list(m.right)}`;
+    return `Put ${coinsNamed(m.left)} on the left pan, ${coinsNamed(m.right)} on the right, and Weigh`;
   },
 
   // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.

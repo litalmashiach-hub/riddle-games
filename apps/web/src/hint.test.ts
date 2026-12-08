@@ -40,9 +40,9 @@ describe('the hint text', () => {
     expect(p.hint()).toBe('Add 2');
     p.settle();
     expect(p.text).toBe('Add 2');
-    // Asking again counts a hint and marks the move, and the text stays.
+    // Asking again shows the same hint, and the text stays. It was counted once, when it was first given.
     expect(p.hint()).toBe('Add 2');
-    expect(p.session.getState().hintsUsed).toBe(2);
+    expect(p.session.getState().hintsUsed).toBe(1);
     expect(p.text).toBe('Add 2');
   });
 

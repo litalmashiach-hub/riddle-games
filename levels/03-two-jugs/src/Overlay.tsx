@@ -8,6 +8,24 @@ import * as THREE from 'three';
 const EDGE = 8;
 
 /**
+ * Listens for nothing: it only marks the canvas as a thing that takes a tap. A browser that moves a finger's touch
+ * onto the nearest button (Chromium does, for touches and for the click after them) leaves out every candidate that
+ * holds another one, and the 3D layer listens on a box that holds the canvas and these overlays alike: so a touch on
+ * the river a few pixels under a jug's buttons went to the nearest button, a greyed "Fill at pump" said "It's already
+ * full!", and the jug was put down. Marked so, the canvas is a candidate of its own, holds the finger's point, and
+ * wins it; a touch on a button's own face still goes to the button.
+ */
+const takesTaps = () => {};
+/** How many interactive overlays each canvas has now: the mark goes with the last of them. */
+const marked = new WeakMap<HTMLCanvasElement, number>();
+function markCanvas(canvas: HTMLCanvasElement, by: 1 | -1) {
+  const n = (marked.get(canvas) ?? 0) + by;
+  marked.set(canvas, n);
+  if (n === 1 && by === 1) canvas.addEventListener('click', takesTaps);
+  if (n === 0) canvas.removeEventListener('click', takesTaps);
+}
+
+/**
  * HTML pinned to a point in the 3D scene.
  * Like drei's <Html center>, but its DOM root is created in a plain effect, so it always
  * mounts under React StrictMode (drei's version sometimes never shows up there).
@@ -53,16 +71,18 @@ export function Overlay({
     div.style.cssText = `position:absolute;top:0;left:0;z-index:${zIndex};pointer-events:none;will-change:transform;visibility:hidden;`;
     parent.appendChild(div);
     const r = createRoot(div);
+    if (interactive) markCanvas(gl.domElement, 1);
     el.current = div;
     root.current = r;
     return () => {
       el.current = null;
       root.current = null;
       div.remove();
+      if (interactive) markCanvas(gl.domElement, -1);
       // Unmount after React finishes the current render.
       setTimeout(() => r.unmount(), 0);
     };
-  }, [gl, zIndex]);
+  }, [gl, zIndex, interactive]);
 
   useEffect(() => {
     // Touches go to the HTML where it is drawn, and only if it is `interactive`: everywhere else they reach the scene.

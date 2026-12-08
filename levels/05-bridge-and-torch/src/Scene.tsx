@@ -28,6 +28,12 @@ const walkMs = (minutes: number) => 800 + minutes * 170;
 export const MOVE_MS = PREP_MS + walkMs(10) + STEP_MS;
 
 const FONT = 'Fredoka, system-ui, sans-serif';
+/**
+ * The explorers' words in the dark go once a card is up: left there, they stuck out round the "Oh no!" card's edges
+ * ("Who blew it out?!" half under it). Tied to the card itself, not to a timer, so a slow page can't leave them up
+ * under it or take them away before they were seen. The dark and the frightened eyes stay behind the card.
+ */
+const DARK_WORDS_CSS = 'body:has([role="dialog"]) div:has(> [data-speech] [data-dark-words]){visibility:hidden}';
 /** The name labels' stacking on the page: drei's <Html> gives each a z-index from 0 to this by its distance. */
 const NAME_Z = 4;
 /** The torch clock lies above every name label, so none is ever drawn over its minutes. */
@@ -617,7 +623,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             <DarkEyes flame={flame} height={EYE_HEIGHT[e]} seed={i} />
             {dark && (
               <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} spreadRef={talk.ref(e)} stem={<LabelStem />} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>
-                {cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}
+                <span data-dark-words="">{cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}</span>
+                <style>{DARK_WORDS_CSS}</style>
               </Bubble>
             )}
           </group>

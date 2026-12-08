@@ -542,7 +542,8 @@ export function useLiftClear(
           holder.style.paddingRight = lane ? `${window.innerWidth - lane.right}px` : side.right > pageRight ? `${padRight}px` : '';
         };
         within(null);
-        const buttons = [...scene.querySelectorAll('button')].filter(seen).map((b) => b.getBoundingClientRect());
+        // Not the toast's own close button: the toast doesn't step aside from itself.
+        const buttons = [...scene.querySelectorAll('button')].filter((b) => seen(b) && !el.contains(b)).map((b) => b.getBoundingClientRect());
         // Words the level marks as read, not tapped (`data-hint-avoid`): kept clear of where a place allows it.
         const readouts = [...scene.querySelectorAll('[data-hint-avoid]')].filter(seen).map((b) => b.getBoundingClientRect());
         const highest = (topBar.current?.getBoundingClientRect().bottom ?? 0) + CLEAR_GAP;
