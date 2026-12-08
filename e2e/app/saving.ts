@@ -85,11 +85,29 @@ export async function saving(c: Ctx) {
   /** What the app's own copy holds (UserDefaults, read inside the simulator by `defaults`). */
   const copy = async (key: string): Promise<string | null> => {
     if (dry) return page.evaluate((k) => localStorage.getItem(k), key);
+    // Through the app's own native store, as the app reads it (Capacitor's Preferences plugin, from the page). A read
+    // of the simulator's preferences from the Mac by `defaults` sees another domain, not the app's container.
+    const id = `${key}:${Date.now()}:${Math.random()}`;
     try {
-      const v = await sh(`xcrun simctl spawn ${c.udid} defaults read ${c.bundleId} 'CapacitorStorage.${key}'`, 60_000);
-      return v.replace(/\n$/, '');
+      await page.evaluate(([k, i]: string[]) => {
+        const w = window as any;
+        w.__copyRead = w.__copyRead ?? {};
+        const C = w.Capacitor;
+        const p = C?.Plugins?.Preferences ? C.Plugins.Preferences.get({ key: k }) : C.nativePromise('Preferences', 'get', { key: k });
+        p.then((r: any) => { w.__copyRead[i] = { v: r?.value ?? null }; }, (e: any) => { w.__copyRead[i] = { e: String(e) }; });
+        return true;
+      }, [key, id]);
+      const end = Date.now() + 30_000;
+      for (;;) {
+        const r = await page.evaluate((i: string) => (window as any).__copyRead?.[i] ?? null, id);
+        if (r) {
+          if (r.e) throw new Error(r.e);
+          return r.v;
+        }
+        if (Date.now() > end) return '?? no answer from the app\'s store in 30 s';
+        await sleep(300);
+      }
     } catch (e) {
-      if (/does not exist/.test(String(e))) return null;
       return `?? ${String(e).slice(0, 200)}`;
     }
   };
