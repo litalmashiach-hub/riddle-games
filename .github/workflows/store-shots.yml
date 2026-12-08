@@ -37,16 +37,9 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          # Every size takes all eight scenes, in three jobs: the beam level (05) alone in a fresh app.
-          - { label: iphone-63-a, sim: "iPhone 17 Pro", only: "01-river,02-hanoi,03-coins,04-balloon", hold: "150000" }
-          - { label: iphone-63-b, sim: "iPhone 17 Pro", only: "05-moonbeam", hold: "45000" }
-          - { label: iphone-63-c, sim: "iPhone 17 Pro", only: "06-pancakes,07-hint,08-hollow,09-map", hold: "150000" }
-          - { label: iphone-69-a, sim: "iPhone 17 Pro Max", only: "01-river,02-hanoi,03-coins,04-balloon", hold: "150000" }
-          - { label: iphone-69-b, sim: "iPhone 17 Pro Max", only: "05-moonbeam", hold: "45000" }
-          - { label: iphone-69-c, sim: "iPhone 17 Pro Max", only: "06-pancakes,07-hint,08-hollow,09-map", hold: "150000" }
-          - { label: ipad-13-a, sim: "iPad Pro 13-inch (M5)", only: "01-river,02-hanoi,03-coins,04-balloon", hold: "150000" }
-          - { label: ipad-13-b, sim: "iPad Pro 13-inch (M5)", only: "05-moonbeam", hold: "45000" }
-          - { label: ipad-13-c, sim: "iPad Pro 13-inch (M5)", only: "06-pancakes,07-hint,08-hollow,09-map", hold: "150000" }
+          # Second pass (2026-12-08): only the iPad beam level. In run 48137619418 the iPad never saw that scene's
+          # marker inside the 45 s hold, so the scene is now held until the UI test taps it (as the other scenes are).
+          - { label: ipad-13-b2, sim: "iPad Pro 13-inch (M5)", only: "05-moonbeam", hold: "600000" }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
