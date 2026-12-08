@@ -25,6 +25,37 @@ export interface RiddleRules<S, M> {
   key(state: S): string;
   /** Short player-facing text for a move, used by hints. e.g. "Row the wolf across". */
   describeMove(move: M, state: S): string;
+  /**
+   * Optional: the puzzle's state in a few plain words, for the moves list a screen reader plays from
+   * (apps/web/src/movesList.ts). It is spoken after every move, so keep it to one or two short sentences:
+   * "Near bank: the wolf and a sheep. Far bank: the boat and a sheep." A level that has it gets the list.
+   */
+  describeState?(state: S): string;
+  /**
+   * Optional: a move as a button's name in that list, where the hint's words (`describeMove`) would not do as
+   * one, e.g. because the scene already has a button of the same name. Falls back to `describeMove`.
+   */
+  moveLabel?(move: M, state: S): string;
+  /**
+   * Optional: the whole puzzle in words, one short line per item, for a level whose state line can't hold
+   * everything a player needs to plan (level 17's pond: where each flower, crystal and rock lies). The moves
+   * list shows it as a list the player reads when they wish; it is not spoken after every move.
+   */
+  describeMap?(state: S): string[];
+  /**
+   * Optional: a shorter line in place of `describeState`, said when the state changed from `before` (the one the
+   * player last heard) to `after` by a move, an undo or a redo: only what changed, for a level whose whole state
+   * is too long to hear after every move (level 16's jars). It is never asked after a restart: the moves list
+   * then says the whole line, as at the start. Return undefined to have the whole line said. A level with it should have `describeMap`, so the whole puzzle can still be read when wished.
+   */
+  describeChange?(before: S, after: S): string | undefined;
+  /**
+   * Optional: groups for the moves list's buttons, for a level with many at once (level 7's 21 flights). Each move
+   * goes in the first group that `has` it; the list shows each group that has moves as a list of its own under a
+   * heading of its name, in this order, so a VoiceOver player can jump by heading to the kind of move they want.
+   * A move no group has goes in a last group, "Other moves".
+   */
+  moveGroups?: { name: string; has(move: M, state: S): boolean }[];
 }
 
 /** What the engine hands to a level's 3D scene. */
@@ -54,7 +85,7 @@ export interface SceneProps<S, M> {
   onPick?(id: string | null): void;
 }
 
-/** One step of a first-play guide: a calm ring over one thing in the scene, and a few words. */
+/** What a first-play guide shows: a calm ring over one thing in the scene, and a few words. */
 export interface GuideStep {
   /** The point to ring, in scene coordinates. */
   at: [number, number, number];
@@ -62,34 +93,40 @@ export interface GuideStep {
   radius: number;
   /** A few words, e.g. "Tap the wolf". */
   say: string;
-  /**
-   * The step lasts until the scene reports this pick through `onPick`, and the next step shows.
-   * A step with none lasts until the first move, which ends the guide.
-   */
-  pick?: string;
 }
 
 /**
- * A light first-play guide: on the very first play of the level, the shell rings the first thing to tap.
- * It is a screen overlay that takes no taps (bar its Skip button), shown once ever on a device.
+ * A light first-play guide: on the level's very first play, the shell rings the next thing to tap and says it in
+ * a few words. It is a screen overlay that takes no taps (bar its Skip button). It follows what the player does:
+ * the level says what to show for the position on screen and what the player has picked, and the guide stays
+ * with the player, through a loss and an Undo or a Restart, until they have made the move it teaches. Skip, that
+ * move, or leaving the level ends it, and it never shows again on that device.
  */
-export interface FirstPlayGuide {
-  steps: GuideStep[];
+export interface FirstPlayGuide<S = any, M = any> {
+  /**
+   * What to show at `state`, with `picked` put in the boat or held (see `SceneProps.onPick`), or null for nothing
+   * here. The shell asks only while no move is animating and no card is up.
+   */
+  stepFor(state: S, picked: string | null): GuideStep | null;
+  /** True for the move the guide teaches, played from `before`: once it is made, the guide is done. */
+  learned(move: M, before: S): boolean;
 }
 
-/** Which step of a guide shows while the player has `picked` this (see `GuideStep.pick`). */
-export function guideStepFor(guide: FirstPlayGuide, picked: string | null): number {
-  let k = 0;
-  while (k < guide.steps.length - 1 && guide.steps[k].pick != null && guide.steps[k].pick === picked) k++;
-  return k;
+/** True once one of the moves made so far is the one the guide teaches (`history[i]` is the position before `moves[i]`). */
+export function guideLearned<S, M>(guide: FirstPlayGuide<S, M>, moves: readonly M[], history: readonly S[]): boolean {
+  return moves.some((m, i) => history[i] !== undefined && guide.learned(m, history[i]));
 }
 
-export type WorldId = 'meadow' | 'temple' | 'sky' | 'citadel' | 'lagoon';
+export type WorldId = 'meadow' | 'temple' | 'sky' | 'citadel' | 'lagoon' | 'hollow';
 
 /**
  * Everything the game shell needs to show one level.
  * Each `levels/NN-name` package default-exports one of these.
  */
+/** The words a level puts before a place's number or letter ("row 3", "pad 5"): see RiddleLevel.drawnLabels. */
+export const PLACE_WORDS = ['row', 'column', 'pad', 'jar', 'place', 'burrow', 'stump', 'coin', 'tile', 'lantern'] as const;
+export type PlaceWord = (typeof PLACE_WORDS)[number];
+
 export interface RiddleLevel<S = any, M = any> {
   /** Kebab-case id, e.g. "wolf-two-sheep". */
   id: string;
@@ -103,13 +140,19 @@ export interface RiddleLevel<S = any, M = any> {
   instructions: string[];
   /** How to play (controls), one short sentence each. */
   controls: string[];
+  /**
+   * How to play by keys, one short sentence each. The rules card shows these after `controls`, and only where a
+   * keyboard is likely (a fine pointer, or a key already pressed): on an iPhone they would speak of keys the player
+   * doesn't have. Keep every word about keys here, never in `controls` (apps/web/src/keyboard.test.ts checks).
+   */
+  keyControls?: string[];
   rules: RiddleRules<S, M>;
   /** Optimal number of moves; the 3-star target. */
   bestMoves: number;
   /** Label for a move in the HUD, e.g. "crossings", "pours". */
   moveNoun: string;
   /**
-   * The rules card's line on how to earn three stars, when "Solve it in {bestMoves} {moveNoun} for three stars."
+   * The rules card's line on how to earn three stars, when "Solve it in {bestMoves} {moveNoun}, with no hint, for three stars."
    * would point at the wrong goal (in level 5 every win takes the same number of crossings).
    */
   starLine?: string;
@@ -123,10 +166,28 @@ export interface RiddleLevel<S = any, M = any> {
    * On narrower screens, like phones held upright, the shell pulls the camera back to keep that width. Default 1.7.
    * `maxPolar`: how low the camera may go, as its angle from straight overhead (radians). Default 1.25, about 19 degrees
    * down onto the target. A level that is meant to be seen nearly from the side sets it at or above its own camera's angle.
+   * `tallPull`: how much further back the camera stands on a wide screen taller than a phone held sideways (an
+   * iPad held sideways, a desktop window), where the move counter sits at the top middle and not beside the home
+   * button. Default 1. For a scene that reaches the top middle of the picture, like level 22's stack.
    */
-  camera?: { position: [number, number, number]; target: [number, number, number]; fov?: number; fitAspect?: number; maxPolar?: number };
-  /** A first-play guide, shown once ever, on the level's very first play. Level 1 has one. */
-  guide?: FirstPlayGuide;
-  /** The 3D scene. Rendered inside the shell's <Canvas>. */
+  camera?: { position: [number, number, number]; target: [number, number, number]; fov?: number; fitAspect?: number; maxPolar?: number; tallPull?: number };
+  /**
+   * On a loss that one Undo can't save (no win from the position before the last move), the loss card makes
+   * Restart its main button. Opt-in, as it asks the solver once per loss. Every level where that can happen
+   * must ask for it: packages/engine/src/levels.test.ts finds them.
+   */
+  restartWhenStuck?: boolean;
+  /**
+   * The names the scene paints on the board for its places, by the word that goes before them in the level's
+   * words: `{ row: ['1', …], column: ['1', …] }` for a grid with numbered edges, `{ burrow: ['1', …, '15'] }`.
+   * Every hint, moves-list line, rules card and loss line that names a place by number or letter ("row 5",
+   * "burrow 4", "D1") must use one of these, so the words name what the player can see
+   * (apps/web/src/placeNames.test.ts). The scene draws them from this same list (PlaceLabels in @riddle/props).
+   * A level whose places are things with names of their own (the left pillar, the lantern islet) needs none.
+   */
+  drawnLabels?: Partial<Record<PlaceWord, readonly string[]>>;
+  /** A first-play guide, shown on the level's very first play only. Level 1 has one. */
+  guide?: FirstPlayGuide<S, M>;
+  /** The 3D scene. Rendered in the play screen's SceneCanvas: a root of its own on the sitting's one kept canvas. */
   Scene: ComponentType<SceneProps<S, M>>;
 }

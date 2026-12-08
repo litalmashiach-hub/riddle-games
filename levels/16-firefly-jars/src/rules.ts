@@ -101,4 +101,59 @@ export function makeRules(start: Jar[], patience: number): RiddleRules<State, Mo
   };
 }
 
-export const rules = makeRules(START, PATIENCE);
+const NUMBER = ['', 'a', '2', '3', '4'];
+/** "a blue bubble", "2 pink hearts". */
+const kinds = (c: Color, n: number) => `${NUMBER[n] ?? n} ${kindName(c)}${n === 1 ? '' : 's'}`;
+/** A jar from the top down, a run of one kind said once: "2 pink hearts, a gold star". */
+export const jarInWords = (j: Jar) => {
+  if (j.length === 0) return 'empty';
+  const runs: [Color, number][] = [];
+  for (let i = j.length - 1; i >= 0; i--) {
+    const last = runs[runs.length - 1];
+    if (last && last[0] === j[i]) last[1]++;
+    else runs.push([j[i], 1]);
+  }
+  return runs.map(([c, n]) => kinds(c, n)).join(', ');
+};
+
+/**
+ * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+ * The first line says every jar from the top down, as a player who sees has the row in view, and the moves left
+ * before the fireflies buzz off. After a move, an undo or a redo the line says only the two jars that changed, and
+ * the moves left ("Top first. Jar 1: 2 pink hearts. Jar 5: a blue bubble. 11 moves left."): six or seven whole jars
+ * after every move were up to 81 words. A restart, a fresh start, says every jar again. The "Map" list has every jar, read when the player wishes. A button names
+ * the firefly that flies, the jar it leaves and the jar it lands in ("Move the blue bubble from jar 1 to empty jar
+ * 5"): never whether the move helps. Kept apart from makeRules so a level that reuses this scene's rules gets the
+ * list only once its own words have been looked at, as level 25's have (apps/web/src/movesList.levels-16-25.test.ts).
+ */
+export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'describeState' | 'describeChange' | 'describeMap' | 'moveLabel'> {
+  const leftWords = (s: State) => {
+    const left = patience - s.moves;
+    return left > 0 ? ` ${left} ${left === 1 ? 'move' : 'moves'} left.` : '';
+  };
+  const jarLine = (s: State, i: number) => `Jar ${i + 1}: ${jarInWords(s.jars[i])}.`;
+  return {
+    describeState(s) {
+      return `Top first. ${s.jars.map((_, i) => jarLine(s, i)).join(' ')}${leftWords(s)}`;
+    },
+    describeChange(before, after) {
+      if (before.jars.length !== after.jars.length) return undefined;
+      const changed = after.jars.map((_, i) => i).filter((i) => before.jars[i].join() !== after.jars[i].join());
+      // One move, its undo or its redo changes two jars. A restart is said whole by the moves list, which gives it
+      // no state before; any other change of more than two jars is said whole too.
+      if (changed.length === 0 || changed.length > 2) return undefined;
+      return `Top first. ${changed.map((i) => jarLine(after, i)).join(' ')}${leftWords(after)}`;
+    },
+    describeMap(s) {
+      return ['Every jar, top first.', ...s.jars.map((_, i) => jarLine(s, i))];
+    },
+    moveLabel(m, s) {
+      const c = top(s.jars[m.from]);
+      const name = c ? kindName(c) : 'firefly';
+      return s.jars[m.to].length === 0 ? `Move the ${name} from jar ${m.from + 1} to empty jar ${m.to + 1}` : `Move the ${name} from jar ${m.from + 1} onto jar ${m.to + 1}`;
+    },
+  };
+}
+
+/** Level 16's rules, with the moves list's words. */
+export const rules: RiddleRules<State, Move> = { ...makeRules(START, PATIENCE), ...jarWords(PATIENCE) };

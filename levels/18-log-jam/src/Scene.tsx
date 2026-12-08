@@ -1,14 +1,14 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pond } from './audio';
 import { Dottie, Duckling, type DuckMood } from './Duck';
-import { EXIT_Z, FLOAT_Y, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
+import { EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
 import { Frog, LogFlowers, LogModel, LogMushrooms, RaftModel, Snail } from './Logs';
 import { Pond } from './Pond';
 import { useJam } from './context';
@@ -151,6 +151,22 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
     const c = pieceCenter(i, at, PIECES);
     nope.refuse([c[0], c[1] + 0.85, c[2]], "This log can't move");
   };
+  // A tap on a log while another is still sliding is held, and picks it once the slide is over
+  // (heldTaps.tsx in @riddle/fx). A drag then still gets the "no" sound: a slide can't wait.
+  const pickLater = useHeldTap((i: number) => {
+    if (locked) return;
+    if (selected === i) {
+      sfx.deselect();
+      setSelected(null);
+      return;
+    }
+    const s = stateRef.current;
+    const r = reach(s.pos, i);
+    const base = s.pos[i];
+    if (Math.min(base, ...r) === Math.max(base, ...r)) stuck(i, base);
+    else pond.select();
+    setSelected(i);
+  }, locked);
   const onPieceDown = (i: number, e: ThreeEvent<PointerEvent>) => {
     // A glowing ring beats a log's invisible padding and its glow (both marked `pad`). Seen from the camera,
     // those of a log (often the picked one) reach over the ring next to it, and would take the tap meant
@@ -163,7 +179,19 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
     // Another log's box nearer the eye, also over that ring, already holds this touch's drag.
     else if (drag.current) return;
     if (locked) {
-      if (!over) sfx.denied();
+      if (over) return;
+      const x = e.nativeEvent.clientX;
+      const y = e.nativeEvent.clientY;
+      const id = e.pointerId;
+      const lift = (ev: PointerEvent) => {
+        if (ev.pointerId !== id) return;
+        window.removeEventListener('pointerup', lift);
+        window.removeEventListener('pointercancel', lift);
+        if (ev.type === 'pointerup' && Math.hypot(ev.clientX - x, ev.clientY - y) <= PRESS_SLOP) pickLater(i);
+        else sfx.denied();
+      };
+      window.addEventListener('pointerup', lift);
+      window.addEventListener('pointercancel', lift);
       return;
     }
     const start = groundHit(e.nativeEvent.clientX, e.nativeEvent.clientY);
@@ -274,6 +302,8 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
   return (
     <Shake trigger={shake} intensity={0.18}>
       <Pond />
+      {/* The row and column numbers that the hint and the moves list count by. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} />
       <RefusalMark refusal={nope.refusal} />
 
       {PIECES.map((pc, i) => (
@@ -335,7 +365,7 @@ const pill = (hot: boolean): React.CSSProperties => ({
   fontSize: 14,
   padding: '4px 12px',
   borderRadius: 999,
-  background: hot ? '#ff5d73' : 'rgba(255,255,255,.92)',
+  background: hot ? '#c8203f' : 'rgba(255,255,255,.92)',
   color: hot ? '#fff' : '#3b2a55',
   boxShadow: '0 4px 12px rgba(0,0,0,.35)',
   whiteSpace: 'nowrap',

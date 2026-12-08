@@ -1,4 +1,5 @@
-import { makeJam, type Piece } from '@riddle/level-18-log-jam/rules';
+import type { RiddleRules } from '@riddle/engine';
+import { jamWords, makeJam, type Move, type Piece, type State } from '@riddle/level-18-log-jam/rules';
 
 /**
  * Log Jam (level 18) with a tighter knot of logs: same scene, same rules, half as many slides again.
@@ -26,4 +27,5 @@ export const START: number[] = [1, 3, 1, 2, 3, 2, 0, 2, 4, 0, 3, 2];
 export const PATIENCE = 75;
 
 export const jam = makeJam(PIECES, START, PATIENCE);
-export const rules = jam.rules;
+/** Level 27's rules, with level 18's moves-list words for this jam (its own names, map and patience). */
+export const rules: RiddleRules<State, Move> = { ...jam.rules, ...jamWords(jam) };

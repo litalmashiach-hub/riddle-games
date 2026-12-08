@@ -44,8 +44,10 @@ export default defineConfig({
     // The app build (apps/web/dist-app): only the About screen and the turn-your-phone tip differ from the website, so only their tests run here, with the spoken-name checks and the touch areas of its four tabs.
     { name: 'app-iphone-landscape', testMatch: ABOUT_ONLY, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 852, height: 393 } } },
     { name: 'app-iphone-small-landscape', testMatch: ABOUT_ONLY, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 667, height: 375 } } },
-    // The largest iPhone. Only the layout and Larger Text checks run here: a play-through would be the same as at 852 by 393.
-    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
+    // An iPad held sideways, its smallest window. Only level 5's newcomer checks run here: its hint, labels and "Pick" button sit apart otherwise than on a phone.
+    { name: 'ipad-landscape', testMatch: /level-5-newcomer\.spec\.ts$/, use: { viewport: { width: 1024, height: 768 } } },
+    // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot and hint-names checks run here: a play-through would be the same as at 852 by 393.
+    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
   ],
   webServer: [
     {
