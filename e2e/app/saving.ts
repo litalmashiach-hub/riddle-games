@@ -168,7 +168,7 @@ export async function saving(c: Ctx) {
       starTimeline: (b.stars ?? []).map((s: any) => `${at(s.t)}ms ${s.text}`),
       failed: b.failed ?? null,
     };
-    log(`saving: ${kind}: page started ${rec.pageStart} ms after launch, first screen ${rec.firstScreen} ms (${rec.map !== null ? 'map' : rec.level !== null ? 'level' : '?'}), read of the copy ${rec.readsTook ?? '?'} ms${rec.startWaited ? ` (start waited: ${rec.drawAfter}; missing ${rec.missingKeys?.join(', ')})` : ' (start did not wait)'}; reads ${JSON.stringify(reads)}; stars on map ${JSON.stringify(rec.starTimeline)}`);
+    log(`saving: ${kind}: page started ${rec.pageStart} ms after launch, loading mark ${rec.firstScreen} ms, game's first screen ${rec.map ?? rec.level ?? '?'} ms (${rec.map !== null ? 'map' : rec.level !== null ? 'level' : '?'}), restore asked ${rec.restoreAsked} ms, plugins ${rec.pluginsReady} ms, read of the copy ${rec.readsTook ?? '?'} ms${rec.startWaited ? ` (start waited: ${rec.drawAfter}; missing ${rec.missingKeys?.join(', ')})` : ' (start did not wait)'}; reads ${JSON.stringify(reads)}; stars on map ${JSON.stringify(rec.starTimeline)}`);
     return { ...rec, reads };
   };
   const warmLaunch = async (kind: string) => {
@@ -308,12 +308,15 @@ export async function saving(c: Ctx) {
   const burners: { pids: string[] } = { pids: [] };
   const startLoad = async () => {
     const n = Number((await sh('sysctl -n hw.ncpu')).trim()) || 3;
-    const count = n * 3;
-    const pids = (await sh(`for i in $(seq 1 ${count}); do (yes > /dev/null &) ; done; sleep 1; pgrep -x yes`)).trim().split('\n').filter(Boolean);
+    // Twice as many busy processes as cores (the first try, three times as many with their output left open, made
+    // the Mac so slow that the simulator could not boot at all).
+    const count = n * 2;
+    const pids = (await sh(`for i in $(seq 1 ${count}); do (yes > /dev/null 2>&1 < /dev/null &) ; done; sleep 1; pgrep -x yes`, 60_000)).trim().split('\n').filter(Boolean);
     // Disk work too: the copy's read and the web view's storage both go to disk.
-    const disk = (await sh(`(while :; do dd if=/dev/zero of=$TMPDIR/qa-disk-load bs=1m count=512 2>/dev/null; rm -f $TMPDIR/qa-disk-load; done) > /dev/null 2>&1 & echo $!`)).trim();
+    const disk = (await sh(`(while :; do dd if=/dev/zero of=$TMPDIR/qa-disk-load bs=1m count=512 2>/dev/null; rm -f $TMPDIR/qa-disk-load; done) > /dev/null 2>&1 < /dev/null & echo $!`, 60_000)).trim();
     burners.pids = [...pids, disk];
-    log(`saving: load on: ${count} busy processes on ${n} cores, and a disk writer; load average ${(await sh('sysctl -n vm.loadavg')).trim()}`);
+    await sleep(20_000);
+    log(`saving: load on: ${count} busy processes on ${n} cores, and a disk writer; load average after 20 s ${(await sh('sysctl -n vm.loadavg', 60_000)).trim()}`);
   };
   const stopLoad = async () => {
     await sh(`kill ${burners.pids.join(' ')} 2>/dev/null; pkill -x yes; pkill -f qa-disk-load; rm -f $TMPDIR/qa-disk-load; true`).catch(() => '');
@@ -597,10 +600,10 @@ export async function saving(c: Ctx) {
 
   found.summary = {
     faults: faults.length,
-    launches: launches.map((l) => ({ kind: l.kind, firstScreen: l.firstScreen, read: l.readsTook, drawAfter: l.drawAfter, boot: l.simulatorBootSeconds })),
+    launches: launches.map((l) => ({ kind: l.kind, pageStart: l.pageStart, gameScreen: l.map ?? l.level, read: l.readsTook, drawAfter: l.drawAfter, boot: l.simulatorBootSeconds })),
   };
   save();
   log(`saving: done, ${faults.length} faults`);
-  for (const l of found.summary.launches) log(`saving: start: ${l.kind}: first screen ${l.firstScreen} ms, read ${l.read} ms, ${l.drawAfter}`);
+  for (const l of found.summary.launches) log(`saving: start: ${l.kind}: page ${l.pageStart} ms, game's first screen ${l.gameScreen} ms, read ${l.read} ms, ${l.drawAfter}`);
   return backend;
 }
