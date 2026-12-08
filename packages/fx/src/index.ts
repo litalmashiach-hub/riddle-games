@@ -12,7 +12,7 @@ export * from './Clickable';
 export * from './tapPad';
 export * from './pressOnLift';
 export * from './cartoon';
-export { restartView } from './focusView';
+export { restartView, restingPose, viewTurned, type OrbitLimits } from './focusView';
 export * from './Sparkles';
 export * from './heldTaps';
 export * from './music';

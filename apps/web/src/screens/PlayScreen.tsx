@@ -1,9 +1,9 @@
 import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
-import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, sfx, steadyClock, useSettings } from '@riddle/fx';
+import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, restingPose, sfx, steadyClock, useSettings, viewTurned } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import * as THREE from 'three';
 import { watchMoves } from '../haptics';
@@ -31,6 +31,7 @@ import { hintPlaceNames } from '../placeNames';
 import { DrawOnChange } from '../components/DrawOnChange';
 import { MovesList } from '../components/MovesList';
 import { hasMovesList } from '../movesList';
+import { restartDoes } from '../restart';
 import { keepLevelSaved, resumeLevel } from '@riddle/engine';
 
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
@@ -154,13 +155,26 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // hint was counted once) paid a second hint for it.
   useEffect(() => session.subscribe((now, before) => { if (hintOutlived(before, now)) setHintText(null); }), [session]);
 
+  // Restart before the first move puts back a view the player turned (restart.ts), and nothing else: there is no move
+  // to take back. The view's own restarts are counted here, beside the level's, for the CameraRig.
+  const [viewTurnedNow, setViewTurnedNow] = useState(false);
+  const [viewResets, setViewResets] = useState(0);
+  const restartAction = restartDoes(moveCount, s.future.length, viewTurnedNow);
+  const restart = () => {
+    const now = session.getState();
+    if (restartDoes(now.moves.length, now.future.length, true) === 'level') now.restart();
+    else setViewResets((n) => n + 1);
+  };
+  const restartRef = useRef(restart);
+  restartRef.current = restart;
+
   // Keyboard: Z / Ctrl+Z undo, Y redo, R restart, H hint.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'z') session.getState().undo();
       else if (k === 'y') session.getState().redo();
-      else if (k === 'r') session.getState().restart();
+      else if (k === 'r') restartRef.current();
       else if (k === 'h') showHint(hintLine(session.getState()));
       else if (k === 'escape') setShowRules(false);
     };
@@ -250,7 +264,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
               />
             </HeldTaps>
           </WorldStage>
-          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} resetCount={s.resetCount} />
+          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} resetCount={s.resetCount + viewResets} onTurned={setViewTurnedNow} />
           {guideStep && <GuideTracker step={guideStep} ring={guideRing} />}
           <HintEyes into={stage} />
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
@@ -320,7 +334,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
         <div className="glass pointer-events-auto flex gap-2 rounded-3xl p-2 short:flex-col short:gap-1.5 short:p-1.5">
           <Button onClick={s.undo} disabled={moveCount === 0} tone="readout" aria-label="Undo" className="short:!px-3"><UndoIcon /><span className="hidden sm:inline short:hidden">Undo</span></Button>
           <Button onClick={s.redo} disabled={s.future.length === 0} tone="readout" aria-label="Redo" className="short:!px-3"><RedoIcon /></Button>
-          <Button onClick={s.restart} disabled={moveCount === 0 && s.future.length === 0} tone="readout" aria-label="Restart" className="short:!px-3"><RestartIcon /><span className="hidden sm:inline short:hidden">Restart</span></Button>
+          <Button onClick={restart} disabled={restartAction === null} tone="readout" aria-label="Restart" className="short:!px-3"><RestartIcon /><span className="hidden sm:inline short:hidden">Restart</span></Button>
           <Button tone="gold" className="touch-44 short:hidden" onClick={() => showHint(hintLine(s))} disabled={s.status.kind !== 'playing' || s.busy} aria-label="Hint"><BulbIcon /><span className="hidden sm:inline">Hint</span></Button>
         </div>
         <div className="pointer-events-auto hidden short:block">
@@ -667,7 +681,7 @@ function LoadingCurtain({ gradient, number, quiet }: { gradient: string; number:
  * Orbit within a small range around the target, with a short fly-in on start. Refits when the screen turns.
  * With Reduce Motion on there is no fly-in: the camera starts where the fly-in would end, and the loading curtain's fade is the only change.
  */
-function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, resetCount }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number; resetCount: number }) {
+function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, resetCount, onTurned }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number; resetCount: number; onTurned: (turned: boolean) => void }) {
   const controls = useRef<any>(null);
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
@@ -684,6 +698,24 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
   const dist = end.distanceTo(goal);
   const from = useMemo(() => end.clone().sub(goal).multiplyScalar(1.7).add(goal).add(new THREE.Vector3(6, 4, 0)), [end, goal]);
 
+  // Where the camera stands with nobody's hand on it: the end of the fly-in, and after each Restart. Until the fly-in
+  // ends there is none, and the view is not turned. A turned screen moves it as it moves an untouched camera. It is
+  // the opening view as the controls hold it (restingPose): level 10's lies past the lowest tilt, and is settled there.
+  const home = useRef<THREE.Vector3 | null>(null);
+  // Measured round the level's own target: during a loss's zoom the controls' target is elsewhere for a while.
+  const settled = (pos: THREE.Vector3) => {
+    const c = controls.current;
+    return c ? restingPose({ minAzimuthAngle: c.minAzimuthAngle, maxAzimuthAngle: c.maxAzimuthAngle, minPolarAngle: c.minPolarAngle, maxPolarAngle: c.maxPolarAngle, minDistance: c.minDistance, maxDistance: c.maxDistance, target: goal }, pos) : pos.clone();
+  };
+  const turned = useRef(false);
+  const tell = useCallback(() => {
+    const c = controls.current;
+    const now = !!c && !!home.current && viewTurned(c, camera, home.current, home.current.distanceTo(goal));
+    if (now === turned.current) return;
+    turned.current = now;
+    onTurned(now);
+  }, [camera, goal, onTurned]);
+
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__camera = { camera, controls };
   }, [camera]);
@@ -697,7 +729,9 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
     if (flown.current && c) {
       const offset = cam.position.clone().sub(c.target);
       cam.position.copy(c.target).add(offset.setLength(dist));
+      if (home.current) home.current = settled(home.current.sub(goal).setLength(dist).add(goal));
       c.update();
+      tell();
     }
   }, [camera, fit.zoom, dist]);
 
@@ -715,7 +749,9 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
     c.enableDamping = false;
     c.update();
     c.enableDamping = true;
+    home.current = settled(end);
     restartView(c, camera, { target: goal, pos: end });
+    tell();
   }, [resetCount, camera, goal, end]);
 
   useFrame(() => {
@@ -725,13 +761,17 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
     // On the last frame t is exactly 1, so the camera always lands on its end pose, even at low fps.
     camera.position.lerpVectors(from, end, e);
     controls.current?.target.copy(goal);
-    if (t >= 1) flown.current = true;
+    if (t >= 1) {
+      flown.current = true;
+      home.current = settled(end);
+    }
   });
 
   return (
     <OrbitControls
       ref={controls}
       makeDefault
+      onChange={tell}
       target={target}
       enablePan={false}
       enableDamping
