@@ -1,0 +1,88 @@
+name: QA start-up and saving, as the iPhone app (test only)
+
+# TEST ONLY, never for merging. Branch test/saving-app-GN42P: the first-update branch's head (cb972a0: the launch
+# version plus the level 7 and level 5 tap fixes and the saving fixes) with the app-play test tools on top, plus
+# e2e/app/saving.ts. One unsigned simulator build. On a small and a large iPhone simulator: levels 5 and 7 won by
+# taps, then start-up times (warm and after a cold boot of the simulator), and stars and an unfinished level's
+# moves over quits, cold boots, wiped web storage, a level whose code fails to load, a busy Mac, and a read of the
+# app's copy held back on purpose. Results go to the branch test/saving-app-GN42P-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/saving-app-GN42P']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-saving-app-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/saving-app-GN42P-out
+  BASE_SHA: cb972a0
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Build the app (cb972a0 plus the test hooks)
+        run: e2e/app/saving-build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: |
+            app.tgz
+            build-trees.txt
+
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sim: ['iPhone SE (3rd generation)', 'iPhone 17 Pro Max']
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      SIM: ${{ matrix.sim }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Mac
+        run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; xcrun simctl list runtimes
+      - name: Levels 5 and 7 by taps, then start-up and saving
+        timeout-minutes: 160
+        run: e2e/app/saving-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/saving-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/app/saving-job.sh publish
