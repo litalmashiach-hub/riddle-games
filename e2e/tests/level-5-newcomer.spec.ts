@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
 import { setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
 import { EXPLORERS, MINUTES, NAMES, type Explorer, type Move } from '../../levels/05-bridge-and-torch/src/rules';
-import { expect, expectClean, playMove, seedProgress, test, waitForSession } from './fixtures';
+import { closeHint, expect, expectClean, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
  * Level 5 (Bridge and Torch) as a newcomer meets it (reports of the newcomer play-test):
@@ -267,12 +267,12 @@ test.describe('level 5: the name labels', () => {
       const toast = page.getByTestId('hint-toast');
       await expect(toast).toHaveCount(0, { timeout: 10_000 });
       const pills = await settledPills(page);
-      // Measured in one look in the page, once it has sprung in and taken its place (a second on). On a busy
-      // machine the hint's five seconds can run out before that look: then it is asked again, at most three times.
+      // Measured in one look in the page, once it has sprung in and taken its place (a second on). The words stay
+      // until closed; if they went before that look all the same, they are asked again, at most three times.
       type Look = { covered: string[]; size: number; hb: { x: number; y: number; width: number; height: number } };
       let look: Look | null = null;
       for (let ask = 0; ask < 3 && !look; ask++) {
-        await expect(toast).toHaveCount(0, { timeout: 10_000 });
+        if (await toast.count()) await closeHint(page);
         await page.keyboard.press('h');
         await expect(toast).toBeVisible();
         look = await toast.evaluate(
@@ -283,6 +283,8 @@ test.describe('level 5: the name labels', () => {
                 const r = el.getBoundingClientRect();
                 const covered = [...document.querySelectorAll('button')]
                   .filter((b) => {
+                    // The hint's own ✕ ("Close") is part of it, not a button it lies over.
+                    if (el.contains(b)) return false;
                     const q = b.getBoundingClientRect();
                     return q.width > 1 && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top);
                   })
@@ -332,6 +334,7 @@ async function hintCoversOverTime(page: Page, ms: number) {
               if (hit(r, torch.getBoundingClientRect())) covered.add('the torch clock');
             }
             for (const b of document.querySelectorAll('button')) {
+              if (b.closest('[data-testid="hint-toast"]')) continue;
               const q = b.getBoundingClientRect();
               if (q.width > 1 && q.height > 1 && getComputedStyle(b).visibility !== 'hidden' && hit(r, q)) covered.add(b.getAttribute('aria-label') || (b.textContent ?? '').trim());
             }

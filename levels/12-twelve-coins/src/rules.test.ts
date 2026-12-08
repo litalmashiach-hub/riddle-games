@@ -1,7 +1,7 @@
 import { solve } from '@riddle/engine';
 import { describe, expect, it } from 'vitest';
 import level from './index';
-import { candidates, learn, rules, type Move, type State } from './rules';
+import { candidates, fakeLine, learn, revealFake, rules, type Move, type State } from './rules';
 
 const weigh = (left: number[], right: number[]): Move => ({ kind: 'weigh', left, right });
 const play = (moves: Move[], s: State = rules.initialState) => moves.reduce((st, m) => rules.apply(st, m), s);
@@ -15,6 +15,29 @@ describe('The Twelve Coins', () => {
     expect(sol!.moves.slice(0, 3).every((m) => m.kind === 'weigh')).toBe(true);
     const end = play(sol!.moves);
     expect(rules.status(end).kind).toBe('won');
+  });
+
+  it("the revealed coin's line agrees with the loss card", () => {
+    const accuse = (coin: number, heavy: boolean): Move => ({ kind: 'accuse', coin, heavy });
+    // A guess with no weighing: the vault shows another answer that fits, and the coin only says it could be.
+    const guess = play([accuse(0, true)]);
+    expect(revealFake(guess)).toEqual({ coin: 0, heavy: false });
+    expect(fakeLine(guess)).toBe('Hehe! I could just as well be lighter!');
+    expect(rules.status(guess)).toMatchObject({ reason: expect.stringContaining('could just as well be coin 1, lighter') });
+    expect(fakeLine(play([accuse(0, false)]))).toBe('Hehe! I could just as well be heavier!');
+    // Another coin is shown: it says it could be the one.
+    const other = play([weigh([0, 1, 2, 3], [4, 5, 6, 7]), accuse(0, true)]);
+    expect(revealFake(other)!.coin).not.toBe(0);
+    expect(fakeLine(other)).toMatch(/^Hehe! It could just as well be me, (heavier|lighter)!$/);
+    // Proven by the weighings, then named wrongly: the coin says what it was, as the card does.
+    let s = play([weigh([0, 1, 2, 3], [4, 5, 6, 7])]);
+    s = play([weigh([0, 1, 2], [8, 9, 10])], s);
+    s = play([weigh([8], [9])], s);
+    expect(candidates(s.know)).toHaveLength(1);
+    const real = candidates(s.know)[0];
+    const wrong = play([accuse(real.coin, !real.heavy)], s);
+    expect(fakeLine(wrong)).toBe(`Hehe! I was ${real.heavy ? 'heavier' : 'lighter'}!`);
+    expect(rules.status(wrong)).toMatchObject({ reason: `Right coin, wrong weight! Coin ${real.coin + 1} was ${real.heavy ? 'heavier' : 'lighter'}.` });
   });
 
   it('never offers a fourth weighing', () => {

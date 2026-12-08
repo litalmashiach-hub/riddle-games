@@ -39,6 +39,8 @@ async function hintOverSceneButtons(page: Page) {
     const toast = document.querySelector('[data-testid="hint-toast"]')!.getBoundingClientRect();
     const scene = document.querySelector('canvas')!.parentElement!.parentElement!;
     const names = [...scene.querySelectorAll('button')].filter((b) => {
+      // The hint's own ✕ ("Close") is part of it, not a button it lies over.
+      if (b.closest('[data-testid="hint-toast"]')) return false;
       const r = b.getBoundingClientRect();
       if (r.width < 2 || getComputedStyle(b).visibility === 'hidden') return false;
       return Math.min(r.right, toast.right) - Math.max(r.left, toast.left) > 0 && Math.min(r.bottom, toast.bottom) - Math.max(r.top, toast.top) > 0;

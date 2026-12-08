@@ -69,6 +69,8 @@ describe('hints', () => {
     vi.useFakeTimers();
     const s = createSession(level);
     expect(s.getState().askHint()).toMatch(/Add/);
+    s.getState().play(s.getState().hint!);
+    vi.advanceTimersByTime(20);
     expect(s.getState().askHint()).toMatch(/Add/);
     expect(s.getState().hintsUsed).toBe(2);
     s.getState().restart();
@@ -81,6 +83,28 @@ describe('hints', () => {
     const end = s.getState();
     expect(end.status.kind).toBe('won');
     expect(starsFor(end.moves.length, level.bestMoves, end.hintsUsed)).toBe(3);
+    vi.useRealTimers();
+  });
+
+  it('counts a hint once, however often it is shown again before the next move', () => {
+    vi.useFakeTimers();
+    const s = createSession(level);
+    const first = s.getState().askHint();
+    expect(first).toMatch(/Add/);
+    // A slow reader asks again for the same hint: the same words, and no second hint on the win card.
+    expect(s.getState().askHint()).toBe(first);
+    expect(s.getState().askHint()).toBe(first);
+    expect(s.getState().hintsUsed).toBe(1);
+    // After a move, the next hint is a new one, and counts.
+    s.getState().play(s.getState().hint!);
+    vi.advanceTimersByTime(20);
+    expect(s.getState().askHint()).toMatch(/Add/);
+    expect(s.getState().hintsUsed).toBe(2);
+    // So does the hint asked again after an undo: the position it speaks of came back, but the hint had gone with it.
+    s.getState().undo();
+    s.getState().askHint();
+    s.getState().askHint();
+    expect(s.getState().hintsUsed).toBe(3);
     vi.useRealTimers();
   });
 

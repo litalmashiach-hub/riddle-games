@@ -255,7 +255,12 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   );
 }
 
-/** "N turns until moonset" pill above the far edge of the lily pads. */
+/**
+ * "N turns until moonset" pill above the far edge of the lily pads. Its bottom edge, not its middle, sits at that point,
+ * a little above it: with its middle there, its lower half lay over the tops of the back row's crystals (level 26's
+ * back row has two, and 15 pixels of them were hidden on every screen size). Lifted so, it clears them by a few pixels
+ * and still stands under the top bar's height, between its two ends.
+ */
 function TurnsBadge({ left }: { left: number }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -265,8 +270,9 @@ function TurnsBadge({ left }: { left: number }) {
   if (!ready) return null;
   const low = left <= 2;
   return (
-    <Html position={[0, 0.25, cellZ(-1.05)]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+    <Html position={[0, 0.25, cellZ(-1.05)]} zIndexRange={[4, 0]} style={{ pointerEvents: 'none', transform: 'translate(-50%, calc(-100% - 4px))' }}>
       <div
+        data-testid="moonset-badge"
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
