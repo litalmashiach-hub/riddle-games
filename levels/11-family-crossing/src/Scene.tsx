@@ -61,6 +61,11 @@ const personPad: Record<Role, ReturnType<typeof padRaycast>> = {
   guard: padRaycast({ axis: HEIGHT.guard + 0.2 }),
   thief: padRaycast({ axis: HEIGHT.thief + 0.2 }),
 };
+/**
+ * The same padding for someone standing on the raft: solid (see tapTargets.ts), so that the deck drawn beside their
+ * knees doesn't take a tap meant for them. That tap used to go to the raft, and could cast off.
+ */
+const riderPad = Object.fromEntries(Object.entries(HEIGHT).map(([role, h]) => [role, padRaycast({ axis: h + 0.2, solid: true })])) as Record<Role, ReturnType<typeof padRaycast>>;
 
 /** Half a person's width, for the box that the name labels keep off (level 5 keeps the same round its explorers). */
 const FIGURE_HALF = 0.22;
@@ -288,9 +293,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <group ref={raft}>
         <Clickable onClick={castOff} disabled={busy || over} hoverScale={1.03}>
           <Raft moving={crossing} dir={state.raft === 'R' ? 1 : -1} />
-          {/* bigger invisible hit box; anyone standing on the raft is picked before it */}
-          <mesh position={[0, 0.3, 0]} visible={false} raycast={raftPad}>
-            <boxGeometry args={[2.3, 0.6, 1.5]} />
+          {/*
+            Bigger invisible hit box; anyone standing on the raft is picked before it. It reaches over the whole sweep
+            of the paddle wheels (z 0.76 each side, blades 0.31 long and 0.16 wide, turning even at rest): a tap on the
+            front wheel, low on the screen next to the Cast off button, otherwise landed between two blades and did nothing.
+          */}
+          <mesh position={[0, 0.2, 0]} visible={false} raycast={raftPad}>
+            <boxGeometry args={[2.3, 0.84, 1.8]} />
           </mesh>
         </Clickable>
         {/* Only the button itself takes taps: the box drei wraps round it is larger, and lay over the raft on a small phone. */}
@@ -498,7 +507,7 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
         <Clickable onClick={onClick} disabled={disabled}>
           <Character who={who} mood={mood} seed={seed} flushed={react && problem?.kind === 'mom' && culprit} bigSack={react && problem?.kind === 'thief' && culprit} />
           {/* wider invisible tap padding; a figure the player can see is picked before it */}
-          <mesh position-y={h * 0.5} visible={false} raycast={personPad[role]}>
+          <mesh position-y={h * 0.5} visible={false} raycast={seated ? riderPad[role] : personPad[role]}>
             <cylinderGeometry args={[0.38, 0.38, h + 0.2, 8]} />
           </mesh>
         </Clickable>
