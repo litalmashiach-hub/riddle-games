@@ -1,6 +1,9 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, type CSSProperties } from 'react';
-import { LABEL_GAP, spreadLabels, type LabelBox, type Offset } from './labelSpread';
+import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, type LabelBox, type Offset } from './labelSpread';
+
+/** A length to a quarter of a pixel, for telling whether a label moved. */
+const q = (v: number) => Math.round(v * 4) / 4;
 
 /** Space kept free at the screen's edges. */
 const EDGE = 6;
@@ -17,6 +20,12 @@ interface Entry {
   fresh: boolean;
 }
 
+/** Something on the screen that labels keep off, like a character's body. `id` is the label that may cover it. */
+export interface LabelObstacle {
+  id?: string;
+  box: LabelBox;
+}
+
 export interface LabelSpread {
   /** Ref for the element wrapped around one label. The same function every time for the same id. */
   ref(id: string): (el: HTMLElement | null) => void;
@@ -28,19 +37,23 @@ export interface LabelSpread {
  * Wrap each label's content in `<div ref={spread.ref(id)}>` and put a `<LabelStem />` inside it.
  * Every frame the labels' boxes are read from the page; when some overlap they slide apart (see
  * `spreadLabels`), and a label that had to move away from its character points back at them.
- * Mark a label that is hidden with `data-off` so that it takes up no room. `gap` is the clear space kept between
- * two labels.
+ * Mark a label that is hidden with `data-off` so that it takes up no room.
+ *
+ * `obstacles`, read every frame, are screen boxes that labels keep off where they can (see `spreadLabels`):
+ * a label drawn over another character would take the touches meant for that character. `gap` is the clear
+ * space kept between two labels, and `obstacleGap` between a label and an obstacle.
  */
-export function useLabelSpread(gap = LABEL_GAP): LabelSpread {
+export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GAP, obstacleGap = OBSTACLE_GAP): LabelSpread {
   const canvas = useThree((s) => s.gl.domElement);
   const entries = useMemo(() => new Map<string, Entry>(), []);
   const memo = useMemo(() => ({ key: '' }), []);
 
   useFrame((_, dtRaw) => {
     const live: Entry[] = [];
+    const ids: string[] = [];
     const boxes: LabelBox[] = [];
     let key = '';
-    for (const e of entries.values()) {
+    for (const [id, e] of entries) {
       const el = e.el;
       if (!el || !el.isConnected || el.dataset.off != null) {
         e.now = { dx: 0, dy: 0 };
@@ -53,11 +66,16 @@ export function useLabelSpread(gap = LABEL_GAP): LabelSpread {
       // The box as it would be without our own shift.
       const box = { x: r.left - e.now.dx, y: r.top - e.now.dy, w: r.width, h: r.height };
       live.push(e);
+      ids.push(id);
       boxes.push(box);
-      key += `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)};`;
+      key += `${q(box.x)},${q(box.y)},${q(box.w)},${q(box.h)};`;
     }
 
-    // Only work the places out again when something moved by a pixel or more.
+    const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id) }));
+    for (const { box } of blocks) key += `|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
+
+    // Only work the places out again when a label moved by a quarter of a pixel, or a figure by a pixel, or more. A
+    // label's box measured a whole pixel stale (as before) could take up to a pixel from the gap that it keeps.
     if (key !== memo.key) {
       memo.key = key;
       const c = canvas.getBoundingClientRect();
@@ -66,7 +84,7 @@ export function useLabelSpread(gap = LABEL_GAP): LabelSpread {
         boxes,
         bounds,
         live.map((e) => e.target),
-        gap,
+        { obstacles: blocks, gap, obstacleGap },
       );
       live.forEach((e, i) => (e.target = { dx: Math.round(out[i].dx), dy: Math.round(out[i].dy) }));
     }

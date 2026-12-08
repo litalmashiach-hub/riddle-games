@@ -73,6 +73,21 @@ async function open(page: Page, id: string, number: number, names: Record<string
         // old fault only if it went to another traveller's label.
         w.__gap.downTo = (e.target as Element).closest('button')?.getAttribute('aria-label') ?? null;
         w.__gap.seen.push(where(e));
+        // Every label under the finger, drawn or by its unseen pad, and how it stood: for a failure's message.
+        const near = all.flatMap((n) => {
+          const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
+          const pill = b?.querySelector<HTMLElement>(':scope > span:not([aria-hidden])');
+          const pad = b?.querySelector<HTMLElement>(':scope > span[aria-hidden]');
+          if (!b || !pill || !pad) return [];
+          const box = (r: DOMRect) => `${Math.round(r.left)}-${Math.round(r.right)} x ${Math.round(r.top)}-${Math.round(r.bottom)}`;
+          const has = (r: DOMRect) => p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom;
+          const r = pill.getBoundingClientRect();
+          const q = pad.getBoundingClientRect();
+          if (!has(r) && !has(q)) return [];
+          const wrap = pill.closest<HTMLElement>('[data-off]') ? 'off' : getComputedStyle(b).visibility;
+          return [`${n} drawn ${box(r)}${has(r) ? ' (under finger)' : ''}, pad ${box(q)} clip ${pad.style.clipPath || 'none'}, ${b.disabled ? 'disabled' : 'on'}, ${wrap}`];
+        });
+        w.__gap.seen.push(`under the finger: ${near.join(' | ') || 'no label'}`);
       },
       true,
     );
