@@ -2,13 +2,13 @@ import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pond } from './audio';
 import { Dottie, Duckling, type DuckMood } from './Duck';
-import { EXIT_Z, FLOAT_Y, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
+import { EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
 import { Frog, LogFlowers, LogModel, LogMushrooms, RaftModel, Snail } from './Logs';
 import { Pond } from './Pond';
 import { useJam } from './context';
@@ -302,6 +302,8 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
   return (
     <Shake trigger={shake} intensity={0.18}>
       <Pond />
+      {/* The row and column numbers that the hint and the moves list count by. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} />
       <RefusalMark refusal={nope.refusal} />
 
       {PIECES.map((pc, i) => (

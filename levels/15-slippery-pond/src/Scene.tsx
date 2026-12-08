@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FocusCam, Shake, clickGuard, reducedMotion, sfx, useHeldTap, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, RefusalMark, useRefusal } from '@riddle/props';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, type Vec3 } from '@riddle/fx';
+import { Bubble, HintRing, PlaceLabels, RefusalMark, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { pond } from './audio';
 import {
   CELL,
   DROP_MS,
+  GRID_LABELS,
   REACT_MS,
   TEETER_MS,
   UNDER_MS,
@@ -198,7 +199,30 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   };
 
   // Tap anywhere on the ice in line with the otter to slide that way.
-  const onPick = (e: ThreeEvent<MouseEvent>) => {
+  //
+  // The tap counts when the finger lifts, by the rule of everything else in the scenes (pressOnLift.ts): the press
+  // went down on the ice, the same pointer lifts on it, and it has not moved further than a tap may. It counted on
+  // the browser's click until now, the one thing left that way: iOS sends no click for a press held a little long
+  // or for the second of two quick taps, and a click that came after the next finger was down was measured from
+  // that finger's press and dropped, so of two brisk taps on the ice the first was lost. A drag across the ice
+  // turns the camera and is no tap, and neither is one of two fingers. The slide is towards where the finger lifted.
+  const [icePress] = useState(() => new LiftPress());
+  const iceDown = (e: ThreeEvent<PointerEvent>) => {
+    icePress.press(e.nativeEvent);
+    clickGuard().watch(icePress);
+  };
+  const iceUp = (e: ThreeEvent<PointerEvent>) => {
+    const was = icePress.lift(e.nativeEvent);
+    if (was === 'none') return;
+    // The click that may follow for this touch is no second tap, however late it comes; a drag's click is no tap either.
+    clickGuard().holdOffClick(e.nativeEvent);
+    if (was !== 'tap') return;
+    liftTapped();
+    pickIce(e.point.x, e.point.y, e.point.z);
+  };
+  // A click with no lift taken on the ice still counts, as before: the finger went down on the ice and lifted on
+  // an arrow that had come up under it meanwhile (the arrow takes that lift, and makes nothing of it).
+  const iceClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (performance.now() - pressedAt.current < PRESS_ECHO_MS) return;
     if (e.delta > 8) return;
@@ -223,7 +247,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
   return (
     <Shake trigger={shake} intensity={0.1}>
-      <Pond onPick={onPick} water={water} drifts={drifts} eaten={ate} />
+      <Pond ice={{ onPointerDown: iceDown, onPointerUp: iceUp, onClick: iceClick }} water={water} drifts={drifts} eaten={ate} />
+      {/* The row and column numbers that the moves list counts by. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} rotation={[-Math.PI / 2 + 0.45, 0, 0]} />
       <Particles ref={particles} />
       <RefusalMark refusal={refusal.refusal} />
 

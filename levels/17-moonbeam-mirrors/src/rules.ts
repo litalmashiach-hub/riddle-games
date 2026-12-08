@@ -174,4 +174,103 @@ export function makeRules(layout: Layout): RiddleRules<State, Move> {
   };
 }
 
-export const rules = makeRules(LAYOUT);
+/** Where things lie, as said aloud: rows count from the back (row 1) to the front, columns from the left. */
+const at = ({ c, r }: Cell) => `row ${r + 1}, column ${c + 1}`;
+/** A "/" crystal leans right as the player looks at the pond, a "\" one left. */
+const lean = (t: Tilt) => (t === '/' ? 'leans right' : 'leans left');
+const other = (t: Tilt) => (t === '/' ? 'lean left' : 'lean right');
+const HEADING: Record<Dir, string> = { N: 'to the back', S: 'to the front', E: 'right', W: 'left' };
+/** The side of the pond a beam heading this way comes in from, or leaves by. */
+const FROM: Record<Dir, string> = { N: 'the front', S: 'the back', E: 'the left', W: 'the right' };
+const LEAVES: Record<Dir, string> = { N: 'at the back', S: 'at the front', E: 'on the right', W: 'on the left' };
+const flowersLit = (n: number, of: number) => `${n} of ${of} ${of === 1 ? 'flower' : 'flowers'}`;
+
+/** The way the last piece of the beam heads. */
+function lastHeading(t: Trace): Dir {
+  const s = t.segs[t.segs.length - 1];
+  const dc = Math.sign(s.to[0] - s.from[0]);
+  const dr = Math.sign(s.to[1] - s.from[1]);
+  return dc > 0 ? 'E' : dc < 0 ? 'W' : dr > 0 ? 'S' : 'N';
+}
+
+/** How the beam ends, in a few words: "leaves the pond at the back", "stops at the rock on row 2, column 4". */
+function beamEnd(t: Trace, layout: Layout): string {
+  const last = t.segs[t.segs.length - 1].to;
+  const cell = { c: Math.round(last[0]), r: Math.round(last[1]) };
+  if (t.end === 'toad') return 'hits the toad';
+  if (t.end === 'rock') {
+    // The beam stops just short of the rock's centre: the rock is the next cell on.
+    const d = lastHeading(t);
+    const rock = layout.rocks.find((k) => k.c === Math.round(last[0] + STEP[d][0] * 0.35) && k.r === Math.round(last[1] + STEP[d][1] * 0.35)) ?? cell;
+    return `stops at the rock on ${at(rock)}`;
+  }
+  if (t.end === 'loop') return 'goes round in a loop';
+  return `leaves the pond ${LEAVES[lastHeading(t)]}`;
+}
+
+/**
+ * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. Level 17 can't be won by
+ * the beam's state alone: the shortest win turns five crystals the beam doesn't reach yet. So the list carries
+ * the pond's map in words (`describeMap`): each row's flowers, crystals, rock and toad, which way each crystal
+ * leans and what a lean does to the beam, and the beam's way now. The line spoken after each turn is short: the
+ * flowers lit, where the beam ends, the turns left. A button names its crystal and the lean it would get, and,
+ * for a crystal in the beam, what the turn would do, as the dots in the scene show a sighted player.
+ * Kept apart from makeRules so a level that reuses these rules (26) gets the list only once its own words have been looked at.
+ */
+export function spokenWords(layout: Layout): Pick<RiddleRules<State, Move>, 'describeState' | 'moveLabel' | 'describeMap'> {
+  const total = layout.flowers.length;
+  return {
+    // A loss says only where the beam was left: the loss card says why. With no turns left, no count.
+    describeState(s) {
+      const t = trace(s, layout);
+      const line = `Lit: ${flowersLit(t.lit.length, total)}. The beam ${beamEnd(t, layout)}.`;
+      const left = layout.maxTurns - s.turns;
+      if (t.end === 'toad' || left <= 0) return line;
+      return `${line} ${left === 1 ? '1 turn' : `${left} turns`} left.`;
+    },
+    moveLabel({ mirror }, s) {
+      const m = layout.mirrors[mirror];
+      const name = `Turn the crystal on ${at(m)} to ${other(s.tilts[mirror])}`;
+      if (!trace(s, layout).bounced.includes(mirror)) return name;
+      const after = trace(turned(s, mirror), layout);
+      if (after.end === 'toad') return `${name}: the beam would hit the toad`;
+      return `${name}: ${flowersLit(after.lit.length, total)} would be lit`;
+    },
+    describeMap(s) {
+      const t = trace(s, layout);
+      const { source } = layout;
+      const way = source.dir === 'E' || source.dir === 'W' ? `row ${source.r + 1}` : `column ${source.c + 1}`;
+      const rows: string[] = [];
+      for (let r = 0; r < ROWS; r++) {
+        const things: string[] = [];
+        for (let c = 0; c < COLS; c++) {
+          const here = { c, r };
+          const f = layout.flowers.findIndex((k) => same(k, here));
+          const m = layout.mirrors.findIndex((k) => same(k, here));
+          if (f >= 0) things.push(`column ${c + 1}, a flower, ${t.lit.includes(f) ? 'lit' : 'dark'}`);
+          if (m >= 0) things.push(`column ${c + 1}, a crystal that ${lean(s.tilts[m])}`);
+          if (same(layout.toad, here)) things.push(`column ${c + 1}, the sleeping toad`);
+          if (layout.rocks.some((k) => same(k, here))) things.push(`column ${c + 1}, a rock`);
+        }
+        rows.push(`Row ${r + 1}${r === 0 ? ', at the back' : r === ROWS - 1 ? ', at the front' : ''}: ${things.length ? things.join('; ') : 'open water'}.`);
+      }
+      // The beam's way now, crystal by crystal, as the scene draws it.
+      const turns = t.bounced.map((i, k) => {
+        const m = layout.mirrors[i];
+        const next = t.segs[k + 1];
+        const d = next ? lastHeading({ ...t, segs: [next] }) : source.dir;
+        return `off the crystal on ${at(m)} ${HEADING[d]}`;
+      });
+      const path = [`in from ${FROM[source.dir]} on ${way}, heading ${HEADING[source.dir]}`, ...turns].join(', then ');
+      return [
+        `The pond has ${ROWS} rows, from row 1 at the back to row ${ROWS} at the front, and ${COLS} columns, from left to right.`,
+        `The moonbeam comes in from ${FROM[source.dir]} on ${way}.`,
+        ...rows,
+        'A crystal that leans right bounces the beam between its left and back sides, and between its front and right sides. One that leans left bounces it between its left and front sides, and between its back and right sides.',
+        `The beam now: ${path}, and ${beamEnd(t, layout)}. Lit: ${flowersLit(t.lit.length, total)}.`,
+      ];
+    },
+  };
+}
+
+export const rules: RiddleRules<State, Move> = { ...makeRules(LAYOUT), ...spokenWords(LAYOUT) };

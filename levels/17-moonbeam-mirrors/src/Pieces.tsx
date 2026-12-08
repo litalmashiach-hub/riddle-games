@@ -1,11 +1,11 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Clickable, DizzyStars, reducedMotion, useSettings, tapPadRaycast } from '@riddle/fx';
-import { toon } from '@riddle/props';
+import { toon, type PlaceLabel } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { COLS, ROWS, type Tilt } from './rules';
-import { BEAM_Y, PAD_Y, cellPos, type V3 } from './layout';
+import { BEAM_Y, PAD_Y, cellPos, snoreOut, type V3 } from './layout';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
 const crystalPad = tapPadRaycast();
@@ -435,27 +435,38 @@ const TOAD = {
   capBand: '#fef3c7',
 };
 
-/** Floating "z Z z" snore letters (HTML, mounted a moment after load so it never sticks empty). */
-function Snore({ position }: { position: V3 }) {
+/**
+ * Floating "z Z z" snore letters (HTML, mounted a moment after load so it never sticks empty). They rise from
+ * beside the toad's head and drift out over the water on `side` (-1 left, 1 right on the screen), away from the
+ * pond: the red "!" of a risky turn stands right over his head, and the moonset pill above the far edge, so
+ * letters rising over the pond would tuck under them (level 26, where he sleeps at the left edge near the far row).
+ * The box is centred on `position`, and the letters start just past its middle on `side`, stepping outward. They
+ * rise no higher than the top bar's counter, which stands over the far left corner on a small phone. Where the
+ * board's numbers stand beside him on that side, `position` is out past them (snoreOut in layout.ts), so the letters
+ * never pass over a number (level 17, where he sleeps in the front right corner beside rows 4 and 5).
+ */
+function Snore({ position, side }: { position: V3; side: -1 | 1 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 400);
     return () => clearTimeout(t);
   }, []);
   if (!ready) return null;
+  const drift = side < 0 ? 'toad-z-left' : 'toad-z';
   return (
     <Html position={position} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-      <div style={{ position: 'relative', width: 60, height: 70, fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, color: '#e0e7ff', textShadow: '0 2px 6px rgba(30,27,75,.8)' }}>
+      {/* Decoration: hidden from VoiceOver, which would read the letters one by one. The moves list says "the sleeping toad". */}
+      <div aria-hidden="true" data-testid="toad-snore" style={{ position: 'relative', width: 120, height: 70, fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, color: '#e0e7ff', textShadow: '0 2px 6px rgba(30,27,75,.8)' }}>
         {['z', 'Z', 'z'].map((ch, i) => (
           <span
             key={i}
-            style={{ position: 'absolute', left: 8 + i * 14, bottom: 0, fontSize: 14 + i * 5, opacity: 0, animation: `toad-z 2.7s ease-out ${i * 0.9}s infinite` }}
+            style={{ position: 'absolute', [side < 0 ? 'right' : 'left']: 66 + i * 14, bottom: 0, fontSize: 14 + i * 5, opacity: 0, animation: `${drift} 2.7s ease-out ${i * 0.9}s infinite` }}
           >
             {ch}
           </span>
         ))}
       </div>
-      <style>{`@keyframes toad-z{0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translate(14px,-56px) scale(1.2);opacity:0}}`}</style>
+      <style>{`@keyframes toad-z{0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translate(14px,-46px) scale(1.2);opacity:0}}@keyframes toad-z-left{0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translate(-14px,-46px) scale(1.2);opacity:0}}`}</style>
     </Html>
   );
 }
@@ -464,7 +475,7 @@ function Snore({ position }: { position: V3 }) {
  * The sleepy toad in his nightcap. `facing` is the yaw he looks along; `fly` is the
  * direction (x, z) he gets launched in by his own sneeze.
  */
-export function Toad({ c, r, mode, facing, fly }: { c: number; r: number; mode: ToadMode; facing: number; fly: [number, number] }) {
+export function Toad({ c, r, mode, facing, fly, labels = [] }: { c: number; r: number; mode: ToadMode; facing: number; fly: [number, number]; labels?: readonly PlaceLabel[] }) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const sac = useRef<THREE.Mesh>(null);
@@ -479,6 +490,9 @@ export function Toad({ c, r, mode, facing, fly }: { c: number; r: number; mode: 
   }, [mode]);
 
   const home = useMemo(() => new THREE.Vector3(...cellPos(c, r, PAD_Y + 0.02)), [c, r]);
+  // His snore drifts out over the water on the side of the pond he sleeps nearer (Snore).
+  const snoreSide: -1 | 1 = home.x < 0 ? -1 : 1;
+  const snoreFrom = useMemo(() => snoreOut(home, snoreSide, labels), [home, snoreSide, labels]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -664,7 +678,7 @@ export function Toad({ c, r, mode, facing, fly }: { c: number; r: number; mode: 
       </group>
       {/* the cap once it has popped off */}
       <group ref={cap}>{!(mode === 'sleep' || mode === 'tickle' || mode === 'dream' || mode === 'yawn') && <Nightcap position={[0, 0, 0]} rotation={[0, 0, 0]} />}</group>
-      {(mode === 'sleep' || mode === 'dream') && <Snore position={[home.x + 0.25, 1.05, home.z]} />}
+      {(mode === 'sleep' || mode === 'dream') && <Snore position={[home.x + snoreFrom * snoreSide, 1.05, home.z]} side={snoreSide} />}
     </group>
   );
 }

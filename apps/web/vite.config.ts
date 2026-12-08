@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { freshLevelImports } from './freshImports';
 import { releaseChecks } from './releaseChecks';
 import { nameForMode, withShownName } from './src/about/pageName';
 
@@ -80,10 +81,27 @@ export default defineConfig(({ mode }) => {
   return {
     // Relative base so the build works on GitHub Pages, Vercel or any static host.
     base: './',
-    plugins: [shownNameInPage(mode), react(), tailwindcss(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks()],
+    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks()],
     build: {
       outDir: appShell ? 'dist-app' : 'dist',
       chunkSizeWarningLimit: 2000,
+      rollupOptions: {
+        output: {
+          // Loading on demand (docs/level-loading.md): each level is a file of its own, named after its folder.
+          // Pieces smaller than a few kB that several levels share are folded into a neighbour, so that a
+          // level is a handful of files, not dozens. Which module goes in which file is left to the bundler:
+          // told to put the 3D library in a file by name, it made the first script depend on that file.
+          chunkFileNames: (chunk) => {
+            // The level this file is the way into: its own index.ts is the last module in it (a level that
+            // builds on another one's, like 24 on 15, imports that one, which then comes first or apart).
+            const own = chunk.isDynamicEntry ? chunk.moduleIds[chunk.moduleIds.length - 1]?.match(/\/levels\/(\d\d-[\w-]+)\/src\/index\.ts$/) : null;
+            if (own) return `assets/level-${own[1]}-[hash].js`;
+            // The 3D library's file is named for what it is, whatever small piece was folded into it.
+            return chunk.moduleIds.some((id) => /\/node_modules\/three\/build\//.test(id)) ? 'assets/three-[hash].js' : 'assets/[name]-[hash].js';
+          },
+          experimentalMinChunkSize: 8000,
+        },
+      },
     },
   };
 });
