@@ -186,6 +186,22 @@ point is picked, at another moment of the pulse. So the point is picked where th
 of the swell, not only at the size the mark has when it is picked. A point picked at the mark's size of the
 moment alone once missed level 6's ring at its rim, when the ring had swelled between the aim and the touch.
 
+## Level 7's hats
+
+`e2e/taps/tests/level-7-hat-taps.spec.ts` runs with the commands above (about two minutes a size). The
+birds sway as they stand, and a gent's top hat sways with his head, by about the width of its crown. A
+finger put on the hat could find it gone a moment later, and the tap then went to a neighbour or to
+nobody. Each hat now has a still, unseen reach over every place its crown can be (`HatReach` in
+`levels/07-jealous-couples/src/Bird.tsx`), tapped as a brim is: behind everything drawn, ahead of every
+padding.
+
+The file stops the scene's clock at eight moments of the sway. At each it finds where each gent's crown
+shows, and where Mrs Coral shows, then asks at every other moment whom the game gives a tap there: the
+bird aimed at, unless another bird is drawn on top at that spot by then (the finger is on that bird). Then
+a real touch, at a moment when a hat has swayed off its spot, must name its wearer on the Fly button. It
+does this at the start and before move 10, when the bunch stands on the right island; that state is
+reached through the debug hook.
+
 ## A click that comes late
 
 `e2e/taps/tests/late-click.spec.ts` runs with the commands above (about six minutes at one size; run it

@@ -7,6 +7,8 @@ import type { Couple, Role } from './rules';
 
 /** A tap on a hat's brim goes to the bird behind it where that bird's body lies under the finger (see brim.ts). */
 const brim = brimRaycast();
+/** Where the hat's crown can be while it sways (HatReach): behind everything drawn, as a brim is, and ahead of every padding. */
+const reach = brimRaycast();
 
 /** Body color, accent (hat band / bow) and belly per couple. */
 export const COUPLE_COLORS: Record<Couple, { body: string; accent: string; belly: string }> = {
@@ -44,6 +46,20 @@ const SPOTS: [number, number, number, number][] = [
 const STRIPES = [0.7, 0.1, -0.5];
 const STRIPE_HALF = 0.085;
 
+/** How far a bird's head sways to each side while it stands idle (radians, about its feet). The hat sways with it. */
+export const HEAD_SWAY = 0.12;
+/** How much an idle bird breathes: its height grows and shrinks by this much. */
+export const BREATHE = 0.03;
+/** The top hat sits here on the head, leaning a little. Its crown is a cylinder, 0.1 wide at the foot, 0.19 tall, standing on the brim. */
+const HAT_AT: [number, number, number] = [0.02, 0.72, -0.01];
+const HAT_LEAN = -0.12;
+/** The crown's reach is made of the crown at this many moments of the sway, from one side to the other. */
+const REACH_STEPS = 7;
+/** How much wider and taller than the crown the reach is: the crown's coloured band sticks out a little past it. */
+const REACH_MARGIN = 0.012;
+/** How far the crown rises and sinks as the bird breathes, at most: its height above the feet times BREATHE. */
+const REACH_BREATH = 0.025;
+
 const ORANGE = '#ffa62b';
 const RED = new THREE.Color('#ff3b2f');
 
@@ -76,7 +92,7 @@ export function Bird({ couple, role, mood = 'idle', seed = 0, act }: { couple: C
     g.rotation.set(0, 0, 0);
     g.scale.set(1, 1, 1);
     let flap = Math.max(0, Math.sin(t * 0.9)) ** 12 * Math.sin(t * 30) * 0.5; // an occasional flutter
-    let tilt = Math.sin(t * 0.7) * 0.12;
+    let tilt = Math.sin(t * 0.7) * HEAD_SWAY;
     if (mood === 'happy') {
       const b = Math.abs(Math.sin(t * 6));
       g.position.y = b * 0.32;
@@ -96,7 +112,7 @@ export function Bird({ couple, role, mood = 'idle', seed = 0, act }: { couple: C
       flap = 0.3 + Math.sin(t * 40) * 0.2;
       tilt = 0.25;
     } else {
-      const breathe = Math.sin(t * 2.4) * 0.03;
+      const breathe = Math.sin(t * 2.4) * BREATHE;
       g.scale.set(1 + breathe * 0.5, 1 + breathe, 1 + breathe * 0.5);
     }
     let turn = 0;
@@ -163,6 +179,7 @@ export function Bird({ couple, role, mood = 'idle', seed = 0, act }: { couple: C
 
   return (
     <group scale={isGent ? 1.08 : 1}>
+      {isGent && <HatReach />}
       <group ref={root}>
         {/* body and belly */}
         <mesh position={[0, 0.36, 0]} scale={[1, 1.12, 0.95]} material={body} castShadow>
@@ -245,7 +262,7 @@ export function Bird({ couple, role, mood = 'idle', seed = 0, act }: { couple: C
           {isGent ? (
             <>
               {/* top hat */}
-              <group position={[0.02, 0.72, -0.01]} rotation-z={-0.12}>
+              <group position={HAT_AT} rotation-z={HAT_LEAN}>
                 <mesh material={hat} castShadow raycast={brim}>
                   <cylinderGeometry args={[0.15, 0.15, 0.02, 14]} />
                 </mesh>
@@ -292,6 +309,40 @@ export function Bird({ couple, role, mood = 'idle', seed = 0, act }: { couple: C
           </mesh>
         </group>
       </group>
+    </group>
+  );
+}
+
+/**
+ * Where a gent's top hat can be while he stands and sways: an unseen shape that stays still, made of
+ * the hat's crown at every moment of the sway, from one side to the other, and a little taller, as
+ * his breathing lifts and lowers it.
+ *
+ * The crown sways by about its own width. A finger put on the hat could find it gone a moment later,
+ * and the tap then went by the paddings: to a neighbour whose padding's middle lay nearer (the bird
+ * behind, mostly), or to nobody, above all the paddings (Mr Coral's hat, at the back). With this
+ * shape, a tap anywhere the crown can be picks its wearer, whichever moment of the sway it meets.
+ *
+ * It takes its place in the order as a brim does (brim.ts): behind everything that is drawn, ahead
+ * of every padding. So a bird drawn under the finger still gets the tap, as everywhere in the game:
+ * where the crown has swayed off the body of the bird behind, a tap on that body picks that bird.
+ * The brim keeps its own rule, and the shape sits outside the swaying part of the bird, so it moves
+ * only when the bird walks or flies.
+ */
+export function HatReach() {
+  const steps = Array.from({ length: REACH_STEPS }, (_, i) => -HEAD_SWAY + (2 * HEAD_SWAY * i) / (REACH_STEPS - 1));
+  const m = REACH_MARGIN;
+  return (
+    <group name="hat-reach">
+      {steps.map((tilt) => (
+        <group key={tilt} rotation-z={tilt}>
+          <group position={HAT_AT} rotation-z={HAT_LEAN}>
+            <mesh position-y={0.1} visible={false} raycast={reach}>
+              <cylinderGeometry args={[0.102 + m, 0.102 + m, 0.19 + 2 * (m + REACH_BREATH), 10]} />
+            </mesh>
+          </group>
+        </group>
+      ))}
     </group>
   );
 }
