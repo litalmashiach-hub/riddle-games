@@ -123,7 +123,7 @@ test('level 11: only the raft side rides, a broken rule is said as a loss, the c
   await expect(said(page)).toHaveText(/^(Oh no! )?Near bank: Dad, both sons, a daughter and the guard\. Far bank: the raft, Mom, a daughter and the thief\.$/);
   const card = page.getByRole('dialog', { name: 'Oh no!' });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  await expect(card).toContainText('Dad was left with the girls without Mom.');
+  await expect(card).toContainText('Dad was left with a daughter without Mom.');
   await expect(moves(page)).toHaveCount(0);
   await card.getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(said(page)).toHaveText('Near bank: the raft, Dad, Mom, both sons, both daughters and the guard. Far bank: the thief.');

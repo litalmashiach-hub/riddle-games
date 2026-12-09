@@ -70,9 +70,9 @@ const PEG_X = [-2.7, 0, 2.7];
  * Level 10 (four pillars, 1.0 s moves) is tapped the same way, four moves, for the same reason. With six it
  * filled all six places in 7 of 8 runs with the browser's CPU slowed fourfold, and in the eighth the twelfth
  * tap found none, so the tower stopped a move short with all 12 touches seen. It holds by the order of
- * events, not by the clock: the first of eight taps is taken at once, so a refused tap needs the other
- * seven all waiting, which means the scene was not drawn once in the whole run of taps, the lift of the
- * first move included. A lost tap still leaves the tower a move short.
+ * events, not by the clock: the first of eight taps is taken at once, so a refused tap (the eighth) needs
+ * the six between them all waiting, which means the scene was not drawn once in the whole run of taps, the
+ * lift of the first move included. A lost tap still leaves the tower a move short.
  */
 /** From levels/10-four-pillar-tower/src/Scene.tsx (PX). */
 const PX = [-3.75, -1.25, 1.25, 3.75];
