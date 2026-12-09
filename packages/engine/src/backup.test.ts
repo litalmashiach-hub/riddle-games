@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   MERGE_MARK,
+  SETTLED,
   STORED_KEYS,
   anyStoredMissing,
   endHoldWithoutCopy,
@@ -203,8 +204,10 @@ describe('a read of the copy that is slow, or never answers', () => {
     stop();
     const merged = { stars: { a: 3, b: 3, c: 3 }, guidesSeen: ['a', 'c'] };
     expect(loadProgress()).toEqual(merged);
-    expect(JSON.parse(local.getItem(PROGRESS)!), 'no mark left').toEqual(merged);
-    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual(merged);
+    // No mark left: its name is listed as settled, in both copies.
+    const settledOnce = { ...merged, [SETTLED]: [expect.any(String)] };
+    expect(JSON.parse(local.getItem(PROGRESS)!), 'no mark left').toEqual(settledOnce);
+    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual(settledOnce);
     // The settings that were missing come back as they were.
     expect(local.getItem(SETTINGS)).toBe(OLD[SETTINGS]);
     expect(heard.sort()).toEqual([PROGRESS, SETTINGS].sort());
@@ -238,7 +241,7 @@ describe('a read of the copy that is slow, or never answers', () => {
     const second = preferences(Object.fromEntries(first.data));
     await startApp(second);
     expect(loadProgress()).toEqual({ stars: { a: 3, b: 2, c: 2 }, guidesSeen: ['a'] });
-    expect(JSON.parse(second.data.get(PROGRESS)!)).toEqual({ stars: { a: 3, b: 2, c: 2 }, guidesSeen: ['a'] });
+    expect(JSON.parse(second.data.get(PROGRESS)!)).toEqual({ stars: { a: 3, b: 2, c: 2 }, guidesSeen: ['a'], [SETTLED]: [expect.any(String)] });
   });
 
   it('without the mark, the copy is still never written before it is read, and localStorage then wins as before', async () => {
@@ -263,7 +266,8 @@ describe('a read of the copy that is slow, or never answers', () => {
     prefs.answer();
     await done;
     expect(loadProgress().stars).toEqual({ a: 1 });
-    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual({ stars: { a: 1 }, resets: 1 });
+    // Settled: the merge mark of the first win, and the reset's mark that took its place.
+    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual({ stars: { a: 1 }, resets: 1, [SETTLED]: [expect.any(String), expect.any(String)] });
   });
 
   it('a read that fails keeps that entry away from the copy for the rest of the run', async () => {

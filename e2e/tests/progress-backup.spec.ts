@@ -182,7 +182,8 @@ test('the app build: a read of the copy that never answers holds the start about
   await page.goto('about:blank');
   await page.goto('app-build/index.html#/');
   await expect(page.getByText(`5 / ${total}`)).toBeVisible();
-  const merged = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id] };
+  // The mark of the save made before the read is gone; its one-time name is listed as settled in both stores.
+  const merged = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id], settledMarks: [expect.any(String)] };
   expect(JSON.parse((await local(page)).progress!)).toEqual(merged);
   await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual(merged);
 });
