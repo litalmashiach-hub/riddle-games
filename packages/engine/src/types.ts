@@ -134,6 +134,12 @@ export interface RiddleLevel<S = any, M = any> {
   number: number;
   title: string;
   world: WorldId;
+  /**
+   * Where the level is played, when its scene is another world's (level 30 plays level 4's temple in the
+   * lagoon's night): the rules card and the top bar name this place in place of the world's own name. The map
+   * still lists the level under its world.
+   */
+  placeName?: string;
   /** One-line pitch shown on the level card. */
   tagline: string;
   /** Rules shown before and during play, one short sentence each. */

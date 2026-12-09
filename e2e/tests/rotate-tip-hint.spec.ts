@@ -131,3 +131,48 @@ test('a hint asked before the tip would come keeps the tip from coming over it (
   expect(seen.faults, 'the hint and the tip, frame by frame').toEqual([]);
   await expect(toast, 'the hint stays up').toBeVisible();
 });
+
+/**
+ * The tip is tried once a level, as its rules card first closes (PlayScreen.tsx, tipTried). With a keyboard, H with
+ * the card up kept it away, but the hint closed, then the rules opened and closed again, brought it in the middle of
+ * the level. Now it doesn't come back on that level; it comes on the next one, as before.
+ */
+test('after H with the rules card up, closing the hint and the rules again brings no tip mid-level (level 12, 375 by 667, keyboard)', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+  const level = CASES[2];
+  await open(page, level, SIZES[1], SYSTEM_BODY.standard);
+  await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.keyboard.press('h');
+  const toast = page.getByTestId('hint-toast');
+  await expect(toast).toBeVisible();
+  const go = page.getByRole('button', { name: "Let's go!" });
+  await go.press('Enter');
+  await expect(go).toBeHidden();
+  await toast.getByRole('button', { name: 'Close', exact: true }).press('Enter');
+  await expect(toast).toHaveCount(0, { timeout: 10_000 });
+  const stop = await watchFrames(page);
+  await page.getByRole('button', { name: 'Rules', exact: true }).filter({ visible: true }).press('Enter');
+  await expect(go).toBeVisible();
+  await go.press('Enter');
+  await expect(go).toBeHidden();
+  await page.waitForTimeout(2000);
+  const seen = await stop();
+  expect(seen.frames, 'frames were read').toBeGreaterThan(10);
+  expect(seen.tipFrames, 'frames that showed the tip').toBe(0);
+  await expect(page.getByText(ROTATE_TIP)).toHaveCount(0);
+});
+
+test('the tip still goes by itself when the rules are opened and closed while it shows (level 1, 375 by 667)', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+  const level = CASES[0];
+  await open(page, level, SIZES[1], SYSTEM_BODY.standard);
+  await passRulesCard(page, level.title);
+  const tip = page.getByText(ROTATE_TIP);
+  await expect(tip).toBeVisible({ timeout: 5000 });
+  const shownAt = Date.now();
+  await page.getByRole('button', { name: 'Rules', exact: true }).filter({ visible: true }).tap();
+  await passRulesCard(page, level.title);
+  // It came for 4.5 seconds: it is gone soon after, not held up for good by the rules' second closing.
+  await expect(tip).toHaveCount(0, { timeout: Math.max(1000, 7000 - (Date.now() - shownAt)) });
+});
