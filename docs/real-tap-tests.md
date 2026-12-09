@@ -251,3 +251,13 @@ no label's drawing and no label's touch area on to the scene (`scene` in
 board nobody), then spots just outside each label's touch area where the scene, with the same pick three looks
 running, has the raft, a person or nothing: each touch must do what the scene has there. Last, each person's
 figure and each name label must pick that person and nobody else. Run it alone with `-g "empty raft"`.
+
+`e2e/taps/tests/level-5-9-beside-labels.spec.ts` (one test a level) covers the same on levels 5 and 9, whose
+name labels have their own copies of that code (level 5's in its `Scene.tsx`, level 9's in its `labelTaps.tsx`).
+Chromium moved taps on open ground just outside a label's touch area onto the label, which then picked its owner
+(small iPhone held sideways: 8 such taps in 8 on level 5, 13 in 13 on level 9). Their labels now hand such a press
+on to the scene, as level 11's do. The file taps spots 5 and 12 points outside each label's 44-point touch area,
+where the scene is on top, twice: first with the labels taking no touches (what the scene alone does), then as
+played. The two must agree on who is picked, any move and any refusal note. Then each label must pick its owner,
+and put them back, by a tap on its drawing, a mouse click, Enter, Space and a press with no finger. Run it alone
+with `-g "beside the name labels"`.
