@@ -89,10 +89,13 @@ jobs:
             sim: 'iPhone SE (3rd generation)'
           - label: iphone-pro-max-undo-sounds
             sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
-    # The parts in order: the control's telling levels and level 8 first, then everything on the fix, then the rest
-    # of the control, so that a run cut short still holds both sides.
+    # Second run (after run 48366405370, whose plan was control:losses:5,14,15,18+control:l8:2+fixed:losses:all+
+    # fixed:l8:2+fixed:wins:1,5,13+fixed:music:5+control:wins:1,5,13+control:music:5+control:losses:rest): every loss
+    # taken back "instant" (made in the Undo or Restart touch's own pointerdown), level 8 with the take-back clicked
+    # by script at exact times after a real tip, wins after an Undo measured to the card, and more of the telling
+    # levels. The control first, so that a run cut short still holds both sides.
     env:
-      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 undo-plan=control:losses:5,14,15,18+control:l8:2+fixed:losses:all+fixed:l8:2+fixed:wins:1,5,13+fixed:music:5+control:wins:1,5,13+control:music:5+control:losses:rest probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app" }'
+      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 undo-plan=control:instant:all:1+control:l8x:2+fixed:instant:all:1+fixed:l8x:2+fixed:wins:1,5,13+fixed:instant:5,14,15,18,19,28:2+control:instant:5,14,15,18,19,28:2 probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app" }'
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4

@@ -330,6 +330,7 @@ export async function undoSoundsProbe(c: Ctx) {
       const list = kind === 'music' ? cases.filter((x) => x.level.number === Number(levelSpec || 5) && !x.kind) : cases.filter((x) => want(x.level.id, x.level.number));
       for (const { level, path, kind: lossKind } of list) {
         const t: any = { level: level.number, id: level.id, loss: lossKind ?? 'loss', results: [] };
+        let end = 400;
         p.trials.push(t);
         const t0 = Date.now();
         try {
@@ -367,7 +368,7 @@ export async function undoSoundsProbe(c: Ctx) {
             await page.waitForFunction((re) => (window as any).__qa.recs.some((r: any) => new RegExp(re).test(r.name) && r.heard), MUSIC.source, { timeout: 60_000 }).catch(() => log(`L${level.number}: no music note seen within 60 s`));
           }
           const losing = path[path.length - 1];
-          const end = await page.evaluate(() => ((window as any).__riddle.getState().level.endDelayMs ?? 400) as number);
+          end = await page.evaluate(() => ((window as any).__riddle.getState().level.endDelayMs ?? 400) as number);
           // "instant": the losing move is made in the very touch that takes it back, as the finger comes down on Undo or
           // Restart (pointerdown), and the take-back follows with that touch's click: the loss is taken back within a
           // tenth of a second or so, as fast as a person can, whatever a touch call costs on this Mac.
@@ -466,6 +467,8 @@ export async function undoSoundsProbe(c: Ctx) {
             t.newMove = { sounds: recs.map((x: any) => `${x.name}${x.heard ? '' : ' (unheard)'}`).slice(0, 10), heardBursts: (await heard(s0.clock, s0.clock + 5, s0.clock, s0.seq)).length };
           }
           done[key].add(level.id);
+          // The level's own end delay back, for whatever plays it next in this sitting (the wins part).
+          await page.evaluate((e) => { (window as any).__riddle.getState().level.endDelayMs = e; return true; }, end);
         } catch (e) {
           t.error = String(e instanceof Error ? e.message : e).slice(0, 500);
           log(`undo-sounds ${app.name} L${level.number}: ERROR ${t.error}`);
@@ -476,7 +479,7 @@ export async function undoSoundsProbe(c: Ctx) {
       }
     }
 
-    if (kind === 'l8') {
+    if (kind === 'l8' || kind === 'l8x') {
       const level = LEVELS.find((l) => l.id === 'three-jugs')!;
       const reps = Number(levelSpec || 2);
       await open(level);
@@ -504,7 +507,27 @@ export async function undoSoundsProbe(c: Ctx) {
               if (!box) throw new Error(`no ${action} button`);
               const m0 = await marksCount();
               const s0 = await page.evaluate(() => ({ clock: (window as any).__qa.clock() as number, seq: (window as any).__qa.recs.length as number }));
-              t.how = await backend.tapChain([empty, { x: box.x + box.width / 2, y: box.y + box.height / 2 }], [gapMs]);
+              if (kind === 'l8x') {
+                // The tip by a real touch; the take-back by the button's own click() from script, `gapMs` after the
+                // tip's lift (pointerup, where the scene plans the drop): exact times that one touch call after
+                // another can't give on this Mac. The click is no touch: it is the button's click event all the same.
+                await page.evaluate(([name, gap]) => {
+                  const w = window as any;
+                  w.__qaClickAt = null;
+                  const go = () => {
+                    window.removeEventListener('pointerup', go, true);
+                    setTimeout(() => {
+                      const b = Array.from(document.querySelectorAll('button')).filter((x) => (x.getAttribute('aria-label') || x.textContent || '').replace(/\s+/g, ' ').trim() === name && x.getBoundingClientRect().width > 0).pop();
+                      w.__qaClickAt = w.__qa.clock();
+                      b?.click();
+                    }, gap);
+                  };
+                  window.addEventListener('pointerup', go, true);
+                  return true;
+                }, [action, gapMs] as const);
+                await backend.tap(empty.x, empty.y);
+                t.how = `real touch on the flask; ${action}.click() by script ${gapMs} ms after its lift`;
+              } else t.how = await backend.tapChain([empty, { x: box.x + box.width / 2, y: box.y + box.height / 2 }], [gapMs]);
               const tb = await waitMark('takeback', m0);
               await sleep(3000);
               const marks = await page.evaluate((k) => (window as any).__qa.marks.slice(k), m0);
@@ -521,7 +544,7 @@ export async function undoSoundsProbe(c: Ctx) {
               t.stray = t.bursts.filter((b: any) => b.judged.kind === 'taken-back').length;
               t.other = t.bursts.filter((b: any) => b.judged.kind === 'other' || b.judged.kind === 'unexplained').length;
               // The drop the tip planned: asked for at the tip, due later; when it was due, and whether it was cut before then.
-              t.drop = t.recs.filter((x: any) => x.asked < 0 && x.due > 0.05).map((x: any) => ({ name: x.name, due: x.due, heard: x.heard, cutAt: x.stops.length ? Math.min(...x.stops.map((s: number[]) => s[1])) : null }));
+              t.drop = t.recs.filter((x: any) => x.asked <= 0 && x.due > 0.05).map((x: any) => ({ name: x.name, due: x.due, heard: x.heard, cutAt: x.stops.length ? Math.min(...x.stops.map((s: number[]) => s[1])) : null }));
               log(
                 `undo-sounds ${app.name} L8 tip, ${action} ${gapMs} ms after the lift (rep ${rep + 1}): ${t.tipSeen ? `tip seen, take-back ${t.tipToTakeBackS} s after it` : 'NO tip before the take-back'} (${String(t.how).slice(0, 40)}); planned drop ${JSON.stringify(t.drop)}; after +${AFTER_S}s: ${t.bursts.length} bursts, ${t.stray} of the taken-back move${t.stray ? ` [${t.bursts.filter((b: any) => b.judged.kind === 'taken-back').map((b: any) => `${b.from}-${b.to}s ${b.judged.why}`).join('; ')}]` : ''}, ${t.other} other${t.other ? ` [${t.bursts.filter((b: any) => b.judged.kind !== 'taken-back' && b.judged.kind !== 'allowed').map((b: any) => `${b.from}-${b.to}s ${b.judged.why}`).join('; ')}]` : ''}`,
               );
@@ -558,7 +581,9 @@ export async function undoSoundsProbe(c: Ctx) {
           await page.waitForFunction(() => Array.from(document.querySelectorAll('h1,h2,h3')).some((h) => /Solved!/.test(h.textContent ?? '') && h.getBoundingClientRect().width > 0), undefined, { timeout: 90_000 }).catch(() => (t.noCard = true));
           await sleep(3000);
           const recs = await recsSince(s0.seq, s0.clock);
-          const bursts = await heard(s0.clock, s0.clock + 8, s0.clock, s0.seq);
+          const now = await page.evaluate(() => (window as any).__qa.clock() as number);
+          const bursts = await heard(s0.clock, now, s0.clock, s0.seq);
+          t.endDelayMs = await page.evaluate(() => (window as any).__riddle.getState().level.endDelayMs);
           t.winSounds = recs.filter((x: any) => /(^|<)win\b/.test(x.name)).map((x: any) => `${x.name}${x.heard ? '' : ' (unheard)'}@${x.asked}`);
           t.winHeard = recs.some((x: any) => /(^|<)win\b/.test(x.name) && x.heard);
           t.burstsWithWin = bursts.filter((b) => b.by.some((e) => /(^|<)win\b/.test(e.name) && e.heard)).map((b) => ({ from: b.from, to: b.to, peak: b.peak }));
