@@ -1,95 +1,400 @@
-2026-12-09 20:52:54:948 [Appium] Welcome to Appium v3.9.0 (REV c33e3ea9022b124493482d8618060de4f1f43750)
-2026-12-09 20:52:54:950 [Appium] Non-default server args:
-2026-12-09 20:52:54:950 [Appium] { address: '127.0.0.1',
-  loglevel: 'info:debug',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-09 20:52:54:950 [Appium] The APPIUM_HOME environment variable: /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium
-2026-12-09 20:52:54:953 [Appium] Attempting to load driver xcuitest...
-2026-12-09 20:52:54:967 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-09 20:53:01:347 [Appium] XCUITestDriver has been successfully loaded in 6.393s
-2026-12-09 20:53:01:389 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-09 20:53:01:390 [Appium] Available drivers:
-2026-12-09 20:53:01:391 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-09 20:53:01:391 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-09 20:53:02:748 [HTTP] --> GET /status 
-2026-12-09 20:53:02:752 [AppiumDriver@cf16] Calling AppiumDriver.getStatus() with args: []
-2026-12-09 20:53:02:757 [AppiumDriver@cf16] Responding to client with driver.getStatus() result: {"ready":true,"message":"The server is ready to accept new connections","build":{"version":"3.9.0","git-sha":"c33e3ea9022b124493482d8618060de4f1f43750","built":"2026-12-09 20:04:17 +0000"}}
-2026-12-09 20:53:02:792 [HTTP] <-- GET /status 200 32 ms - 199
-2026-12-09 20:53:29:053 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"253084E9-6334-4ECA-8129-F6A48DC64902","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]}}
-2026-12-09 20:53:29:056 [AppiumDriver@cf16] Calling AppiumDriver.createSession() with args: [{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"253084E9-6334-4ECA-8129-F6A48DC64902","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]},{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"253084E9-6334-4ECA-8129-F6A48DC64902","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appi…
-2026-12-09 20:53:29:057 [AppiumDriver@cf16] Event 'newSessionRequested' logged at 1796849609057 (20:53:29 GMT+0000 (Coordinated Universal Time))
-2026-12-09 20:53:29:060 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-09 20:53:29:060 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-09 20:53:29:061 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-09 20:53:29:066 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-09 20:53:29:068 [AppiumDriver@cf16] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-09 20:53:29:068 [AppiumDriver@cf16] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-09 20:53:29:068 [AppiumDriver@cf16] Appium's BaseDriver version is 10.8.2
-2026-12-09 20:53:29:068 [AppiumDriver@cf16] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-09 20:53:29:079 [XCUITestDriver@faf6] 
-2026-12-09 20:53:29:080 [XCUITestDriver@faf6] Creating session with W3C capabilities: {
-  "alwaysMatch": {
-    "platformName": "iOS",
-    "appium:automationName": "XCUITest",
-    "appium:udid": "253084E9-6334-4ECA-8129-F6A48DC64902",
-    "appium:bundleId": "com.example.riddlegames",
-    "appium:noReset": true,
-    "appium:newCommandTimeout": 3600,
-    "appium:wdaLaunchTimeout": 1800000,
-    "appium:wdaConnectionTimeout": 1800000,
-    "appium:webviewConnectTimeout": 120000,
-    "appium:includeSafariInWebviews": false,
-    "appium:autoWebview": false,
-    "appium:nativeWebScreenshot": true,
-    "appium:showXcodeLog": false,
-    "appium:waitForIdleTimeout": 0,
-    "appium:skipLogCapture": true,
-    "appium:webviewConnectRetries": 20,
-    "appium:additionalWebviewBundleIds": [
-      "*"
-    ],
-    "appium:forceAppLaunch": true
-  },
-  "firstMatch": [
-    {}
-  ]
-}
-2026-12-09 20:53:29:092 [XCUITestDriver@faf6] The following provided capabilities were not recognized by this driver:
-2026-12-09 20:53:29:095 [XCUITestDriver@faf6]   nativeWebScreenshot
-2026-12-09 20:53:29:096 [XCUITestDriver@faf6] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-09 20:53:29:097 [62144bff][XCUITestDriver@faf6] Session created with session id: 62144bff-37ef-40d7-a4cd-739fe0934ada
-2026-12-09 20:53:29:112 [62144bff][XCUITest] Current user: 'runner'
-2026-12-09 20:53:29:868 [62144bff][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-09 20:53:29:869 [62144bff][XCUITestDriver@faf6] Available real devices: 
-2026-12-09 20:53:32:068 [62144bff][XCUITestDriver@faf6] Constructing iOS simulator for Xcode version 27.2 with udid '253084E9-6334-4ECA-8129-F6A48DC64902'
-2026-12-09 20:53:32:111 [62144bff][XCUITestDriver@faf6] No platformVersion specified. Using device version: '27.2'
-2026-12-09 20:53:32:111 [62144bff][XCUITestDriver@faf6] Determining device to run tests on: udid: '253084E9-6334-4ECA-8129-F6A48DC64902', real device: false
-2026-12-09 20:53:32:112 [62144bff][BaseDriver] Initialized new IPC object with max object size of 1048576 bytes and max topics of 1000
-2026-12-09 20:53:32:112 [62144bff][BaseDriver] Subscribing faf687bc-65c5-4f6f-ba3a-8b13c252d652 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-09 20:53:32:113 [62144bff][BaseDriver] Subscribing faf687bc-65c5-4f6f-ba3a-8b13c252d652 to topic 'xcuitest:sessionUdidContended'
-2026-12-09 20:53:32:113 [62144bff][BaseDriver] Subscribing faf687bc-65c5-4f6f-ba3a-8b13c252d652 to topic 'xcuitest:sessionUdidReleased'
-2026-12-09 20:53:32:114 [62144bff][BaseDriver] faf687bc-65c5-4f6f-ba3a-8b13c252d652 is publishing a message to topic xcuitest:sessionUdidClaimed
-2026-12-09 20:53:32:126 [62144bff][BaseDriver] Unsubscribing faf687bc-65c5-4f6f-ba3a-8b13c252d652 from topic 'xcuitest:sessionUdidContended'
-2026-12-09 20:53:32:127 [62144bff][BaseDriver] Unsubscribing faf687bc-65c5-4f6f-ba3a-8b13c252d652 from topic 'xcuitest:sessionUdidReleased'
-2026-12-09 20:53:32:138 [62144bff][XCUITestDriver@faf6] Event 'xcodeDetailsRetrieved' logged at 1796849612138 (20:53:32 GMT+0000 (Coordinated Universal Time))
-2026-12-09 20:53:32:144 [62144bff][XCUITestDriver@faf6] Event 'appConfigured' logged at 1796849612141 (20:53:32 GMT+0000 (Coordinated Universal Time))
-2026-12-09 20:53:32:148 [62144bff][XCUITestDriver@faf6] Event 'resetStarted' logged at 1796849612147 (20:53:32 GMT+0000 (Coordinated Universal Time))
-2026-12-09 20:53:32:148 [62144bff][XCUITestDriver@faf6] Reset: noReset is on. Leaving simulator as is
-2026-12-09 20:53:32:148 [62144bff][XCUITestDriver@faf6] Event 'resetComplete' logged at 1796849612148 (20:53:32 GMT+0000 (Coordinated Universal Time))
-2026-12-09 20:53:32:150 [62144bff][XCUITestDriver@faf6] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-09 20:53:32:150 [62144bff][XCUITestDriver@faf6] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-09 20:53:32:188 [62144bff][XCUITestDriver@faf6] 'skipLogCapture' is set. Skipping starting logs such as crash, system, safari console and safari network.
-2026-12-09 20:53:32:188 [62144bff][XCUITestDriver@faf6] Setting up simulator
-2026-12-09 20:53:32:191 [62144bff][XCUITestDriver@faf6] Setting preferences of 253084E9-6334-4ECA-8129-F6A48DC64902 Simulator to {"ConnectHardwareKeyboard":false}
-2026-12-09 20:53:32:191 [62144bff][XCUITestDriver@faf6] Setting common Simulator preferences to {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false}
-2026-12-09 20:53:32:425 [62144bff][XCUITestDriver@faf6] Updated 253084E9-6334-4ECA-8129-F6A48DC64902 Simulator preferences at '/Users/runner/Library/Preferences/com.apple.iphonesimulator.plist' with {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false,"DevicePreferences":{"253084E9-6334-4ECA-8129-F6A48DC64902":{"ConnectHardwareKeyboard":false}}}
-2026-12-09 20:53:32:524 [62144bff][XCUITestDriver@faf6] Updated DeviceHub preferences for 253084E9-6334-4ECA-8129-F6A48DC64902 with {"alwaysSimulateHardwareKeyboard":false,"DevicePreferences":{"253084E9-6334-4ECA-8129-F6A48DC64902":{"pasteboardSyncEnabled":false}}}
-2026-12-09 20:53:32:808 [62144bff][XCUITestDriver@faf6] Simulator '253084E9-6334-4ECA-8129-F6A48DC64902' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-09 20:53:43:439 [62144bff][XCUITestDriver@faf6] Starting UI client: open -Fn /Applications/Xcode_27.2.app/Contents/Applications/DeviceHub.app
-2026-12-09 20:53:47:091 [62144bff][XCUITestDriver@faf6] Got UI client PID: 4827
-2026-12-09 20:55:38:777 [62144bff][XCUITestDriver@faf6] Simulator with UDID 253084E9-6334-4ECA-8129-F6A48DC64902 booted in 124.405s
-2026-12-09 20:55:43:257 [62144bff][XCUITestDriver@faf6] Event 'simStarted' logged at 1796849742489 (20:55:42 GMT+0000 (Coordinated Universal Time))
-2026-12-09 20:56:30:340 [62144bff][XCUITestDriver@faf6] Requesting connection for device 253084E9-6334-4ECA-8129-F6A48DC64902 on local port 8100
-2026-12-09 20:56:30:341 [62144bff][XCUITestDriver@faf6] Cached connections count: 0
-2026-12-09 20:56:31:683 [62144bff][XCUITestDriver@faf6] Successfully requested the connection for 253084E9-6334-4ECA-8129-F6A48DC64902:8100
+    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
+2026-12-09 21:03:15:020 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element 404 159 ms - 1395
+2026-12-09 21:03:15:024 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements {"using":"-ios predicate string","value":"(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1"}
+2026-12-09 21:03:15:024 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElements() with args: ["-ios predicate string","(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:15:024 [62144bff][XCUITestDriver@faf6] Executing command 'findElements'
+2026-12-09 21:03:15:024 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:03:15:024 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:03:15:024 [62144bff][XCUITestDriver@faf6] Matched '/elements' to command name 'findElements'
+2026-12-09 21:03:15:024 [62144bff][XCUITestDriver@faf6] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/elements] with body: {"using":"predicate string","value":"(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1"}
+2026-12-09 21:03:15:205 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":[],"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:03:15:205 [62144bff][XCUITestDriver@faf6] Responding to client with driver.findElements() result: []
+2026-12-09 21:03:15:206 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements 200 182 ms - 12
+2026-12-09 21:03:15:211 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"mobile: swipe","args":[{"direction":"up"}]}
+2026-12-09 21:03:15:211 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["mobile: swipe",[{"direction":"up"}],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:15:211 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:03:15:212 [62144bff][XCUITestDriver@faf6] Proxying to WDA with an unknown route: POST /wda/swipe
+2026-12-09 21:03:15:212 [62144bff][XCUITestDriver@faf6] Proxying [POST /wda/swipe] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/wda/swipe] with body: {"direction":"up"}
+2026-12-09 21:03:15:786 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":null,"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:03:15:786 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: null
+2026-12-09 21:03:15:787 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 575 ms - 14
+2026-12-09 21:03:16:598 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element {"using":"-ios predicate string","value":"(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1"}
+2026-12-09 21:03:16:598 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElement() with args: ["-ios predicate string","(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:16:598 [62144bff][XCUITestDriver@faf6] Executing command 'findElement'
+2026-12-09 21:03:16:598 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:03:16:598 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:03:16:598 [62144bff][XCUITestDriver@faf6] Matched '/element' to command name 'findElement'
+2026-12-09 21:03:16:599 [62144bff][XCUITestDriver@faf6] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/element] with body: {"using":"predicate string","value":"(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1"}
+2026-12-09 21:03:16:840 [62144bff][XCUITestDriver@faf6] Got response with status 404: {"value":{"error":"no such element","message":"unable to find an element using 'predicate string', value '(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1'","traceback":"(\n\t0   WebDriverAgentLib                   0x000000010a45802c FBNoSuchElementErrorResponseForRequest + 252\n\t1   WebDriverAgentLib                   0x000000010a457e2c +[FBFindElementCommands handleFindElement:] + 344\n\t2   WebDriverAgentLib                   0x000000010a4298c4 -[FBRoute_TargetAction mountRequest:intoResponse:] + 168\n\t3   WebDriverAgentLib                   0x000000010a40dc50 __37-[FBWebServer registerRouteHandlers:]_block_invoke + 460\n\t4   WebDriverAgentLib                   0x000000010a48c5e8 __56-[FBHTTPServer dispatchMethod:pathAndQuery:body:client:]_block_invoke + 72\n\t5   libdispatch.dylib                   0x00000001e67256a0 _dispatch_call_block_and_release + 24\n\t6   libdispatch.dylib                   0x00000001e673ffb8 _dispatch_client_callout + 12\n\t7   libd…
+2026-12-09 21:03:16:842 [62144bff][W3C] Matched W3C error code 'no such element' to NoSuchElementError
+2026-12-09 21:03:16:845 [62144bff][XCUITestDriver@faf6] Encountered internal error running command: NoSuchElementError: An element could not be located on the page using the given search parameters.
+    at XCUITestDriver.doNativeFind (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:96:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async XCUITestDriver.findNativeElementOrElements (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:55:11)
+    at async XCUITestDriver.findElOrEls (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:13:11)
+    at async XCUITestDriver.findElOrElsWithProcessing (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:12:16)
+    at async XCUITestDriver.findElement (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:37:16)
+    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
+2026-12-09 21:03:16:862 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element 404 248 ms - 1395
+2026-12-09 21:03:16:907 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements {"using":"-ios predicate string","value":"(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1"}
+2026-12-09 21:03:16:908 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElements() with args: ["-ios predicate string","(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:16:908 [62144bff][XCUITestDriver@faf6] Executing command 'findElements'
+2026-12-09 21:03:16:908 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:03:16:908 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:03:16:908 [62144bff][XCUITestDriver@faf6] Matched '/elements' to command name 'findElements'
+2026-12-09 21:03:16:912 [62144bff][XCUITestDriver@faf6] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/elements] with body: {"using":"predicate string","value":"(label == \"Multitasking & Gestures\" OR name == \"Multitasking & Gestures\") AND visible == 1"}
+2026-12-09 21:03:17:089 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":[],"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:03:17:090 [62144bff][XCUITestDriver@faf6] Responding to client with driver.findElements() result: []
+2026-12-09 21:03:17:090 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements 200 183 ms - 12
+2026-12-09 21:03:17:104 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element {"using":"-ios predicate string","value":"(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1"}
+2026-12-09 21:03:17:105 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElement() with args: ["-ios predicate string","(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:17:105 [62144bff][XCUITestDriver@faf6] Executing command 'findElement'
+2026-12-09 21:03:17:105 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:03:17:105 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:03:17:105 [62144bff][XCUITestDriver@faf6] Matched '/element' to command name 'findElement'
+2026-12-09 21:03:17:106 [62144bff][XCUITestDriver@faf6] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/element] with body: {"using":"predicate string","value":"(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1"}
+2026-12-09 21:03:17:344 [62144bff][XCUITestDriver@faf6] Got response with status 404: {"value":{"error":"no such element","message":"unable to find an element using 'predicate string', value '(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1'","traceback":"(\n\t0   WebDriverAgentLib                   0x000000010a45802c FBNoSuchElementErrorResponseForRequest + 252\n\t1   WebDriverAgentLib                   0x000000010a457e2c +[FBFindElementCommands handleFindElement:] + 344\n\t2   WebDriverAgentLib                   0x000000010a4298c4 -[FBRoute_TargetAction mountRequest:intoResponse:] + 168\n\t3   WebDriverAgentLib                   0x000000010a40dc50 __37-[FBWebServer registerRouteHandlers:]_block_invoke + 460\n\t4   WebDriverAgentLib                   0x000000010a48c5e8 __56-[FBHTTPServer dispatchMethod:pathAndQuery:body:client:]_block_invoke + 72\n\t5   libdispatch.dylib                   0x00000001e67256a0 _dispatch_call_block_and_release + 24\n\t6   libdispatch.dylib                   0x00000001e673ffb8 _dispatch_client_callout + 12\n\t7   libdispatch.dylib         …
+2026-12-09 21:03:17:345 [62144bff][W3C] Matched W3C error code 'no such element' to NoSuchElementError
+2026-12-09 21:03:17:345 [62144bff][XCUITestDriver@faf6] Encountered internal error running command: NoSuchElementError: An element could not be located on the page using the given search parameters.
+    at XCUITestDriver.doNativeFind (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:96:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async XCUITestDriver.findNativeElementOrElements (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:55:11)
+    at async XCUITestDriver.findElOrEls (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:13:11)
+    at async XCUITestDriver.findElOrElsWithProcessing (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:12:16)
+    at async XCUITestDriver.findElement (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:37:16)
+    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
+2026-12-09 21:03:17:349 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element 404 241 ms - 1395
+2026-12-09 21:03:17:359 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements {"using":"-ios predicate string","value":"(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1"}
+2026-12-09 21:03:17:359 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElements() with args: ["-ios predicate string","(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:17:359 [62144bff][XCUITestDriver@faf6] Executing command 'findElements'
+2026-12-09 21:03:17:359 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:03:17:359 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:03:17:359 [62144bff][XCUITestDriver@faf6] Matched '/elements' to command name 'findElements'
+2026-12-09 21:03:17:360 [62144bff][XCUITestDriver@faf6] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/elements] with body: {"using":"predicate string","value":"(label == \"Multitasking\" OR name == \"Multitasking\") AND visible == 1"}
+2026-12-09 21:03:17:704 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":[],"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:03:17:705 [62144bff][XCUITestDriver@faf6] Responding to client with driver.findElements() result: []
+2026-12-09 21:03:17:706 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements 200 347 ms - 12
+2026-12-09 21:03:17:720 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"mobile: swipe","args":[{"direction":"up"}]}
+2026-12-09 21:03:17:721 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["mobile: swipe",[{"direction":"up"}],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:17:721 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:03:17:721 [62144bff][XCUITestDriver@faf6] Proxying to WDA with an unknown route: POST /wda/swipe
+2026-12-09 21:03:17:721 [62144bff][XCUITestDriver@faf6] Proxying [POST /wda/swipe] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/wda/swipe] with body: {"direction":"up"}
+2026-12-09 21:03:18:461 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":null,"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:03:18:461 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: null
+2026-12-09 21:03:18:462 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 741 ms - 14
+2026-12-09 21:03:19:341 [62144bff][HTTP] --> GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/source 
+2026-12-09 21:03:19:342 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.getPageSource() with args: ["62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:03:19:342 [62144bff][XCUITestDriver@faf6] Executing command 'getPageSource'
+2026-12-09 21:03:19:347 [62144bff][XCUITestDriver@faf6] Matched '/source?format=xml&scope=AppiumAUT' to command name 'getPageSource'
+2026-12-09 21:03:19:347 [62144bff][XCUITestDriver@faf6] Proxying [GET /source?format=xml&scope=AppiumAUT] to [GET http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/source?format=xml&scope=AppiumAUT] with no body
+2026-12-09 21:03:22:166 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AppiumAUT>\n  <XCUIElementTypeApplication type=\"XCUIElementTypeApplication\" name=\"Settings\" label=\"Settings\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\" processId=\"12891\" bundleId=\"com.apple.Preferences\">\n    <XCUIElementTypeWindow type=\"XCUIElementTypeWindow\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\">\n      <XCUIElementTypeOther type=\"XCUIElementTypeOther\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\">\n        <XCUIElementTypeOther type=\"XCUIElementTypeOther\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\">\n          <XCUIElementTypeOther type=\"XCUIElementTypeOther\" enabled=\"true\" visible=\"true\" accessible=\"false…
+2026-12-09 21:03:22:167 [62144bff][XCUITestDriver@faf6] Responding to client with driver.getPageSource() result: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AppiumAUT>\n  <XCUIElementTypeApplication type=\"XCUIElementTypeApplication\" name=\"Settings\" label=\"Settings\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\" processId=\"12891\" bundleId=\"com.apple.Preferences\">\n    <XCUIElementTypeWindow type=\"XCUIElementTypeWindow\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\">\n      <XCUIElementTypeOther type=\"XCUIElementTypeOther\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\">\n        <XCUIElementTypeOther type=\"XCUIElementTypeOther\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\" y=\"0\" width=\"820\" height=\"1180\" index=\"0\" traits=\"\">\n          <XCUIElementTypeOther type=\"XCUIElementTypeOther\" enabled=\"true\" visible=\"true\" accessible=\"false\" x=\"0\…
+2026-12-09 21:03:22:170 [62144bff][HTTP] <-- GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/source 200 2828 ms - 47188
+2026-12-09 21:05:23:764 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"mobile: activateApp","args":[{"bundleId":"com.example.riddlegames"}]}
+2026-12-09 21:05:24:121 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["mobile: activateApp",[{"bundleId":"com.example.riddlegames"}],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:05:24:122 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:05:24:874 [62144bff][XCUITestDriver@faf6] Proxying [POST /wda/apps/activate] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/wda/apps/activate] with body: {"bundleId":"com.example.riddlegames"}
+2026-12-09 21:06:17:182 [62144bff][RemoteDebugger] Notified that an application has been updated
+2026-12-09 21:06:17:645 [62144bff][RemoteDebugger] Notified that an application has been updated
+2026-12-09 21:06:19:278 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":null,"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:06:19:836 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: null
+2026-12-09 21:06:24:553 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 60183 ms - 14
+2026-12-09 21:06:42:191 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context {"name":"WEBVIEW_11347.1"}
+2026-12-09 21:06:42:945 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.setContext() with args: ["WEBVIEW_11347.1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:06:42:946 [62144bff][XCUITestDriver@faf6] Executing command 'setContext'
+2026-12-09 21:06:42:947 [62144bff][XCUITestDriver@faf6] Attempting to set context to 'WEBVIEW_11347.1' from 'NATIVE_APP'
+2026-12-09 21:06:43:476 [62144bff][RemoteDebugger] Selecting page '1' on app 'PID:11347' and forwarding socket setup
+2026-12-09 21:06:43:483 [62144bff][RemoteDebugger] Page '1' is already selected for app 'PID:11347'
+2026-12-09 21:06:43:809 [62144bff][RemoteDebugger] Selected page after 331ms
+2026-12-09 21:06:44:684 [62144bff][XCUITestDriver@faf6] Responding to client with driver.setContext() result: null
+2026-12-09 21:06:44:790 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context 200 2507 ms - 14
+2026-12-09 21:07:32:602 [62144bff][HTTP] --> GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/contexts 
+2026-12-09 21:07:32:758 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.getContexts() with args: ["62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:32:761 [62144bff][XCUITestDriver@faf6] Executing command 'getContexts'
+2026-12-09 21:07:32:776 [62144bff][XCUITestDriver@faf6] Getting list of available contexts
+2026-12-09 21:07:32:777 [62144bff][XCUITestDriver@faf6] Retrieving contexts and views
+2026-12-09 21:07:32:777 [62144bff][XCUITestDriver@faf6] Selecting by url: false
+2026-12-09 21:07:32:784 [62144bff][XCUITestDriver@faf6] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-09 21:07:32:785 [62144bff][RemoteDebugger] Selecting application
+2026-12-09 21:07:32:787 [62144bff][RemoteDebugger] Current applications available:
+2026-12-09 21:07:32:789 [62144bff][RemoteDebugger]     Application: "PID:11347"
+2026-12-09 21:07:32:789 [62144bff][RemoteDebugger]         id: "PID:11347"
+2026-12-09 21:07:32:789 [62144bff][RemoteDebugger]         isProxy: false
+2026-12-09 21:07:32:789 [62144bff][RemoteDebugger]         name: "App"
+2026-12-09 21:07:32:789 [62144bff][RemoteDebugger]         bundleId: "process-App"
+2026-12-09 21:07:32:789 [62144bff][RemoteDebugger]         hostId: undefined
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]         isActive: true
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]         pageArray:
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]           - id: 1
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]             title: "Riddlebrook"
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]             isKey: true
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]     Application: "PID:5138"
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]         id: "PID:5138"
+2026-12-09 21:07:32:790 [62144bff][RemoteDebugger]         isProxy: false
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         name: "fitcored"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         bundleId: "com.apple.fitcored"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         hostId: undefined
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         isActive: false
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]     Application: "PID:5136"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         id: "PID:5136"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         isProxy: false
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 21:07:33:622 [62144bff][RemoteDebugger]         hostId: undefined
+2026-12-09 21:07:33:623 [62144bff][RemoteDebugger]         isActive: false
+2026-12-09 21:07:33:623 [62144bff][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 21:07:33:623 [62144bff][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 21:07:33:623 [62144bff][RemoteDebugger] Trying out the possible app ids: PID:11347, PID:5138, PID:5136 (try #1 of 20)
+2026-12-09 21:07:33:623 [62144bff][RemoteDebugger] Attempting app 'PID:11347'
+2026-12-09 21:07:33:624 [62144bff][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:11347' (id: 60): 'connectToApp'
+2026-12-09 21:07:33:686 [62144bff][RemoteDebugger] Received response from send (id: 60): '["PID:11347",{"1":{"WIROverrideNameKey":"","WIRConnectionIdentifierKey":"af389f41-70b3-4f37-913a-276ccefd1d53","WIRTypeKey":"WIRTypeWebPage","WIRPageIdentifierKey":1,"WIRTitleKey":"Riddlebrook","WIRU…'
+2026-12-09 21:07:33:812 [62144bff][RemoteDebugger] Received page change notice for app 'PID:11347' but the listing has not changed. Ignoring.
+2026-12-09 21:07:33:813 [62144bff][RemoteDebugger] Sending to Web Inspector took 189ms
+2026-12-09 21:07:33:829 [62144bff][RemoteDebugger] Current applications available:
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]     Application: "PID:11347"
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         id: "PID:11347"
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         isProxy: false
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         name: "App"
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         bundleId: "process-App"
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         hostId: undefined
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         isActive: true
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]         pageArray:
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]           - id: 1
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]             title: "Riddlebrook"
+2026-12-09 21:07:33:830 [62144bff][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-09 21:07:33:831 [62144bff][RemoteDebugger]             isKey: true
+2026-12-09 21:07:33:831 [62144bff][RemoteDebugger]     Application: "PID:5138"
+2026-12-09 21:07:33:831 [62144bff][RemoteDebugger]         id: "PID:5138"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         isProxy: false
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         name: "fitcored"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         bundleId: "com.apple.fitcored"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         hostId: undefined
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         isActive: false
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]     Application: "PID:5136"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         id: "PID:5136"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         isProxy: false
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         hostId: undefined
+2026-12-09 21:07:33:853 [62144bff][RemoteDebugger]         isActive: false
+2026-12-09 21:07:33:854 [62144bff][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 21:07:33:854 [62144bff][RemoteDebugger] Finally selecting app PID:11347
+2026-12-09 21:07:33:854 [62144bff][RemoteDebugger] Selected app after 1068ms
+2026-12-09 21:07:33:855 [62144bff][XCUITestDriver@faf6] Responding to client with driver.getContexts() result: ["NATIVE_APP","WEBVIEW_11347.1"]
+2026-12-09 21:07:34:062 [62144bff][HTTP] <-- GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/contexts 200 1283 ms - 42
+2026-12-09 21:07:34:081 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context {"name":"WEBVIEW_11347.1"}
+2026-12-09 21:07:34:082 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.setContext() with args: ["WEBVIEW_11347.1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:34:082 [62144bff][XCUITestDriver@faf6] Executing command 'setContext'
+2026-12-09 21:07:34:082 [62144bff][XCUITestDriver@faf6] Attempting to set context to 'WEBVIEW_11347.1' from '11347.1'
+2026-12-09 21:07:34:082 [62144bff][XCUITestDriver@faf6] Already in 'WEBVIEW_11347.1' context. Doing nothing.
+2026-12-09 21:07:34:108 [62144bff][XCUITestDriver@faf6] Responding to client with driver.setContext() result: null
+2026-12-09 21:07:34:142 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context 200 61 ms - 14
+2026-12-09 21:07:34:159 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:34:161 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:34:161 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:34:161 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ ok: !!document.body && location.protocol === 'capacitor:' && typeof window.__appq === 'function', href: location.href, hooks: typeof window.__appq, scene: typeof window.__taps }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:34:199 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:34:206 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:34:207 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 62): 'Runtime.evaluate'
+2026-12-09 21:07:34:657 [62144bff][RemoteDebugger] Received data response from send (id: 62): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"ok\":true,\"href\":\"capacitor://localhost\",\"hooks\":\"function\",\"scene\":\"object\"}}}"'
+2026-12-09 21:07:34:659 [62144bff][RemoteDebugger] Sending to Web Inspector took 453ms
+2026-12-09 21:07:34:663 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"ok":true,"href":"capacitor://localhost","hooks":"function","scene":"object"}}
+2026-12-09 21:07:34:663 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":{"ok":true,"href":"capacitor://localhost","hooks":"function","scene":"object"}}
+2026-12-09 21:07:34:677 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 505 ms - 104
+2026-12-09 21:07:34:678 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:34:683 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:34:683 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:34:683 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:34:683 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:34:691 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:34:691 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 64): 'Runtime.evaluate'
+2026-12-09 21:07:34:716 [62144bff][RemoteDebugger] Received data response from send (id: 64): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1180,\"h\":820}}}"'
+2026-12-09 21:07:34:716 [62144bff][RemoteDebugger] Sending to Web Inspector took 25ms
+2026-12-09 21:07:34:716 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1180,"h":820}}
+2026-12-09 21:07:34:716 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1180,"h":820}}
+2026-12-09 21:07:34:717 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 39 ms - 44
+2026-12-09 21:07:34:744 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:34:745 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:34:745 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:34:745 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:34:745 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:34:747 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:34:747 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 66): 'Runtime.evaluate'
+2026-12-09 21:07:34:750 [62144bff][RemoteDebugger] Received data response from send (id: 66): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1180,\"h\":820}}}"'
+2026-12-09 21:07:34:750 [62144bff][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-09 21:07:34:750 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1180,"h":820}}
+2026-12-09 21:07:34:752 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1180,"h":820}}
+2026-12-09 21:07:34:753 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 8 ms - 44
+2026-12-09 21:07:34:756 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>!!document.querySelector('[aria-label=\"About and settings\"]'))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:34:757 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>!!document.querySelector('[aria-label=\"About and settings\"]'))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:34:757 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:34:757 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>!!document.querySelector('[aria-label=\"About and settings\"]'))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:34:757 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:34:757 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:34:757 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 68): 'Runtime.evaluate'
+2026-12-09 21:07:34:826 [62144bff][RemoteDebugger] Received data response from send (id: 68): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-09 21:07:34:830 [62144bff][RemoteDebugger] Sending to Web Inspector took 72ms
+2026-12-09 21:07:34:830 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-09 21:07:34:830 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-09 21:07:34:903 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 74 ms - 30
+2026-12-09 21:07:34:949 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context {"name":"NATIVE_APP"}
+2026-12-09 21:07:34:957 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:34:959 [62144bff][XCUITestDriver@faf6] Executing command 'setContext'
+2026-12-09 21:07:34:959 [62144bff][XCUITestDriver@faf6] Attempting to set context to 'NATIVE_APP' from '11347.1'
+2026-12-09 21:07:34:982 [62144bff][XCUITestDriver@faf6] Responding to client with driver.setContext() result: null
+2026-12-09 21:07:35:134 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context 200 117 ms - 14
+2026-12-09 21:07:35:293 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
+2026-12-09 21:07:35:295 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElement() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:35:295 [62144bff][XCUITestDriver@faf6] Executing command 'findElement'
+2026-12-09 21:07:35:296 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:07:35:296 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:07:35:301 [62144bff][XCUITestDriver@faf6] Matched '/element' to command name 'findElement'
+2026-12-09 21:07:35:314 [62144bff][XCUITestDriver@faf6] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/element] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
+2026-12-09 21:07:36:603 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":{"ELEMENT":"05000000-0000-0000-532C-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-532C-000000000000"},"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:36:603 [62144bff][XCUITestDriver@faf6] Responding to client with driver.findElement() result: {"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-532C-000000000000","ELEMENT":"05000000-0000-0000-532C-000000000000"}
+2026-12-09 21:07:36:604 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element 200 1315 ms - 137
+2026-12-09 21:07:36:780 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
+2026-12-09 21:07:36:780 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElements() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:36:780 [62144bff][XCUITestDriver@faf6] Executing command 'findElements'
+2026-12-09 21:07:36:780 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:07:36:780 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:07:36:780 [62144bff][XCUITestDriver@faf6] Matched '/elements' to command name 'findElements'
+2026-12-09 21:07:36:780 [62144bff][XCUITestDriver@faf6] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/elements] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
+2026-12-09 21:07:37:103 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":[{"ELEMENT":"05000000-0000-0000-532C-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-532C-000000000000"}],"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:37:104 [62144bff][XCUITestDriver@faf6] Responding to client with driver.findElements() result: [{"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-532C-000000000000","ELEMENT":"05000000-0000-0000-532C-000000000000"}]
+2026-12-09 21:07:37:105 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements 200 325 ms - 139
+2026-12-09 21:07:37:155 [62144bff][HTTP] --> GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element/05000000-0000-0000-532C-000000000000/rect 
+2026-12-09 21:07:37:160 [62144bff][XCUITestDriver@faf6] Driver proxy active, passing request on via HTTP proxy
+2026-12-09 21:07:37:160 [62144bff][XCUITestDriver@faf6] Executing command 'proxyReqRes'
+2026-12-09 21:07:37:161 [62144bff][XCUITestDriver@faf6] Matched '/session/62144bff-37ef-40d7-a4cd-739fe0934ada/element/05000000-0000-0000-532C-000000000000/rect' to command name 'getElementRect'
+2026-12-09 21:07:37:161 [62144bff][XCUITestDriver@faf6] Proxying [GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element/05000000-0000-0000-532C-000000000000/rect] to [GET http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/element/05000000-0000-0000-532C-000000000000/rect] with no body
+2026-12-09 21:07:37:481 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":{"y":0,"x":0,"width":1180,"height":820},"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:37:482 [62144bff][XCUITestDriver@faf6] Replacing sessionId 8728FCAA-8E86-48A4-9641-B6D9A9D0EB71 with 62144bff-37ef-40d7-a4cd-739fe0934ada
+2026-12-09 21:07:37:487 [62144bff][HTTP] <-- GET /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element/05000000-0000-0000-532C-000000000000/rect 200 329 ms - 49
+2026-12-09 21:07:37:493 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
+2026-12-09 21:07:37:493 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElement() with args: ["-ios class chain","XCUIElementTypeApplication","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:37:493 [62144bff][XCUITestDriver@faf6] Executing command 'findElement'
+2026-12-09 21:07:37:493 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:07:37:494 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:07:37:494 [62144bff][XCUITestDriver@faf6] Matched '/element' to command name 'findElement'
+2026-12-09 21:07:37:494 [62144bff][XCUITestDriver@faf6] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/element] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
+2026-12-09 21:07:38:146 [62144bff][XCUITestDriver@faf6] Got response with status 404: {"value":{"error":"no such element","message":"unable to find an element using 'class chain', value 'XCUIElementTypeApplication'","traceback":"(\n\t0   WebDriverAgentLib                   0x000000010a45802c FBNoSuchElementErrorResponseForRequest + 252\n\t1   WebDriverAgentLib                   0x000000010a457e2c +[FBFindElementCommands handleFindElement:] + 344\n\t2   WebDriverAgentLib                   0x000000010a4298c4 -[FBRoute_TargetAction mountRequest:intoResponse:] + 168\n\t3   WebDriverAgentLib                   0x000000010a40dc50 __37-[FBWebServer registerRouteHandlers:]_block_invoke + 460\n\t4   WebDriverAgentLib                   0x000000010a48c5e8 __56-[FBHTTPServer dispatchMethod:pathAndQuery:body:client:]_block_invoke + 72\n\t5   libdispatch.dylib                   0x00000001e67256a0 _dispatch_call_block_and_release + 24\n\t6   libdispatch.dylib                   0x00000001e673ffb8 _dispatch_client_callout + 12\n\t7   libdispatch.dylib                   0x00000001e675c8a0 _dispatch_main_queue_d…
+2026-12-09 21:07:38:151 [62144bff][W3C] Matched W3C error code 'no such element' to NoSuchElementError
+2026-12-09 21:07:38:158 [62144bff][XCUITestDriver@faf6] Encountered internal error running command: NoSuchElementError: An element could not be located on the page using the given search parameters.
+    at XCUITestDriver.doNativeFind (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:96:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async XCUITestDriver.findNativeElementOrElements (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:55:11)
+    at async XCUITestDriver.findElOrEls (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:13:11)
+    at async XCUITestDriver.findElOrElsWithProcessing (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:12:16)
+    at async XCUITestDriver.findElement (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:37:16)
+    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
+2026-12-09 21:07:38:160 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/element 404 667 ms - 1395
+2026-12-09 21:07:38:352 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
+2026-12-09 21:07:38:354 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.findElements() with args: ["-ios class chain","XCUIElementTypeApplication","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:38:355 [62144bff][XCUITestDriver@faf6] Executing command 'findElements'
+2026-12-09 21:07:38:355 [62144bff][XCUITestDriver@faf6] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
+2026-12-09 21:07:38:355 [62144bff][XCUITestDriver@faf6] Waiting up to 0 ms for condition
+2026-12-09 21:07:38:357 [62144bff][XCUITestDriver@faf6] Matched '/elements' to command name 'findElements'
+2026-12-09 21:07:38:357 [62144bff][XCUITestDriver@faf6] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/elements] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
+2026-12-09 21:07:38:542 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":[],"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:38:604 [62144bff][XCUITestDriver@faf6] Responding to client with driver.findElements() result: []
+2026-12-09 21:07:38:611 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/elements 200 253 ms - 12
+2026-12-09 21:07:38:644 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"mobile: deviceScreenInfo","args":[]}
+2026-12-09 21:07:38:645 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["mobile: deviceScreenInfo",[],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:38:645 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:38:646 [62144bff][XCUITestDriver@faf6] Proxying [GET /wda/screen] to [GET http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/wda/screen] with no body
+2026-12-09 21:07:39:195 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":{"statusBarSize":{"width":0,"height":0},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1},"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:39:196 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"statusBarSize":{"width":0,"height":0},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1}
+2026-12-09 21:07:39:197 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 553 ms - 115
+2026-12-09 21:07:39:222 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context {"name":"WEBVIEW_11347.1"}
+2026-12-09 21:07:39:223 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.setContext() with args: ["WEBVIEW_11347.1","62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:39:223 [62144bff][XCUITestDriver@faf6] Executing command 'setContext'
+2026-12-09 21:07:39:223 [62144bff][XCUITestDriver@faf6] Attempting to set context to 'WEBVIEW_11347.1' from 'NATIVE_APP'
+2026-12-09 21:07:39:223 [62144bff][RemoteDebugger] Selecting page '1' on app 'PID:11347' and forwarding socket setup
+2026-12-09 21:07:39:224 [62144bff][RemoteDebugger] Page '1' is already selected for app 'PID:11347'
+2026-12-09 21:07:39:224 [62144bff][RemoteDebugger] Selected page after 0ms
+2026-12-09 21:07:39:260 [62144bff][XCUITestDriver@faf6] Responding to client with driver.setContext() result: null
+2026-12-09 21:07:39:346 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/context 200 108 ms - 14
+2026-12-09 21:07:39:377 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:39:396 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:39:405 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:39:495 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:39:495 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:39:543 [62144bff][RemoteDebugger] Waited 46.935541ms until the page 1@PID:11347 is initialized
+2026-12-09 21:07:39:543 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:39:544 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 70): 'Runtime.evaluate'
+2026-12-09 21:07:39:634 [62144bff][RemoteDebugger] Received data response from send (id: 70): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1180,\"h\":820}}}"'
+2026-12-09 21:07:39:634 [62144bff][RemoteDebugger] Sending to Web Inspector took 90ms
+2026-12-09 21:07:39:641 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1180,"h":820}}
+2026-12-09 21:07:39:643 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1180,"h":820}}
+2026-12-09 21:07:39:654 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 268 ms - 44
+2026-12-09 21:07:39:715 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:39:818 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:39:819 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:39:819 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:39:819 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:39:836 [62144bff][RemoteDebugger] Waited 16.337208ms until the page 1@PID:11347 is initialized
+2026-12-09 21:07:39:836 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:39:836 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 72): 'Runtime.evaluate'
+2026-12-09 21:07:40:138 [62144bff][RemoteDebugger] Received data response from send (id: 72): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-09 21:07:40:138 [62144bff][RemoteDebugger] Sending to Web Inspector took 302ms
+2026-12-09 21:07:40:156 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-09 21:07:40:156 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-09 21:07:40:428 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 482 ms - 30
+2026-12-09 21:07:40:452 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"mobile: tap","args":[{"x":354,"y":328}]}
+2026-12-09 21:07:40:453 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":354,"y":328}],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:40:453 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:40:644 [62144bff][XCUITestDriver@faf6] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-09 21:07:40:646 [62144bff][XCUITestDriver@faf6] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/wda/tap] with body: {"x":354,"y":328}
+2026-12-09 21:07:42:689 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":null,"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:42:692 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: null
+2026-12-09 21:07:43:070 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 2241 ms - 14
+2026-12-09 21:07:44:070 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:44:071 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:44:071 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:44:072 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:44:085 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:44:091 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:44:091 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 74): 'Runtime.evaluate'
+2026-12-09 21:07:44:099 [62144bff][RemoteDebugger] Received data response from send (id: 74): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"x\":328,\"y\":466}]}}"'
+2026-12-09 21:07:44:099 [62144bff][RemoteDebugger] Sending to Web Inspector took 8ms
+2026-12-09 21:07:44:100 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"x":328,"y":466}]}
+2026-12-09 21:07:44:101 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":[{"x":328,"y":466}]}
+2026-12-09 21:07:44:102 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 42 ms - 45
+2026-12-09 21:07:44:114 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"mobile: tap","args":[{"x":826,"y":615}]}
+2026-12-09 21:07:44:114 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":826,"y":615}],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:44:114 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:44:115 [62144bff][XCUITestDriver@faf6] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-09 21:07:44:115 [62144bff][XCUITestDriver@faf6] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/8728FCAA-8E86-48A4-9641-B6D9A9D0EB71/wda/tap] with body: {"x":826,"y":615}
+2026-12-09 21:07:45:183 [62144bff][XCUITestDriver@faf6] Got response with status 200: {"value":null,"sessionId":"8728FCAA-8E86-48A4-9641-B6D9A9D0EB71"}
+2026-12-09 21:07:45:183 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: null
+2026-12-09 21:07:45:183 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 1069 ms - 14
+2026-12-09 21:07:46:014 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:46:015 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:46:016 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:46:021 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:46:022 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:46:024 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:46:025 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 76): 'Runtime.evaluate'
+2026-12-09 21:07:46:050 [62144bff][RemoteDebugger] Received data response from send (id: 76): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"x\":328,\"y\":466},{\"x\":615,\"y\":1.1368683772161603e-13}]}}"'
+2026-12-09 21:07:46:050 [62144bff][RemoteDebugger] Sending to Web Inspector took 25ms
+2026-12-09 21:07:46:050 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"x":328,"y":466},{"x":615,"y":1.1368683772161603e-13}]}
+2026-12-09 21:07:46:050 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":[{"x":328,"y":466},{"x":615,"y":1.1368683772161603e-13}]}
+2026-12-09 21:07:46:051 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 37 ms - 82
+2026-12-09 21:07:46:078 [62144bff][HTTP] --> POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-09 21:07:46:088 [62144bff][XCUITestDriver@faf6] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"62144bff-37ef-40d7-a4cd-739fe0934ada"]
+2026-12-09 21:07:46:089 [62144bff][XCUITestDriver@faf6] Executing command 'execute'
+2026-12-09 21:07:46:091 [62144bff][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-09 21:07:46:091 [62144bff][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-09 21:07:46:093 [62144bff][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-09 21:07:46:094 [62144bff][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:11347', page '1', target 'page-8' (id: 78): 'Runtime.evaluate'
+2026-12-09 21:07:46:241 [62144bff][RemoteDebugger] Received data response from send (id: 78): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-09 21:07:46:374 [62144bff][RemoteDebugger] Sending to Web Inspector took 281ms
+2026-12-09 21:07:46:374 [62144bff][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-09 21:07:46:374 [62144bff][XCUITestDriver@faf6] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-09 21:07:46:505 [62144bff][HTTP] <-- POST /session/62144bff-37ef-40d7-a4cd-739fe0934ada/execute/sync 200 314 ms - 30
