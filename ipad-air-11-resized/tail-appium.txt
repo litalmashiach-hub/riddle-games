@@ -1,409 +1,400 @@
-2026-12-09 23:25:04:333 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/wda/tap] with body: {"x":317,"y":630}
-2026-12-09 23:25:06:219 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":null,"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:25:06:298 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: null
-2026-12-09 23:25:06:311 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 1970 ms - 14
-2026-12-09 23:25:06:319 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"WEBVIEW_27222.1"}
-2026-12-09 23:25:06:342 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["WEBVIEW_27222.1","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:06:342 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:25:06:343 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'WEBVIEW_27222.1' from 'NATIVE_APP'
-2026-12-09 23:25:06:343 [169bdbd1][RemoteDebugger] Selecting page '1' on app 'PID:27222' and forwarding socket setup
-2026-12-09 23:25:06:344 [169bdbd1][RemoteDebugger] Page '1' is already selected for app 'PID:27222'
-2026-12-09 23:25:06:344 [169bdbd1][RemoteDebugger] Selected page after 1ms
-2026-12-09 23:25:06:344 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:25:06:345 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 25 ms - 14
-2026-12-09 23:25:07:286 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:25:07:286 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:07:286 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:25:07:287 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => window.__appTouches.map((t) => ({ x: t.x, y: t.y })))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:25:07:287 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:25:07:289 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:25:07:290 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 198): 'Runtime.evaluate'
-2026-12-09 23:25:07:302 [169bdbd1][RemoteDebugger] Received data response from send (id: 198): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"x\":146,\"y\":150},{\"x\":340,\"y\":281}]}}"'
-2026-12-09 23:25:07:303 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 13ms
-2026-12-09 23:25:07:303 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"x":146,"y":150},{"x":340,"y":281}]}
-2026-12-09 23:25:07:303 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":[{"x":146,"y":150},{"x":340,"y":281}]}
-2026-12-09 23:25:07:303 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 18 ms - 63
-2026-12-09 23:25:07:309 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:25:07:310 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:07:310 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:25:07:310 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:25:07:310 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:25:07:310 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:25:07:310 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 200): 'Runtime.evaluate'
-2026-12-09 23:25:07:316 [169bdbd1][RemoteDebugger] Received data response from send (id: 200): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
-2026-12-09 23:25:07:316 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 6ms
-2026-12-09 23:25:07:317 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
-2026-12-09 23:25:07:317 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":true}
-2026-12-09 23:25:07:325 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 15 ms - 30
-2026-12-09 23:25:22:510 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => {\n  const W = innerWidth, H = innerHeight;\n  const shown = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let n = e; n; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) < 0.15) return false; if (n.classList && n.classList.contains('sr-only')) return false; } return true; };\n  const label = (e) => (e.getAttribute('aria-label') || (e.textContent || '').replace(/\\s+/g, ' ').trim()).slice(0, 40);\n  const controls = Array.from(document.querySelectorAll('button, [role=button], [role=switch], a[href], input')).filter(shown);\n  const small = controls.map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 44).map(({ e, r }) => ({ what: label(e), box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] }));\n  const canvas = Array.from(docu…
-2026-12-09 23:25:22:538 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => {\n  const W = innerWidth, H = innerHeight;\n  const shown = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let n = e; n; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) < 0.15) return false; if (n.classList && n.classList.contains('sr-only')) return false; } return true; };\n  const label = (e) => (e.getAttribute('aria-label') || (e.textContent || '').replace(/\\s+/g, ' ').trim()).slice(0, 40);\n  const controls = Array.from(document.querySelectorAll('button, [role=button], [role=switch], a[href], input')).filter(shown);\n  const small = controls.map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 44).map(({ e, r }) => ({ what: label(e), box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] }));\n  const canvas = Array.from(document.quer…
-2026-12-09 23:25:22:548 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:25:22:552 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => {\n  const W = innerWidth, H = innerHeight;\n  const shown = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let n = e; n; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) < 0.15) return false; if (n.classList && n.classList.contains('sr-only')) return false; } return true; };\n  const label = (e) => (e.getAttribute('aria-label') || (e.textContent || '').replace(/\\s+/g, ' ').trim()).slice(0, 40);\n  const controls = Array.from(document.querySelectorAll('button, [role=button], [role=switch], a[href], input')).filter(shown);\n  const small = controls.map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 44).map(({ e, r }) => ({ what: label(e), box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] }));\n  const canvas = Array.from(document.querySelectorAll('canvas')).filter(shown).map((c) => { const r = c.getBoundingClientRect(); return { css: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], buffer: [c.width, c.height], ratioCss: +(r.width / r.height).toFixed(3), ratioBuffer: +(c.width / c.height).toFixed(3) }; });\n  const docOver = { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight };\n  const mq = { landscape: matchMedia('(orientation: landscape)').matches, portrait: matchMedia('(orientation: portrait)').matches, coarse: matchMedia('(pointer: coarse)').matches };\n  const crowd = window.__appCrowd ? window.__appCrowd() : null;\n  const tip = Array.from(document.querySelectorAll('*')).find((e) => /Turn your (phone|device)/i.test(e.textContent || '') && e.children.length === 0 && shown(e));\n  return { page: [W, H], dpr: devicePixelRatio, screen: [screen.width, screen.height], mq, canvas, docOver, smallControls: small.slice(0, 30), smallCount: small.length, controls: controls.length, overlaps: crowd ? crowd.overlaps : null, outside: crowd ? crowd.outside : null, words: crowd ? crowd.words.slice(0, 25) : null, turnTip: tip ? tip.textContent.trim().slice(0, 80) : null };\n})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:25:22:622 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:25:22:629 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:25:22:630 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 202): 'Runtime.evaluate'
-2026-12-09 23:25:22:855 [169bdbd1][RemoteDebugger] Received data response from send (id: 202): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"page\":[486,375],\"dpr\":2,\"screen\":[820,1180],\"mq\":{\"landscape\":true,\"portrait\":false,\"coarse\":true},\"canvas\":[],\"docOver\":{\"scrollW\":4…'
-2026-12-09 23:25:22:857 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 228ms
-2026-12-09 23:25:22:858 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"page":[486,375],"dpr":2,"screen":[820,1180],"mq":{"landscape":true,"portrait":fals…
-2026-12-09 23:25:22:859 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":{"page":[486,375],"dpr":2,"screen":[820,1180],"mq":{"landscape":true,"portrait":false,"coarse":true},"canvas":[],"docOver":{"scrollW":486,"scrollH":375},"smallControls":[{"what":"About and settings","box":[374,10,42,42]},{"what":"Sound","box":[424,10,42,42]}],"smallCount":2,"controls":38,"overlaps":[],"outside":[],"words":["Riddlebrook","35 legendary puzzles","0 / 105","World 1","Meadow River","World 2","Ancient Temple","World 3","Sky Islands","World 4","Clockwork Citadel","World 5","Firefly Lagoon","World 6","Harvest Hollow","Extra","Endless"],"turnTip":null}}
-2026-12-09 23:25:22:862 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 353 ms - 592
-2026-12-09 23:25:22:916 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"NATIVE_APP"}
-2026-12-09 23:25:22:918 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:22:918 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:25:22:918 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'NATIVE_APP' from '27222.1'
-2026-12-09 23:25:22:918 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:25:22:928 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 5 ms - 14
-2026-12-09 23:25:22:930 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:25:22:930 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElement() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:22:930 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElement'
-2026-12-09 23:25:22:931 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:25:22:932 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:25:22:952 [169bdbd1][XCUITestDriver@2ce4] Matched '/element' to command name 'findElement'
-2026-12-09 23:25:22:953 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:25:23:451 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"ELEMENT":"05000000-0000-0000-566A-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000"},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:25:23:451 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElement() result: {"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000","ELEMENT":"05000000-0000-0000-566A-000000000000"}
-2026-12-09 23:25:23:452 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element 200 521 ms - 137
-2026-12-09 23:25:23:497 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:25:23:497 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElements() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:23:497 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElements'
-2026-12-09 23:25:23:497 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:25:23:497 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:25:23:497 [169bdbd1][XCUITestDriver@2ce4] Matched '/elements' to command name 'findElements'
-2026-12-09 23:25:23:497 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/elements] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:25:23:995 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":[{"ELEMENT":"05000000-0000-0000-566A-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000"}],"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:25:23:995 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElements() result: [{"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000","ELEMENT":"05000000-0000-0000-566A-000000000000"}]
-2026-12-09 23:25:23:995 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements 200 499 ms - 139
-2026-12-09 23:25:24:056 [169bdbd1][HTTP] --> GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect 
-2026-12-09 23:25:24:058 [169bdbd1][XCUITestDriver@2ce4] Driver proxy active, passing request on via HTTP proxy
-2026-12-09 23:25:24:058 [169bdbd1][XCUITestDriver@2ce4] Executing command 'proxyReqRes'
-2026-12-09 23:25:24:058 [169bdbd1][XCUITestDriver@2ce4] Matched '/session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect' to command name 'getElementRect'
-2026-12-09 23:25:24:060 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element/05000000-0000-0000-566A-000000000000/rect] with no body
-2026-12-09 23:25:24:344 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"y":0,"x":0,"width":486,"height":375},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:25:24:344 [169bdbd1][XCUITestDriver@2ce4] Replacing sessionId 5F5510F4-C1EE-4B45-8B35-73C8672B5D64 with 169bdbd1-ef09-4e97-a4c2-9b34ab7ac272
-2026-12-09 23:25:24:345 [169bdbd1][HTTP] <-- GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect 200 288 ms - 48
-2026-12-09 23:25:24:347 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:25:24:347 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElement() with args: ["-ios class chain","XCUIElementTypeApplication","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:24:347 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElement'
-2026-12-09 23:25:24:347 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:25:24:347 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:25:24:348 [169bdbd1][XCUITestDriver@2ce4] Matched '/element' to command name 'findElement'
-2026-12-09 23:25:24:348 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:25:24:510 [169bdbd1][XCUITestDriver@2ce4] Got response with status 404: {"value":{"error":"no such element","message":"unable to find an element using 'class chain', value 'XCUIElementTypeApplication'","traceback":"(\n\t0   WebDriverAgentLib                   0x00000001032ec02c FBNoSuchElementErrorResponseForRequest + 252\n\t1   WebDriverAgentLib                   0x00000001032ebe2c +[FBFindElementCommands handleFindElement:] + 344\n\t2   WebDriverAgentLib                   0x00000001032bd8c4 -[FBRoute_TargetAction mountRequest:intoResponse:] + 168\n\t3   WebDriverAgentLib                   0x00000001032a1c50 __37-[FBWebServer registerRouteHandlers:]_block_invoke + 460\n\t4   WebDriverAgentLib                   0x00000001033205e8 __56-[FBHTTPServer dispatchMethod:pathAndQuery:body:client:]_block_invoke + 72\n\t5   libdispatch.dylib                   0x00000001e67256a0 _dispatch_call_block_and_release + 24\n\t6   libdispatch.dylib                   0x00000001e673ffb8 _dispatch_client_callout + 12\n\t7   libdispatch.dylib                   0x00000001e675c8a0 _dispatch_main_queue_d…
-2026-12-09 23:25:24:511 [169bdbd1][W3C] Matched W3C error code 'no such element' to NoSuchElementError
-2026-12-09 23:25:24:512 [169bdbd1][XCUITestDriver@2ce4] Encountered internal error running command: NoSuchElementError: An element could not be located on the page using the given search parameters.
-    at XCUITestDriver.doNativeFind (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:96:19)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.findNativeElementOrElements (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:55:11)
-    at async XCUITestDriver.findElOrEls (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:13:11)
-    at async XCUITestDriver.findElOrElsWithProcessing (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:12:16)
-    at async XCUITestDriver.findElement (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:37:16)
-    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
-2026-12-09 23:25:24:514 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element 404 167 ms - 1395
-2026-12-09 23:25:24:552 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:25:24:553 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElements() with args: ["-ios class chain","XCUIElementTypeApplication","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:24:553 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElements'
-2026-12-09 23:25:24:553 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:25:24:554 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:25:24:554 [169bdbd1][XCUITestDriver@2ce4] Matched '/elements' to command name 'findElements'
-2026-12-09 23:25:24:554 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/elements] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:25:24:798 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":[],"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:25:24:799 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElements() result: []
-2026-12-09 23:25:24:801 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements 200 248 ms - 12
-2026-12-09 23:25:24:848 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"mobile: deviceScreenInfo","args":[]}
-2026-12-09 23:25:24:850 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["mobile: deviceScreenInfo",[],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:24:850 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:25:24:855 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /wda/screen] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/wda/screen] with no body
-2026-12-09 23:25:26:452 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"statusBarSize":{"width":0,"height":0},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:25:26:493 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"statusBarSize":{"width":0,"height":0},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1}
-2026-12-09 23:25:27:076 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 1648 ms - 115
-2026-12-09 23:25:27:284 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"WEBVIEW_27222.1"}
-2026-12-09 23:25:46:537 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["WEBVIEW_27222.1","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:48:345 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:25:48:379 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'WEBVIEW_27222.1' from 'NATIVE_APP'
-2026-12-09 23:25:49:054 [169bdbd1][RemoteDebugger] Selecting page '1' on app 'PID:27222' and forwarding socket setup
-2026-12-09 23:25:49:204 [169bdbd1][RemoteDebugger] Page '1' is already selected for app 'PID:27222'
-2026-12-09 23:25:49:208 [169bdbd1][RemoteDebugger] Selected page after 152ms
-2026-12-09 23:25:49:460 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:25:50:345 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 22413 ms - 14
-2026-12-09 23:25:51:452 [169bdbd1][RemoteDebugger] Notified that new application 'PID:32100' has connected
-2026-12-09 23:25:51:478 [169bdbd1][RemoteDebugger] Notified that new application 'PID:27928' has connected
-2026-12-09 23:25:51:848 [169bdbd1][RemoteDebugger] Notified that an application has been updated
-2026-12-09 23:25:52:188 [169bdbd1][RemoteDebugger] Notified that an application has been updated
-2026-12-09 23:25:53:748 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:25:55:631 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:25:55:632 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:55:632 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:25:55:633 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:25:55:654 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:25:55:871 [169bdbd1][RemoteDebugger] Waited 215.571041ms until the page 1@PID:27222 is initialized
-2026-12-09 23:25:55:871 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:25:55:892 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 204): 'Runtime.evaluate'
-2026-12-09 23:25:56:744 [169bdbd1][RemoteDebugger] Received data response from send (id: 204): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":486,\"h\":375}}}"'
-2026-12-09 23:25:56:745 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 858ms
-2026-12-09 23:25:56:746 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":486,"h":375}}
-2026-12-09 23:25:56:746 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":{"w":486,"h":375}}
-2026-12-09 23:25:56:748 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 1116 ms - 43
-2026-12-09 23:25:56:785 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"NATIVE_APP"}
-2026-12-09 23:25:57:074 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:57:074 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:25:57:075 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'NATIVE_APP' from '27222.1'
-2026-12-09 23:25:57:353 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:25:57:355 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 572 ms - 14
-2026-12-09 23:25:57:679 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:25:57:680 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElement() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:25:57:680 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElement'
-2026-12-09 23:25:57:681 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:25:57:681 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:25:58:247 [169bdbd1][XCUITestDriver@2ce4] Matched '/element' to command name 'findElement'
-2026-12-09 23:25:58:247 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:25:59:717 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"ELEMENT":"05000000-0000-0000-566A-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000"},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:26:00:460 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElement() result: {"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000","ELEMENT":"05000000-0000-0000-566A-000000000000"}
-2026-12-09 23:26:00:539 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element 200 2781 ms - 137
-2026-12-09 23:26:18:540 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:26:18:543 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElements() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:26:18:865 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElements'
-2026-12-09 23:26:19:668 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:26:19:668 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:26:20:644 [169bdbd1][XCUITestDriver@2ce4] Matched '/elements' to command name 'findElements'
-2026-12-09 23:26:20:645 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/elements] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:27:55:356 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":[{"ELEMENT":"05000000-0000-0000-566A-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000"}],"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:28:28:709 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElements() result: [{"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000","ELEMENT":"05000000-0000-0000-566A-000000000000"}]
-2026-12-09 23:28:32:712 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements 200 132883 ms - 139
-2026-12-09 23:28:38:658 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:28:39:497 [169bdbd1][HTTP] --> GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect 
-2026-12-09 23:28:39:677 [169bdbd1][XCUITestDriver@2ce4] Driver proxy active, passing request on via HTTP proxy
-2026-12-09 23:28:39:679 [169bdbd1][XCUITestDriver@2ce4] Executing command 'proxyReqRes'
-2026-12-09 23:28:41:678 [169bdbd1][XCUITestDriver@2ce4] Matched '/session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect' to command name 'getElementRect'
-2026-12-09 23:28:44:259 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element/05000000-0000-0000-566A-000000000000/rect] with no body
-2026-12-09 23:28:49:858 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"y":0,"x":0,"width":486,"height":375},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:28:50:022 [169bdbd1][XCUITestDriver@2ce4] Replacing sessionId 5F5510F4-C1EE-4B45-8B35-73C8672B5D64 with 169bdbd1-ef09-4e97-a4c2-9b34ab7ac272
-2026-12-09 23:28:50:342 [169bdbd1][HTTP] <-- GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect 200 10532 ms - 48
-2026-12-09 23:28:57:301 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:28:57:975 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElement() with args: ["-ios class chain","XCUIElementTypeApplication","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:28:57:993 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElement'
-2026-12-09 23:28:57:994 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:28:57:994 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:28:58:711 [169bdbd1][XCUITestDriver@2ce4] Matched '/element' to command name 'findElement'
-2026-12-09 23:28:58:711 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:29:05:299 [169bdbd1][XCUITestDriver@2ce4] Got response with status 404: {"value":{"error":"no such element","message":"unable to find an element using 'class chain', value 'XCUIElementTypeApplication'","traceback":"(\n\t0   WebDriverAgentLib                   0x00000001032ec02c FBNoSuchElementErrorResponseForRequest + 252\n\t1   WebDriverAgentLib                   0x00000001032ebe2c +[FBFindElementCommands handleFindElement:] + 344\n\t2   WebDriverAgentLib                   0x00000001032bd8c4 -[FBRoute_TargetAction mountRequest:intoResponse:] + 168\n\t3   WebDriverAgentLib                   0x00000001032a1c50 __37-[FBWebServer registerRouteHandlers:]_block_invoke + 460\n\t4   WebDriverAgentLib                   0x00000001033205e8 __56-[FBHTTPServer dispatchMethod:pathAndQuery:body:client:]_block_invoke + 72\n\t5   libdispatch.dylib                   0x00000001e67256a0 _dispatch_call_block_and_release + 24\n\t6   libdispatch.dylib                   0x00000001e673ffb8 _dispatch_client_callout + 12\n\t7   libdispatch.dylib                   0x00000001e675c8a0 _dispatch_main_queue_d…
-2026-12-09 23:29:07:285 [169bdbd1][W3C] Matched W3C error code 'no such element' to NoSuchElementError
-2026-12-09 23:29:08:291 [169bdbd1][XCUITestDriver@2ce4] Encountered internal error running command: NoSuchElementError: An element could not be located on the page using the given search parameters.
-    at XCUITestDriver.doNativeFind (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:96:19)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.findNativeElementOrElements (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:55:11)
-    at async XCUITestDriver.findElOrEls (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:13:11)
-    at async XCUITestDriver.findElOrElsWithProcessing (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:12:16)
-    at async XCUITestDriver.findElement (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:37:16)
-    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
-2026-12-09 23:29:09:097 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element 404 11811 ms - 1395
-2026-12-09 23:29:10:913 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:29:10:943 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElements() with args: ["-ios class chain","XCUIElementTypeApplication","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:29:10:943 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElements'
-2026-12-09 23:29:10:944 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:29:10:944 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:29:11:179 [169bdbd1][XCUITestDriver@2ce4] Matched '/elements' to command name 'findElements'
-2026-12-09 23:29:11:211 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/elements] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:29:11:808 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":[],"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:29:11:812 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElements() result: []
-2026-12-09 23:29:12:072 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements 200 906 ms - 12
-2026-12-09 23:29:12:091 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"mobile: deviceScreenInfo","args":[]}
-2026-12-09 23:29:12:092 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["mobile: deviceScreenInfo",[],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:29:12:092 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:29:12:100 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /wda/screen] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/wda/screen] with no body
-2026-12-09 23:29:13:546 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"statusBarSize":{"width":0,"height":0},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:29:13:547 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"statusBarSize":{"width":0,"height":0},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1}
-2026-12-09 23:29:13:552 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 1456 ms - 115
-2026-12-09 23:29:13:586 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"WEBVIEW_27222.1"}
-2026-12-09 23:29:13:586 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["WEBVIEW_27222.1","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:29:13:587 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:29:13:587 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'WEBVIEW_27222.1' from 'NATIVE_APP'
-2026-12-09 23:29:13:594 [169bdbd1][RemoteDebugger] Selecting page '1' on app 'PID:27222' and forwarding socket setup
-2026-12-09 23:29:13:596 [169bdbd1][RemoteDebugger] Page '1' is already selected for app 'PID:27222'
-2026-12-09 23:29:13:597 [169bdbd1][RemoteDebugger] Selected page after 2ms
-2026-12-09 23:29:13:598 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:29:13:601 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 12 ms - 14
-2026-12-09 23:29:13:617 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"NATIVE_APP"}
-2026-12-09 23:29:13:618 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:29:13:619 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:29:13:619 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'NATIVE_APP' from '27222.1'
-2026-12-09 23:29:13:619 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:29:14:051 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 301 ms - 14
-2026-12-09 23:29:14:062 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.8,"fromX":227,"fromY":772,"toX":22,"toY":1106}]}
-2026-12-09 23:29:14:067 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["mobile: dragFromToForDuration",[{"duration":0.8,"fromX":227,"fromY":772,"toX":22,"toY":1106}],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:29:14:096 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:29:14:255 [169bdbd1][XCUITestDriver@2ce4] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
-2026-12-09 23:29:14:255 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /wda/dragfromtoforduration] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/wda/dragfromtoforduration] with body: {"duration":0.8,"fromX":227,"fromY":772,"toX":22,"toY":1106}
-2026-12-09 23:29:30:606 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":null,"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:29:30:653 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: null
-2026-12-09 23:29:31:522 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 16799 ms - 14
-2026-12-09 23:29:32:221 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:29:32:228 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:29:32:230 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:29:35:314 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"WEBVIEW_27222.1"}
-2026-12-09 23:29:35:414 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["WEBVIEW_27222.1","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:29:35:414 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:29:35:414 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'WEBVIEW_27222.1' from 'NATIVE_APP'
-2026-12-09 23:29:36:300 [169bdbd1][RemoteDebugger] Selecting page '1' on app 'PID:27222' and forwarding socket setup
-2026-12-09 23:29:37:110 [169bdbd1][RemoteDebugger] Page '1' is already selected for app 'PID:27222'
-2026-12-09 23:29:37:112 [169bdbd1][RemoteDebugger] Selected page after 810ms
-2026-12-09 23:29:37:193 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:29:39:829 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 3017 ms - 14
-2026-12-09 23:30:42:040 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:31:16:132 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:31:16:369 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:31:17:422 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:31:17:985 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:31:34:885 [169bdbd1][XCUITestDriver@2ce4] Matched '/alert/text' to command name 'getAlertText'
-2026-12-09 23:31:35:456 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /alert/text] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/alert/text] with no body
-2026-12-09 23:31:41:766 [169bdbd1][RemoteDebugger] Waited 21633.010541ms until the page 1@PID:27222 is initialized
-2026-12-09 23:31:44:993 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:31:45:453 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 206): 'Runtime.evaluate'
-2026-12-09 23:31:48:048 [169bdbd1][RemoteDebugger] Received data response from send (id: 206): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1105,\"h\":779}}}"'
-2026-12-09 23:31:48:472 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 2814ms
-2026-12-09 23:31:48:504 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1105,"h":779}}
-2026-12-09 23:31:50:788 [169bdbd1][XCUITestDriver@2ce4] Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:31:51:128 [169bdbd1][W3C] Matched W3C error code 'no such alert' to NoSuchAlertError
-2026-12-09 23:31:51:481 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1105,"h":779}}
-2026-12-09 23:31:52:257 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 86966 ms - 44
-2026-12-09 23:31:55:979 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"NATIVE_APP"}
-2026-12-09 23:31:56:292 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:31:56:450 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:31:56:463 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'NATIVE_APP' from '27222.1'
-2026-12-09 23:31:56:464 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:31:56:467 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 502 ms - 14
-2026-12-09 23:31:56:551 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:31:56:552 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElement() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:31:56:552 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElement'
-2026-12-09 23:31:56:552 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:31:56:552 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:31:57:008 [169bdbd1][XCUITestDriver@2ce4] Matched '/element' to command name 'findElement'
-2026-12-09 23:31:57:009 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:31:58:188 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"ELEMENT":"05000000-0000-0000-566A-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000"},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:31:58:189 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElement() result: {"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000","ELEMENT":"05000000-0000-0000-566A-000000000000"}
-2026-12-09 23:31:58:211 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element 200 1657 ms - 137
-2026-12-09 23:31:58:955 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements {"using":"-ios class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:31:58:991 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElements() with args: ["-ios class chain","**/XCUIElementTypeWindow[1]","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:31:59:011 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElements'
-2026-12-09 23:31:59:012 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:31:59:012 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:31:59:013 [169bdbd1][XCUITestDriver@2ce4] Matched '/elements' to command name 'findElements'
-2026-12-09 23:31:59:014 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/elements] with body: {"using":"class chain","value":"**/XCUIElementTypeWindow[1]"}
-2026-12-09 23:32:02:103 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":[{"ELEMENT":"05000000-0000-0000-566A-000000000000","element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000"}],"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:32:02:106 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElements() result: [{"element-6066-11e4-a52e-4f735466cecf":"05000000-0000-0000-566A-000000000000","ELEMENT":"05000000-0000-0000-566A-000000000000"}]
-2026-12-09 23:32:02:317 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements 200 3168 ms - 139
-2026-12-09 23:32:02:331 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:32:02:527 [169bdbd1][HTTP] --> GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect 
-2026-12-09 23:32:02:530 [169bdbd1][XCUITestDriver@2ce4] Driver proxy active, passing request on via HTTP proxy
-2026-12-09 23:32:02:530 [169bdbd1][XCUITestDriver@2ce4] Executing command 'proxyReqRes'
-2026-12-09 23:32:02:533 [169bdbd1][XCUITestDriver@2ce4] Matched '/session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect' to command name 'getElementRect'
-2026-12-09 23:32:02:534 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element/05000000-0000-0000-566A-000000000000/rect] with no body
-2026-12-09 23:32:02:943 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"y":0,"x":0,"width":1105,"height":779},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:32:02:943 [169bdbd1][XCUITestDriver@2ce4] Replacing sessionId 5F5510F4-C1EE-4B45-8B35-73C8672B5D64 with 169bdbd1-ef09-4e97-a4c2-9b34ab7ac272
-2026-12-09 23:32:02:969 [169bdbd1][HTTP] <-- GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element/05000000-0000-0000-566A-000000000000/rect 200 418 ms - 49
-2026-12-09 23:32:03:204 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:32:03:629 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElement() with args: ["-ios class chain","XCUIElementTypeApplication","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:03:629 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElement'
-2026-12-09 23:32:03:630 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:32:03:630 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:32:03:631 [169bdbd1][XCUITestDriver@2ce4] Matched '/element' to command name 'findElement'
-2026-12-09 23:32:03:631 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /element] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/element] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:32:04:029 [169bdbd1][XCUITestDriver@2ce4] Got response with status 404: {"value":{"error":"no such element","message":"unable to find an element using 'class chain', value 'XCUIElementTypeApplication'","traceback":"(\n\t0   WebDriverAgentLib                   0x00000001032ec02c FBNoSuchElementErrorResponseForRequest + 252\n\t1   WebDriverAgentLib                   0x00000001032ebe2c +[FBFindElementCommands handleFindElement:] + 344\n\t2   WebDriverAgentLib                   0x00000001032bd8c4 -[FBRoute_TargetAction mountRequest:intoResponse:] + 168\n\t3   WebDriverAgentLib                   0x00000001032a1c50 __37-[FBWebServer registerRouteHandlers:]_block_invoke + 460\n\t4   WebDriverAgentLib                   0x00000001033205e8 __56-[FBHTTPServer dispatchMethod:pathAndQuery:body:client:]_block_invoke + 72\n\t5   libdispatch.dylib                   0x00000001e67256a0 _dispatch_call_block_and_release + 24\n\t6   libdispatch.dylib                   0x00000001e673ffb8 _dispatch_client_callout + 12\n\t7   libdispatch.dylib                   0x00000001e675c8a0 _dispatch_main_queue_d…
-2026-12-09 23:32:04:051 [169bdbd1][W3C] Matched W3C error code 'no such element' to NoSuchElementError
-2026-12-09 23:32:04:052 [169bdbd1][XCUITestDriver@2ce4] Encountered internal error running command: NoSuchElementError: An element could not be located on the page using the given search parameters.
-    at XCUITestDriver.doNativeFind (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:96:19)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.findNativeElementOrElements (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:55:11)
-    at async XCUITestDriver.findElOrEls (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/find.js:13:11)
-    at async XCUITestDriver.findElOrElsWithProcessing (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:12:16)
-    at async XCUITestDriver.findElement (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/commands/find.js:37:16)
-    at async runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:120:24)
-2026-12-09 23:32:04:381 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/element 404 849 ms - 1395
-2026-12-09 23:32:04:645 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements {"using":"-ios class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:32:04:870 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.findElements() with args: ["-ios class chain","XCUIElementTypeApplication","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:04:871 [169bdbd1][XCUITestDriver@2ce4] Executing command 'findElements'
-2026-12-09 23:32:04:871 [169bdbd1][XCUITestDriver@2ce4] Valid locator strategies for this request: xpath, id, name, class name, -ios predicate string, -ios class chain, accessibility id, css selector
-2026-12-09 23:32:04:871 [169bdbd1][XCUITestDriver@2ce4] Waiting up to 0 ms for condition
-2026-12-09 23:32:04:871 [169bdbd1][XCUITestDriver@2ce4] Matched '/elements' to command name 'findElements'
-2026-12-09 23:32:04:871 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /elements] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/elements] with body: {"using":"class chain","value":"XCUIElementTypeApplication"}
-2026-12-09 23:32:04:922 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":[],"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:32:04:922 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.findElements() result: []
-2026-12-09 23:32:04:925 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/elements 200 278 ms - 12
-2026-12-09 23:32:05:318 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"mobile: deviceScreenInfo","args":[]}
-2026-12-09 23:32:05:320 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["mobile: deviceScreenInfo",[],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:05:322 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:32:05:356 [169bdbd1][XCUITestDriver@2ce4] Proxying [GET /wda/screen] to [GET http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/wda/screen] with no body
-2026-12-09 23:32:06:629 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":{"statusBarSize":{"width":820,"height":32},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1},"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:32:06:639 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"statusBarSize":{"width":820,"height":32},"scale":2,"screenSize":{"width":820,"height":1180},"displayId":1}
-2026-12-09 23:32:06:669 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 1350 ms - 118
-2026-12-09 23:32:06:844 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"WEBVIEW_27222.1"}
-2026-12-09 23:32:06:961 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["WEBVIEW_27222.1","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:06:961 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:32:06:972 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'WEBVIEW_27222.1' from 'NATIVE_APP'
-2026-12-09 23:32:07:184 [169bdbd1][RemoteDebugger] Selecting page '1' on app 'PID:27222' and forwarding socket setup
-2026-12-09 23:32:07:204 [169bdbd1][RemoteDebugger] Page '1' is already selected for app 'PID:27222'
-2026-12-09 23:32:07:213 [169bdbd1][RemoteDebugger] Selected page after 10ms
-2026-12-09 23:32:07:243 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:32:07:254 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 400 ms - 14
-2026-12-09 23:32:07:704 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:32:07:705 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:07:705 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:32:07:707 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:32:07:715 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:32:07:747 [169bdbd1][RemoteDebugger] Waited 31.637709ms until the page 1@PID:27222 is initialized
-2026-12-09 23:32:07:748 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:32:07:749 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 208): 'Runtime.evaluate'
-2026-12-09 23:32:08:204 [169bdbd1][RemoteDebugger] Received data response from send (id: 208): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":1105,\"h\":779}}}"'
-2026-12-09 23:32:08:205 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 457ms
-2026-12-09 23:32:08:205 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":1105,"h":779}}
-2026-12-09 23:32:08:207 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":{"w":1105,"h":779}}
-2026-12-09 23:32:08:459 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 509 ms - 44
-2026-12-09 23:32:08:479 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:32:08:497 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:08:497 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:32:08:498 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:32:08:498 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:32:08:507 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:32:08:508 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 210): 'Runtime.evaluate'
-2026-12-09 23:32:08:683 [169bdbd1][RemoteDebugger] Received data response from send (id: 210): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
-2026-12-09 23:32:08:683 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 175ms
-2026-12-09 23:32:08:821 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
-2026-12-09 23:32:08:822 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":true}
-2026-12-09 23:32:08:830 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 349 ms - 30
-2026-12-09 23:32:08:868 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => { window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-09 23:32:08:868 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => { window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:08:868 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:32:08:868 [169bdbd1][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => { window.__appTouches.length = 0; return true; })(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-09 23:32:08:868 [169bdbd1][RemoteDebugger] Executing 'execute_script' atom in default context
-2026-12-09 23:32:09:306 [169bdbd1][RemoteDebugger] Waited 436.5945ms until the page 1@PID:27222 is initialized
-2026-12-09 23:32:09:306 [169bdbd1][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
-2026-12-09 23:32:09:311 [169bdbd1][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:27222', page '1', target 'page-8' (id: 212): 'Runtime.evaluate'
-2026-12-09 23:32:09:874 [169bdbd1][RemoteDebugger] Received data response from send (id: 212): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
-2026-12-09 23:32:09:874 [169bdbd1][RemoteDebugger] Sending to Web Inspector took 566ms
-2026-12-09 23:32:09:874 [169bdbd1][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
-2026-12-09 23:32:09:874 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: {"ok":true,"v":true}
-2026-12-09 23:32:09:877 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 1007 ms - 30
-2026-12-09 23:32:09:945 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"NATIVE_APP"}
-2026-12-09 23:32:10:164 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:10:240 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:32:10:243 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'NATIVE_APP' from '27222.1'
-2026-12-09 23:32:10:243 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:32:10:253 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 300 ms - 14
-2026-12-09 23:32:10:487 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync {"script":"mobile: tap","args":[{"x":208,"y":843}]}
-2026-12-09 23:32:10:488 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":208,"y":843}],"169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:10:489 [169bdbd1][XCUITestDriver@2ce4] Executing command 'execute'
-2026-12-09 23:32:10:609 [169bdbd1][XCUITestDriver@2ce4] Proxying to WDA with an unknown route: POST /wda/tap
-2026-12-09 23:32:10:617 [169bdbd1][XCUITestDriver@2ce4] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/5F5510F4-C1EE-4B45-8B35-73C8672B5D64/wda/tap] with body: {"x":208,"y":843}
-2026-12-09 23:32:13:141 [169bdbd1][XCUITestDriver@2ce4] Got response with status 200: {"value":null,"sessionId":"5F5510F4-C1EE-4B45-8B35-73C8672B5D64"}
-2026-12-09 23:32:13:145 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.execute() result: null
-2026-12-09 23:32:13:847 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/execute/sync 200 2857 ms - 14
-2026-12-09 23:32:14:147 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:32:14:147 [169bdbd1][RemoteDebugger] Web Inspector garbage collected
-2026-12-09 23:32:14:639 [169bdbd1][HTTP] --> POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context {"name":"WEBVIEW_27222.1"}
-2026-12-09 23:32:14:942 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.setContext() with args: ["WEBVIEW_27222.1","169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
-2026-12-09 23:32:14:942 [169bdbd1][XCUITestDriver@2ce4] Executing command 'setContext'
-2026-12-09 23:32:14:943 [169bdbd1][XCUITestDriver@2ce4] Attempting to set context to 'WEBVIEW_27222.1' from 'NATIVE_APP'
-2026-12-09 23:32:14:944 [169bdbd1][RemoteDebugger] Selecting page '1' on app 'PID:27222' and forwarding socket setup
-2026-12-09 23:32:15:275 [169bdbd1][RemoteDebugger] Page '1' is already selected for app 'PID:27222'
-2026-12-09 23:32:15:275 [169bdbd1][RemoteDebugger] Selected page after 330ms
-2026-12-09 23:32:15:275 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.setContext() result: null
-2026-12-09 23:32:16:496 [169bdbd1][HTTP] <-- POST /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/context 200 831 ms - 14
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #15 of 20)
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:47:272 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:47:775 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:47:776 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #16 of 20)
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:47:777 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #17 of 20)
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:48:279 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #18 of 20)
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:48:782 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:49:413 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:49:422 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:49:422 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:49:422 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #19 of 20)
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:49:436 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #20 of 20)
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:49:946 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:50:001 [169bdbd1][XCUITestDriver@2ce4] No available web pages after 20 retries: Could not connect to a valid webapp. Make sure it is debuggable and has at least one active page.
+2026-12-09 23:37:50:041 [169bdbd1][XCUITestDriver@2ce4] Responding to client with driver.getContexts() result: ["NATIVE_APP"]
+2026-12-09 23:37:50:054 [169bdbd1][HTTP] <-- GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/contexts 200 11717 ms - 24
+2026-12-09 23:37:52:254 [169bdbd1][HTTP] --> GET /session/169bdbd1-ef09-4e97-a4c2-9b34ab7ac272/contexts 
+2026-12-09 23:37:52:256 [169bdbd1][XCUITestDriver@2ce4] Calling AppiumDriver.getContexts() with args: ["169bdbd1-ef09-4e97-a4c2-9b34ab7ac272"]
+2026-12-09 23:37:52:256 [169bdbd1][XCUITestDriver@2ce4] Executing command 'getContexts'
+2026-12-09 23:37:52:257 [169bdbd1][XCUITestDriver@2ce4] Getting list of available contexts
+2026-12-09 23:37:52:257 [169bdbd1][XCUITestDriver@2ce4] Retrieving contexts and views
+2026-12-09 23:37:52:257 [169bdbd1][XCUITestDriver@2ce4] Selecting by url: false
+2026-12-09 23:37:52:257 [169bdbd1][XCUITestDriver@2ce4] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-09 23:37:52:257 [169bdbd1][RemoteDebugger] Selecting application
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:52:258 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:52:259 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #1 of 20)
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:52:261 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:52:778 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #2 of 20)
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:52:779 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:53:282 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:53:283 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:53:284 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:53:284 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #3 of 20)
+2026-12-09 23:37:53:284 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:53:284 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:53:787 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:53:788 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:53:790 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:53:790 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #4 of 20)
+2026-12-09 23:37:53:790 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:53:790 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:54:291 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:54:291 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:54:291 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:54:292 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:54:293 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #5 of 20)
+2026-12-09 23:37:54:293 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:54:293 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:54:808 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #6 of 20)
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:54:809 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #7 of 20)
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:55:312 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #8 of 20)
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:55:814 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:56:397 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:56:401 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:56:401 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:56:401 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #9 of 20)
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:56:402 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #10 of 20)
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:56:906 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #11 of 20)
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:57:409 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:57:914 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:57:915 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:57:915 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #12 of 20)
+2026-12-09 23:37:57:915 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:57:915 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
+2026-12-09 23:37:58:418 [169bdbd1][RemoteDebugger] Current applications available:
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]     Application: "PID:7033"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         id: "PID:7033"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         name: "amsengagementd"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]     Application: "PID:32100"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         id: "PID:32100"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         isProxy: false
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         name: "PromotedContentJetService"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         bundleId: "process-PromotedContentJetService"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         hostId: undefined
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         isActive: false
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger] Trying out the possible app ids: PID:7033, PID:32100 (try #13 of 20)
+2026-12-09 23:37:58:419 [169bdbd1][RemoteDebugger] Skipping app 'PID:7033' because it is not active
+2026-12-09 23:37:58:420 [169bdbd1][RemoteDebugger] Skipping app 'PID:32100' because it is not active
