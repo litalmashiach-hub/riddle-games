@@ -1,3 +1,4 @@
+import './audit/boot'; // TEST ONLY: accessibility audit (task 92JeU), never for merging
 // First: a cancelled Web Animation must let go of its screen (freeCancelledAnimations.ts).
 import './freeCancelledAnimations';
 import '@fontsource/fredoka/latin-500.css';
