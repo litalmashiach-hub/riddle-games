@@ -634,6 +634,150 @@
     "card": "Level 1: Wolf and Two Sheep, 3 of 3 stars"
    },
    "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "later win",
+   "delay": 0,
+   "before": {
+    "save": {
+     "level": "wolf-goat-cabbage",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-goat-cabbage",
+     "moves": 6
+    },
+    "stars": {
+     "wolf-two-sheep": 3
+    }
+   },
+   "closedAfterMs": 57,
+   "atClose": {
+    "kind": "won",
+    "save": "cleared"
+   },
+   "after": {
+    "screen": "map",
+    "session": null,
+    "save": "cleared",
+    "copySave": "cleared",
+    "stars": 3,
+    "copyStars": 3,
+    "card": "Level 2: Wolf, Goat and Cabbage, 3 of 3 stars"
+   },
+   "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "replay",
+   "delay": 1500,
+   "before": {
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": {
+     "wolf-two-sheep": 3
+    }
+   },
+   "closedAfterMs": 1501,
+   "after": {
+    "screen": "#/level/wolf-two-sheep",
+    "session": {
+     "level": "wolf-two-sheep",
+     "moves": 6,
+     "status": "playing"
+    },
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": 3,
+    "copyStars": 3
+   },
+   "verdict": "replay came back at 6 moves"
+  },
+  {
+   "app": "fixed",
+   "kind": "replay",
+   "delay": 3000,
+   "before": {
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": {
+     "wolf-two-sheep": 3
+    }
+   },
+   "closedAfterMs": 3019,
+   "after": {
+    "screen": "#/level/wolf-two-sheep",
+    "session": {
+     "level": "wolf-two-sheep",
+     "moves": 6,
+     "status": "playing"
+    },
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": 3,
+    "copyStars": 3
+   },
+   "verdict": "replay came back at 6 moves"
   }
- ]
+ ],
+ "summary": {
+  "control / first win": [
+   "0ms->38ms: map, nothing saved, stars 3"
+  ],
+  "control / later win": [
+   "0ms->37ms: reopened on #/level/wolf-goat-cabbage at 6 moves, stars 3",
+   "150ms->160ms: reopened on #/level/wolf-goat-cabbage at 6 moves, stars 3"
+  ],
+  "fixed / first win": [
+   "0ms->15ms: map, nothing saved, stars 3",
+   "0ms->59ms: map, nothing saved, stars 3",
+   "50ms->?ms: error",
+   "100ms->234ms: map, nothing saved, stars 3",
+   "150ms->187ms: map, nothing saved, stars 3",
+   "200ms->213ms: map, nothing saved, stars 3",
+   "0ms->19ms: map, nothing saved, stars 3",
+   "150ms->178ms: map, nothing saved, stars 3",
+   "0ms->14ms: map, nothing saved, stars 3"
+  ],
+  "fixed / later win": [
+   "0ms->10ms: map, nothing saved, stars 3",
+   "0ms->8ms: map, nothing saved, stars 3",
+   "50ms->64ms: map, nothing saved, stars 3",
+   "100ms->117ms: map, nothing saved, stars 3",
+   "150ms->184ms: map, nothing saved, stars 3",
+   "200ms->214ms: map, nothing saved, stars 3",
+   "0ms->11ms: map, nothing saved, stars 3",
+   "150ms->168ms: map, nothing saved, stars 3",
+   "0ms->57ms: map, nothing saved, stars 3"
+  ],
+  "fixed / replay": [
+   "1500ms->1501ms: replay came back at 6 moves, stars 3",
+   "3000ms->3019ms: replay came back at 6 moves, stars 3"
+  ]
+ }
 }
