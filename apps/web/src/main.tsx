@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client';
 import { reloadSettings } from '@riddle/fx';
 import { onStoredRestored } from '@riddle/engine';
 import { App } from './App';
+import { AGE_CHECK_ON } from './ageCheckSwitch';
 import { hasTestFlag } from './appShell';
 import { restoreBackup } from './backup';
 import './index.css';
@@ -45,3 +46,7 @@ if (restoring) {
 } else {
   draw();
 }
+
+// The optional age check (ageCheck.ts), in the app with its switch on only. The switch is off, the build fixes
+// AGE_CHECK_ON to false, and this line and the whole file it loads are left out of the built game.
+if (AGE_CHECK_ON) void import('./ageCheck').then((m) => m.startAgeCheck());

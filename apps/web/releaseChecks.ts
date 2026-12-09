@@ -23,8 +23,15 @@ import { policyPhrases } from './src/about/privacyPolicy';
  *    hold all three. See src/about/shown.ts and docs/about-screen.md.
  * 4. The page's own name. The built index.html's title and the loading mark's spoken label carry the name
  *    this build shows, and the app's page holds no other name (src/about/pageName.ts).
+ * 5. The optional age check. A build without it (the website always; the app while the switch in
+ *    apps/mobile/ios/AgeCheck.xcconfig is off) holds none of its code: no src/ageCheck.ts and no call to the
+ *    AgeRange plugin. An app build with the switch on must hold both. See src/ageCheckSwitch.ts.
  */
-export function releaseChecks(): Plugin {
+/** The age check's native plugin, as the page names it in a string (AgeRangePlugin.swift, jsName). */
+const AGE_PLUGIN_NAME = 'AgeRange';
+const AGE_PLUGIN_CALL = /["'`]AgeRange["'`]/;
+
+export function releaseChecks(ageCheck = false): Plugin {
   let appBuild = false;
   let mode = '';
   let outDir = '';
@@ -80,6 +87,12 @@ export function releaseChecks(): Plugin {
       if (!appBuild && leaked.length > 0) this.error(`The website build holds ${leaked.length} run(s) of words from the app's privacy policy, the first: "${leaked[0]}". The website must not publish it: see apps/web/src/about/shown.ts.`);
       const lost = phrases.filter((phrase) => !built.includes(phrase));
       if (appBuild && lost.length > 0) this.error(`The app build has lost ${lost.length} run(s) of words of its privacy policy, the first: "${lost[0]}". It must keep the Privacy page whole: see apps/web/src/about/shown.ts.`);
+      // 5. The optional age check: in the bundle exactly when this build was made with it.
+      const ageModule = Object.values(bundle).some((file) => file.type === 'chunk' && Object.keys(file.modules).some((id) => /[\\/]src[\\/]ageCheck\.ts$/.test(id)));
+      const agePlugin = AGE_PLUGIN_CALL.test(built);
+      if (!ageCheck && (ageModule || agePlugin)) this.error(`This build was made without the age check, but holds ${ageModule ? 'src/ageCheck.ts' : `the name of its plugin ("${AGE_PLUGIN_NAME}")`}. Off must change nothing: see src/ageCheckSwitch.ts.`);
+      if (ageCheck && (!ageModule || !agePlugin)) this.error('This build was made with the age check on, but its code is missing from the bundle: see src/ageCheckSwitch.ts.');
+      this.info(ageCheck ? 'age check: on, in this app build' : 'age check: not in this build');
       this.info(appBuild ? 'app build: holds the privacy policy, the contact line and the working name' : 'website build: holds no privacy policy, no contact line and no working name');
       this.info(`open-source notices cover all ${shipped.size} packages in the bundle`);
     },
