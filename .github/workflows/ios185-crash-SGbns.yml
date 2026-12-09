@@ -1,9 +1,11 @@
 name: iOS 18.5 simulator quit, crash report (test only)
 
-# Test branch only. Builds the launch version (27fabe0) and the first-update branch's head (068e41b) for the
-# simulator with Xcode 26.6, and the launch version with Xcode 16.4 as a control, then runs each in a freshly
-# made and erased iPhone 16 Pro simulator of iOS 18.5 (and 18.6 to compare), booted twice so the second boot is
-# clean, and prints every crash report of the app into the job log. Unsigned, no secrets.
+# Test branch only. Second round: builds the launch version (27fabe0) and the mend on
+# claude/first-update-webkit-link (d1c9c0d) with Xcode 26.6, says whether each links libswiftWebKit.dylib, runs the
+# mend in an iOS 26 simulator, then on a hosted Mac with iOS 18.5 and 18.6 simulators: lists where each runtime keeps
+# libswiftWebKit.dylib, runs the mend in fresh iPhone 16 Pro simulators of both, and runs the launch version in iOS
+# 18.5 once more with the library's folder handed to dyld, to show the library is in iOS 18.5 and only the
+# simulator's lookup misses it. Prints every crash report into the job log. Unsigned, no secrets.
 
 on:
   push:
@@ -15,7 +17,7 @@ permissions:
 env:
   PROJ: apps/mobile/ios/App/App.xcodeproj
   LAUNCH: 27fabe0f5d0b63e45477be4047ec53fd22ecbd66
-  FIRST: 068e41bda2473c67c6b065001f615848cd63c46d
+  MEND: d1c9c0def319146c89dc5afea00782219e2441df
 
 jobs:
   build:
@@ -34,45 +36,37 @@ jobs:
       - name: Trees
         run: |
           git worktree add ../launch "$LAUNCH"
-          git worktree add ../first "$FIRST"
+          git worktree add ../mend "$MEND"
+          git -C ../mend log --oneline -2
           cp .github/sgbns/build.sh "$RUNNER_TEMP/"; chmod +x "$RUNNER_TEMP/build.sh"
       - name: Build the launch version
         run: '"$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../launch" launch'
-      - name: Build the first-update head
-        run: '"$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../first" first'
+      - name: Build the mend
+        run: '"$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../mend" mend'
+      - name: Does each link libswiftWebKit
+        run: |
+          for L in launch mend; do
+            ditto -x -k "apps/$L.zip" "$RUNNER_TEMP/x-$L"
+            echo "RESULT $L links libswiftWebKit: $(otool -L "$RUNNER_TEMP/x-$L/App.app/App" | grep -c libswiftWebKit)"
+          done
+      - name: Run the mend in an iOS 26 simulator
+        timeout-minutes: 20
+        run: |
+          RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[-1]["identifier"])')"
+          echo "runtime: $RT"
+          UDID="$(xcrun simctl create sgbns-26 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "$RT")"
+          xcrun simctl bootstatus "$UDID" -b 2>&1 | tail -n 2
+          sleep 20
+          chmod +x .github/sgbns/run.sh
+          .github/sgbns/run.sh mend "$RUNNER_TEMP/x-mend/App.app" "$UDID" "$(basename "$RT")"
+          xcrun simctl shutdown "$UDID"
       - uses: actions/upload-artifact@v4
         with:
           name: apps
           path: apps
 
-  build16:
-    runs-on: macos-15
-    timeout-minutes: 60
-    continue-on-error: true
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Build the launch version with Xcode 16.4 (control)
-        run: |
-          ls -d /Applications/Xcode*.app
-          git worktree add ../launch "$LAUNCH"
-          cp .github/sgbns/build.sh "$RUNNER_TEMP/"; chmod +x "$RUNNER_TEMP/build.sh"
-          "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../launch" launch-xc16
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apps16
-          path: apps
-
   ios18:
-    needs: [build, build16]
-    if: always() && needs.build.result == 'success'
+    needs: build
     runs-on: macos-15
     timeout-minutes: 75
     steps:
@@ -81,24 +75,28 @@ jobs:
         with:
           name: apps
           path: apps
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: apps16
-          path: apps
       - name: Mac and simulators
         run: |
-          sw_vers; xcode-select -p; ls -d /Applications/Xcode*.app
+          sw_vers; xcode-select -p
           xcrun simctl list runtimes | grep -E '^iOS'
           for z in apps/*.zip; do ditto -x -k "$z" "apps/$(basename "$z" .zip)"; done
           ls apps/*/
           chmod +x .github/sgbns/run.sh
+      - name: Where each runtime keeps libswiftWebKit.dylib
+        run: |
+          for RT in iOS-18-5 iOS-18-6; do
+            ROOT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x["runtimeRoot"] for x in json.load(sys.stdin)["runtimes"] if x["identifier"].endswith(sys.argv[1])][0])' "$RT")"
+            echo "$RT root: $ROOT"
+            find "$ROOT" -name 'libswiftWebKit*' 2>/dev/null | sed "s#$ROOT#<root>#" | tee "$RUNNER_TEMP/where-$RT.txt"
+            [ -s "$RUNNER_TEMP/where-$RT.txt" ] || echo "(no file named libswiftWebKit under the runtime root)"
+            echo "$ROOT" > "$RUNNER_TEMP/root-$RT.txt"
+          done
       - name: Run in iOS 18.5 and 18.6, fresh device, clean second boot
         timeout-minutes: 60
         run: |
           set -u
           boot() {
-            xcrun simctl bootstatus "$1" -b 2>&1 | grep -E 'Status=|Finished|already|rror|Migration' | tail -n 4
+            xcrun simctl bootstatus "$1" -b 2>&1 | grep -E 'Status=|Finished|already|rror' | tail -n 2
           }
           for RT in iOS-18-5 iOS-18-6; do
             UDID="$(xcrun simctl create "sgbns-$RT" com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "com.apple.CoreSimulator.SimRuntime.$RT")"
@@ -109,14 +107,18 @@ jobs:
             xcrun simctl shutdown "$UDID"
             echo "second boot:"; boot "$UDID"
             sleep 30
-            echo "booted: $(xcrun simctl list devices | grep "$UDID")"
-            for L in launch first launch-xc16; do
-              [ -d "apps/$L/App.app" ] || { echo "no $L build"; continue; }
-              .github/sgbns/run.sh "$L" "$PWD/apps/$L/App.app" "$UDID" "$RT"
-            done
+            .github/sgbns/run.sh mend "$PWD/apps/mend/App.app" "$UDID" "$RT"
             if [ "$RT" = iOS-18-5 ]; then
-              echo "######## $RT: launch version once more, same boot"
-              .github/sgbns/run.sh launch "$PWD/apps/launch/App.app" "$UDID" "$RT-again"
+              ROOT="$(cat "$RUNNER_TEMP/root-$RT.txt")"
+              LIB="$(grep -m1 'Cryptexes/OS/usr/lib/swift/libswiftWebKit.dylib' "$RUNNER_TEMP/where-$RT.txt" || true)"
+              if [ -n "$LIB" ]; then
+                DIR="$ROOT$(dirname "${LIB#<root>}")"
+                echo "######## launch version with DYLD_FALLBACK_LIBRARY_PATH=$DIR"
+                SIMCTL_CHILD_DYLD_FALLBACK_LIBRARY_PATH="$DIR" .github/sgbns/run.sh launch "$PWD/apps/launch/App.app" "$UDID" "$RT-with-path"
+              else
+                echo "no Cryptexes copy of libswiftWebKit.dylib found in $RT"
+              fi
+              .github/sgbns/run.sh launch "$PWD/apps/launch/App.app" "$UDID" "$RT-plain"
             fi
             xcrun simctl shutdown "$UDID"
             xcrun simctl delete "$UDID"

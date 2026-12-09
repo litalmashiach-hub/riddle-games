@@ -1,6 +1,6 @@
 #!/bin/bash
 # run.sh <label> <app> <udid> <tag>: install the app in a booted simulator, launch it with its console attached,
-# and after 60 s say whether it still runs; print its console, its errors from the system log, a small
+# and 45 s after it has a pid say whether it still runs; print its console, its errors from the system log, a small
 # screenshot, and every new crash report of the app, read by ips.py.
 set -uo pipefail
 L="$1"; APP="$2"; UDID="$3"; TAG="$4"; Q="$(dirname "$0")"
@@ -12,9 +12,12 @@ xcrun simctl install "$UDID" "$APP" || echo "install failed"
 T0="$(date '+%Y-%m-%d %H:%M:%S')"
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$RUNNER_TEMP/console.txt" 2>&1 &
 LP=$!
-for s in $(seq 1 60); do sleep 1; kill -0 $LP 2>/dev/null || { echo "launch command ended after ${s} s"; break; }; done
+# A first launch on a busy hosted Mac can take minutes to hand back a pid: wait for it, then 45 s more.
+for s in $(seq 1 240); do sleep 1; grep -q "^$BUNDLE: [0-9]" "$RUNNER_TEMP/console.txt" && break; kill -0 $LP 2>/dev/null || break; done
+echo "pid line after ${s} s: $(grep -m1 "^$BUNDLE:" "$RUNNER_TEMP/console.txt")"
+for s in $(seq 1 45); do sleep 1; kill -0 $LP 2>/dev/null || { echo "launch command ended ${s} s after the pid"; break; }; done
 RUN="$(xcrun simctl spawn "$UDID" launchctl list | grep -c "$BUNDLE")"
-echo "RESULT $L $TAG: still running after 60 s: $RUN"
+echo "RESULT $L $TAG: still running 45 s after its pid: $RUN"
 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/s.png" >/dev/null 2>&1
 kill $LP 2>/dev/null
 echo "== console (stdout and stderr of the app), last 80 lines"
