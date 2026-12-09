@@ -1,6 +1,7 @@
-name: QA win-close fix probe, first update with the fix and 4402ee9 without it (test only)
+name: QA separate check (PvpUE) of the win-close fix 7708bfb, with 4402ee9 as control (test only)
 
-# TEST ONLY, never for merging. Branch test/win-close-fix-probe-AhX7Q: the probe of test/win-close-probe-B5B8R
+# TEST ONLY, never for merging. A separate check (task PvpUE) re-running, with its own trial list, the probe of branch
+# test/win-close-fix-probe-AhX7Q: the probe of test/win-close-probe-B5B8R
 # (e2e/app/win-close-probe.ts) on the fix of claude/win-close-save-AhX7Q ("fixed", this branch's game code) and on
 # claude/first-update at 4402ee9 without it ("control"), each with the same two read-only TEST ONLY hook lines, at a
 # small and a large iPhone simulator. The app is closed 0 to 200 ms after a winning move, repeated, on a fresh install
@@ -10,17 +11,17 @@ name: QA win-close fix probe, first update with the fix and 4402ee9 without it (
 
 on:
   push:
-    branches: ['test/win-close-fix-probe-AhX7Q']
+    branches: ['test/win-close-qa-PvpUE']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-win-close-fix-probe-${{ github.sha }}
+  group: qa-win-close-qa-PvpUE-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/win-close-fix-probe-AhX7Q-out
+  OUT_BRANCH: test/win-close-qa-PvpUE-out
   # The control build: the first update without the fix. Its two hook lines are taken from this branch.
   LAUNCH_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
   MERGED_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
@@ -89,7 +90,7 @@ jobs:
     # The trials of each simulator, in order (probe-trials): build/kind/delay in ms, kind first win, later win or
     # a replay after Play again.
     env:
-      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 win-close-probe probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app probe-trials=control/first/0+control/later/0+control/later/150+fixed/first/0+fixed/later/0+fixed/first/0+fixed/later/0+fixed/first/50+fixed/later/50+fixed/first/100+fixed/later/100+fixed/first/150+fixed/later/150+fixed/first/200+fixed/later/200+fixed/first/0+fixed/later/0+fixed/first/150+fixed/later/150+fixed/first/0+fixed/later/0+fixed/replay/1500+fixed/replay/3000" }'
+      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 win-close-probe probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app probe-trials=control/later/0+control/replay/0+control/replay/300+fixed/first/0+fixed/later/0+fixed/first/20+fixed/later/20+fixed/first/80+fixed/later/80+fixed/first/120+fixed/later/120+fixed/first/180+fixed/later/180+fixed/replay/0+fixed/replay/100+fixed/replay/300+fixed/replay/1500+fixed/first/0+fixed/later/0+fixed/first/60+fixed/later/60" }'
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
