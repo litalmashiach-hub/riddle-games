@@ -619,6 +619,103 @@
     "card": "Level 2: Wolf, Goat and Cabbage, 3 of 3 stars"
    },
    "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "first win",
+   "delay": 60,
+   "before": {
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": {}
+   },
+   "closedAfterMs": 77,
+   "atClose": {
+    "kind": "won",
+    "save": "cleared"
+   },
+   "after": {
+    "screen": "map",
+    "session": null,
+    "save": "cleared",
+    "copySave": "cleared",
+    "stars": 3,
+    "copyStars": 3,
+    "card": "Level 1: Wolf and Two Sheep, 3 of 3 stars"
+   },
+   "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "later win",
+   "delay": 60,
+   "before": {
+    "save": {
+     "level": "wolf-goat-cabbage",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-goat-cabbage",
+     "moves": 6
+    },
+    "stars": {
+     "wolf-two-sheep": 3
+    }
+   },
+   "closedAfterMs": 77,
+   "atClose": {
+    "kind": "won",
+    "save": "cleared"
+   },
+   "after": {
+    "screen": "map",
+    "session": null,
+    "save": "cleared",
+    "copySave": "cleared",
+    "stars": 3,
+    "copyStars": 3,
+    "card": "Level 2: Wolf, Goat and Cabbage, 3 of 3 stars"
+   },
+   "verdict": "map, nothing saved"
   }
- ]
+ ],
+ "summary": {
+  "control / later win": [
+   "0ms->12ms: map, nothing saved, stars 3"
+  ],
+  "control / replay": [
+   "0ms->0ms: replay came back at 6 moves, stars 3",
+   "300ms->323ms: replay came back at 6 moves, stars 3"
+  ],
+  "fixed / first win": [
+   "0ms->7ms: map, nothing saved, stars 3",
+   "20ms->33ms: map, nothing saved, stars 3",
+   "80ms->?ms: error",
+   "120ms->167ms: map, nothing saved, stars 3",
+   "180ms->190ms: map, nothing saved, stars 3",
+   "0ms->6ms: map, nothing saved, stars 3",
+   "60ms->77ms: map, nothing saved, stars 3"
+  ],
+  "fixed / later win": [
+   "0ms->24ms: map, nothing saved, stars 3",
+   "20ms->36ms: map, nothing saved, stars 3",
+   "80ms->125ms: map, nothing saved, stars 3",
+   "120ms->147ms: map, nothing saved, stars 3",
+   "180ms->194ms: map, nothing saved, stars 3",
+   "0ms->14ms: map, nothing saved, stars 3",
+   "60ms->77ms: map, nothing saved, stars 3"
+  ],
+  "fixed / replay": [
+   "0ms->0ms: replay came back at 6 moves, stars 3",
+   "100ms->101ms: replay came back at 6 moves, stars 3",
+   "300ms->305ms: replay came back at 6 moves, stars 3",
+   "1500ms->1503ms: replay came back at 6 moves, stars 3"
+  ]
+ }
 }
