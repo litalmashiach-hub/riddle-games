@@ -56,11 +56,22 @@ interface Case {
 }
 
 const PEG_X = [-2.7, 0, 2.7];
+/*
+ * How many moves are tapped quickly. The game keeps at most HELD_TAPS_MAX (6) taps waiting, and drops one
+ * more with its short "no" sound, as it is made to. A held tap is taken once the scene has been drawn after
+ * the move: on a phone a frame or two, but here, drawn in software, the frame after each move of level 4
+ * takes about 0.8 s. Twelve taps 0.4 s apart then fill all six places, and whether the twelfth finds one free
+ * is a matter of a few milliseconds: at 667 by 375, where a touch comes down a little sooner, it found none
+ * in 4 runs of 4 (on 27fabe0 and 3fc9614 alike), and the tower stopped one move short with every touch seen.
+ * Eight taps (four moves) still come while a move animates, and leave the waiting line room to spare even
+ * with a full second between a move's end and the next tap taken: only a tap that the game truly loses
+ * makes it short. The limit itself is tested in packages/fx/src/heldTaps.test.ts.
+ */
 /** From levels/10-four-pillar-tower/src/Scene.tsx (PX). */
 const PX = [-3.75, -1.25, 1.25, 3.75];
 const CASES: Case[] = [
-  // Lift and drop: two taps a move, 1.2 s of animation a move.
-  { id: 'tower-of-hanoi', quick: 6, touches: (m) => [[PEG_X[m.from], 0, 0], [PEG_X[m.to], 0, 0]] },
+  // Lift and drop: two taps a move, 1.2 s of animation a move. Four moves, not six (see above).
+  { id: 'tower-of-hanoi', quick: 4, touches: (m) => [[PEG_X[m.from], 0, 0], [PEG_X[m.to], 0, 0]] },
   // The same with four pillars and 1.0 s moves, found by a first-time player as well.
   { id: 'four-pillar-tower', quick: 6, touches: (m) => [[PX[m.from], 0, 0], [PX[m.to], 0, 0]] },
   // One tap a move, on a button that the scene disables while busy (the shared Clickable).
