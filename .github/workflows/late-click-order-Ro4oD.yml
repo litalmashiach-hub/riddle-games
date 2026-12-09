@@ -1,0 +1,121 @@
+name: Late clicks by the order of presses, in the simulator (test only)
+
+# TEST ONLY, never for merging. Branch test/late-click-order-Ro4oD: the head of the draft pull request "Late clicks with
+# no touch number: one touch, one move" (into claude/first-update) with test tools only on top (e2e/app, the read-only
+# test hooks for the app build), built unsigned as the iOS app for the simulator on a hosted Mac. Then, on an iPhone
+# with an iOS before 18.2 (where a click is a plain mouse event with no number of its touch) and on an iPhone with the
+# newest iOS: level 14's lily pads, five patterns where the next touch begins before the first touch's click comes,
+# by real touches through the system, with the scene's own clicks handed over 3 s late by the page hook, and left
+# alone. Results go to the branch test/late-click-order-Ro4oD-out, one folder for each job. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/late-click-order-Ro4oD']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: late-click-order-Ro4oD-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/late-click-order-Ro4oD-out
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  old-ios:
+    needs: [build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 135
+        run: e2e/app/late-order-job.sh old
+      - name: What happened
+        if: always()
+        run: e2e/app/late-order-job.sh summary old || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/late-order-job.sh publish old
+
+  new-ios:
+    needs: [build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 75
+        run: e2e/app/late-order-job.sh new
+      - name: What happened
+        if: always()
+        run: e2e/app/late-order-job.sh summary new || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/late-order-job.sh publish new
