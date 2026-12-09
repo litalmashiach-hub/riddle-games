@@ -102,8 +102,9 @@ export async function allLossCases(): Promise<LossCase[]> {
 /** Sounds of an undo itself: pieces going back to where they were. Named by the game's function that plays them. */
 export const PIECES_GOING_BACK: Record<string, RegExp> = {
   'twelve-coins': /^clink\b/,
-  'firefly-jars': /<onLand\b/,
-  'firefly-rainbow': /<onLand\b/,
+  // Named from the scene's frame loop (`current`) or from a sound function of its own, by how the build names them.
+  'firefly-jars': /(^|<)onLand\b/,
+  'firefly-rainbow': /(^|<)onLand\b/,
   // A tile sliding back: its poof as it starts, its click as it lands.
   'picture-tiles': /^(poof<current|click<onEnd)\b/,
   'family-portrait': /^(poof<current|(click|select)<onEnd)\b/,
