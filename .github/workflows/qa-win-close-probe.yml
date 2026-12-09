@@ -56,7 +56,7 @@ jobs:
           set -o pipefail
           git fetch --depth=1 origin "$LAUNCH_SHA"
           git worktree add "$RUNNER_TEMP/launch" "$LAUNCH_SHA"
-          git diff HEAD~1 HEAD -- apps/mobile/capacitor.config.ts apps/web/src/appShell.ts > "$RUNNER_TEMP/hooks.patch"
+          git diff 7708bfb1c79b78ffec2f90a4d7aa5393b9aca7d2 HEAD -- apps/mobile/capacitor.config.ts apps/web/src/appShell.ts > "$RUNNER_TEMP/hooks.patch"
           cat "$RUNNER_TEMP/hooks.patch"
           git -C "$RUNNER_TEMP/launch" apply "$RUNNER_TEMP/hooks.patch"
           git -C "$RUNNER_TEMP/launch" diff --stat
