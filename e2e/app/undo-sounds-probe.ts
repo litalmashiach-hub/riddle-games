@@ -312,7 +312,7 @@ export async function undoSoundsProbe(c: Ctx) {
     return res;
   };
 
-  const part = async (appName: string, kind: string, levelSpec: string) => {
+  const part = async (appName: string, kind: string, levelSpec: string, reps = 1) => {
     const app = c.apps.find((a) => a.name === appName);
     if (!app) throw new Error(`no build named ${appName}`);
     const music = kind === 'music';
@@ -326,7 +326,7 @@ export async function undoSoundsProbe(c: Ctx) {
     const want = (id: string, n: number) =>
       levelSpec === 'all' || !levelSpec ? true : levelSpec === 'rest' ? !done[key].has(id) : levelSpec.split(',').map(Number).includes(n);
 
-    if (kind === 'losses' || kind === 'music') {
+    if (kind === 'losses' || kind === 'music' || kind === 'instant') {
       const list = kind === 'music' ? cases.filter((x) => x.level.number === Number(levelSpec || 5) && !x.kind) : cases.filter((x) => want(x.level.id, x.level.number));
       for (const { level, path, kind: lossKind } of list) {
         const t: any = { level: level.number, id: level.id, loss: lossKind ?? 'loss', results: [] };
@@ -368,7 +368,10 @@ export async function undoSoundsProbe(c: Ctx) {
           }
           const losing = path[path.length - 1];
           const end = await page.evaluate(() => ((window as any).__riddle.getState().level.endDelayMs ?? 400) as number);
-          const modes = music ? ['mid', 'restart', 'mid', 'restart'] : ['early', 'mid', 'card', 'restart'];
+          // "instant": the losing move is made in the very touch that takes it back, as the finger comes down on Undo or
+          // Restart (pointerdown), and the take-back follows with that touch's click: the loss is taken back within a
+          // tenth of a second or so, as fast as a person can, whatever a touch call costs on this Mac.
+          const modes = music ? ['mid', 'restart', 'mid', 'restart'] : kind === 'instant' ? Array.from({ length: reps }, () => ['instant', 'instant-restart']).flat() : ['early', 'mid', 'card', 'restart'];
           for (const mode of modes) {
             const r: any = { mode };
             t.results.push(r);
@@ -378,14 +381,41 @@ export async function undoSoundsProbe(c: Ctx) {
               if (!music) await settle();
               else await sleep(1500);
               let box: any = null;
-              if (mode !== 'card') box = await buttonBox(mode === 'restart' ? 'Restart' : 'Undo', false);
+              const instant = mode.startsWith('instant');
+              if (mode !== 'card') box = await buttonBox(mode === 'restart' || mode === 'instant-restart' ? 'Restart' : 'Undo', false);
               const m0 = await marksCount();
-              const loss = await page.evaluate((mv) => {
-                const q = (window as any).__qa;
-                q.mark('loss');
-                (window as any).__riddle.getState().play(mv);
-                return { clock: q.clock() as number, seq: q.recs.length as number, kind: (window as any).__riddle.getState().status.kind as string };
-              }, losing);
+              let loss: { clock: number; seq: number; kind: string; ev?: string };
+              if (instant) {
+                await page.evaluate((mv) => {
+                  const w = window as any;
+                  w.__qaLoss = null;
+                  const go = (e: Event) => {
+                    if (w.__qaLoss) return;
+                    const q = w.__qa;
+                    q.mark('loss');
+                    const clock = q.clock();
+                    const seq = q.recs.length;
+                    w.__riddle.getState().play(mv);
+                    w.__qaLoss = { clock, seq, kind: w.__riddle.getState().status.kind, ev: e.type };
+                    window.removeEventListener('pointerdown', go, true);
+                    window.removeEventListener('touchstart', go, true);
+                  };
+                  window.addEventListener('pointerdown', go, true);
+                  window.addEventListener('touchstart', go, true);
+                  return true;
+                }, losing);
+                if (!box) throw new Error('no button to touch');
+                await backend.tap(box.x + box.width / 2, box.y + box.height / 2);
+                await page.waitForFunction(() => !!(window as any).__qaLoss, undefined, { timeout: 15_000 });
+                loss = await page.evaluate(() => (window as any).__qaLoss);
+                r.lossEvent = loss.ev;
+              } else
+                loss = await page.evaluate((mv) => {
+                  const q = (window as any).__qa;
+                  q.mark('loss');
+                  (window as any).__riddle.getState().play(mv);
+                  return { clock: q.clock() as number, seq: q.recs.length as number, kind: (window as any).__riddle.getState().status.kind as string };
+                }, losing);
               r.lossStatus = loss.kind;
               if (mode === 'card') {
                 await page.waitForFunction(() => Array.from(document.querySelectorAll('[role=dialog],[role=alertdialog],dialog')).some((d) => /Oh no!/.test(d.textContent ?? '') && d.getBoundingClientRect().width > 0), undefined, { timeout: 60_000 });
@@ -394,8 +424,9 @@ export async function undoSoundsProbe(c: Ctx) {
                 r.cardButton = box ? 'found' : 'none';
               } else if (mode === 'mid') await sleep(800);
               if (!box) throw new Error(`no ${mode === 'restart' ? 'Restart' : 'Undo'} button to touch`);
-              await backend.tap(box.x + box.width / 2, box.y + box.height / 2);
+              if (!instant) await backend.tap(box.x + box.width / 2, box.y + box.height / 2);
               const tb = await waitMark('takeback', m0);
+              if (tb.seq < loss.seq || tb.clock < loss.clock) throw new Error('the take-back came before the loss');
               await sleep(3500);
               r.takeBackAfterLossS = +(tb.clock - loss.clock).toFixed(3);
               r.takeBackEvent = tb.ev;
@@ -545,10 +576,10 @@ export async function undoSoundsProbe(c: Ctx) {
   };
 
   for (const step of c.plan.split('+').filter(Boolean)) {
-    const [app, kind, levels] = step.split(':');
+    const [app, kind, levels, reps] = step.split(':');
     const t0 = Date.now();
     try {
-      await part(app, kind, levels ?? '');
+      await part(app, kind, levels ?? '', Number(reps || 1));
     } catch (e) {
       log(`undo-sounds part ${step} stopped: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
       found.parts.push({ step, error: String(e).slice(0, 600) });

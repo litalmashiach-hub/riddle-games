@@ -154,6 +154,8 @@ export const SOUND_METER = () => {
         const at = Math.max(when ?? 0, now);
         const buffer = typeof AudioBufferSourceNode === 'function' && this instanceof AudioBufferSourceNode ? this.buffer : null;
         const rec = { t: performance.now(), clock: now, seq: recs.length, name: names() || '?', when: at, stops: [] as number[][], natural: buffer && !(this as any).loop ? at + (rest[1] ?? buffer.duration) : Infinity, ev: W.event?.type ?? '', heard: false };
+        // The raw stack of the first sounds, to see how this engine writes it (names come out empty in WebKit).
+        if (recs.length < 40) (rec as any).raw = (new Error().stack ?? '').split('\n').slice(0, 8).map((l: string) => l.slice(0, 120));
         this.__rec = rec;
         recs.push(rec);
         const r = start.call(this, when, ...rest);
