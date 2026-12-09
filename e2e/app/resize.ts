@@ -186,15 +186,63 @@ export class Resizer {
   screenT: { toDevice(p: { x: number; y: number }): { x: number; y: number }; toPage(p: { x: number; y: number }): { x: number; y: number }; name: string } | null = null;
   keepScreenTransform() {
     this.screenT = this.b.transform ? { ...this.b.transform } : null;
-    this.log(`screen transform kept: ${this.screenT?.name ?? 'none'}`);
+    this.full = this.b.size();
+    this.log(`screen transform kept: ${this.screenT?.name ?? 'none'}; full screen ${this.full.width}x${this.full.height}`);
+  }
+  /** The window's top left corner on the screen, in the interface's points, as last found by touches. */
+  origin: { x: number; y: number } = { x: 0, y: 0 };
+  full: { width: number; height: number } | null = null;
+
+  /**
+   * XCTest reports the window at 0, 0 even when the system has moved it (iPadOS 27 recentres a window after each
+   * resize), so the window's place is found by touches: a clear sheet covers the page, points near the screen's
+   * middle (never the dock's edge) are touched one by one, and the first touch that the page sees gives the place.
+   */
+  async findOrigin(): Promise<string> {
+    if (!this.full) return 'no full-screen size';
+    await this.b.measure();
+    const { width: W, height: H } = this.b.size();
+    const F = this.full;
+    const guesses: { x: number; y: number }[] = [];
+    // first the middle of where the window was, then the middle of the screen, then a ring around it
+    guesses.push({ x: this.origin.x + W / 2, y: this.origin.y + H / 2 });
+    guesses.push({ x: F.width / 2, y: F.height / 2 });
+    for (const [fx, fy] of [[0.4, 0.45], [0.6, 0.55], [0.35, 0.6], [0.65, 0.4], [0.5, 0.3], [0.5, 0.7], [0.3, 0.35], [0.7, 0.65]]) {
+      guesses.push({ x: F.width * fx, y: F.height * fy });
+    }
+    await this.b.exec(`() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; }`);
+    const tried: string[] = [];
+    let found: { x: number; y: number } | null = null;
+    try {
+      for (const g of guesses) {
+        const i = { x: Math.round(g.x), y: Math.round(g.y) };
+        const d = this.dev(i);
+        await this.b.exec('() => { window.__appTouches.length = 0; return true; }');
+        await this.native(async () => { await this.b.driver.execute('mobile: tap', { x: Math.round(d.x), y: Math.round(d.y) }); });
+        await sleep(900);
+        const t = await this.b.exec<{ x: number; y: number }[]>('() => window.__appTouches.map((t) => ({ x: t.x, y: t.y }))');
+        const seen = t[t.length - 1];
+        tried.push(`${i.x},${i.y}->${seen ? `${Math.round(seen.x)},${Math.round(seen.y)}` : 'none'}`);
+        if (seen && Number.isFinite(seen.x)) {
+          found = { x: i.x - seen.x, y: i.y - seen.y };
+          break;
+        }
+      }
+    } finally {
+      await this.b.exec(`() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; }`);
+    }
+    if (found) this.origin = { x: Math.round(found.x), y: Math.round(found.y) };
+    return `window place by touches: ${found ? `${this.origin.x}, ${this.origin.y}` : 'not found'} (${tried.join('; ')})`;
   }
   private dev(p: { x: number; y: number }) {
     return this.screenT ? this.screenT.toDevice(p) : p;
   }
 
   /** Sets the backend's touch transform for a window at `win`, and checks it by two touches on a clear sheet. */
-  async calibrateWindow(win: Rect | null) {
-    const o = win ? { x: win.x, y: win.y } : { x: 0, y: 0 };
+  async calibrateWindow(_win: Rect | null) {
+    const how = await this.findOrigin();
+    this.log(how);
+    const o = this.origin;
     const T = this.screenT;
     const cand = {
       name: `screen ${T?.name ?? 'same'}, window at ${Math.round(o.x)}, ${Math.round(o.y)}`,
@@ -230,12 +278,15 @@ export class Resizer {
   async resizeTo(w: number, h: number, name: string) {
     const before = await this.pageSize();
     const r = await this.rects();
-    const win = r.window ?? r.app;
-    if (!win) throw new Error('no window rect');
+    const rep = r.window ?? r.app;
+    if (!rep) throw new Error('no window rect');
+    // the size is XCTest's, the place is the one found by touches
+    const win = { x: this.origin.x, y: this.origin.y, width: before.width || rep.width, height: before.height || rep.height };
     let got = null;
     for (const corner of [4, 10, 18]) {
       const from = { x: win.x + win.width - corner, y: win.y + win.height - corner };
-      const to = { x: win.x + w - corner, y: win.y + h - corner };
+      const F = this.full ?? { width: 1e5, height: 1e5 };
+      const to = { x: Math.min(win.x + w - corner, F.width - 6), y: Math.min(win.y + h - corner, F.height - 6) };
       const a = this.dev(from);
       const b = this.dev(to);
       await this.native(async () => {
@@ -251,7 +302,7 @@ export class Resizer {
     }
     const now = await this.rects();
     const cal = await this.calibrateWindow(now.window ?? now.app);
-    this.log(`${name}: asked ${w}x${h}, got ${got ? `${got.width}x${got.height}` : 'no change'}; window now ${JSON.stringify(now.window)}, app ${JSON.stringify(now.app)}; calibration ${cal}`);
-    return { asked: [w, h], got: got ? [got.width, got.height] : null, window: now.window, calibration: cal };
+    this.log(`${name}: asked ${w}x${h}, got ${got ? `${got.width}x${got.height}` : 'no change'}; window now ${JSON.stringify(now.window)} at ${this.origin.x}, ${this.origin.y} on the screen; calibration ${cal}`);
+    return { asked: [w, h], got: got ? [got.width, got.height] : null, window: now.window, origin: { ...this.origin }, calibration: cal };
   }
 }
