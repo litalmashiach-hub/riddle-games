@@ -21,8 +21,6 @@ concurrency:
 
 env:
   OUT_BRANCH: test/win-close-fix-probe-AhX7Q-out
-  # The trials of each simulator, in order: build/kind/delay in ms (kind: first win, later win, replay after Play again).
-  TRIALS: 'control/first/0+control/later/0+control/later/150+fixed/first/0+fixed/later/0+fixed/first/0+fixed/later/0+fixed/first/50+fixed/later/50+fixed/first/100+fixed/later/100+fixed/first/150+fixed/later/150+fixed/first/200+fixed/later/200+fixed/first/0+fixed/later/0+fixed/first/150+fixed/later/150+fixed/first/0+fixed/later/0+fixed/replay/1500+fixed/replay/3000'
   # The control build: the first update without the fix. Its two hook lines are taken from this branch.
   LAUNCH_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
   MERGED_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
@@ -88,8 +86,10 @@ jobs:
             sim: 'iPhone SE (3rd generation)'
           - label: iphone-pro-max-win-close-fix
             sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+    # The trials of each simulator, in order (probe-trials): build/kind/delay in ms, kind first win, later win or
+    # a replay after Play again.
     env:
-      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 win-close-probe probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app probe-trials=${{ env.TRIALS }}" }'
+      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 win-close-probe probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app probe-trials=control/first/0+control/later/0+control/later/150+fixed/first/0+fixed/later/0+fixed/first/0+fixed/later/0+fixed/first/50+fixed/later/50+fixed/first/100+fixed/later/100+fixed/first/150+fixed/later/150+fixed/first/200+fixed/later/200+fixed/first/0+fixed/later/0+fixed/first/150+fixed/later/150+fixed/first/0+fixed/later/0+fixed/replay/1500+fixed/replay/3000" }'
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
