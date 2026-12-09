@@ -66,14 +66,21 @@ const PEG_X = [-2.7, 0, 2.7];
  * Eight taps (four moves) still come while a move animates, and leave the waiting line room to spare even
  * with a full second between a move's end and the next tap taken: only a tap that the game truly loses
  * makes it short. The limit itself is tested in packages/fx/src/heldTaps.test.ts.
+ *
+ * Level 10 (four pillars, 1.0 s moves) is tapped the same way, four moves, for the same reason. With six it
+ * filled all six places in 7 of 8 runs with the browser's CPU slowed fourfold, and in the eighth the twelfth
+ * tap found none, so the tower stopped a move short with all 12 touches seen. It holds by the order of
+ * events, not by the clock: the first of eight taps is taken at once, so a refused tap needs the other
+ * seven all waiting, which means the scene was not drawn once in the whole run of taps, the lift of the
+ * first move included. A lost tap still leaves the tower a move short.
  */
 /** From levels/10-four-pillar-tower/src/Scene.tsx (PX). */
 const PX = [-3.75, -1.25, 1.25, 3.75];
 const CASES: Case[] = [
   // Lift and drop: two taps a move, 1.2 s of animation a move. Four moves, not six (see above).
   { id: 'tower-of-hanoi', quick: 4, touches: (m) => [[PEG_X[m.from], 0, 0], [PEG_X[m.to], 0, 0]] },
-  // The same with four pillars and 1.0 s moves, found by a first-time player as well.
-  { id: 'four-pillar-tower', quick: 6, touches: (m) => [[PX[m.from], 0, 0], [PX[m.to], 0, 0]] },
+  // The same with four pillars and 1.0 s moves, found by a first-time player as well. Four moves too.
+  { id: 'four-pillar-tower', quick: 4, touches: (m) => [[PX[m.from], 0, 0], [PX[m.to], 0, 0]] },
   // One tap a move, on a button that the scene disables while busy (the shared Clickable).
   { id: 'firefly-lanterns', quick: 99, touches: (m) => [padPos(m.cell)], overlapUnsure: true },
 ];
