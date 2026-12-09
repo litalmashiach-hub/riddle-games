@@ -535,8 +535,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const anim = useRef<Anim | null>(null);
   const gags = useRef<{ kind: GagKind; t0: number }[]>(FLASKS.map(() => ({ kind: 'burp' as GagKind, t0: -1e9 })));
   const gagEvents = useRef<GagEvent[]>([]);
-  /** A gag's words still to come (the empty flask's "plip…"). */
+  /** A gag's words and sounds still to come (the empty flask's "plip…", the burp's poof). */
   const gagTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Counts up each time Undo or Restart ends every gag at once (GagFx clears what is left of them). */
+  const gagsEnded = useRef(0);
   const potion = useRef(POTION.clone());
   const [shake, setShake] = useState(0);
   const [reaction, setReaction] = useState<{ mood: AlchemistMood; quip?: string; id: number } | null>(null);
@@ -544,6 +546,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const path = useRef<string[]>([rules.key(state)]);
   const winBlend = useRef(0);
   const lastCount = useRef(moveCount);
+  const lastReset = useRef(resetCount);
   const shown = useShownLevels(state, anim);
   const won = status.kind === 'won';
   const over = status.kind !== 'playing';
@@ -551,7 +554,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // Start the pour animation before the next frame, so levels never jump.
   useLayoutEffect(() => {
     const forward = moveCount > lastCount.current;
+    // Undo (fewer moves) or Restart (a new reset): the game is taken back.
+    const back = moveCount < lastCount.current || resetCount !== lastReset.current;
     lastCount.current = moveCount;
+    lastReset.current = resetCount;
+    if (back) endGags();
     setSelected(null);
     const k = rules.key(state);
     const wasted = forward && path.current.slice(0, moveCount).includes(k) && rules.status(state).kind === 'playing';
@@ -561,10 +568,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       anim.current = { start: performance.now(), move: lastMove, prev: previous, next: state };
       // A new pour: the last gag's words are done. With Reduce Motion on a pour can start straight after a
       // gag (gagTimes.ts), and its "plip…" or quip must not come up over the flasks as they pour.
-      gagTimers.current.forEach(clearTimeout);
-      gagTimers.current = [];
-      setNote(null);
-      setReaction((r) => (r && (r.mood === 'facepalm' || r.mood === 'shrug') ? null : r));
+      endGagWords();
       const timers = [setTimeout(() => glug(LEVEL_END - LEVEL_START), LEVEL_START)];
       // Back where you already were: the alchemist gets dizzy.
       if (wasted)
@@ -609,6 +613,25 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     potion.current.copy(POTION_GLOW).lerp(GOLD_GLOW, winBlend.current);
   });
 
+  /** The gags' words are over: the one on screen, the alchemist's quip about it and those still to come. */
+  function endGagWords() {
+    gagTimers.current.forEach(clearTimeout);
+    gagTimers.current = [];
+    setNote(null);
+    setReaction((r) => (r && (r.mood === 'facepalm' || r.mood === 'shrug') ? null : r));
+  }
+
+  /**
+   * Undo or Restart: every gag is over at once. Its words go, a flask that burps or hangs upside down rights itself
+   * (and holds no tap), and its drops, smoke ring and moth go. The game is back to a move that no gag belongs to.
+   */
+  function endGags() {
+    endGagWords();
+    gags.current = FLASKS.map(() => ({ kind: 'burp' as GagKind, t0: -1e9 }));
+    gagEvents.current = [];
+    gagsEnded.current++;
+  }
+
   // Taps wait only while a gag's flask moves; with Reduce Motion on it stays still, so a tap is taken at once (gagTimes.ts).
   const gagBusy = () => gagHoldsTaps(gags.current, performance.now(), reducedMotion());
 
@@ -621,7 +644,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     gagTimers.current = [];
     if (kind === 'burp') {
       sfx.burp();
-      setTimeout(sfx.poof, 120);
+      gagTimers.current.push(setTimeout(sfx.poof, 120));
       setShake((n) => n + 1);
       gagEvents.current.push({ kind, at: [X[f], PEDESTAL + mouthH(f), 0], floor: PEDESTAL, t0 });
       setNote({ f, text: 'BURP!', tone: 'gold', id: Math.random() });
@@ -684,7 +707,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       ))}
       <Stream anim={anim} shown={shown} winBlend={winBlend} />
-      <GagFx events={gagEvents} potion={potion} />
+      <GagFx events={gagEvents} potion={potion} ended={gagsEnded} />
 
       {selected !== null && !busy && <HintRing position={[X[selected], 0.04, 0]} radius={0.82} color="#7ee0b0" />}
       {hintFlask !== null && !busy && !over && <HintRing position={[X[hintFlask], 0.05, 0]} radius={0.95} />}
