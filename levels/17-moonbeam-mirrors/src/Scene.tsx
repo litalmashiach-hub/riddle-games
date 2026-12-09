@@ -6,6 +6,7 @@ import { HintRing, PlaceLabels, type PlaceLabel } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { moonSfx, useSoundUnlock } from './audio';
+import { beamChimes, quietAfter, type Counts } from './chimes';
 import { BEAM_RENDER_ORDER, Beam } from './Beam';
 import { TurnPreview } from './Preview';
 import { Fireflies, LagoonShore, NightWater } from './Lagoon';
@@ -56,14 +57,16 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   const lastReset = useRef(resetCount);
   const litFlowers = useRef<boolean[]>(LAYOUT.flowers.map(() => false));
   const litMirrors = useRef<boolean[]>(LAYOUT.mirrors.map(() => false));
-  // An undo snaps the beam back, and the flowers on it light again at once and without a chime: the level is as it
-  // was, also after a loss, when the toad's sneeze or the setting moon put them out.
+  // An undo puts the beam back, and the flowers and crystals on it light again without a chime: the level is as it
+  // was, also after a loss, when the toad's sneeze or the setting moon put them out, and also when the beam grows
+  // again from the lantern (an undo back to the first turn). A new move or a restart ends it (chimes.ts).
   // Worked out during render, so the first frame drawn after the undo already knows.
   const quietRelight = useRef(false);
-  const counted = useRef({ moves: moveCount, resets: resetCount });
+  const counted = useRef<Counts>({ moves: moveCount, resets: resetCount });
   if (counted.current.moves !== moveCount || counted.current.resets !== resetCount) {
-    if (moveCount < counted.current.moves && resetCount === counted.current.resets) quietRelight.current = true;
-    counted.current = { moves: moveCount, resets: resetCount };
+    const now = { moves: moveCount, resets: resetCount };
+    quietRelight.current = quietAfter(counted.current, now, quietRelight.current);
+    counted.current = now;
   }
 
   // The opening beam waits for the rules card to go, so its chimes follow the player's first tap and are heard.
@@ -172,21 +175,23 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     }
     power.current = THREE.MathUtils.damp(power.current, dark ? 0 : 1, blown ? 14 : moonPhase ? 2 : 6, dt);
     const rv = reveal.current;
-    const quiet = quietRelight.current;
-    path.flowerAt.forEach((d, i) => {
-      const on = rv >= d - 0.01;
-      if (on && !litFlowers.current[i] && !over && !quiet) moonSfx.bloom(i);
-      litFlowers.current[i] = on && !dark;
+    const chimes = beamChimes({
+      reveal: rv,
+      total: path.total,
+      flowerAt: path.flowerAt,
+      mirrorAt: path.mirrorAt,
+      litFlowers: litFlowers.current,
+      litMirrors: litMirrors.current,
+      over,
+      dark,
+      growing: !!grow.current,
+      quiet: quietRelight.current,
     });
-    // The quiet relight ends on the first frame that shows the whole beam, undimmed.
-    if (quiet && !dark && rv >= path.total) quietRelight.current = false;
+    for (const i of chimes.blooms) moonSfx.bloom(i);
+    for (let n = 0; n < chimes.pings; n++) moonSfx.ping();
+    quietRelight.current = chimes.quiet;
     const nowSettled = !grow.current && reveal.current >= path.total - 0.01;
     if (nowSettled !== settled) setSettled(nowSettled);
-    path.mirrorAt.forEach((d, i) => {
-      const on = rv >= d - 0.01;
-      if (on && !litMirrors.current[i] && (grow.current || rv < path.total)) moonSfx.ping();
-      litMirrors.current[i] = on && !dark;
-    });
     const set = moonPhase ? 1.25 : frac;
     const tx = -2.2 - set * 2.6;
     const tz = -6.6 - set * 4.5;
