@@ -227,9 +227,19 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   later start, the two are merged: each level's best stars, every guide seen. A late answer puts the stars and
   settings on screen (`App.tsx`, `main.tsx`). Reset progress is never merged: it replaces the copy's stars. A
   read that fails leaves that entry's copy alone for the rest of the run.
+- When both stores hold progress and they differ, the start keeps the newer, judged by order and content, never by
+  the clock (`newerProgressText` in `packages/engine/src/backup.ts`). Either store can miss the last save: the web
+  view's storage can lose a write and keep older stars, and the app's own copy is written one bridge round trip
+  later, so an app ended at once misses it. So in the app the stored progress counts the resets (`resets`, left out
+  while 0, never shown to the game): the side reset more often is newer and wins whole; with the same count, each
+  level keeps its best stars from either side, and every guide seen in either. A damaged side gives way to a good
+  one. The launch version reads all of this as before (it keeps unknown fields), but its own Reset progress stores
+  no count. The settings and an unfinished level's moves still go by the web storage when it has them.
 - The website build holds none of it: no plugin is loaded, and its storage is as before.
 
 `packages/engine/src/backup.test.ts` checks the logic, a slow read and one that never answers included;
+`packages/engine/src/backupNewer.test.ts` checks which copy the start keeps, in every mix of missing, damaged,
+launch-version and newer copies;
 `e2e/tests/progress-backup.spec.ts` checks the app build with a stand-in for the native store, also with a read
 that never answers and one that answers late. In the built app on a simulator: win a level, end the
 app, delete the web view's `localStorage` file (`Library/WebKit/<bundle id>/WebsiteData/Default/…/LocalStorage`),
