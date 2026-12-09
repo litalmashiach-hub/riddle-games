@@ -1,0 +1,133 @@
+name: QA undo sounds in Safari's engine, first update with #224 and 4402ee9 without it (test only)
+
+# TEST ONLY, never for merging. Branch test/undo-sounds-webkit-FKnPZ: claude/first-update at 4402ee9 with #224
+# (df55143) merged ("fixed", commit 5afa283), and 4402ee9 alone ("control"), each built as the iOS app with the same
+# read-only test hooks and the same listening meter (e2e/app/sound-meter.ts), played in the iPhone simulator's web
+# view (WebKit) at a small and a large iPhone: every loss taken back by Undo and Restart touches, level 8's planned
+# drop, wins after an Undo, and the music through a take-back (e2e/app/undo-sounds-probe.ts). Results go to the
+# branch test/undo-sounds-webkit-FKnPZ-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/undo-sounds-webkit-FKnPZ']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-undo-sounds-webkit-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/undo-sounds-webkit-FKnPZ-out
+  # The control build: the first update without the fix. Its two hook lines are taken from this branch.
+  LAUNCH_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
+  # The trial merge of #224 onto 4402ee9: the game code of the "fixed" build.
+  TRIAL_SHA: 5afa283b7ec24284bbb14a7e8525b874b8c97628
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: |
+          git log -5 --format='%H tree %T %s'
+          echo "game code of the fixed build differs from the trial merge only in these files (test hooks):"
+          git diff --stat "$TRIAL_SHA" HEAD -- apps packages levels
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The first update with #224, with the read-only test hooks and the meter
+        run: |
+          set -o pipefail
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 5
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: Control, 4402ee9 without #224, with the same hook lines and meter
+        run: |
+          set -o pipefail
+          git fetch --depth=1 origin "$LAUNCH_SHA"
+          git worktree add "$RUNNER_TEMP/launch" "$LAUNCH_SHA"
+          git diff "$TRIAL_SHA" HEAD -- apps/mobile/capacitor.config.ts apps/web/src/appShell.ts > "$RUNNER_TEMP/hooks.patch"
+          cat "$RUNNER_TEMP/hooks.patch"
+          git -C "$RUNNER_TEMP/launch" apply "$RUNNER_TEMP/hooks.patch"
+          git -C "$RUNNER_TEMP/launch" diff --stat
+          (cd "$RUNNER_TEMP/launch" && pnpm install --frozen-lockfile && VITE_APP_TEST_HOOKS=1 pnpm build:app)
+          APP_DIST="$RUNNER_TEMP/launch/apps/web/dist-app" npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          (cd "$RUNNER_TEMP/launch" && CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios)
+          xcodebuild -project "$RUNNER_TEMP/launch/apps/mobile/ios/App/App.xcodeproj" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/launch/build/ios" CODE_SIGNING_ALLOWED=NO build | tail -n 5
+          tar -czf app-launch.tgz -C "$RUNNER_TEMP/launch/build/ios/Build/Products/Release-iphonesimulator" App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps
+          path: |
+            app.tgz
+            app-launch.tgz
+
+  probe:
+    needs: [build]
+    runs-on: macos-26
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iphone-se-undo-sounds
+            sim: 'iPhone SE (3rd generation)'
+          - label: iphone-pro-max-undo-sounds
+            sim: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+    # The parts in order: the control's telling levels and level 8 first, then everything on the fix, then the rest
+    # of the control, so that a run cut short still holds both sides.
+    env:
+      PLAN: '{ "label": "${{ matrix.label }}", "sim": "${{ matrix.sim }}", "orient": "-", "levels": "none", "flags": "fps=6 undo-plan=control:losses:5,14,15,18+control:l8:2+fixed:losses:all+fixed:l8:2+fixed:wins:1,5,13+fixed:music:5+control:wins:1,5,13+control:music:5+control:losses:rest probe-apps=fixed=build/ios/Build/Products/Release-iphonesimulator/App.app+control=build/ios-launch/App.app" }'
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: The Mac's sound output (the simulator plays through it)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          mkdir -p "out/${{ matrix.label }}"
+          system_profiler SPAudioDataType | tee "out/${{ matrix.label }}/audio-before.txt"
+          if ! grep -q "Output Channels" "out/${{ matrix.label }}/audio-before.txt"; then
+            echo "no sound output: adding a virtual one (BlackHole), so that the sound engine's clock runs"
+            brew install --cask blackhole-2ch || true
+            sudo killall coreaudiod || true
+            sleep 5
+          fi
+          system_profiler SPAudioDataType | tee "out/${{ matrix.label }}/audio-after.txt"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps
+      - name: The control build beside the fixed one
+        run: mkdir -p build/ios-launch && tar -xzf app-launch.tgz -C build/ios-launch && ls build/ios-launch
+      - name: Probe in the simulator
+        timeout-minutes: 320
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -h "undo-sounds\|ERROR\|run stopped" "out/${{ matrix.label }}/run-log.txt" | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/app/ipad-job.sh publish
