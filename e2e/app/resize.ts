@@ -91,7 +91,9 @@ export class Resizer {
     const file = join(this.out, 'shots', `resize-${name}.png`);
     await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', file]);
     const jpg = file.replace(/\.png$/, '.jpg');
-    await sh('sips', ['-Z', '1400', '-s', 'format', 'jpeg', '-s', 'formatOptions', '70', file, '--out', jpg]);
+    // The simulator's picture is the screen as it is built (an iPad upright); turned back to how the game is held.
+    const turn = this.screenT && /turned right/.test(this.screenT.name) ? ['-r', '270'] : this.screenT && /turned left/.test(this.screenT.name) ? ['-r', '90'] : [];
+    await sh('sips', [...turn, '-Z', '1400', '-s', 'format', 'jpeg', '-s', 'formatOptions', '70', file, '--out', jpg]);
     await sh('rm', ['-f', file]);
     let layout: unknown = null;
     try {
@@ -157,8 +159,13 @@ export class Resizer {
       await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', join(this.out, 'shots', 'settings-multitasking.png')]);
       await sh('sips', ['-Z', '1200', '-s', 'format', 'jpeg', join(this.out, 'shots', 'settings-multitasking.png'), '--out', join(this.out, 'shots', 'settings-multitasking.jpg')]);
       await sh('rm', ['-f', join(this.out, 'shots', 'settings-multitasking.png')]);
+      // An app that was open full screen stays at full size when the mode changes: start it again, so that it
+      // opens as a window, as it would for a player who had turned the mode on before.
+      await d.execute('mobile: terminateApp', { bundleId: this.bundleId }).catch((e: unknown) => said.push(`terminate: ${String(e).slice(0, 120)}`));
+      await sleep(2500);
       await d.execute('mobile: activateApp', { bundleId: this.bundleId });
-      await sleep(5000);
+      await sleep(8000);
+      said.push('app started again');
     });
     const after = await sh('xcrun', ['simctl', 'spawn', this.udid, 'defaults', 'read', 'com.apple.springboard']);
     const keys = (t: string) => new Set(t.split('\n').map((l) => l.trim()).filter((l) => /=/.test(l)));
