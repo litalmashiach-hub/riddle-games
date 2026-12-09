@@ -227,6 +227,12 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   later start, the two are merged: each level's best stars, every guide seen. A late answer puts the stars and
   settings on screen (`App.tsx`, `main.tsx`). Reset progress is never merged: it replaces the copy's stars. A
   read that fails leaves that entry's copy alone for the rest of the run.
+- Each mark carries a one-time name (`markId`). The read that brings the copies together lists it as settled
+  (`settledMarks`, the last 16, kept by every save and by Reset progress) in both stores, and a reset made before
+  the read lists the mark it takes the place of. If the web view's storage later loses the read's save and the
+  ones after it, an old marked save comes back; its name is on the copy's settled list, so it is read as a plain
+  save, ordered by its count of resets, and can neither undo a later reset nor drop the copy's newer stars. A mark
+  from a version that gave no name still counts as before.
 - When both stores hold progress and they differ, the start keeps the newer, judged by order and content, never by
   the clock (`newerProgressText` in `packages/engine/src/backup.ts`). Either store can miss the last save: the web
   view's storage can lose a write and keep older stars, and the app's own copy is written one bridge round trip

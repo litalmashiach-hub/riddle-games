@@ -1,4 +1,4 @@
-import { MERGE_MARK, REPLACE_MARK, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -25,9 +25,10 @@ export function loadProgress(): Progress {
   try {
     const raw = readStored(KEY);
     if (raw) {
-      // The marks of a save made before the app's copy was read, and the count of resets, are the storage's own
-      // business (backup.ts): every save keeps what is stored of them.
-      const { [MERGE_MARK]: _merge, [REPLACE_MARK]: _replace, [RESETS]: _resets, ...p } = JSON.parse(raw) as Progress & Record<string, unknown>;
+      // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
+      // storage's own business (backup.ts): every save keeps what is stored of them.
+      const p = JSON.parse(raw) as Progress & Record<string, unknown>;
+      for (const k of PROGRESS_BOOKKEEPING) delete p[k];
       return { ...p, stars: p.stars ?? {} };
     }
   } catch {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MERGE_MARK, STORED_KEYS, endHoldWithoutCopy, holdBackupUntilRead, onStoredRestored, reconcileStored, setBackup } from './backup';
+import { MARK_ID, MERGE_MARK, REPLACE_MARK, SETTLED, STORED_KEYS, endHoldWithoutCopy, holdBackupUntilRead, onStoredRestored, reconcileStored, setBackup } from './backup';
 import { loadProgress, markGuideSeen, recordStars, resetSavedProgress, saveProgress } from './progress';
 
 /**
@@ -190,8 +190,9 @@ describe('Reset progress is never undone by the older copy', () => {
     waiting.splice(0).forEach((f) => f());
     await done;
     expect(loadProgress()).toEqual({ stars: { c: 1 } });
-    expect(stored(data.get(PROGRESS))).toEqual({ stars: { c: 1 }, resets: 3 });
-    expect(stored(local.getItem(PROGRESS))).toEqual({ stars: { c: 1 }, resets: 3 });
+    const settled = { [SETTLED]: [expect.any(String), expect.any(String)] };
+    expect(stored(data.get(PROGRESS))).toEqual({ stars: { c: 1 }, resets: 3, ...settled });
+    expect(stored(local.getItem(PROGRESS))).toEqual({ stars: { c: 1 }, resets: 3, ...settled });
   });
 
   it('a reset while the read never answers in that run holds at the next start too', async () => {
@@ -206,7 +207,7 @@ describe('Reset progress is never undone by the older copy', () => {
     const prefs = preferences(Object.fromEntries(data));
     await startApp(prefs);
     expect(loadProgress()).toEqual({ stars: {}, guidesSeen: ['a'] });
-    expect(stored(prefs.data.get(PROGRESS))).toEqual({ stars: {}, guidesSeen: ['a'], resets: 5 });
+    expect(stored(prefs.data.get(PROGRESS))).toEqual({ stars: {}, guidesSeen: ['a'], resets: 5, [SETTLED]: [expect.any(String), expect.any(String)] });
   });
 
   it('progress saved while the copy was unread (marked) merges with the copy whatever its count: nothing is lost', async () => {
@@ -319,4 +320,135 @@ describe('every mix of the two copies', () => {
       if (!(l === 'damaged' && c === 'damaged') && !(l === 'missing' && c === 'damaged')) expect(prefs.data.get(PROGRESS)).toBe(local.getItem(PROGRESS));
     });
   }
+});
+
+/**
+ * A start whose read of the copy answered late leaves saves with a mark in web storage, then the read settles the
+ * mark and writes a clean copy to both stores. If web storage later loses that save and the one after it, the old
+ * marked save is back. Its mark is listed as settled in the copy, so it is read as a plain save: it may neither
+ * undo a later reset nor drop newer stars (the checker's randomized model, two lost saves, seeds 5, 569 and 676).
+ */
+describe('a marked save that comes back after a read settled it', () => {
+  /** A read that answers only when told. */
+  function slow(initial: Record<string, string> = {}) {
+    const prefs = preferences(initial);
+    const waiting: (() => void)[] = [];
+    return {
+      ...prefs,
+      get: (k: string) => new Promise<string | null>((resolve) => waiting.push(() => resolve(prefs.data.get(k) ?? null))),
+      answer: () => waiting.splice(0).forEach((f) => f()),
+    };
+  }
+  async function startSlow(prefs: ReturnType<typeof slow>) {
+    holdBackupUntilRead(local);
+    setBackup({ set: (k, v) => void prefs.set(k, v) });
+    return reconcileStored({ local, get: prefs.get, set: prefs.set });
+  }
+
+  it('a reset is not undone by a win saved, marked, before it (seed 5)', async () => {
+    const prefs = slow();
+    const done = startSlow(prefs);
+    recordStars(loadProgress(), 'c', 1);
+    const winMarked = local.getItem(PROGRESS)!;
+    expect(stored(winMarked)[MERGE_MARK]).toBe(true);
+    resetSavedProgress();
+    prefs.answer();
+    await done;
+    expect(loadProgress()).toEqual({ stars: {} });
+    quit();
+    // Web storage loses its last two saves (the read's clean-up and the reset): the marked win is back.
+    local.setItem(PROGRESS, winMarked);
+    await startApp(preferences(Object.fromEntries(prefs.data)));
+    expect(loadProgress()).toEqual({ stars: {} });
+  });
+
+  it('a reset mark that came back does not drop a win saved to both after the read (seed 676)', async () => {
+    local.setItem(PROGRESS, '{"stars":{"e":2}}');
+    const prefs = slow({ [PROGRESS]: '{"stars":{"e":2}}' });
+    const done = startSlow(prefs);
+    resetSavedProgress();
+    const resetMarked = local.getItem(PROGRESS)!;
+    expect(stored(resetMarked)[REPLACE_MARK]).toBe(true);
+    prefs.answer();
+    await done;
+    recordStars(loadProgress(), 'b', 1);
+    expect(stored(prefs.data.get(PROGRESS)).stars).toEqual({ b: 1 });
+    quit();
+    local.setItem(PROGRESS, resetMarked);
+    const next = preferences(Object.fromEntries(prefs.data));
+    await startApp(next);
+    expect(loadProgress()).toEqual({ stars: { b: 1 } });
+    expect(stored(next.data.get(PROGRESS)).stars).toEqual({ b: 1 });
+  });
+
+  it('a newer win in the copy is not dropped by a reset mark that came back (seed 569)', async () => {
+    const prefs = slow();
+    const done = startSlow(prefs);
+    resetSavedProgress();
+    recordStars(loadProgress(), 'e', 3);
+    prefs.answer();
+    await done;
+    const afterRead = local.getItem(PROGRESS)!;
+    const marked = JSON.stringify({ ...stored(afterRead), [REPLACE_MARK]: true, [MARK_ID]: stored(afterRead)[SETTLED].at(-1) });
+    quit();
+    // Next run: read at once, then a win saved to both.
+    await startApp(preferences(Object.fromEntries(prefs.data)));
+    const copy = preferences(Object.fromEntries(prefs.data));
+    setBackup({ set: (k, v) => void copy.set(k, v) });
+    recordStars(loadProgress(), 'd', 3);
+    quit();
+    // Web storage falls back to the marked save from before the first read.
+    local.setItem(PROGRESS, marked);
+    await startApp(copy);
+    expect(loadProgress()).toEqual({ stars: { e: 3, d: 3 } });
+  });
+
+  it('a mark that no read has settled still counts: the copy lost the read\'s save as well', async () => {
+    const prefs = slow({ [PROGRESS]: '{"stars":{"a":3},"resets":1}' });
+    const before = Object.fromEntries(prefs.data);
+    const done = startSlow(prefs);
+    recordStars(loadProgress(), 'c', 2);
+    const winMarked = local.getItem(PROGRESS)!;
+    prefs.answer();
+    await done;
+    quit();
+    // Both stores lost the read's save: web storage holds the marked win, the copy what it held before.
+    local.setItem(PROGRESS, winMarked);
+    await startApp(preferences(before));
+    expect(loadProgress()).toEqual({ stars: { a: 3, c: 2 } });
+  });
+
+  it('the settled names survive a reset and later saves, and the game never sees them', async () => {
+    const prefs = slow();
+    const done = startSlow(prefs);
+    recordStars(loadProgress(), 'c', 1);
+    prefs.answer();
+    await done;
+    const [id] = stored(local.getItem(PROGRESS))[SETTLED];
+    expect(id).toEqual(expect.any(String));
+    resetSavedProgress();
+    recordStars(loadProgress(), 'a', 2);
+    expect(stored(local.getItem(PROGRESS))).toEqual({ stars: { a: 2 }, resets: 1, [SETTLED]: [id] });
+    expect(stored(prefs.data.get(PROGRESS))).toEqual({ stars: { a: 2 }, resets: 1, [SETTLED]: [id] });
+    expect(loadProgress()).toEqual({ stars: { a: 2 } });
+  });
+
+  it('a fresh reset while the read is slow counts, even where web storage came back with a settled mark', async () => {
+    // Settled once; then web storage falls back to the marked save, the next read is slow, and the player resets.
+    const first = slow({ [PROGRESS]: '{"stars":{"a":3}}' });
+    const done = startSlow(first);
+    recordStars(loadProgress(), 'b', 2);
+    const winMarked = local.getItem(PROGRESS)!;
+    first.answer();
+    await done;
+    quit();
+    local.setItem(PROGRESS, winMarked);
+    const second = slow(Object.fromEntries(first.data));
+    const done2 = startSlow(second);
+    resetSavedProgress();
+    second.answer();
+    await done2;
+    expect(loadProgress()).toEqual({ stars: {} });
+    expect(stored(second.data.get(PROGRESS)).stars).toEqual({});
+  });
 });
