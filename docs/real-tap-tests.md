@@ -260,3 +260,25 @@ no label's drawing and no label's touch area on to the scene (`scene` in
 board nobody), then spots just outside each label's touch area where the scene, with the same pick three looks
 running, has the raft, a person or nothing: each touch must do what the scene has there. Last, each person's
 figure and each name label must pick that person and nobody else. Run it alone with `-g "empty raft"`.
+
+`e2e/taps/tests/level-5-9-beside-labels.spec.ts` (one test a level) covers the same on levels 5 and 9, whose
+name labels have their own copies of that code (level 5's in its `Scene.tsx`, level 9's in its `labelTaps.tsx`).
+Chromium moved taps on open ground just outside a label's touch area onto the label, which then picked its owner
+(small iPhone held sideways: 8 such taps in 8 on level 5, 13 in 13 on level 9). Their labels now hand such a press
+on to the scene, as level 11's do. The file taps spots 5 and 12 points outside each label's 44-point touch area,
+where the scene is on top, twice: first with the labels taking no touches (what the scene alone does), then as
+played. The two must agree on who is picked, any move and any refusal note. Then each label must pick its owner,
+and put them back, by a tap on its drawing, a mouse click, Enter, Space and a press with no finger. Run it alone
+with `-g "beside the name labels"`.
+
+`e2e/taps/tests/label-moved-touches.spec.ts` (one test a level, levels 5, 9 and 11) checks that such a hand-over
+leaves nothing behind. The first hand-over sent on the lift of whichever finger next lifted from that label, so a
+thumb held beside a label while the other thumb tapped a label left the camera waiting for a finger that had gone
+(level 11 and 9 with the same label, level 5 with any): every later one-finger drag zoomed. Level 5 also kept one
+record for all its labels, so a tap beside one label and a quick tap on another, with late clicks, picked both. The
+labels now hand on each finger's own lift, by its pointer's number, wherever it lands, and level 5 keeps a record
+per label and knows a moved touch's click by its number. The file finds, on the page, spots on open ground whose
+press Chromium moves onto a label, then checks: a tap there and a quick tap on another label, clicks 400 ms late,
+picks only the second; a thumb held there while the other taps the same label, or another, leaves a one-finger drag
+turning the view; and (level 5) after a tap beside a label that the scene took, a no-finger press with a click count
+of 1 on that label still picks its owner.

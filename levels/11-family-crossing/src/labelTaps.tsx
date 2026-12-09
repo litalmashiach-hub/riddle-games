@@ -268,6 +268,38 @@ function takesTaps(label: HTMLElement): boolean {
   return !!b && !b.disabled && getComputedStyle(b).pointerEvents !== 'none' && getComputedStyle(b).visibility !== 'hidden';
 }
 
+/** Each finger whose touch was handed on to the scene, while it is down: how to stop waiting for its lift. */
+const handedOn = new Map<number, () => void>();
+
+/**
+ * Hands a press that came to a label but is the scene's on to the scene's canvas `to`, and then the lift (or cancel)
+ * of that same finger, by its pointer's number, wherever it lands. The label stops its own pointer events before the
+ * scene's handlers see them, and the camera, which has the press now, waits for that finger's lift: a lift handed on
+ * by any other rule (the label's last moved touch, say) can belong to another finger, and the camera then zoomed on
+ * every later one-finger drag (two thumbs, one just beside a label, the other on a label). Watched on the window, on
+ * the way down, so a label that goes away, or is switched off, while the finger is down can't keep the lift.
+ */
+function handOn(press: PointerEvent, to: HTMLElement) {
+  const id = press.pointerId;
+  const win = to.ownerDocument.defaultView ?? window;
+  handedOn.get(id)?.();
+  const stop = () => {
+    win.removeEventListener('pointerup', lift, true);
+    win.removeEventListener('pointercancel', lift, true);
+    if (handedOn.get(id) === stop) handedOn.delete(id);
+  };
+  const lift = (e: PointerEvent) => {
+    if (e.pointerId !== id) return;
+    stop();
+    // A lift on the canvas itself reaches the scene as it is.
+    if (e.target !== to) to.dispatchEvent(copyPointer(e));
+  };
+  handedOn.set(id, stop);
+  win.addEventListener('pointerup', lift, true);
+  win.addEventListener('pointercancel', lift, true);
+  to.dispatchEvent(copyPointer(press));
+}
+
 /** The same pointer event, to send on to another element at the same place on the screen. */
 function copyPointer(e: PointerEvent): PointerEvent {
   return new PointerEvent(e.type, {
@@ -326,10 +358,6 @@ export function LabelButton<K extends string>({
 }) {
   // Where the finger came down on this label, and when it lifted (none yet while it is held).
   const down = useRef<{ x: number; y: number; up: number | null } | null>(null);
-  // A touch that the browser moved onto this label from the scene beside it: the scene's canvas, which gets the
-  // touch's press and lift instead (see `LabelTaps.scene`). Level 11, small iPhone: a tap on the middle of the empty
-  // raft, 8 points off the Son's touch pad, came here in Chromium, and boarded the Son in place of the raft's warning.
-  const moved = useRef<HTMLElement | null>(null);
   return (
     <button
       type="button"
@@ -339,12 +367,15 @@ export function LabelButton<K extends string>({
       disabled={!live}
       onPointerDown={(ev) => {
         ev.stopPropagation();
-        moved.current = taps.scene(ev.clientX, ev.clientY);
-        if (moved.current) {
-          // Not this label's touch: the scene gets it where the finger is. Its click, which the browser also moves
-          // here, is the scene's to hold off once it has taken the lift (pressOnLift.ts); else it is let be below.
+        const to = taps.scene(ev.clientX, ev.clientY);
+        if (to) {
+          // Not this label's touch: the browser moved it here from the scene beside the label. The scene gets it
+          // where the finger is, and its lift (see `handOn`). Level 11, small iPhone: a tap on the middle of the
+          // empty raft, 8 points off the Son's touch pad, came here in Chromium, and boarded the Son in place of the
+          // raft's warning. Its click, which the browser also moves here, is the scene's to hold off once it has
+          // taken the lift (pressOnLift.ts); else it is let be below.
           down.current = null;
-          moved.current.dispatchEvent(copyPointer(ev.nativeEvent));
+          handOn(ev.nativeEvent, to);
           return;
         }
         // Where the finger came down. The browser may move a tap's click towards the middle of the nearest
@@ -353,20 +384,11 @@ export function LabelButton<K extends string>({
       }}
       onPointerUp={(ev) => {
         ev.stopPropagation();
-        const to = moved.current;
-        moved.current = null;
-        if (to) to.dispatchEvent(copyPointer(ev.nativeEvent));
-        else if (down.current) down.current.up = performance.now();
+        if (down.current) down.current.up = performance.now();
       }}
       // A touch that the browser took over (a scroll, a slide off): no click will follow, so it is forgotten.
-      onPointerCancel={(ev) => {
+      onPointerCancel={() => {
         down.current = null;
-        const to = moved.current;
-        moved.current = null;
-        if (to) {
-          ev.stopPropagation();
-          to.dispatchEvent(copyPointer(ev.nativeEvent));
-        }
       }}
       onClick={(ev) => {
         ev.stopPropagation();
