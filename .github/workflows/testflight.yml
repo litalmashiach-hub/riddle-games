@@ -205,8 +205,9 @@ jobs:
           REHEARSAL: "1"
         run: |
           apps/mobile/scripts/make-signing-files.sh request
+          # 30 days, not 1: make-signing-files.sh refuses a certificate that ends within a day (-checkend 86400).
           printf '%s\n' "basicConstraints=CA:FALSE" "keyUsage=critical,digitalSignature" "extendedKeyUsage=critical,codeSigning" > "$RUNNER_TEMP/ext.cnf"
-          openssl x509 -req -in "$SIGNING_DIR/distribution.csr" -signkey "$SIGNING_DIR/distribution.key" -days 1 \
+          openssl x509 -req -in "$SIGNING_DIR/distribution.csr" -signkey "$SIGNING_DIR/distribution.key" -days 30 \
             -extfile "$RUNNER_TEMP/ext.cnf" -outform DER -out "$SIGNING_DIR/rehearsal.cer"
           apps/mobile/scripts/make-signing-files.sh finish "$SIGNING_DIR/rehearsal.cer"
           echo "::add-mask::$(cat "$SIGNING_DIR/APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD.txt")"
