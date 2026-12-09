@@ -1,0 +1,118 @@
+name: Age check QA, native compare and older iOS (test only)
+
+# Test branch only (QA check of #236). Builds the app for the simulator at 4402ee9 (before) and at the trial merge of
+# 6f51ec9 (switch off as committed, then switch on), compares what the off build links, carries and is set to with the
+# before build, and runs each in an iPhone simulator of iOS 26 and of the older iOS versions a hosted Mac offers.
+# Unsigned, no secrets.
+
+on:
+  push:
+    branches: ['test/age-check-qa-XTtYJ']
+
+permissions:
+  contents: read
+
+env:
+  PROJ: apps/mobile/ios/App/App.xcodeproj
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Trees
+        run: |
+          git log --oneline -3
+          git worktree add ../before 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
+          echo "head tree vs 6f51ec9, outside .github: $(git diff --stat 6f51ec957c0373aefee4335d9d757b328b0bb811 HEAD -- . ':!.github' | wc -l) lines"
+          xcodebuild -version; xcrun simctl list runtimes
+      - name: Helper
+        run: |
+          mkdir -p out qa-apps
+          cp .github/qa/build.sh .github/qa/run.sh "$RUNNER_TEMP/"
+          chmod +x "$RUNNER_TEMP/build.sh" "$RUNNER_TEMP/run.sh"
+      - name: Build before (4402ee9)
+        run: '"$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../before" before'
+      - name: Build head, switch off (as committed)
+        run: '"$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE" off'
+      - name: Build head, switch on
+        run: |
+          sed -i '' 's/^AGE_CHECK = NO$/AGE_CHECK = YES/' apps/mobile/ios/AgeCheck.xcconfig
+          grep '^AGE_CHECK =' apps/mobile/ios/AgeCheck.xcconfig
+          "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE" on
+          git checkout apps/mobile/ios/AgeCheck.xcconfig
+      - name: Compare before and off
+        if: always()
+        run: |
+          cd out
+          for k in Debug-settings Release-settings libs loads exported imported symbols Info.plist.xml bundle files privacy entitlements page-agerange; do
+            f="before-$k.txt"; [ -f "$f" ] || f="before-$k"
+            g="${f/before-/off-}"
+            if diff -q "$f" "$g" >/dev/null; then echo "SAME  $k"; else echo "DIFF  $k"; diff "$f" "$g" | head -40; fi
+          done | tee compare.txt
+          echo "== on vs off (libs, symbols, entitlements, page)"
+          for k in libs symbols entitlements page-agerange; do diff "off-$k.txt" "on-$k.txt" || true; done
+          grep -B1 -A1 -E 'DeclaredAge' on-loads.txt || true
+          grep -E '^\s*(AGE_CHECK|AGE_CHECK_SWIFT_CONDITION|CODE_SIGN_ENTITLEMENTS|OTHER_LDFLAGS|SWIFT_ACTIVE_COMPILATION_CONDITIONS) =' on-Release-settings.txt off-Release-settings.txt before-Release-settings.txt || true
+      - name: Run in iOS 26 simulator
+        timeout-minutes: 20
+        run: |
+          "$RUNNER_TEMP/run.sh" before "$APP_before" iOS-26
+          "$RUNNER_TEMP/run.sh" off "$APP_off" iOS-26
+          "$RUNNER_TEMP/run.sh" on "$APP_on" iOS-26
+      - name: Summary
+        if: always()
+        run: bash .github/qa/summary.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-apps
+          path: qa-apps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-build
+          path: out
+
+  older-ios:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-apps
+          path: qa-apps
+      - name: Runtimes
+        run: |
+          xcode-select -p; xcrun simctl list runtimes
+          for z in qa-apps/*.zip; do ditto -x -k "$z" "qa-apps/$(basename "$z" .zip)"; done
+          ls qa-apps/*/
+      - name: Run before, off and on in the newest and the oldest iOS older than 26
+        timeout-minutes: 35
+        run: |
+          mkdir -p out
+          cp .github/qa/run.sh "$RUNNER_TEMP/run.sh"; chmod +x "$RUNNER_TEMP/run.sh"
+          RTS="$(xcrun simctl list runtimes -j | python3 .github/qa/older.py)"
+          echo "older runtimes picked: $RTS"
+          if [ -z "$RTS" ]; then echo "no iOS runtime before 26 on this Mac" | tee out/none.txt; exit 0; fi
+          for RT in $RTS; do
+            for L in before off on; do "$RUNNER_TEMP/run.sh" $L "$PWD/qa-apps/$L/App.app" "$RT"; done
+          done
+      - name: Summary
+        if: always()
+        run: bash .github/qa/summary.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-older
+          path: out
