@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
+import { LEVELS } from '../levels';
 import { allLossCases, PIECES_GOING_BACK } from '../loss-paths';
+import { READ_SCENE, Taps, waitCameraStill, waitIdle } from '../taps/harness';
 import { expect, musicOff, passRulesCard, playMove, test, waitForSession } from './fixtures';
 
 /**
@@ -33,6 +35,10 @@ import { expect, musicOff, passRulesCard, playMove, test, waitForSession } from 
  *   (PIECES_GOING_BACK), which the scene plays when it has caught up;
  * - a sound asked for a few seconds later, once the scene has caught up, is heard as always.
  *
+ * And one case that is not a loss: in level 8, a touch on an empty flask tips it, and its one sad drop is handed to
+ * the sound engine at once to sound most of a second later. An Undo or a Restart tapped straight after the tip
+ * takes the tip's move back, and the drop must never sound.
+ *
  * The music is off here: music.spec.ts tests it, and it is not cut by an undo.
  */
 
@@ -43,6 +49,8 @@ const OVER_WITHIN_S = 0.2;
 
 interface Sound {
   at: number;
+  /** Its place among the sounds started, from 0: whether it came before or after the undo goes by this, not by the clock. */
+  seq: number;
   name: string;
   /** When it was told to start, on the sound clock. */
   when: number;
@@ -60,6 +68,8 @@ interface Gap {
   /** True: the next undo lets everything held run in its own instant. */
   armed: boolean;
   undoAt: number;
+  /** How many sounds had started when the undo came. */
+  undoSeq: number;
   undoClock: number;
   /** The touch that made the undo, by number as in Sound.act. */
   undoAct: number;
@@ -223,10 +233,11 @@ function listen() {
     frozen: false,
     armed: false,
     undoAt: 0,
+    undoSeq: 0,
     undoClock: 0,
     undoAct: 0,
     ran: { timers: 0, frames: 0 },
-    sounds: () => recs.map((r) => ({ at: r.at, name: r.name, when: r.when, end: endOf(r), heard: r.heard, probe: r.probe, act: r.act })),
+    sounds: () => recs.map((r, seq) => ({ at: r.at, seq, name: r.name, when: r.when, end: endOf(r), heard: r.heard, probe: r.probe, act: r.act })),
     probe() {
       const c = engines[0];
       if (!c) return;
@@ -252,6 +263,9 @@ function listen() {
   /** The undo's instant: everything held runs now, before the scene has drawn again. Called by the store's listener. */
   (window as unknown as { __undone: () => void }).__undone = () => {
     G.undoAt = performance.now();
+    // The Undo button's own click starts a moment before this, in the same touch: so close, at times, that the
+    // page's clock (a tenth of a millisecond fine) gives both the same time. Their order is sure.
+    G.undoSeq = recs.length;
     G.undoClock = engines[0]?.currentTime ?? 0;
     G.undoAct = actOf();
     if (!G.armed) return;
@@ -287,18 +301,18 @@ async function untilQuiet(page: Page, least: number, quiet = 2500, most = 25_000
 
 /** What was still heard after the undo: sounds begun before it and not over in time, and sounds started after it. */
 async function afterUndo(page: Page, levelId: string) {
-  const got = await page.evaluate(() => ({ sounds: window.__gap.sounds(), undoAt: window.__gap.undoAt, undoClock: window.__gap.undoClock, undoAct: window.__gap.undoAct }));
+  const got = await page.evaluate(() => ({ sounds: window.__gap.sounds(), undoAt: window.__gap.undoAt, undoSeq: window.__gap.undoSeq, undoClock: window.__gap.undoClock, undoAct: window.__gap.undoAct }));
   const going = PIECES_GOING_BACK[levelId];
   const ms = (s: Sound) => `${Math.round(s.at - got.undoAt)} ms`;
   return {
     begunAndNotOver: got.sounds
-      .filter((s) => s.at < got.undoAt && s.heard && s.end > got.undoClock + OVER_WITHIN_S && s.end > s.when)
+      .filter((s) => s.seq < got.undoSeq && s.heard && s.end > got.undoClock + OVER_WITHIN_S && s.end > s.when)
       .map((s) => `${s.name} (started ${ms(s)}, over ${s.end === Infinity ? 'never' : `${(s.end - got.undoClock).toFixed(2)} s after the undo`})`),
     startedAfterAndHeard: got.sounds
       // A new touch of the player's own after the undo is heard as always; so are the pieces going back.
-      .filter((s) => s.at >= got.undoAt && s.heard && !(s.act && s.act !== got.undoAct) && !(going && (going.test(s.name) || going.test(`<${s.name}`))))
+      .filter((s) => s.seq >= got.undoSeq && s.heard && !(s.act && s.act !== got.undoAct) && !(going && (going.test(s.name) || going.test(`<${s.name}`))))
       .map((s) => `${s.probe ? 'the test\'s own sound' : s.name} (${ms(s)} after the undo)`),
-    startedAfter: got.sounds.filter((s) => s.at >= got.undoAt).map((s) => `${s.probe ? 'probe' : s.name}${s.heard ? '' : ' (unheard)'} @${ms(s)}`),
+    startedAfter: got.sounds.filter((s) => s.seq >= got.undoSeq).map((s) => `${s.probe ? 'probe' : s.name}${s.heard ? '' : ' (unheard)'} @${ms(s)}`),
   };
 }
 
@@ -404,5 +418,55 @@ for (const { level, path, kind } of CASES) {
     expect(onCard.begunAndNotOver, 'card: sounds begun before the undo that went on after it').toEqual([]);
     expect(onCard.startedAfterAndHeard, 'card: sounds started after the undo that reached a speaker').toEqual([]);
     expect(await page.evaluate(() => window.__riddle!.getState().status.kind), 'the level goes on').toBe('playing');
+  });
+}
+
+for (const action of ['Undo', 'Restart'] as const) {
+  test(`level 08 three-jugs: ${action} straight after an empty flask's tip, and its planned drop never sounds`, async ({ page }, testInfo) => {
+    const level = LEVELS.find((l) => l.id === 'three-jugs')!;
+    await page.addInitScript(listen);
+    await page.addInitScript(READ_SCENE);
+    await musicOff(page);
+    await page.goto(`?debug&quality=low#/level/${level.id}`);
+    await waitForSession(page, level.id);
+    await passRulesCard(page, level.title);
+    await page.waitForFunction(() => window.__taps.ready());
+    await waitCameraStill(page);
+    await waitIdle(page);
+    await page.evaluate(() => {
+      // As in the loss cases: the play screen's own listener is there already, so this one hears of the take-back after it.
+      (window.__riddle as any).subscribe((now: any, was: any) => {
+        if (now.moves.length < was.moves.length) (window as unknown as { __undone: () => void }).__undone();
+      });
+    });
+    // The 8 L flask into the 5 L one: the 3 L flask stays empty, and there is a move to take back.
+    await playMove(page, { from: 0, to: 1 }, 1);
+    await waitIdle(page);
+    await untilQuiet(page, 1500);
+
+    const taps = new Taps(page, level, page.viewportSize()!);
+    const flask = await taps.targetNear([1.95, 0.36, 0], { handler: 'onClick', within: 0.5 });
+    expect(flask, 'the empty 3 L flask listens for a touch').toBeTruthy();
+    const empty = taps.middleOf(flask!);
+    const box = (await page.getByRole('button', { name: action, exact: true }).first().boundingBox())!;
+    const tipAt = await page.evaluate(() => performance.now());
+    await page.touchscreen.tap(empty.x, empty.y);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(() => page.evaluate(() => window.__gap.undoAt), `the tap on ${action} took the move back`).toBeGreaterThan(0);
+    await page.waitForTimeout(2500);
+
+    const got = await page.evaluate(() => ({ sounds: window.__gap.sounds(), undoAt: window.__gap.undoAt, undoSeq: window.__gap.undoSeq, undoClock: window.__gap.undoClock }));
+    // The tip's drop: started by the tip, before the take-back, and told to start after it.
+    const planned = got.sounds.filter((s) => s.at >= tipAt && s.seq < got.undoSeq && s.when > got.undoClock + 0.05);
+    const after = await afterUndo(page, level.id);
+    await testInfo.attach('sounds', {
+      body: JSON.stringify({ action, msFromTipToTakeBack: Math.round(got.undoAt - tipAt), planned, after }, null, 1),
+      contentType: 'application/json',
+    });
+
+    expect(planned.length, 'the tip planned its drop for after the take-back, so this case tests something').toBeGreaterThan(0);
+    for (const s of planned) expect(s.end, `${s.name}: stopped before it was due to start`).toBeLessThanOrEqual(s.when);
+    expect(after.begunAndNotOver, 'sounds begun before the take-back that went on after it').toEqual([]);
+    expect(after.startedAfterAndHeard, 'sounds started after the take-back that reached a speaker').toEqual([]);
   });
 }
