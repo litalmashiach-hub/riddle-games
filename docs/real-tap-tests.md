@@ -270,3 +270,15 @@ where the scene is on top, twice: first with the labels taking no touches (what 
 played. The two must agree on who is picked, any move and any refusal note. Then each label must pick its owner,
 and put them back, by a tap on its drawing, a mouse click, Enter, Space and a press with no finger. Run it alone
 with `-g "beside the name labels"`.
+
+`e2e/taps/tests/label-moved-touches.spec.ts` (one test a level, levels 5, 9 and 11) checks that such a hand-over
+leaves nothing behind. The first hand-over sent on the lift of whichever finger next lifted from that label, so a
+thumb held beside a label while the other thumb tapped a label left the camera waiting for a finger that had gone
+(level 11 and 9 with the same label, level 5 with any): every later one-finger drag zoomed. Level 5 also kept one
+record for all its labels, so a tap beside one label and a quick tap on another, with late clicks, picked both. The
+labels now hand on each finger's own lift, by its pointer's number, wherever it lands, and level 5 keeps a record
+per label and knows a moved touch's click by its number. The file finds, on the page, spots on open ground whose
+press Chromium moves onto a label, then checks: a tap there and a quick tap on another label, clicks 400 ms late,
+picks only the second; a thumb held there while the other taps the same label, or another, leaves a one-finger drag
+turning the view; and (level 5) after a tap beside a label that the scene took, a no-finger press with a click count
+of 1 on that label still picks its owner.
