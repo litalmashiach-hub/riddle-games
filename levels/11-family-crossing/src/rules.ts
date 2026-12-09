@@ -78,11 +78,22 @@ export function raftProblem(riders: Person[]): string | null {
   return null;
 }
 
-const REASONS: Record<Trouble, string> = {
-  thief: 'The thief was left with the family and no guard. He pinched everything in their pockets!',
-  dad: 'Dad was left with the girls without Mom. His terrible jokes made them cry!',
-  mom: 'Mom was left with the boys without Dad. They ran wild and she lost her temper!',
-};
+/**
+ * The loss card's words. They name the children as the name tags do (Son, Daughter), and as many as the scene
+ * shows in trouble: one son runs wild alone, both brawl together.
+ */
+export function lossReason(p: Problem): string {
+  const both = p.who.length > 2;
+  if (p.kind === 'dad')
+    return both
+      ? 'Dad was left with both daughters without Mom. His terrible jokes made them cry!'
+      : 'Dad was left with a daughter without Mom. His terrible jokes made her cry!';
+  if (p.kind === 'mom')
+    return both
+      ? 'Mom was left with both sons without Dad. They ran wild and she lost her temper!'
+      : 'Mom was left with a son without Dad. He ran wild and she lost her temper!';
+  return 'The thief was left with the family and no guard. He pinched everything in their pockets!';
+}
 
 export const rules: RiddleRules<State, Move> = {
   initialState: {
@@ -118,7 +129,7 @@ export const rules: RiddleRules<State, Move> = {
 
   status(s) {
     const t = trouble(s);
-    if (t) return { kind: 'lost', reason: REASONS[t.kind] };
+    if (t) return { kind: 'lost', reason: lossReason(t) };
     if (s.raft === 'R' && PEOPLE.every((p) => s[p] === 'R')) return { kind: 'won' };
     return { kind: 'playing' };
   },

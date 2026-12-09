@@ -109,7 +109,7 @@ describe('the guard itself', () => {
       { word: 'burrow', name: '1' },
     ]);
     expect(hintPlaceNames('Turn the crystal on row 5, column 3')).toEqual(placeNames('Turn the crystal on row 5, column 3'));
-    expect(hintPlaceNames('The orange frog on pad 5 leaps over the green frog')).toEqual([{ word: 'pad', name: '5' }]);
+    expect(hintPlaceNames('The orange frog on pad 5 leaps left over the green frog')).toEqual([{ word: 'pad', name: '5' }]);
     expect(hintPlaceNames('Pour the 5 L jug into the 3 L jug')).toEqual([]);
     expect(placeNames('Seat an owl on D1')).toEqual([
       { word: 'column', name: 'D' },
