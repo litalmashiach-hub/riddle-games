@@ -28,6 +28,13 @@ export interface LabelTaps<K extends string> {
    * nearest the finger.
    */
   tap(id: K, x: number, y: number): void;
+  /**
+   * For a touch at (x, y) that came to a label: the scene's canvas, if the touch is the scene's, or null if it is
+   * the label's. The browser can move a touch that lands on the scene beside a label onto that label ("touch
+   * adjustment": Chromium moves the press too, not only the click). Where the finger is on no label's drawing and
+   * on no label's touch area, the scene is under it, and the scene takes the touch as if the label weren't there.
+   */
+  scene(x: number, y: number): HTMLElement | null;
 }
 
 export function useLabelTaps<K extends string>(
@@ -150,6 +157,21 @@ export function useLabelTaps<K extends string>(
         }
         pickNow.current(best);
       },
+      scene(x, y) {
+        // On a label's drawing, switched on or off, the finger aims at that label: `tap` sorts out which.
+        for (const k of ids) {
+          const el = labels.current[k];
+          if (!el || !el.isConnected || el.closest('[data-off]')) continue;
+          const b = el.closest('button');
+          if (!b || getComputedStyle(b).visibility === 'hidden') continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return null;
+        }
+        // On a label's touch area (its unseen pad, as cut back each frame), the page's own hit test finds that
+        // label's button. Only where it finds the canvas is the touch the scene's.
+        const canvas = getThree().gl.domElement;
+        return document.elementFromPoint(x, y) === canvas ? canvas : null;
+      },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -246,6 +268,27 @@ function takesTaps(label: HTMLElement): boolean {
   return !!b && !b.disabled && getComputedStyle(b).pointerEvents !== 'none' && getComputedStyle(b).visibility !== 'hidden';
 }
 
+/** The same pointer event, to send on to another element at the same place on the screen. */
+function copyPointer(e: PointerEvent): PointerEvent {
+  return new PointerEvent(e.type, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    clientX: e.clientX,
+    clientY: e.clientY,
+    screenX: e.screenX,
+    screenY: e.screenY,
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    isPrimary: e.isPrimary,
+    width: e.width,
+    height: e.height,
+    pressure: e.pressure,
+    button: e.button,
+    buttons: e.buttons,
+  });
+}
+
 const BUTTON: CSSProperties = {
   position: 'relative',
   display: 'block',
@@ -283,6 +326,10 @@ export function LabelButton<K extends string>({
 }) {
   // Where the finger came down on this label, and when it lifted (none yet while it is held).
   const down = useRef<{ x: number; y: number; up: number | null } | null>(null);
+  // A touch that the browser moved onto this label from the scene beside it: the scene's canvas, which gets the
+  // touch's press and lift instead (see `LabelTaps.scene`). Level 11, small iPhone: a tap on the middle of the empty
+  // raft, 8 points off the Son's touch pad, came here in Chromium, and boarded the Son in place of the raft's warning.
+  const moved = useRef<HTMLElement | null>(null);
   return (
     <button
       type="button"
@@ -292,16 +339,35 @@ export function LabelButton<K extends string>({
       disabled={!live}
       onPointerDown={(ev) => {
         ev.stopPropagation();
+        moved.current = taps.scene(ev.clientX, ev.clientY);
+        if (moved.current) {
+          // Not this label's touch: the scene gets it where the finger is. Its click, which the browser also moves
+          // here, is the scene's to hold off once it has taken the lift (pressOnLift.ts); else it is let be below.
+          down.current = null;
+          moved.current.dispatchEvent(copyPointer(ev.nativeEvent));
+          return;
+        }
         // Where the finger came down. The browser may move a tap's click towards the middle of the nearest
         // button ("touch adjustment"), so the click's own place is not where the finger was.
         down.current = { x: ev.clientX, y: ev.clientY, up: null };
       }}
       onPointerUp={(ev) => {
         ev.stopPropagation();
-        if (down.current) down.current.up = performance.now();
+        const to = moved.current;
+        moved.current = null;
+        if (to) to.dispatchEvent(copyPointer(ev.nativeEvent));
+        else if (down.current) down.current.up = performance.now();
       }}
       // A touch that the browser took over (a scroll, a slide off): no click will follow, so it is forgotten.
-      onPointerCancel={() => (down.current = null)}
+      onPointerCancel={(ev) => {
+        down.current = null;
+        const to = moved.current;
+        moved.current = null;
+        if (to) {
+          ev.stopPropagation();
+          to.dispatchEvent(copyPointer(ev.nativeEvent));
+        }
+      }}
       onClick={(ev) => {
         ev.stopPropagation();
         const d = down.current;
