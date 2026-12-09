@@ -1,4 +1,5 @@
 import type { Vec3 } from '@riddle/fx';
+import type { PlaceLabel } from '@riddle/props';
 import { CAPACITY, type Color } from './rules';
 
 export const MOVE_MS = 1000;
@@ -22,6 +23,17 @@ export const jarRow = (count: number): Vec3[] =>
     return [t * 1.36, JAR_BASE_Y, -Math.abs(t) * Math.abs(t) * 0.09 + 0.25] as Vec3;
   });
 export const JAR_POS: Vec3[] = jarRow(JAR_COUNT);
+
+/**
+ * The jars' numbers, 1 at the left, as the moves list names them for VoiceOver ("Move the pink heart from jar 2 onto
+ * jar 1"): each on the deck just in front of its jar, leaning back toward the camera so it reads from this low
+ * view. Drawn by the scene (PlaceLabels).
+ */
+export const jarLabels = (row: Vec3[]): PlaceLabel[] => row.map(([x, y, z], i) => ({ text: String(i + 1), position: [x, y + 0.08, z + 1.0] }));
+/** The labels lean back this far from standing upright, toward the camera that looks down at about 19 degrees. */
+export const JAR_LABEL_TILT: [number, number, number] = [-1.1, 0, 0];
+/** After the jars' glass (2) and their glow (1): the numbers stand in front of the jars, so nothing of a jar is drawn over one. */
+export const JAR_LABEL_RENDER_ORDER = 3;
 
 export const slotPos = (jar: number, slot: number, row: Vec3[] = JAR_POS): Vec3 => {
   const [x, , z] = row[jar];

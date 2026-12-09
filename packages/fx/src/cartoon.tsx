@@ -163,7 +163,22 @@ export function DizzyStars({ position, radius = 0.32, count = 5, visible = true 
   );
 }
 
-/** A big bouncy comic-book word ("CHOMP!", "MUNCH!", "SPLASH!") floating in the scene. */
+const wordAt = new THREE.Vector3();
+
+/**
+ * Where a comic word's middle goes on the screen, for a word that is kept whole (`keepOnScreen`): where its point
+ * in the scene is drawn, moved down just as far as it takes for the word to clear the top edge, with its wobble,
+ * its ink and its tilt. `reach` is how far the word reaches up from its middle, in CSS pixels.
+ */
+export function comicWordPlace(drawn: [number, number], reach: number): [number, number] {
+  return [drawn[0], Math.max(drawn[1], reach)];
+}
+
+/**
+ * A big bouncy comic-book word ("CHOMP!", "MUNCH!", "SPLASH!") floating in the scene.
+ * `keepOnScreen`: where the point is too near the top of the screen for the whole word (a phone held sideways,
+ * with the camera drawn in on a fail scene), the word is drawn lower, whole, and not cut by the screen's edge.
+ */
 export function ComicWord({
   position,
   text,
@@ -171,6 +186,7 @@ export function ComicWord({
   ink = '#3b1d0e',
   size = 46,
   tilt = -8,
+  keepOnScreen = false,
 }: {
   position: V3;
   text: string;
@@ -178,9 +194,24 @@ export function ComicWord({
   ink?: string;
   size?: number;
   tilt?: number;
+  keepOnScreen?: boolean;
 }) {
   return (
-    <Html position={position} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
+    <Html
+      position={position}
+      center
+      zIndexRange={[6, 0]}
+      style={{ pointerEvents: 'none' }}
+      calculatePosition={
+        keepOnScreen
+          ? (el, camera, view) => {
+              wordAt.setFromMatrixPosition(el.matrixWorld).project(camera);
+              // Half the line, grown by the wobble (1.08), with the ink round it, the tilt of a wide word and a small gap.
+              return comicWordPlace([(wordAt.x * view.width) / 2 + view.width / 2, -(wordAt.y * view.height) / 2 + view.height / 2], size * 0.54 + Math.max(3, size / 12) + size * 0.2 + 6);
+            }
+          : undefined
+      }
+    >
       <div
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',

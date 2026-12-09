@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { APP_INFO, releaseAsked, releaseBlockers, type AppInfo } from './appInfo';
+import { APP_INFO, ASK_FOR_RATING, releaseAsked, releaseBlockers, type AppInfo } from './appInfo';
 import { policyPhrases, privacyPolicy } from './privacyPolicy';
+import { STORED_KEYS } from '@riddle/engine';
 
 const READY: AppInfo = { name: 'Riddlebrook', version: '1.0', contactEmail: 'hello@riddlebrook.app', publisherName: 'A. Publisher', policyEffectiveDate: '1 December 2026' };
 
@@ -69,13 +70,40 @@ describe('the privacy policy text', () => {
     for (const sentence of [
       'The game never connects to the internet.',
       'The game never sends this information anywhere. We cannot see it, and nobody receives it from us.',
-      "To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound and graphics choices stay. To erase everything the game has saved, delete the app.",
+      "To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound, music and graphics choices stay. To erase everything the game has saved, delete the app.",
       "The game's Contact page opens your own email app. If you send us an email, we receive your email address and whatever you write, and we use them only to answer you.",
-      "If you back up your device, the backup may include the game's saved stars and settings, as it does for your other apps. All of that is governed by Apple's own privacy policy, not this one.",
+      "If you back up your device, the backup may include what the game has saved on your device, as it does for your other apps. All of that is governed by Apple's own privacy policy, not this one.",
     ]) {
       expect(all).toContain(sentence);
     }
     expect(all).not.toMatch(/while you play|never leaves your device|Settings page of this screen/);
+  });
+
+  it('lists one saved thing for each entry the game keeps on the device, the unfinished riddle among them', () => {
+    const saved = privacyPolicy(READY).sections.find((s) => s.heading === 'What is saved on your device')!;
+    expect(saved.blocks[0]).toBe('To remember your progress, the game saves three small things on your own device:');
+    const list = saved.blocks.find((b): b is { points: string[] } => typeof b !== 'string')!;
+    expect(list.points).toHaveLength(STORED_KEYS.length);
+    expect(list.points).toEqual([
+      'the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;',
+      'your choices for graphics quality, sound and music;',
+      'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that it opens as you left it; the game erases them when you solve the riddle, restart it or leave it for another screen.',
+    ]);
+  });
+
+  it('names the two dates of the App Store rating request when the app asks for one, and leaves them out when it does not', () => {
+    const points = (info: AppInfo) => privacyPolicy(info).sections.find((s) => s.heading === 'What is saved on your device')!.blocks.find((b): b is { points: string[] } => typeof b !== 'string')!.points;
+    const apple = (info: AppInfo) => privacyPolicy(info).sections.find((s) => s.heading === 'Apple')!.blocks;
+    const asks = { ...READY, asksForRating: true };
+    expect(points(asks)).toHaveLength(STORED_KEYS.length);
+    expect(points(asks)[0]).toBe('the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating;');
+    expect(points(asks).slice(1)).toEqual(points(READY).slice(1));
+    expect(apple(asks)).toHaveLength(2);
+    expect(apple(asks)[1]).toMatch(/^After you have solved a few riddles, the game may ask your device to show Apple's own request for an App Store rating\..*the game itself sends nothing\.$/);
+    expect(apple(READY)).toHaveLength(1);
+    expect(JSON.stringify(privacyPolicy(READY))).not.toMatch(/rating/i);
+    // The policy that the app shows follows the switch.
+    expect(APP_INFO.asksForRating).toBe(ASK_FOR_RATING);
   });
 
   it('gives the search of the built files words from every sentence, the name and the blanks cut out', () => {
@@ -90,6 +118,6 @@ describe('the privacy policy text', () => {
       expect(phrase).not.toMatch(/Riddlebrook|A\. Publisher|hello@|['"`]/);
     }
     expect(phrases).toContain('The game never connects to the internet.');
-    expect(phrases).toContain('your sound and graphics choices stay.');
+    expect(phrases).toContain('your sound, music and graphics choices stay.');
   });
 });
