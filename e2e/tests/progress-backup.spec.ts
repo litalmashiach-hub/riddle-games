@@ -263,3 +263,73 @@ test('the app build: web storage that lost a reset but kept the stars before it:
   await expect.poll(async () => JSON.parse((await local(page)).progress!)).toEqual({ stars: {}, resets: 1 });
   await expect(page.getByText(`0 / ${total}`)).toBeVisible();
 });
+
+/**
+ * The app ended within a fraction of a second of a winning move: the win's writes reached the app's own copy (one
+ * bridge message), but the web view had not yet stored them, so its storage still holds the level one move short of
+ * the win. Seen on the iPhone simulator, 11 to 166 ms after the move (9 December). The start must read the copy
+ * before it opens a saved level, and its cleared entry wins: the map, with the win's stars.
+ */
+test('the app build: a close right after a winning move opens on the map, with the stars kept; a replay left unfinished still comes back', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one] = LEVELS;
+  const total = LEVELS.length * 3;
+  const LEVEL_KEY = 'riddle-games:level:v1';
+  // Level 1 played on the website build (same address, so the same storage) to one move short of the win, then won.
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  for (const [i, move] of one.moves.slice(0, -1).entries()) await playMove(page, move, i + 1);
+  const oneShort = await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY);
+  expect(oneShort).toContain(one.id);
+  await playMove(page, one.moves[one.moves.length - 1], one.moves.length);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY), 'the win clears the save').toBe('');
+  const won = (await local(page)).progress!;
+  expect(JSON.parse(won).stars).toEqual({ [one.id]: 3 });
+  await openAppBuild(page);
+
+  const startWith = async (web: Record<string, string | null>, kept: Record<string, string>, read = '') => {
+    await page.goto('about:blank');
+    await page.goto('app-build/index.html#/');
+    await page.evaluate(
+      ([w, k, how]) => {
+        localStorage.clear();
+        sessionStorage.clear();
+        for (const [key, v] of Object.entries(w)) if (v !== null) localStorage.setItem(key, v);
+        for (const [key, v] of Object.entries(k)) sessionStorage.setItem('stand-in-userdefaults:' + key, v);
+        if (how) sessionStorage.setItem('stand-in-read', how);
+      },
+      [web, kept, read] as const,
+    );
+    await page.goto('about:blank');
+    // As iOS opens the app again: no address.
+    await page.addInitScript(() => {
+      (window as any).__screens = [];
+      addEventListener('hashchange', () => (window as any).__screens.push(location.hash));
+    });
+    await page.goto('app-build/index.html');
+  };
+
+  // A first win: the web view kept neither the stars nor the cleared save; the copy has both. The read of the copy
+  // takes 300 ms here: the start waits for it, and never shows the level.
+  for (const [what, webProgress, read] of [
+    ['first win', null, '300'],
+    ['later win', won, ''],
+  ] as const) {
+    await startWith({ [LEVEL_KEY]: oneShort, [PROGRESS_KEY]: webProgress }, { [LEVEL_KEY]: '', [PROGRESS_KEY]: won }, read);
+    await expect(page.getByText(`3 / ${total}`), `${what}: the map, with the win's stars`).toBeVisible();
+    expect(page.url(), `${what}: no level opened`).not.toContain('#/level/');
+    expect(await page.evaluate(() => (window as any).__screens), `${what}: no level shown on the way`).toEqual([]);
+    await expect(page.getByRole('button', { name: "Let's go!" })).toHaveCount(0);
+    await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY), `${what}: no level saved`).toBe('');
+    await expect.poll(() => page.evaluate((k) => sessionStorage.getItem('stand-in-userdefaults:' + k), LEVEL_KEY)).toBe('');
+    expect(JSON.parse((await local(page)).progress!).stars).toEqual({ [one.id]: 3 });
+  }
+
+  // A replay after Play again, left one move short and closed later: both stores hold it, and it comes back.
+  await startWith({ [LEVEL_KEY]: oneShort, [PROGRESS_KEY]: won }, { [LEVEL_KEY]: oneShort!, [PROGRESS_KEY]: won });
+  await expect(page).toHaveURL(new RegExp(`#/level/${one.id}$`));
+  await passRulesCard(page, one.title);
+  await expectCounter(page, one.moves.length - 1, one.moves.length);
+  expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe(oneShort);
+});

@@ -218,7 +218,8 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   `localStorage`.
 - At start (`apps/web/src/backup.ts`, from `main.tsx`), an entry missing from `localStorage` is put back from the
   copy before the first screen is drawn, and an entry the copy lacks or holds differently is copied to it.
-  The start waits for the copy only when an entry is missing; the launch picture stays up meanwhile.
+  The start waits for the copy only when an entry is missing, or when an unfinished level is saved (the first
+  screen opens that level, and the copy may show that its save was cleared); the launch picture stays up meanwhile.
 - It waits at most a second (`RESTORE_WAIT_MS`). A read of the copy that hasn't answered by then doesn't keep the
   player on the launch picture: the game starts with what `localStorage` has. The copy is never written over
   with less than it holds: until the copy of an entry has been read in this run of the app, saves of that entry
@@ -240,7 +241,14 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   while 0, never shown to the game): the side reset more often is newer and wins whole; with the same count, each
   level keeps its best stars from either side, and every guide seen in either. A damaged side gives way to a good
   one. The launch version reads all of this as before (it keeps unknown fields), but its own Reset progress stores
-  no count. The settings and an unfinished level's moves still go by the web storage when it has them.
+  no count. The settings and an unfinished level's moves still go by the web storage when it has them, with one
+  exception below.
+- An app ended within a fraction of a second of a winning move (or a restart, or leaving a level) can find the web
+  view's storage still holding the level's moves while the app's copy holds them cleared: the clearing write reached
+  the copy, but not yet the web view's storage (seen on the simulator 11 to 166 ms after a winning move, which then
+  reopened one move short of the win). The copy's cleared entry wins (`newerLevelSaveText`). The one way the copy can
+  lack a later save is a save made while it was unread; such a save carries a mark (`heldFromCopy`, kept across a
+  quit, ignored by the game's reader), and then the web storage wins and the read takes the mark off.
 - The website build holds none of it: no plugin is loaded, and its storage is as before.
 
 `packages/engine/src/backup.test.ts` checks the logic, a slow read and one that never answers included;
