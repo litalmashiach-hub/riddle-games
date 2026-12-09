@@ -241,3 +241,13 @@ the deck is drawn and the rider's padding lies, within 10 pixels of the figure o
 must stand that rider up and cast nothing off. Then it checks that nothing else lost its room: each rider's
 figure still picks them, the Cast off button answers all over, rim included, and with the guard and the
 thief aboard a touch on the deck clear of them casts off. Run it alone with `-g "paddle wheel"`.
+
+`e2e/taps/tests/level-11-raft-middle.spec.ts` (about four to six minutes a size) covers a touch on the scene
+next to a name label. On a small iPhone held sideways the middle of the empty raft lies 8 points off the Son's
+unseen touch pad, and Chromium moved a tap there onto the Son's label ("touch adjustment" moves the press as
+well as the click): the Son boarded where the raft's warning belongs. A label now hands a press that lies on
+no label's drawing and no label's touch area on to the scene (`scene` in
+`levels/11-family-crossing/src/labelTaps.tsx`). The file taps the empty deck at nine spots (each must warn and
+board nobody), then spots just outside each label's touch area where the scene, with the same pick three looks
+running, has the raft, a person or nothing: each touch must do what the scene has there. Last, each person's
+figure and each name label must pick that person and nobody else. Run it alone with `-g "empty raft"`.
