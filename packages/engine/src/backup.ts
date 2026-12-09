@@ -47,6 +47,14 @@ let replaceProgressOnRead = false;
 let progressMarkId: string | null = null;
 
 const PROGRESS_KEY: StoredKey = 'riddle-games:progress:v1';
+const LEVEL_KEY: StoredKey = 'riddle-games:level:v1';
+/**
+ * Put in an unfinished level's save, beside its moves, when it was saved while the app's copy of it had not been
+ * read: the copy can't have it, so the copy's cleared entry is older than this save, never newer
+ * (`reconcileStored`). It stays on the device until a read of the copy has answered, also across a quit. The
+ * level save's reader ignores it, as every version of the game does with a field it doesn't know.
+ */
+export const LEVEL_HELD_MARK = 'heldFromCopy';
 /**
  * Put in the stored progress, beside the stars, when it was saved while the app's copy of it had not been read:
  * those stars are to be added to the copy's, never put in their place. It stays on the device until a read of
@@ -127,7 +135,7 @@ export function copyInUse(): boolean {
 
 /**
  * The app has no copy to read after all (no native shell, or no Preferences plugin): the hold ends, and a mark
- * put on the progress meanwhile is taken off. Nothing is copied.
+ * put on the progress or the level save meanwhile is taken off. Nothing is copied.
  */
 export function endHoldWithoutCopy(local: { getItem(key: string): string | null; setItem(key: string, value: string): void } = localStorage): void {
   unread.clear();
@@ -137,8 +145,22 @@ export function endHoldWithoutCopy(local: { getItem(key: string): string | null;
   try {
     const progress = local.getItem(PROGRESS_KEY);
     if (progress !== null && hasAnyMark(progress)) local.setItem(PROGRESS_KEY, withoutMarks(progress));
+    const level = local.getItem(LEVEL_KEY);
+    if (level && hasMark(level, LEVEL_HELD_MARK)) local.setItem(LEVEL_KEY, newerLevelSaveText(level, null));
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * True when localStorage holds an unfinished level's save. In the app, the start then reads the copy before the
+ * first screen, which opens that level: the copy may show that the save was cleared after all (`newerLevelSaveText`).
+ */
+export function levelSaveStored(local: { getItem(key: string): string | null } = localStorage): boolean {
+  try {
+    return !!local.getItem(LEVEL_KEY);
+  } catch {
+    return false;
   }
 }
 
@@ -173,6 +195,8 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
       if (replaceProgressOnRead) text = withMark(text, REPLACE_MARK, progressMarkId);
       else if (mergeProgressOnRead) text = withMark(text, MERGE_MARK, progressMarkId);
     }
+  } else if (key === LEVEL_KEY && unread.has(key) && text !== '') {
+    text = withMark(text, LEVEL_HELD_MARK, null);
   }
   try {
     localStorage.setItem(key, text);
@@ -234,7 +258,8 @@ export interface RestoreSides {
  * - otherwise an entry in localStorage that the second copy lacks or holds differently is copied to it (an install
  *   from before the second copy, or a write that the app was ended before it reached).
  * For the settings and an unfinished level's moves, localStorage wins wherever it has the entry: it is the store
- * the game wrote last. Only once an entry's copy has been read are saves of it copied again. A read that fails leaves the copy of that entry alone for the
+ * the game wrote last. One exception (`newerLevelSaveText`): an unfinished level's save in localStorage that the copy
+ * holds as cleared. Only once an entry's copy has been read are saves of it copied again. A read that fails leaves the copy of that entry alone for the
  * rest of the run. Resolves with the keys that were put back. Never rejects.
  */
 export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]> {
@@ -264,6 +289,8 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
           }
         } else if (key === PROGRESS_KEY) {
           next = newerProgressText(local, kept);
+        } else if (key === LEVEL_KEY) {
+          next = newerLevelSaveText(local, kept);
         }
         if (next !== local && next !== null) {
           sides.local.setItem(key, next);
@@ -283,6 +310,31 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
     }),
   );
   return restored;
+}
+
+/**
+ * The unfinished level's save to keep at start when localStorage holds `local` and the app's copy holds `kept`
+ * (null: none). Every save writes localStorage first and the copy in the same call, so the two differ only when one
+ * of them missed a write. Which one did is told by what they hold, never by a clock:
+ * - the copy holds the save as cleared (`''`) and localStorage still holds moves: localStorage missed the clearing
+ *   write. That is a game ended within a fraction of a second of a winning move (or of a restart, or of leaving
+ *   the level): the clearing write reached the app's own store, but the web view had not yet put it into its
+ *   storage, which it does a little later. Reopening that level would bring it back one move short of a win the
+ *   player already made, and kept the stars of. The copy wins: no level is saved. The one way the copy can lack a
+ *   later save is a save made while it was unread, and such a save carries `LEVEL_HELD_MARK`: then localStorage
+ *   wins, without the mark;
+ * - otherwise localStorage wins wherever it has the entry, as before, without the mark.
+ * Returns `local` itself when nothing changes. Exported for tests.
+ */
+export function newerLevelSaveText(local: string, kept: string | null): string {
+  const v = local === '' ? null : parseObject(local);
+  const held = !!v && v[LEVEL_HELD_MARK] === true;
+  if (kept === '' && local !== '' && !held) return '';
+  if (held) {
+    const { [LEVEL_HELD_MARK]: _held, ...rest } = v as Record<string, unknown>;
+    return JSON.stringify(rest);
+  }
+  return local;
 }
 
 /** True when an entry is missing from localStorage, so that the start must first ask the second copy. */

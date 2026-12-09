@@ -1,4 +1,4 @@
-import { anyStoredMissing, endHoldWithoutCopy, holdBackupUntilRead, reconcileStored, setBackup } from '@riddle/engine';
+import { anyStoredMissing, endHoldWithoutCopy, holdBackupUntilRead, levelSaveStored, reconcileStored, setBackup } from '@riddle/engine';
 import { APP_SHELL } from './appShell';
 
 /**
@@ -11,8 +11,10 @@ import { APP_SHELL } from './appShell';
  * - Every save writes both (packages/engine/src/backup.ts). Reset progress saves the empty progress, so it
  *   clears both too.
  * - At start, an entry missing from localStorage is put back from the copy before the first screen is drawn.
- *   The start waits for that only when an entry is missing: on a usual start it draws at once, and the copy is
- *   brought into line beside it.
+ *   The start waits for that only when an entry is missing, or when an unfinished level is saved: the first screen
+ *   opens that level, and the copy may show that its save was cleared, by a win, a restart or a way out made just
+ *   before the app was ended, which the web view had not yet stored (packages/engine/src/backup.ts,
+ *   `newerLevelSaveText`). On a usual start it draws at once, and the copy is brought into line beside it.
  * - It waits at most `RESTORE_WAIT_MS`. A read of the copy that hasn't answered by then doesn't keep the player on
  *   the launch picture: the game starts with what localStorage has. Until the copy of an entry has been read, a
  *   save of it goes to localStorage alone, so the copy is never written over with less than it holds; progress
@@ -47,18 +49,18 @@ export const RESTORE_WAIT_MS = 1000;
 
 /**
  * Call once, before the first screen is drawn and before any save. Returns null when the start needn't wait (the
- * website, or an app start with every entry in place), else a promise that resolves when the copy has been read
+ * website, or an app start with every entry in place and no unfinished level saved), else a promise that resolves when the copy has been read
  * or after `RESTORE_WAIT_MS`, whichever comes first. Never rejects.
  */
 export function restoreBackup(): Promise<void> | null {
   if (!APP_SHELL) return null;
   holdBackupUntilRead();
-  const missing = anyStoredMissing();
+  const mustWait = anyStoredMissing() || levelSaveStored();
   // A load of the plugin that fails keeps the hold: a copy that couldn't be read is never written over.
   const done = startBackup().then(
     () => {},
     () => {},
   );
-  if (!missing) return null;
+  if (!mustWait) return null;
   return Promise.race([done, new Promise<void>((resolve) => setTimeout(resolve, RESTORE_WAIT_MS))]);
 }
