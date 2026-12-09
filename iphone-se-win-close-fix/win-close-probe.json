@@ -339,6 +339,108 @@
     "card": "Level 2: Wolf, Goat and Cabbage, 3 of 3 stars"
    },
    "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "first win",
+   "delay": 180,
+   "before": {
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": {}
+   },
+   "closedAfterMs": 190,
+   "atClose": {
+    "kind": "won",
+    "save": "cleared"
+   },
+   "after": {
+    "screen": "map",
+    "session": null,
+    "save": "cleared",
+    "copySave": "cleared",
+    "stars": 3,
+    "copyStars": 3,
+    "card": "Level 1: Wolf and Two Sheep, 3 of 3 stars"
+   },
+   "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "later win",
+   "delay": 180,
+   "before": {
+    "save": {
+     "level": "wolf-goat-cabbage",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-goat-cabbage",
+     "moves": 6
+    },
+    "stars": {
+     "wolf-two-sheep": 3
+    }
+   },
+   "closedAfterMs": 194,
+   "atClose": {
+    "kind": "won",
+    "save": "cleared"
+   },
+   "after": {
+    "screen": "map",
+    "session": null,
+    "save": "cleared",
+    "copySave": "cleared",
+    "stars": 3,
+    "copyStars": 3,
+    "card": "Level 2: Wolf, Goat and Cabbage, 3 of 3 stars"
+   },
+   "verdict": "map, nothing saved"
+  },
+  {
+   "app": "fixed",
+   "kind": "replay",
+   "delay": 0,
+   "before": {
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": {
+     "wolf-two-sheep": 3
+    }
+   },
+   "closedAfterMs": 0,
+   "after": {
+    "screen": "#/level/wolf-two-sheep",
+    "session": {
+     "level": "wolf-two-sheep",
+     "moves": 6,
+     "status": "playing"
+    },
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 6
+    },
+    "stars": 3,
+    "copyStars": 3
+   },
+   "verdict": "replay came back at 6 moves"
   }
  ]
 }
