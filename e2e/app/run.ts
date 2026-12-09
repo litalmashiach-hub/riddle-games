@@ -297,6 +297,7 @@ async function main() {
 
   if ((args.windowed || args['resize-plan'] || args['mid-resize'] || args['resize-looks']) && backend instanceof AppiumBackend) {
     resizer = new Resizer(backend, log, out, String(args.udid), bundleId);
+    resizer.keepScreenTransform();
     fullSize = backend.size();
     try {
       await waitMap();
@@ -305,8 +306,7 @@ async function main() {
         const how = await resizer.windowed(args.windowed === 'stage' ? 'Stage Manager' : 'Windowed Apps');
         await waitMap().catch(() => undefined);
         const rr = await resizer.rects();
-        const ww = rr.window ?? rr.app;
-        const cal = await backend.calibrate(ww ? { x: ww.x, y: ww.y } : undefined);
+        const cal = await resizer.calibrateWindow(rr.window ?? rr.app);
         size = backend.size();
         log(`windowed mode on (${how}); page now ${size.width}x${size.height}; calibration ${cal}`);
         await resizer.look('01-windowed-start');

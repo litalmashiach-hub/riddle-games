@@ -39,8 +39,6 @@ export const LAYOUT = `() => {
 export class Resizer {
   log: (s: string) => void;
   facts: Record<string, unknown>[] = [];
-  /** How a drag's points are read by XCTest here: on the screen, or from the app's window corner. */
-  basis: 'screen' | 'window' | null = null;
   constructor(
     readonly b: AppiumBackend,
     log: (s: string) => void,
@@ -174,43 +172,79 @@ export class Resizer {
   }
 
   /**
-   * One drag on the window's lower right corner, from its corner grabber to where that corner should be. XCTest's
-   * coordinate base for a drag is found once: first screen points, then the window's own points, whichever moved it.
+   * The full-screen calibration, kept: XCTest's touch points are the screen's (on iPad, turned from the interface),
+   * while the window's place (from XCTest's element frame) is in the interface's points. A point of the interface
+   * goes to XCTest through this, and a point of the page is first moved by the window's place.
+   */
+  screenT: { toDevice(p: { x: number; y: number }): { x: number; y: number }; toPage(p: { x: number; y: number }): { x: number; y: number }; name: string } | null = null;
+  keepScreenTransform() {
+    this.screenT = this.b.transform ? { ...this.b.transform } : null;
+    this.log(`screen transform kept: ${this.screenT?.name ?? 'none'}`);
+  }
+  private dev(p: { x: number; y: number }) {
+    return this.screenT ? this.screenT.toDevice(p) : p;
+  }
+
+  /** Sets the backend's touch transform for a window at `win`, and checks it by two touches on a clear sheet. */
+  async calibrateWindow(win: Rect | null) {
+    const o = win ? { x: win.x, y: win.y } : { x: 0, y: 0 };
+    const T = this.screenT;
+    const cand = {
+      name: `screen ${T?.name ?? 'same'}, window at ${Math.round(o.x)}, ${Math.round(o.y)}`,
+      toDevice: (p: { x: number; y: number }) => this.dev({ x: p.x + o.x, y: p.y + o.y }),
+      toPage: (d: { x: number; y: number }) => { const q = T ? T.toPage(d) : d; return { x: q.x - o.x, y: q.y - o.y }; },
+    };
+    await this.b.measure();
+    const { width: W, height: H } = this.b.size();
+    const pts = [{ x: Math.round(W * 0.3), y: Math.round(H * 0.4) }, { x: Math.round(W * 0.7), y: Math.round(H * 0.75) }];
+    await this.b.exec(`() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; }`);
+    const seen: { x: number; y: number }[] = [];
+    for (const p of pts) {
+      const d = cand.toDevice(p);
+      await this.native(async () => { await this.b.driver.execute('mobile: tap', { x: Math.round(d.x), y: Math.round(d.y) }); });
+      await sleep(900);
+      const t = await this.b.exec<{ x: number; y: number }[]>('() => window.__appTouches.map((t) => ({ x: t.x, y: t.y }))');
+      seen.push(t[t.length - 1] ?? { x: NaN, y: NaN });
+    }
+    await this.b.exec(`() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; }`);
+    const err = pts.reduce((a, p, i) => a + Math.hypot(p.x - seen[i].x, p.y - seen[i].y), 0);
+    if (err < 14) {
+      this.b.transform = cand;
+      return `aimed at ${JSON.stringify(pts)} through "${cand.name}", the page saw ${JSON.stringify(seen)} (error ${err.toFixed(1)} pt): kept`;
+    }
+    const fallback = await this.b.calibrate(this.screenT ? undefined : o);
+    return `aimed at ${JSON.stringify(pts)} through "${cand.name}", the page saw ${JSON.stringify(seen)} (error ${err.toFixed(1)} pt): NOT kept; the run's own calibration: ${fallback}`;
+  }
+
+  /**
+   * One drag on the window's lower right corner, from its corner grabber to where that corner should be, in the
+   * interface's points, sent to XCTest through the full-screen transform. Tried 4, 10 and 18 pt in from the corner.
    */
   async resizeTo(w: number, h: number, name: string) {
     const before = await this.pageSize();
     const r = await this.rects();
     const win = r.window ?? r.app;
     if (!win) throw new Error('no window rect');
-    const tryDrag = async (basis: 'screen' | 'window', corner: number) => {
-      const ox = basis === 'screen' ? 0 : win.x;
-      const oy = basis === 'screen' ? 0 : win.y;
-      const from = { x: win.x + win.width - corner - ox, y: win.y + win.height - corner - oy };
-      const to = { x: win.x + w - corner - ox, y: win.y + h - corner - oy };
+    let got = null;
+    for (const corner of [4, 10, 18]) {
+      const from = { x: win.x + win.width - corner, y: win.y + win.height - corner };
+      const to = { x: win.x + w - corner, y: win.y + h - corner };
+      const a = this.dev(from);
+      const b = this.dev(to);
       await this.native(async () => {
-        await this.b.driver.execute('mobile: dragFromToForDuration', { duration: 0.8, fromX: from.x, fromY: from.y, toX: to.x, toY: to.y });
+        await this.b.driver.execute('mobile: dragFromToForDuration', { duration: 0.8, fromX: a.x, fromY: a.y, toX: b.x, toY: b.y });
       });
       await sleep(3500);
       const now = await this.pageSize();
-      this.log(`${name}: drag (${basis} points, ${corner} pt in from the corner) from ${JSON.stringify(from)} to ${JSON.stringify(to)}: page ${before.width}x${before.height} -> ${now.width}x${now.height}`);
-      return now.width !== before.width || now.height !== before.height ? now : null;
-    };
-    let got = null;
-    const bases: ('screen' | 'window')[] = this.basis ? [this.basis] : ['screen', 'window'];
-    for (const basis of bases) {
-      for (const corner of [4, 10, 18]) {
-        got = await tryDrag(basis, corner);
-        if (got) {
-          this.basis = basis;
-          break;
-        }
+      this.log(`${name}: drag ${corner} pt in from the corner, interface ${JSON.stringify(from)} -> ${JSON.stringify(to)} (XCTest ${JSON.stringify(a)} -> ${JSON.stringify(b)}): page ${before.width}x${before.height} -> ${now.width}x${now.height}`);
+      if (now.width !== before.width || now.height !== before.height) {
+        got = now;
+        break;
       }
-      if (got) break;
     }
     const now = await this.rects();
-    const nw = now.window ?? now.app;
-    const cal = await this.b.calibrate(nw ? { x: nw.x, y: nw.y } : undefined);
+    const cal = await this.calibrateWindow(now.window ?? now.app);
     this.log(`${name}: asked ${w}x${h}, got ${got ? `${got.width}x${got.height}` : 'no change'}; window now ${JSON.stringify(now.window)}, app ${JSON.stringify(now.app)}; calibration ${cal}`);
-    return { asked: [w, h], got: got ? [got.width, got.height] : null, calibration: cal };
+    return { asked: [w, h], got: got ? [got.width, got.height] : null, window: now.window, calibration: cal };
   }
 }
