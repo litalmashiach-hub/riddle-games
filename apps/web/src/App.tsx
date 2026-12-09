@@ -8,7 +8,7 @@ import { ENDLESS_TITLE } from './endless/card';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
 import { LEVELS } from './levels';
-import { recordWin } from './rating';
+import { askOverCard, keepWin, type KeptWin } from './rating';
 import { AboutScreen } from './screens/AboutScreen';
 import { LevelMap } from './screens/LevelMap';
 import { EndlessGate, LevelGate } from './screens/LevelGate';
@@ -68,6 +68,8 @@ export function App() {
   // fades out: never the old one brought back, with its old gate and session (the keys below).
   const [opened, setOpened] = useState(0);
   const shown = useRef({ playing, about, endless });
+  // The win kept at its move, by the level screen's key, for its card to come (onWon, onSolved below).
+  const keptWin = useRef<{ key: string; kept: KeptWin } | null>(null);
   shown.current = { playing, about, endless };
 
   // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
@@ -197,10 +199,24 @@ export function App() {
               onNext={nextBuilt ? () => open(nextBuilt.id) : openEndless}
               nextLabel={nextBuilt ? undefined : `Play ${ENDLESS_TITLE}`}
               finale={finale}
-              onSolved={(stars) => {
-                // The stars; in the app also the first win's day, and the App Store rating request when its rule says so (rating.ts).
-                recordWin(setProgress, progress, level.id, stars);
+              onWon={(stars) => {
+                // At the winning move itself: the stars, and in the app the first win's day, are saved now, so a game
+                // closed in the celebration before the card keeps them (rating.ts, keepWin).
+                const key = `${level.id}:${opened}`;
+                const kept = keepWin(setProgress, progress, level.id, stars);
+                // A second win of the same run (after an Undo of the first) never takes back a rating request due.
+                const before = keptWin.current?.key === key ? keptWin.current : null;
+                keptWin.current = { key, kept: before?.kept.ask ? before.kept : kept };
                 // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
+                preloadLevel(nextBuilt);
+              }}
+              onSolved={(stars) => {
+                // The win card is up. The win was kept at its move; else (never, as the play screen calls onWon
+                // first) it is kept now. In the app, the App Store rating request when its rule says so (rating.ts).
+                const key = `${level.id}:${opened}`;
+                const kept = keptWin.current?.key === key ? keptWin.current.kept : keepWin(setProgress, progress, level.id, stars);
+                keptWin.current = null;
+                askOverCard(setProgress, kept);
                 preloadLevel(nextBuilt);
               }}
               guideSeen={hasSeenGuide(progress, level.id)}
