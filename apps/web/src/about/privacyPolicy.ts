@@ -27,7 +27,8 @@ export interface PrivacyPolicy {
  * What the text says of the game is true of the code, and must stay so: no network call anywhere; three things
  * saved, one for each entry of STORED_KEYS in the engine's backup.ts (the stars with the first riddle's pointer
  * flag; the sound, music and graphics choices; and the moves, undone moves and hint count of a level left
- * unfinished, which levelSave.ts clears on a win, a loss, a restart and on leaving the level); Reset progress
+ * unfinished, which levelSave.ts clears on a win, a restart and on leaving the level, and keeps after a loss as one
+ * Undo leaves it, so that the loss can be taken back); Reset progress
  * clears the stars and the pointer flag, and keeps the three choices (App.tsx). With ASK_FOR_RATING on (appInfo.ts),
  * the app also keeps two dates in the stars' entry, for the App Store rating request (rating.ts); Reset progress
  * clears them with the stars, and the first point and the Apple section say so. With it off, neither does. It is reached only from the About

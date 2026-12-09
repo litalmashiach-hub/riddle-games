@@ -1,4 +1,4 @@
-import { MERGE_MARK, mergeProgressText, readStored, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -25,8 +25,10 @@ export function loadProgress(): Progress {
   try {
     const raw = readStored(KEY);
     if (raw) {
-      // The mark of a save made before the app's copy was read is the storage's own business (backup.ts).
-      const { [MERGE_MARK]: _mark, ...p } = JSON.parse(raw) as Progress & { [MERGE_MARK]?: unknown };
+      // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
+      // storage's own business (backup.ts): every save keeps what is stored of them.
+      const p = JSON.parse(raw) as Progress & Record<string, unknown>;
+      for (const k of PROGRESS_BOOKKEEPING) delete p[k];
       return { ...p, stars: p.stars ?? {} };
     }
   } catch {
@@ -49,10 +51,13 @@ export function saveProgress(p: Progress): void {
 /**
  * Reset progress: no stars, and the guides show again. This replaces the stars in the app's copy too, also when
  * the copy has not been read back yet: it is never merged with them (backup.ts). The settings are kept apart, and stay.
+ * In the app, the stored progress counts the reset (`RESETS` in backup.ts), so that the start can tell the reset
+ * from an older copy of the stars, whichever of the two stores missed it. The website stores no count.
  */
 export function resetSavedProgress(): Progress {
   const empty: Progress = { stars: {} };
-  writeStored(KEY, JSON.stringify(empty), { replacesCopy: true });
+  const stored = copyInUse() ? { ...empty, [RESETS]: resetsIn(readStored(KEY)) + 1 } : empty;
+  writeStored(KEY, JSON.stringify(stored), { replacesCopy: true });
   return empty;
 }
 

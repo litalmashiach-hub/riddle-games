@@ -89,8 +89,9 @@ test('the app build: stars and settings come back after the web storage is wiped
   await page.getByRole('button', { name: 'Reset progress' }).tap();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Erase stars' }).tap();
   await expect(page.getByTestId('progress-line')).toHaveText('Progress reset. Every star is gone.');
-  await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual({ stars: {} });
-  expect(JSON.parse((await local(page)).progress!)).toEqual({ stars: {} });
+  // The reset is counted beside the stars, so that the start can tell it from an older copy of them.
+  await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual({ stars: {}, resets: 1 });
+  expect(JSON.parse((await local(page)).progress!)).toEqual({ stars: {}, resets: 1 });
 
   // Wiped again: the stars stay gone, and the sound choice comes back.
   await wipeWebStorage(page);
@@ -181,7 +182,8 @@ test('the app build: a read of the copy that never answers holds the start about
   await page.goto('about:blank');
   await page.goto('app-build/index.html#/');
   await expect(page.getByText(`5 / ${total}`)).toBeVisible();
-  const merged = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id] };
+  // The mark of the save made before the read is gone; its one-time name is listed as settled in both stores.
+  const merged = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id], settledMarks: [expect.any(String)] };
   expect(JSON.parse((await local(page)).progress!)).toEqual(merged);
   await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual(merged);
 });
@@ -202,4 +204,62 @@ test('the app build: a read of the copy that answers late puts the stars and set
   await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
   expect(JSON.parse((await local(page)).progress!).stars).toEqual({ [one.id]: 3, [two.id]: 2 });
   expect(await preferenceSets(page), 'the copy held them already: nothing to write').toEqual([]);
+});
+
+/** Both stores hold progress, and they differ: what the web storage and the app's own store hold at start. */
+async function bothWith(page: Page, web: string, kept: string, read?: number) {
+  await page.goto('app-build/index.html');
+  await page.evaluate(
+    ([key, w, k, how]) => {
+      localStorage.clear();
+      sessionStorage.clear();
+      localStorage.setItem(key, w);
+      sessionStorage.setItem('stand-in-userdefaults:' + key, k);
+      if (how) sessionStorage.setItem('stand-in-read', how);
+    },
+    [PROGRESS_KEY, web, kept, read ? String(read) : ''] as const,
+  );
+  await page.goto('about:blank');
+}
+
+test('the app build: web storage that lost the last win but kept older stars gets the win back from the copy', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two, three] = LEVELS;
+  const total = LEVELS.length * 3;
+  await openAppBuild(page);
+  // The copy has the last win (level 3); the web storage kept only the save before it.
+  const newer = { stars: { [one.id]: 3, [two.id]: 2, [three.id]: 3 }, guidesSeen: [one.id] };
+  await bothWith(page, JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id] }), JSON.stringify(newer));
+  await page.goto('app-build/index.html#/');
+  await expect(page.getByText(`8 / ${total}`)).toBeVisible();
+  expect(JSON.parse((await local(page)).progress!)).toEqual(newer);
+  expect(JSON.parse((await copy(page)).progress!)).toEqual(newer);
+  // And it stays after another start.
+  await page.goto('about:blank');
+  await page.goto('app-build/index.html#/');
+  await expect(page.getByText(`8 / ${total}`)).toBeVisible();
+});
+
+test('the app build: a copy that answers late with the newer stars puts them on the map when it comes', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two] = LEVELS;
+  const total = LEVELS.length * 3;
+  await openAppBuild(page);
+  await bothWith(page, JSON.stringify({ stars: { [one.id]: 1 } }), JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), 2500);
+  await page.goto('app-build/index.html#/');
+  // Nothing is missing, so the start doesn't wait: the map first shows what the web storage has.
+  await expect(page.getByText(`1 / ${total}`)).toBeVisible({ timeout: 2000 });
+  await expect(page.getByText(`5 / ${total}`)).toBeVisible({ timeout: 10_000 });
+  expect(JSON.parse((await local(page)).progress!).stars).toEqual({ [one.id]: 3, [two.id]: 2 });
+});
+
+test('the app build: web storage that lost a reset but kept the stars before it: the reset holds', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two] = LEVELS;
+  const total = LEVELS.length * 3;
+  await openAppBuild(page);
+  await bothWith(page, JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), JSON.stringify({ stars: {}, resets: 1 }));
+  await page.goto('app-build/index.html#/');
+  await expect.poll(async () => JSON.parse((await local(page)).progress!)).toEqual({ stars: {}, resets: 1 });
+  await expect(page.getByText(`0 / ${total}`)).toBeVisible();
 });

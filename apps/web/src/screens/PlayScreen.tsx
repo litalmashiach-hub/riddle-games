@@ -2,7 +2,7 @@ import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle
 import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, restingPose, sfx, steadyClock, useSettings, viewTurned } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent, type Variants } from 'motion/react';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import * as THREE from 'three';
@@ -37,11 +37,28 @@ import { keepLevelSaved, resumeLevel } from '@riddle/engine';
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
 const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
+/**
+ * The turn-your-phone tip slides down and fades in, and leaves the same way, up. When a hint ends it (`cut`, given
+ * through AnimatePresence's `custom`, since the leaving tip keeps its last props), it is gone in the same frame.
+ */
+const TIP_MOTION: Variants = {
+  away: { y: -TIP_SLIDE, opacity: 0 },
+  up: { y: 0, opacity: 1 },
+  gone: (cut: boolean) => (cut ? { opacity: 0, transition: { duration: 0 } } : { y: -TIP_SLIDE, opacity: 0 }),
+};
+
 interface Props {
   level: RiddleLevel;
   onExit(): void;
   onNext?: () => void;
+  /** Called when the win card comes up, with the run's stars. */
   onSolved(stars: number): void;
+  /**
+   * Called at the winning move itself, before the celebration and the win card, with the run's stars: the place
+   * to keep the win, so that a game closed in the celebration (iOS may close an app in the background) keeps it.
+   * Not for a riddle that keeps nothing. Called again only for another winning move after an Undo of the win.
+   */
+  onWon?(stars: number): void;
   /** For the last level when every other one is solved: the line on its win card that says the game is finished. */
   finale?: string;
   /** True once this level's first-play guide has been shown on this device. */
@@ -60,12 +77,15 @@ interface Props {
   keepsNothing?: boolean;
 }
 
-export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
+export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
   // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
-  // engine). The save follows every move from then on, and is cleared on a win, a loss, a restart or leaving.
+  // engine). The save follows every move from then on, and is cleared on a win, a restart or leaving; a loss is
+  // kept as one Undo leaves it. A win is kept at its move (`onWon`), before the save is cleared.
   // Not a riddle that keeps nothing (the endless mode's): it is neither read from a save nor written to one.
   const session = useMemo(() => createSession(level, keepsNothing ? null : resumeLevel(level)), [level, keepsNothing]);
-  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session)), [session, keepsNothing]);
+  const onWonNow = useRef(onWon);
+  onWonNow.current = onWon;
+  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session, { onWon: (n) => onWonNow.current?.(n) })), [session, keepsNothing]);
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;
@@ -83,12 +103,24 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
   // True when the scene's first drawing has taken longer than its wait: the guard then says so, over the curtain.
   const [sceneStuck, setSceneStuck] = useState(false);
   const [hintText, setHintText] = useState<string | null>(null);
+  const hintUp = useRef(false);
+  hintUp.current = !!hintText;
+  // Upright phones show the whole scene but small: suggest turning sideways, once per visit (shown below, where the
+  // rules card is known). `tipCut`: a hint ended it, so it goes at once, with no slide or fade under the hint.
+  const [rotateTip, setRotateTip] = useState(false);
+  const [tipCut, setTipCut] = useState(false);
   // How many times Hint was asked: each ask places the toast again and is read out again, even with the same words and
   // the toast still up. The session counts a hint once, however often it is shown (session.ts, askHint).
   const [hintAsks, setHintAsks] = useState(0);
   const showHint = (line: string | null) => {
     setHintText(line);
     setHintAsks((n) => n + 1);
+    // A hint ends the turn-your-phone tip at once: grown words on a small phone held upright brought the hint over
+    // the tip's first line. The player asked for the hint; the tip was only a passing word.
+    if (line) {
+      setTipCut(true);
+      setRotateTip(false);
+    }
   };
   // The hint toast steps up over any scene button it would cover (hintPlace.ts): grown words make it taller.
   const playRoot = useRef<HTMLDivElement>(null);
@@ -131,11 +163,10 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.ended]);
 
-  // Upright phones show the whole scene but small: suggest turning sideways, once per visit.
-  const [rotateTip, setRotateTip] = useState(false);
   useEffect(() => {
     // Not in the app: it holds an iPhone sideways, so an upright window there is an iPad, which the words do not fit.
-    if (APP_SHELL || showRules || !window.matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return;
+    // Not over a hint already up (H on a keyboard works with the rules card up): it is kept for the next level.
+    if (APP_SHELL || showRules || hintUp.current || !window.matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return;
     try {
       if (sessionStorage.getItem('riddle-rotate-tip')) return;
       sessionStorage.setItem('riddle-rotate-tip', '1');
@@ -371,9 +402,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, finale, guideSeen 
       {/* Turn-your-phone tip. Under the top bar, or below what a level pins there (tipPlace.ts): its top margin.
           Drawn over the scene's own labels (their z-index goes up to 6) and under the top bar: stepped down, at the
           largest text size on a small phone it reaches level 5's name tags, which were drawn over its words. */}
-      <AnimatePresence>
+      <AnimatePresence custom={tipCut}>
         {rotateTip && (
-          <motion.div ref={rotateTipHolder} data-tip-drop="0" initial={{ y: -TIP_SLIDE, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -TIP_SLIDE, opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] z-[7] flex justify-center px-4">
+          <motion.div ref={rotateTipHolder} data-tip-drop="0" custom={tipCut} variants={TIP_MOTION} initial="away" animate="up" exit="gone" className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] z-[7] flex justify-center px-4">
             <div data-hud-panel className="glass rounded-2xl px-4 py-2 text-center font-display text-base font-semibold"><span aria-hidden>📱↻ </span>Turn your phone sideways for a bigger view</div>
           </motion.div>
         )}
