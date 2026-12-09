@@ -1,0 +1,124 @@
+name: Age check, native build of both switch states (test only)
+
+# Test branch only: builds the app for the simulator with the age check off (as committed) and on, checks what each
+# binary links and carries, and runs each in an iPhone simulator. Unsigned, no secrets.
+
+on:
+  push:
+    branches: ['test/age-check-mac-SFcni']
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+
+jobs:
+  native:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Xcode
+        run: |
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Helper
+        run: |
+          mkdir -p out
+          cat > "$RUNNER_TEMP/build.sh" <<'SH'
+          #!/bin/bash
+          # build.sh <label>: sync the page into the app, build Debug and Release for the simulator, inspect the binary.
+          set -euxo pipefail
+          L="$1"; D="build/$L"
+          pnpm ios:sync
+          for C in Debug Release; do
+            xcodebuild -project "$PROJECT" -scheme App -configuration $C -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$D" CODE_SIGNING_ALLOWED=NO build | tail -n 25
+          done
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -showBuildSettings 2>/dev/null \
+            | grep -E '^\s*(AGE_CHECK|AGE_CHECK_SWIFT_CONDITION|CODE_SIGN_ENTITLEMENTS|OTHER_LDFLAGS|SWIFT_ACTIVE_COMPILATION_CONDITIONS) =' | tee "out/$L-settings.txt" || true
+          APP="$D/Build/Products/Release-iphonesimulator/App.app"
+          otool -L "$APP/App" | tee "out/$L-libs.txt"
+          otool -l "$APP/App" | grep -B1 -A3 -i 'DeclaredAgeRange' | tee "out/$L-loads.txt" || true
+          echo "AgeRange symbols: $(nm "$APP/App" 2>/dev/null | grep -ci agerange || true)" | tee "out/$L-symbols.txt"
+          echo "page files naming the AgeRange plugin:" | tee "out/$L-page.txt"
+          grep -rl '"AgeRange"' "$APP/public" | tee -a "out/$L-page.txt" || true
+          echo "APP_$L=$APP" >> "$GITHUB_ENV"
+          SH
+          cat > "$RUNNER_TEMP/run.sh" <<'SH'
+          #!/bin/bash
+          # run.sh <label> <app> <runtime match>: run the app in an iPhone simulator of that runtime, log and screenshot.
+          set -uxo pipefail
+          L="$1"; APP="$2"; RT="$3"
+          BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+          UDID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          want = sys.argv[1]
+          runtimes = json.load(sys.stdin)["devices"]
+          for runtime in sorted(runtimes, reverse=True):
+              if want not in runtime: continue
+              for d in runtimes[runtime]:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          ' "$RT")"
+          if [ -z "$UDID" ]; then echo "no iPhone simulator for $RT" | tee "out/$L-$RT-run.txt"; exit 0; fi
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          sleep 45
+          xcrun simctl io "$UDID" screenshot "out/$L-$RT.png"
+          { echo "still running: $(xcrun simctl spawn "$UDID" launchctl list | grep -c "$BUNDLE")"; \
+            xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate "subsystem == \"$BUNDLE\"" ; } | tee "out/$L-$RT-run.txt"
+          xcrun simctl shutdown "$UDID"
+          SH
+          chmod +x "$RUNNER_TEMP/build.sh" "$RUNNER_TEMP/run.sh"
+
+      - name: Switch off (as committed)
+        run: '"$RUNNER_TEMP/build.sh" off'
+
+      - name: Switch on
+        run: |
+          sed -i '' 's/^AGE_CHECK = NO$/AGE_CHECK = YES/' apps/mobile/ios/AgeCheck.xcconfig
+          grep '^AGE_CHECK =' apps/mobile/ios/AgeCheck.xcconfig
+          "$RUNNER_TEMP/build.sh" on
+
+      - name: Run each in the newest iPhone simulator
+        timeout-minutes: 15
+        run: |
+          "$RUNNER_TEMP/run.sh" off "$APP_off" iOS-26
+          "$RUNNER_TEMP/run.sh" on "$APP_on" iOS-26
+
+      - name: Run the on build in an older iOS, if this Mac has one (weak link)
+        if: always()
+        timeout-minutes: 15
+        run: |
+          OLD="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x["identifier"] for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and "iOS-1" in x["identifier"]]; print(sorted(r)[-1].split(".")[-1] if r else "")')"
+          if [ -n "$OLD" ]; then "$RUNNER_TEMP/run.sh" on "$APP_on" "$OLD"; else echo "no iOS runtime before 26 on this Mac" | tee out/on-older-run.txt; fi
+
+      - name: Summary, in the log
+        if: always()
+        run: |
+          for f in out/*.txt; do echo "===== $f"; cat "$f"; done
+          for f in out/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 50 -Z 900 "$f" --out "$RUNNER_TEMP/p.jpg" >/dev/null
+            echo "-----BEGIN PREVIEW $(basename "$f" .png)-----"; base64 -i "$RUNNER_TEMP/p.jpg" | fold -w 120; echo "-----END PREVIEW-----"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: age-check-native
+          path: out
