@@ -21,6 +21,7 @@ import { ipadExtras } from './ipad-extras';
 import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { levelRules } from '../loss-paths';
+import { Resizer } from './resize';
 
 void READ_SCENE;
 const PROGRESS_KEY = 'riddle-games:progress:v1';
@@ -221,8 +222,30 @@ async function main() {
     await run.reload();
     log(`frames capped at ${args.fps} a second by the test (page says ${await backend.exec('() => window.__appFpsCap || 0')})`);
   }
-  const size = backend.size();
+  let size = backend.size();
   const results: LevelResult[] = [];
+  // TEST ONLY (test/xcode27-5jgt1): window resizing. --windowed turns on iPadOS's "Windowed Apps" first;
+  // --resize-plan "1:full,2:700x500" sets the window before a level opens; --mid-resize "2:600x700" resizes
+  // after the given level's second move and checks that the level kept its moves; --resize-looks "WxH+WxH" looks
+  // at the level map at each size before play.
+  const parseSizes = (v: string | undefined) =>
+    Object.fromEntries(String(v ?? '').split(',').filter(Boolean).map((x) => { const [l, sz] = x.split(':'); return [Number(l), sz]; }));
+  const resizePlan: Record<number, string> = parseSizes(args['resize-plan']);
+  const midResize: Record<number, string> = parseSizes(args['mid-resize']);
+  let resizer: Resizer | null = null;
+  let fullSize: { width: number; height: number } | null = null;
+  const resizeFacts: Record<string, unknown>[] = [];
+  const saveResize = () => writeFileSync(join(out, 'resize-results.json'), JSON.stringify(resizeFacts, null, 1));
+  const toSize = async (spec: string, name: string) => {
+    if (!resizer) throw new Error('no resizer');
+    const [w, h] = spec === 'full' ? [fullSize!.width + 400, fullSize!.height + 400] : spec.split('x').map(Number);
+    const r = await resizer.resizeTo(w, h, name);
+    size = backend.size();
+    resizeFacts.push({ name, spec, ...r, size });
+    saveResize();
+    return r;
+  };
+
   writeFileSync(join(out, 'device.json'), JSON.stringify({ device, size, calibration: run.calibration, args }, null, 1));
 
   const shot = async (name: string) => {
@@ -272,6 +295,35 @@ async function main() {
     await waitMap();
   };
 
+  if ((args.windowed || args['resize-plan'] || args['mid-resize'] || args['resize-looks']) && backend instanceof AppiumBackend) {
+    resizer = new Resizer(backend, log, out, String(args.udid), bundleId);
+    fullSize = backend.size();
+    try {
+      await waitMap();
+      await resizer.look('00-full-start');
+      if (args.windowed) {
+        const how = await resizer.windowed(args.windowed === 'stage' ? 'Stage Manager' : 'Windowed Apps');
+        await waitMap().catch(() => undefined);
+        const rr = await resizer.rects();
+        const ww = rr.window ?? rr.app;
+        const cal = await backend.calibrate(ww ? { x: ww.x, y: ww.y } : undefined);
+        size = backend.size();
+        log(`windowed mode on (${how}); page now ${size.width}x${size.height}; calibration ${cal}`);
+        await resizer.look('01-windowed-start');
+      }
+      for (const [i, spec] of String(args['resize-looks'] ?? '').split('+').filter((x) => x && x !== '-').entries()) {
+        try {
+          await toSize(spec, `map-${spec}`);
+          await sleep(1500);
+          await resizer.look(`02-map-${i}-${spec}`);
+        } catch (e) {
+          log(`resize look ${spec} failed: ${String(e).slice(0, 400)}`);
+        }
+      }
+    } catch (e) {
+      log(`resize setup failed: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
+    }
+  }
   let onWinCardOf = 0;
   /** The number of the level played just before, for a levels list that jumps. */
   let lastPlayed = 0;
@@ -304,6 +356,15 @@ async function main() {
         log(`L${nn(level.number)}: fresh app`);
       } catch (e) {
         log(`fresh app failed: ${e}`);
+      }
+    }
+    if (resizer && resizePlan[level.number]) {
+      try {
+        await toSize(resizePlan[level.number], `before-L${nn(level.number)}-${resizePlan[level.number]}`);
+        await sleep(1500);
+        await resizer.look(`L${nn(level.number)}-0-before-open-${resizePlan[level.number]}`);
+      } catch (e) {
+        log(`resize before L${nn(level.number)} failed: ${String(e).slice(0, 400)}`);
       }
     }
     const started = Date.now();
@@ -471,6 +532,21 @@ async function main() {
             await player.setup?.(taps);
             for (const [i, move] of level.moves.entries()) {
               taps.step = i + 1;
+              if (resizer && midResize[level.number] && i === 2) {
+                const st = () => page.evaluate(() => { const s = (window as any).__riddle.getState(); return { moves: s.moves.map((m: unknown) => JSON.stringify(m)), kind: s.status.kind, level: s.level.id }; });
+                const s0 = await st();
+                await resizer.look(`L${nn(level.number)}-1-mid-before`);
+                const rr = await toSize(midResize[level.number], `mid-L${nn(level.number)}-${midResize[level.number]}`).catch((e) => ({ error: String(e).slice(0, 300) }));
+                await sleep(2000);
+                await waitCameraStill(page).catch(() => undefined);
+                (taps as any).size = backend.size();
+                const s1 = await st();
+                const kept = JSON.stringify(s0) === JSON.stringify(s1);
+                await resizer.look(`L${nn(level.number)}-2-mid-after`, { before: s0, after: s1, kept });
+                log(`L${nn(level.number)}: resized mid-level after ${s0.moves.length} moves: ${JSON.stringify(rr).slice(0, 300)}; level state ${kept ? 'KEPT' : 'CHANGED'}: before ${JSON.stringify(s0)}, after ${JSON.stringify(s1)}`);
+                resizeFacts.push({ name: `mid-L${nn(level.number)}`, kept, before: s0, after: s1 });
+                saveResize();
+              }
               const before = await taps.snapshot();
               if (before.moves.length !== i) throw new TapFault('wrong-move', i + 1, `${before.moves.length} moves made before step ${i + 1}`);
               await player.move(taps, move, before.state, i);
@@ -528,6 +604,7 @@ async function main() {
           mem.where = `L${nn(level.number)} won, win card showing`;
           await sleep(2500);
           r.shots.push(await look(level.number, 'win-card'));
+          if (resizer) await resizer.look(`L${nn(level.number)}-3-win-card`).catch(() => undefined);
           (r as any).winCardText = await page.evaluate(() => (document.querySelector('[role=dialog]') as HTMLElement | null)?.innerText?.replace(/\s+/g, ' ').trim().slice(0, 600) ?? null);
           const end2 = await page.evaluate((key) => {
             const s = (window as any).__riddle.getState();

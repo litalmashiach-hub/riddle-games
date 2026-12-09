@@ -1,0 +1,216 @@
+/**
+ * TEST ONLY (branch test/xcode27-5jgt1, never for merging). Resizes the app's window in the simulator, the way a
+ * player does: a real drag on the window's corner grabber, sent by XCTest at screen points. iPadOS 26 and later
+ * give apps resizable windows when "Windowed Apps" (or Stage Manager) is on in Settings > Multitasking & Gestures;
+ * with the iOS 27 SDK, UIRequiresFullScreen no longer keeps the game out of them (Apple's TN3192).
+ *
+ *   windowed(udid)   turns "Windowed Apps" on in the Settings app by touches, once per simulator
+ *   resizeTo(w, h)   drags the corner grabber until the page measures about w by h points, and says what it got
+ *   look(name)       a picture of the whole screen and the page's layout facts at the size it has now
+ *
+ * After each resize the run's backend measures the page again and calibrates its touches again (the window's
+ * corner is not the screen's corner, so a touch point is the page point moved by the window's place).
+ */
+import { execFile } from 'node:child_process';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { AppiumBackend } from './backends';
+import { sleep } from './fake-page';
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+const sh = (cmd: string, args: string[], timeout = 60_000) =>
+  new Promise<string>((done) => execFile(cmd, args, { timeout, maxBuffer: 16 << 20 }, (err, out, errOut) => done(String(out ?? '') + (err ? `\n[exit ${err.message.slice(0, 200)}] ${String(errOut ?? '').slice(0, 400)}` : ''))));
+
+export const LAYOUT = `() => {
+  const W = innerWidth, H = innerHeight;
+  const shown = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let n = e; n; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) < 0.15) return false; if (n.classList && n.classList.contains('sr-only')) return false; } return true; };
+  const label = (e) => (e.getAttribute('aria-label') || (e.textContent || '').replace(/\\s+/g, ' ').trim()).slice(0, 40);
+  const controls = Array.from(document.querySelectorAll('button, [role=button], [role=switch], a[href], input')).filter(shown);
+  const small = controls.map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 44).map(({ e, r }) => ({ what: label(e), box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] }));
+  const canvas = Array.from(document.querySelectorAll('canvas')).filter(shown).map((c) => { const r = c.getBoundingClientRect(); return { css: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], buffer: [c.width, c.height], ratioCss: +(r.width / r.height).toFixed(3), ratioBuffer: +(c.width / c.height).toFixed(3) }; });
+  const docOver = { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight };
+  const mq = { landscape: matchMedia('(orientation: landscape)').matches, portrait: matchMedia('(orientation: portrait)').matches, coarse: matchMedia('(pointer: coarse)').matches };
+  const crowd = window.__appCrowd ? window.__appCrowd() : null;
+  const tip = Array.from(document.querySelectorAll('*')).find((e) => /Turn your (phone|device)/i.test(e.textContent || '') && e.children.length === 0 && shown(e));
+  return { page: [W, H], dpr: devicePixelRatio, screen: [screen.width, screen.height], mq, canvas, docOver, smallControls: small.slice(0, 30), smallCount: small.length, controls: controls.length, overlaps: crowd ? crowd.overlaps : null, outside: crowd ? crowd.outside : null, words: crowd ? crowd.words.slice(0, 25) : null, turnTip: tip ? tip.textContent.trim().slice(0, 80) : null };
+}`;
+
+export class Resizer {
+  log: (s: string) => void;
+  facts: Record<string, unknown>[] = [];
+  /** How a drag's points are read by XCTest here: on the screen, or from the app's window corner. */
+  basis: 'screen' | 'window' | null = null;
+  constructor(
+    readonly b: AppiumBackend,
+    log: (s: string) => void,
+    readonly out: string,
+    readonly udid: string,
+    readonly bundleId: string,
+  ) {
+    this.log = (s) => log(`resize: ${s}`);
+  }
+
+  private async native<T>(f: () => Promise<T>): Promise<T> {
+    const ctx = this.b.webview;
+    await this.b.driver.switchContext('NATIVE_APP');
+    try {
+      return await f();
+    } finally {
+      await this.b.driver.switchContext(ctx).catch(async () => {
+        await this.b.toWebview();
+      });
+    }
+  }
+
+  /** The app's window on the screen, as XCTest sees it, and the screen. */
+  async rects(): Promise<{ window: Rect | null; app: Rect | null; screen: unknown }> {
+    return this.native(async () => {
+      const d = this.b.driver;
+      const rectOf = async (sel: string) => {
+        try {
+          const el = await d.$(sel);
+          if (!(await el.isExisting())) return null;
+          return (await d.getElementRect(el.elementId)) as Rect;
+        } catch {
+          return null;
+        }
+      };
+      const window = await rectOf('-ios class chain:**/XCUIElementTypeWindow[1]');
+      const app = await rectOf('-ios class chain:XCUIElementTypeApplication');
+      const screen = await d.execute('mobile: deviceScreenInfo').catch((e: unknown) => String(e).slice(0, 200));
+      return { window, app, screen };
+    });
+  }
+
+  async pageSize() {
+    await this.b.measure();
+    return this.b.size();
+  }
+
+  /** A picture of the whole simulator screen (simctl), small, and the layout facts of the page. */
+  async look(name: string, extra: Record<string, unknown> = {}) {
+    const file = join(this.out, 'shots', `resize-${name}.png`);
+    await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', file]);
+    const jpg = file.replace(/\.png$/, '.jpg');
+    await sh('sips', ['-Z', '1400', '-s', 'format', 'jpeg', '-s', 'formatOptions', '70', file, '--out', jpg]);
+    await sh('rm', ['-f', file]);
+    let layout: unknown = null;
+    try {
+      layout = await this.b.exec(LAYOUT);
+    } catch (e) {
+      layout = { error: String(e).slice(0, 300) };
+    }
+    const rects = await this.rects().catch((e) => ({ error: String(e).slice(0, 200) }));
+    const fact = { name, at: new Date().toISOString(), picture: `shots/resize-${name}.jpg`, layout, rects, ...extra };
+    this.facts.push(fact);
+    writeFileSync(join(this.out, 'resize-facts.json'), JSON.stringify(this.facts, null, 1));
+    const l = layout as any;
+    this.log(`${name}: page ${JSON.stringify(l?.page)}, canvas ${JSON.stringify(l?.canvas?.[0] ?? null)}, controls under 44 pt ${l?.smallCount}, overlaps ${l?.overlaps?.length ?? '?'}, outside ${l?.outside?.length ?? '?'}${l?.outside?.length ? ' ' + JSON.stringify(l.outside).slice(0, 600) : ''}${l?.overlaps?.length ? ' overlaps ' + JSON.stringify(l.overlaps).slice(0, 600) : ''}, turn tip ${JSON.stringify(l?.turnTip)}, window ${JSON.stringify((rects as any)?.window)}`);
+    return fact;
+  }
+
+  /** Turns on "Windowed Apps" in Settings > Multitasking & Gestures by touches, then comes back to the game. */
+  async windowed(mode: 'Windowed Apps' | 'Stage Manager' = 'Windowed Apps') {
+    const before = await sh('xcrun', ['simctl', 'spawn', this.udid, 'defaults', 'read', 'com.apple.springboard']);
+    const d = this.b.driver;
+    const said: string[] = [];
+    await this.native(async () => {
+      await d.execute('mobile: launchApp', { bundleId: 'com.apple.Preferences' });
+      await sleep(4000);
+      const find = async (names: string[], tries = 6) => {
+        for (let i = 0; i < tries; i++) {
+          for (const n of names) {
+            const el = await d.$(`-ios predicate string:(label == "${n}" OR name == "${n}") AND visible == 1`);
+            if (await el.isExisting().catch(() => false)) return el;
+          }
+          await d.execute('mobile: swipe', { direction: 'up' }).catch(() => undefined);
+          await sleep(800);
+        }
+        return null;
+      };
+      // The settings search field is the surest way to the page on every iPadOS layout.
+      const search = await d.$('-ios predicate string:type == "XCUIElementTypeSearchField"');
+      let page = null;
+      if (await search.isExisting().catch(() => false)) {
+        await search.click();
+        await search.setValue('Multitasking');
+        await sleep(2500);
+        page = await find(['Multitasking & Gestures', 'Multitasking & Gestures, Settings', 'Multitasking'], 2);
+        said.push(`search: ${page ? 'found the page' : 'no hit'}`);
+      }
+      if (!page) {
+        await d.execute('mobile: launchApp', { bundleId: 'com.apple.Preferences' });
+        page = await find(['Multitasking & Gestures', 'Multitasking']);
+        said.push(`list: ${page ? 'found the page' : 'no hit'}`);
+      }
+      if (page) {
+        await page.click();
+        await sleep(2500);
+        const opt = await find([mode]);
+        said.push(`option "${mode}": ${opt ? 'found' : 'not found'}`);
+        if (opt) {
+          await opt.click();
+          await sleep(3000);
+        }
+      }
+      const src = String(await d.getPageSource().catch(() => '')).replace(/\s+/g, ' ');
+      writeFileSync(join(this.out, 'settings-multitasking-source.xml'), src.slice(0, 400_000));
+      await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', join(this.out, 'shots', 'settings-multitasking.png')]);
+      await sh('sips', ['-Z', '1200', '-s', 'format', 'jpeg', join(this.out, 'shots', 'settings-multitasking.png'), '--out', join(this.out, 'shots', 'settings-multitasking.jpg')]);
+      await sh('rm', ['-f', join(this.out, 'shots', 'settings-multitasking.png')]);
+      await d.execute('mobile: activateApp', { bundleId: this.bundleId });
+      await sleep(5000);
+    });
+    const after = await sh('xcrun', ['simctl', 'spawn', this.udid, 'defaults', 'read', 'com.apple.springboard']);
+    const keys = (t: string) => new Set(t.split('\n').map((l) => l.trim()).filter((l) => /=/.test(l)));
+    const a = keys(before);
+    const changed = [...keys(after)].filter((l) => !a.has(l));
+    appendFileSync(join(this.out, 'springboard-defaults.txt'), `--- before\n${before}\n--- after\n${after}\n`);
+    this.log(`windowed mode "${mode}": ${said.join('; ')}; springboard settings changed: ${JSON.stringify(changed).slice(0, 800)}`);
+    await this.b.toWebview();
+    await this.b.measure();
+    return said.join('; ');
+  }
+
+  /**
+   * One drag on the window's lower right corner, from its corner grabber to where that corner should be. XCTest's
+   * coordinate base for a drag is found once: first screen points, then the window's own points, whichever moved it.
+   */
+  async resizeTo(w: number, h: number, name: string) {
+    const before = await this.pageSize();
+    const r = await this.rects();
+    const win = r.window ?? r.app;
+    if (!win) throw new Error('no window rect');
+    const tryDrag = async (basis: 'screen' | 'window', corner: number) => {
+      const ox = basis === 'screen' ? 0 : win.x;
+      const oy = basis === 'screen' ? 0 : win.y;
+      const from = { x: win.x + win.width - corner - ox, y: win.y + win.height - corner - oy };
+      const to = { x: win.x + w - corner - ox, y: win.y + h - corner - oy };
+      await this.native(async () => {
+        await this.b.driver.execute('mobile: dragFromToForDuration', { duration: 0.8, fromX: from.x, fromY: from.y, toX: to.x, toY: to.y });
+      });
+      await sleep(3500);
+      const now = await this.pageSize();
+      this.log(`${name}: drag (${basis} points, ${corner} pt in from the corner) from ${JSON.stringify(from)} to ${JSON.stringify(to)}: page ${before.width}x${before.height} -> ${now.width}x${now.height}`);
+      return now.width !== before.width || now.height !== before.height ? now : null;
+    };
+    let got = null;
+    const bases: ('screen' | 'window')[] = this.basis ? [this.basis] : ['screen', 'window'];
+    for (const basis of bases) {
+      for (const corner of [4, 10, 18]) {
+        got = await tryDrag(basis, corner);
+        if (got) {
+          this.basis = basis;
+          break;
+        }
+      }
+      if (got) break;
+    }
+    const now = await this.rects();
+    const nw = now.window ?? now.app;
+    const cal = await this.b.calibrate(nw ? { x: nw.x, y: nw.y } : undefined);
+    this.log(`${name}: asked ${w}x${h}, got ${got ? `${got.width}x${got.height}` : 'no change'}; window now ${JSON.stringify(now.window)}, app ${JSON.stringify(now.app)}; calibration ${cal}`);
+    return { asked: [w, h], got: got ? [got.width, got.height] : null, calibration: cal };
+  }
+}

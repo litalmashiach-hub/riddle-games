@@ -37,6 +37,9 @@ T0=$(date +%s)
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b > /dev/null
 echo "booted in $(( $(date +%s) - T0 )) s" | tee -a "$OUT/device.txt"
+# TEST ONLY (test/xcode27-5jgt1): the text size is set before the app starts (setting it live stalls a hosted Mac).
+if [ -n "${TEXT_SIZE:-}" ]; then xcrun simctl ui "$UDID" content_size "$TEXT_SIZE"; echo "text size $TEXT_SIZE: $(xcrun simctl ui "$UDID" content_size)" | tee -a "$OUT/device.txt"; sleep 5; fi
+xcrun simctl help 2>&1 | head -n 60 > "$OUT/simctl-help.txt"
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process CONTAINS "GPU"' > "$OUT/unified.txt" 2>&1 &
 LOGPID=$!

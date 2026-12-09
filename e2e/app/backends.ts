@@ -213,7 +213,10 @@ export class AppiumBackend implements Backend {
    * over the page for a moment (so the touches press nothing), touched at two points, and the turn that
    * puts both touches where the page saw them is kept.
    */
-  async calibrate(): Promise<string> {
+  async calibrate(hint?: Point): Promise<string> {
+    // TEST ONLY (test/xcode27-5jgt1): in a resized window the page's corner is not the screen's; `hint` is the window's
+    // place on the screen as XCTest reports it, and a pure shift between sent and seen points is one more candidate.
+    const H0 = hint ?? { x: 0, y: 0 };
     await this.measure();
     await this.exec(`() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; }`);
     const W = this.w;
@@ -224,14 +227,21 @@ export class AppiumBackend implements Backend {
     ];
     const seen: Point[] = [];
     for (const p of shots) {
-      await this.driver.execute('mobile: tap', { x: p.x, y: p.y });
+      await this.driver.execute('mobile: tap', { x: p.x + H0.x, y: p.y + H0.y });
       await sleep(800);
       const t = await this.exec<Point[]>('() => window.__appTouches.map((t) => ({ x: t.x, y: t.y }))');
       seen.push(t[t.length - 1] ?? { x: NaN, y: NaN });
     }
     await this.exec(`() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; }`);
+    const sent = shots.map((p) => ({ x: p.x + H0.x, y: p.y + H0.y }));
+    const d0 = { x: sent[0].x - seen[0].x, y: sent[0].y - seen[0].y };
+    const d1 = { x: sent[1].x - seen[1].x, y: sent[1].y - seen[1].y };
+    const o = { x: (d0.x + d1.x) / 2, y: (d0.y + d1.y) / 2 };
     const cands: Transform[] = [
       { name: 'same', toDevice: (p) => p, toPage: (p) => p },
+      ...(Number.isFinite(o.x) && Math.hypot(d0.x - d1.x, d0.y - d1.y) < 6 && Math.hypot(o.x, o.y) >= 2
+        ? [{ name: `moved by ${Math.round(o.x)}, ${Math.round(o.y)} (the window's place)`, toDevice: (p: Point) => ({ x: p.x + o.x, y: p.y + o.y }), toPage: (d: Point) => ({ x: d.x - o.x, y: d.y - o.y }) }]
+        : []),
       { name: 'turned right', toDevice: (p) => ({ x: H - p.y, y: p.x }), toPage: (d) => ({ x: d.y, y: H - d.x }) },
       { name: 'turned left', toDevice: (p) => ({ x: p.y, y: W - p.x }), toPage: (d) => ({ x: W - d.y, y: d.x }) },
       { name: 'upside down', toDevice: (p) => ({ x: W - p.x, y: H - p.y }), toPage: (d) => ({ x: W - d.x, y: H - d.y }) },
@@ -239,14 +249,14 @@ export class AppiumBackend implements Backend {
     let best: Transform | null = null;
     let bestErr = Infinity;
     for (const c of cands) {
-      const err = shots.reduce((s, p, i) => s + Math.hypot(c.toPage(p).x - seen[i].x, c.toPage(p).y - seen[i].y), 0);
+      const err = sent.reduce((s, p, i) => s + Math.hypot(c.toPage(p).x - seen[i].x, c.toPage(p).y - seen[i].y), 0);
       if (err < bestErr) {
         bestErr = err;
         best = c;
       }
     }
     this.transform = best && bestErr < 12 ? best : { name: 'same (calibration failed)', toDevice: (p) => p, toPage: (p) => p };
-    return `touched ${JSON.stringify(shots)}, the page saw ${JSON.stringify(seen)}: ${this.transform.name} (error ${bestErr.toFixed(1)} pt)`;
+    return `touched ${JSON.stringify(sent)}, the page saw ${JSON.stringify(seen)}: ${this.transform.name} (error ${bestErr.toFixed(1)} pt)`;
   }
 
   /** Sends the app to the background for `seconds`, then brings it back (XCTest presses Home). */
