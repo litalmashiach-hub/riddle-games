@@ -1,5 +1,5 @@
 import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
-import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, restingPose, sfx, steadyClock, useSettings, viewTurned } from '@riddle/fx';
+import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, restingPose, sceneCaughtUp, sfx, steadyClock, takeBackSounds, useSettings, viewTurned } from '@riddle/fx';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent, type Variants } from 'motion/react';
@@ -92,6 +92,20 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   }, [session]);
   // The app's touch response for each move (nothing on the website).
   useEffect(() => watchMoves(session), [session]);
+  // A move taken back (Undo, also from the "Oh no!" card or a key, or Restart) is silenced in that very instant:
+  // what it still had sounding or planned to sound is cut off, and the scene's sounds stay unheard until it has
+  // caught up (SoundsCaughtUp, in the canvas). Every level's sounds, in one place (soundLife.ts, takeBackSounds).
+  const takenBack = useRef(0);
+  useEffect(() => {
+    const stop = session.subscribe((now, was) => {
+      if (now.moves.length < was.moves.length || now.resetCount !== was.resetCount) takenBack.current = takeBackSounds();
+    });
+    return () => {
+      stop();
+      // Leaving the level: nothing waits for its scene any more.
+      sceneCaughtUp();
+    };
+  }, [session]);
   const s = useStore(session);
   const state = s.history[s.history.length - 1];
   const previous = s.history.length > 1 ? s.history[s.history.length - 2] : null;
@@ -278,6 +292,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
         <ReleaseOnLeave>
         <Suspense fallback={null}>
           <WorldStage world={level.world}>
+            {/* Before the scene: it hears that the scene has the game as it is after an Undo before the scene's own effects run. */}
+            <SoundsCaughtUp taken={takenBack.current} />
             {/* A tap made while a move still animates is held, and taken when the move is over (heldTaps.tsx). */}
             <HeldTaps session={session} animating={s.busy} blocked={showRules || !sceneReady} moveCount={moveCount} resetCount={s.resetCount}>
               <Scene
@@ -601,6 +617,17 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
  * and the level stayed behind the "can't be shown" card although the context came back a moment later.
  */
 /** Inside the canvas: hands the scene, the camera and the canvas to the play screen, which reads what the hint names from them (hintNamed.ts). */
+/**
+ * Tells the sound that the scene has caught up with a take-back (soundLife.ts, sceneCaughtUp). It sits in the canvas
+ * just before the level's scene, so its effect runs in the scene's own commit: after the scene's effects of the
+ * move taken back have been cleaned up (their timers cancelled), and before the effects that play the pieces going
+ * back. Those are heard; anything the gone move still asked for until then was not.
+ */
+function SoundsCaughtUp({ taken }: { taken: number }) {
+  useEffect(() => sceneCaughtUp(taken), [taken]);
+  return null;
+}
+
 function HintEyes({ into }: { into: React.RefObject<StageView | null> }) {
   const scene = useThree((st) => st.scene);
   const camera = useThree((st) => st.camera);
