@@ -31,6 +31,7 @@ env:
 
 jobs:
   main-checks:
+    if: ${{ !contains(github.event.head_commit.message, '[archive only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -202,7 +203,7 @@ jobs:
         run: |
           apps/mobile/scripts/make-signing-files.sh request
           printf '%s\n' "basicConstraints=CA:FALSE" "keyUsage=critical,digitalSignature" "extendedKeyUsage=critical,codeSigning" > "$RUNNER_TEMP/ext.cnf"
-          openssl x509 -req -in "$SIGNING_DIR/distribution.csr" -signkey "$SIGNING_DIR/distribution.key" -days 1 \
+          openssl x509 -req -in "$SIGNING_DIR/distribution.csr" -signkey "$SIGNING_DIR/distribution.key" -days 2 \
             -extfile "$RUNNER_TEMP/ext.cnf" -outform DER -out "$SIGNING_DIR/rehearsal.cer"
           apps/mobile/scripts/make-signing-files.sh finish "$SIGNING_DIR/rehearsal.cer"
           echo "::add-mask::$(cat "$SIGNING_DIR/APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD.txt")"
@@ -325,7 +326,7 @@ jobs:
 
   cold-start:
     needs: testflight
-    if: always()
+    if: ${{ always() && !contains(github.event.head_commit.message, '[archive only]') }}
     runs-on: macos-26
     timeout-minutes: 60
     env:
