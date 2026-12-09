@@ -22,6 +22,7 @@ import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { levelRules } from '../loss-paths';
 import { closeReopen } from './close-reopen';
+import { winCloseProbe } from './win-close-probe';
 
 void READ_SCENE;
 const PROGRESS_KEY = 'riddle-games:progress:v1';
@@ -860,6 +861,19 @@ async function main() {
     }
   }
   current = null;
+  if (args['win-close-probe'] && backend instanceof AppiumBackend) {
+    // TEST ONLY (B5B8R): the close just after a winning move, on fresh installs of two builds (win-close-probe.ts).
+    const root = join(import.meta.dirname, '..', '..');
+    const apps = String(args['probe-apps'] ?? 'merged=build/ios/Build/Products/Release-iphonesimulator/App.app+launch=build/ios-launch/App.app')
+      .split('+')
+      .map((x) => { const [name, path] = x.split('='); return { name, path: resolve(root, path) }; });
+    const delays = String(args.delays ?? '0+150+400+1000+3000').split('+').map(Number);
+    try {
+      await winCloseProbe({ page, backend, log, out, udid: args.udid, bundleId, apps, delays, waitIdle, waitMap, look });
+    } catch (e) {
+      log(`win-close probe stopped: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
+    }
+  }
   if (cr) {
     try {
       closeLog.lastLook = await cr.finalSettingsLook(settingsWant);
