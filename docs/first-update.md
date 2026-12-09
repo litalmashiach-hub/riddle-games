@@ -1,4 +1,4 @@
-# How the game reaches players: the launch, then the first update
+# The first update: how and when it reaches players
 
 Three pull requests carry the game to `main`, and each merge to `main` publishes the live website at once
 (`.github/workflows/pages.yml`). So each merge is a release of the website, and the owner's step. Merge them in
@@ -37,4 +37,5 @@ copies of those commits on `main`, and the first update would show the whole lau
    `apps/mobile/ios/AppIdentity.xcconfig` (for example to 1.0.1; App Store Connect takes no new 1.0 build once 1.0
    is out), make the same version in App Store Connect, run the upload again and submit it.
 
+`docs/launch-steps.md` (it comes with #206) has every step from joining Apple's program to Submit for Review, and
 `docs/ios-app.md` has the build and upload details.
