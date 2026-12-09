@@ -57,12 +57,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
     return () => clearTimeout(t);
   }, [moveCount, resetCount]);
 
+  // The win is heard once, from the play screen's card (PlayScreen.tsx): the party here is pictures only.
   useEffect(() => {
     if (!won) return;
-    const t = setTimeout(() => {
-      setBurst((b) => b + 1);
-      sfx.win();
-    }, MOVE_MS - 150);
+    const t = setTimeout(() => setBurst((b) => b + 1), MOVE_MS - 150);
     return () => clearTimeout(t);
   }, [won]);
 

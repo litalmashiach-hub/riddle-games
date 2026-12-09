@@ -77,12 +77,10 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   }, [phase]);
 
   // ---- Win: the spare piece hops in, the picture glows, everyone parties ----
+  // The win is heard once, from the play screen's card (PlayScreen.tsx): the party here is pictures only.
   useEffect(() => {
     if (!wonNow) return;
-    const t = setTimeout(() => {
-      setParty((p) => p + 1);
-      sfx.win();
-    }, 900);
+    const t = setTimeout(() => setParty((p) => p + 1), 900);
     return () => clearTimeout(t);
   }, [wonNow]);
 
