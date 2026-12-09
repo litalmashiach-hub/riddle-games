@@ -150,15 +150,16 @@ function pointerOf(e: object): number | undefined {
  *   page) is that press's own, and is let through, however late: it is no echo, and it says nothing about the
  *   clicks still owed. (Taken for the last lift's, the sky's click let the pad's own late click through after it.)
  * - A click with no number of its touch (iOS and Safari before 18.2: a plain mouse event), or with a number that
- *   names no touch whose click is owed or still to come (a number that is not the touch's), is told by order alone. Clicks come after their own lift. So a click on the scene,
- *   where lifts are taken, belongs to the page's latest press only if that press went down on the scene, has
- *   lifted, and no target took its lift: then it is let through, as that press's own (open sky, or a target
- *   that saw no lift). Any other such click on the scene is the late click of an earlier touch, and is held
- *   off: while the latest press is still down, after a press that went down elsewhere (a button of the page),
- *   and after a lift that a target took, every one of them until the next press. A finger or a mouse cannot
- *   click without a press first, so none of these is anybody's new tap; and the scene's event system would
- *   hand an earlier touch's click to whatever lay under the latest press. A click with no number anywhere
- *   else on the page (a button, a name label) is never held off: it is somebody's own press.
+ *   names no touch whose click is owed or still to come (a number that is not the touch's), is told by order alone.
+ *   Clicks come after their own lift, and in turn. So a click on the scene, where lifts are taken, belongs to the
+ *   page's latest press only if that press went down on the scene, has lifted, and no target took its lift: then it
+ *   is let through, as that press's own (open sky, or a target that saw no lift). Any other such click on the scene
+ *   is the late click of an earlier touch, and is held off: while the latest press is still down, after a press
+ *   that went down elsewhere (a button of the page), and after a lift that a target took, every one of them until
+ *   the next press. A finger or a mouse cannot click without a press first, so none of these is anybody's new tap;
+ *   and the scene's event system would hand an earlier touch's click to whatever lay under the latest press. A
+ *   click with no number anywhere else on the page (a button, a name label) is never held off: it is somebody's own
+ *   press.
  * - A click that the browser counted no press for (`detail` 0: Enter or Space, a screen reader's or a
  *   switch's activation, a script's `click()`; a finger's or a mouse's click has 1 or more) is never an
  *   echo, on the scene either, and leaves the wait as it is. Unless it carries the very number of a pointer
@@ -168,7 +169,9 @@ function pointerOf(e: object): number | undefined {
  * press before it, or a click anywhere that carries the owed pointer's number with no press of it before,
  * which only a script makes; and, where clicks carry no number, the late click of a touch on a figure that
  * saw no lift of its own, once a new press has begun. Where clicks carry no number, it still lets through the
- * late click of an earlier touch that comes after a new press slid off the same figure, lifting on open sky.
+ * late click of an earlier touch that comes after a new press slid off the same figure, lifting on open sky; and
+ * one that comes out of turn, after the latest press's own click with its number (no browser sends some clicks
+ * with a number and some without).
  */
 export class ClickGuard {
   /** The click owed to the last lift taken, until it comes, a new press begins or another lift is taken. */
