@@ -82,8 +82,10 @@ describe('the second copy of progress and settings', () => {
     setBackup({ set: (k, v) => void prefs.set(k, v) });
     recordStars({ stars: {} }, 'a', 3);
     resetSavedProgress();
-    expect(JSON.parse(local.getItem(PROGRESS)!)).toEqual({ stars: {} });
-    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual({ stars: {} });
+    // With the count of resets that orders the two copies at start (backupNewer.test.ts); the game never sees it.
+    expect(JSON.parse(local.getItem(PROGRESS)!)).toEqual({ stars: {}, resets: 1 });
+    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual({ stars: {}, resets: 1 });
+    expect(loadProgress()).toEqual({ stars: {} });
   });
 
   it('a backup that throws never stops the save', () => {
@@ -261,7 +263,7 @@ describe('a read of the copy that is slow, or never answers', () => {
     prefs.answer();
     await done;
     expect(loadProgress().stars).toEqual({ a: 1 });
-    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual({ stars: { a: 1 } });
+    expect(JSON.parse(prefs.data.get(PROGRESS)!)).toEqual({ stars: { a: 1 }, resets: 1 });
   });
 
   it('a read that fails keeps that entry away from the copy for the rest of the run', async () => {

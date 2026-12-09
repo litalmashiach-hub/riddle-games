@@ -37,6 +37,8 @@ const unread = new Set<StoredKey>();
  * been read is marked, and the read merges the two.
  */
 let mergeProgressOnRead = false;
+/** True when Reset progress was pressed while the progress copy was unread (`REPLACE_MARK`), in this run or before a quit. */
+let replaceProgressOnRead = false;
 
 const PROGRESS_KEY: StoredKey = 'riddle-games:progress:v1';
 /**
@@ -46,6 +48,20 @@ const PROGRESS_KEY: StoredKey = 'riddle-games:progress:v1';
  * `loadProgress` leaves it out: the game never sees it.
  */
 export const MERGE_MARK = 'mergeWithCopy';
+/**
+ * Put in the stored progress, beside the stars, when Reset progress was pressed while the app's copy of it had not
+ * been read: the copy's stars are older than the reset, whatever it holds, and are to be replaced, never merged.
+ * Like the other mark, it stays until a read of the copy has answered, also across a quit. `loadProgress` leaves
+ * it out.
+ */
+export const REPLACE_MARK = 'replacesCopy';
+/**
+ * Kept in the stored progress, beside the stars, in the app only: how many times Reset progress has been pressed.
+ * It orders the two copies without a clock: the copy reset more often holds the newer progress, whatever the
+ * other holds. Left out while it is 0, so the website and a player who never reset store exactly what they did.
+ * `loadProgress` leaves it out: the game never sees it, and every save keeps the count stored.
+ */
+export const RESETS = 'resets';
 
 /** Set (or, with null, drop) the second copy. Only the app does this. */
 export function setBackup(b: Backup | null): void {
@@ -65,7 +81,13 @@ export function holdBackupUntilRead(local: { getItem(key: string): string | null
   } catch {
     /* blocked storage counts as missing */
   }
-  mergeProgressOnRead = progress === null || hasMergeMark(progress);
+  replaceProgressOnRead = progress !== null && hasMark(progress, REPLACE_MARK);
+  mergeProgressOnRead = !replaceProgressOnRead && (progress === null || hasMark(progress, MERGE_MARK));
+}
+
+/** Whether a second copy is in use in this run: one is set, or the start is still reading it. Never on the website. */
+export function copyInUse(): boolean {
+  return backup !== null || unread.size > 0;
 }
 
 /**
@@ -75,9 +97,10 @@ export function holdBackupUntilRead(local: { getItem(key: string): string | null
 export function endHoldWithoutCopy(local: { getItem(key: string): string | null; setItem(key: string, value: string): void } = localStorage): void {
   unread.clear();
   mergeProgressOnRead = false;
+  replaceProgressOnRead = false;
   try {
     const progress = local.getItem(PROGRESS_KEY);
-    if (progress !== null && hasMergeMark(progress)) local.setItem(PROGRESS_KEY, withoutMergeMark(progress));
+    if (progress !== null && hasAnyMark(progress)) local.setItem(PROGRESS_KEY, withoutMarks(progress));
   } catch {
     /* ignore */
   }
@@ -95,9 +118,17 @@ export function isHeldFromCopy(key: StoredKey): boolean {
  */
 export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?: boolean } = {}): void {
   let text = value;
-  if (key === PROGRESS_KEY && unread.has(key)) {
-    if (opts.replacesCopy) mergeProgressOnRead = false;
-    else if (mergeProgressOnRead) text = withMergeMark(value);
+  if (key === PROGRESS_KEY) {
+    // A save of progress carries at most the one mark that this run calls for: none once the copy has been read.
+    if (hasAnyMark(value)) text = withoutMarks(value);
+    if (unread.has(key)) {
+      if (opts.replacesCopy) {
+        mergeProgressOnRead = false;
+        replaceProgressOnRead = true;
+      }
+      if (replaceProgressOnRead) text = withMark(text, REPLACE_MARK);
+      else if (mergeProgressOnRead) text = withMark(text, MERGE_MARK);
+    }
   }
   try {
     localStorage.setItem(key, text);
@@ -153,12 +184,13 @@ export interface RestoreSides {
 /**
  * Brings both copies into line, once, at start, each entry on its own (one slow read holds back no other):
  * - an entry missing from localStorage but held in the second copy is put back into localStorage;
- * - progress saved while the copy had not been read (it carries the mark) is merged with the copy's: the best
- *   stars of both, every guide seen in either. Nothing the copy held is lost;
+ * - progress held in both is brought together by `newerProgressText`: the newer of the two, by the count of resets
+ *   and never by a clock, and within the same count the best stars of each level from either, so that a last save
+ *   that one store lost while the other kept it is never lost. A damaged copy gives way to a good one;
  * - otherwise an entry in localStorage that the second copy lacks or holds differently is copied to it (an install
  *   from before the second copy, or a write that the app was ended before it reached).
- * localStorage wins wherever it has an unmarked entry: it is the store the game wrote last. Only once an entry's
- * copy has been read are saves of it copied again. A read that fails leaves the copy of that entry alone for the
+ * For the settings and an unfinished level's moves, localStorage wins wherever it has the entry: it is the store
+ * the game wrote last. Only once an entry's copy has been read are saves of it copied again. A read that fails leaves the copy of that entry alone for the
  * rest of the run. Resolves with the keys that were put back. Never rejects.
  */
 export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]> {
@@ -186,8 +218,8 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
             next = kept;
             restored.push(key);
           }
-        } else if (key === PROGRESS_KEY && hasMergeMark(local)) {
-          next = kept === null ? withoutMergeMark(local) : mergeProgressText(local, kept);
+        } else if (key === PROGRESS_KEY) {
+          next = newerProgressText(local, kept);
         }
         if (next !== local && next !== null) {
           sides.local.setItem(key, next);
@@ -195,7 +227,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
         }
         // From here on, saves of this entry go to the copy too.
         unread.delete(key);
-        if (key === PROGRESS_KEY) mergeProgressOnRead = false;
+        if (key === PROGRESS_KEY) mergeProgressOnRead = replaceProgressOnRead = false;
         if (next !== local) for (const l of [...listeners]) l(key);
         if (next !== null && next !== kept) await sides.set(key, next);
       } catch {
@@ -224,43 +256,109 @@ function parseObject(text: string): Record<string, unknown> | null {
   }
 }
 
-function hasMergeMark(text: string): boolean {
-  return parseObject(text)?.[MERGE_MARK] === true;
+function hasMark(text: string, mark: string): boolean {
+  return parseObject(text)?.[mark] === true;
 }
 
-function withMergeMark(text: string): string {
+function hasAnyMark(text: string): boolean {
   const v = parseObject(text);
-  return v ? JSON.stringify({ ...v, [MERGE_MARK]: true }) : text;
+  return !!v && (MERGE_MARK in v || REPLACE_MARK in v);
 }
 
-function withoutMergeMark(text: string): string {
+function withMark(text: string, mark: string): string {
   const v = parseObject(text);
-  if (!v) return text;
-  const { [MERGE_MARK]: _mark, ...rest } = v;
-  return JSON.stringify(rest);
+  return v ? JSON.stringify({ ...v, [mark]: true }) : text;
+}
+
+/** The stored progress without either mark: what is stored once the copy has been read. */
+function marksOff(v: Record<string, unknown>): Record<string, unknown> {
+  const { [MERGE_MARK]: _merge, [REPLACE_MARK]: _replace, ...rest } = v;
+  return rest;
+}
+
+function withoutMarks(text: string): string {
+  const v = parseObject(text);
+  return v ? JSON.stringify(marksOff(v)) : text;
+}
+
+/** The count of resets in stored progress (`RESETS`). One that is missing or damaged counts as 0. */
+export function resetsOf(v: Record<string, unknown> | null): number {
+  const n = v?.[RESETS];
+  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
+/** The count of resets in stored progress text. */
+export function resetsIn(text: string | null): number {
+  return text === null ? 0 : resetsOf(parseObject(text));
+}
+
+/** Sets the count, leaving it out when it is 0. */
+function withResets(v: Record<string, unknown>, n: number): Record<string, unknown> {
+  const { [RESETS]: _n, ...rest } = v;
+  return n > 0 ? { ...rest, [RESETS]: n } : rest;
+}
+
+/** The same JSON, whatever the order of its keys. */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameJson((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/**
+ * The progress to keep at start when localStorage holds `local` and the app's copy holds `kept` (null: none). No
+ * clock decides it, since a device's clock can be set back; the order of saves on one device does:
+ * - a side that is damaged gives way to one that is not (both damaged: localStorage stays as it is);
+ * - Reset progress pressed while the copy was unread (`REPLACE_MARK`): localStorage replaces the copy, and its count
+ *   is raised above the copy's, so that the reset stays the newer;
+ * - progress saved while the copy was unread (`MERGE_MARK`): merged with the copy's, whatever the counts. The game
+ *   could not know them, and nothing the player won is lost;
+ * - otherwise the side reset more often is newer, and wins whole: what the other holds is from before that reset;
+ * - with the same count, each level's best stars from either side, every guide seen in either, the earlier first
+ *   win and the later rating request (`mergeProgressText`). Stars only ever go up between resets, so the best of
+ *   each is the newer, and a last save that one store lost while the other kept it comes back.
+ * Returns `local` itself when the result holds the same as it, so that nothing is rewritten for no change.
+ * Exported for tests.
+ */
+export function newerProgressText(local: string, kept: string | null): string {
+  const a = parseObject(local);
+  const b = kept === null ? null : parseObject(kept);
+  let next: string;
+  if (!a) next = b ? (kept as string) : local;
+  else if (!b) next = JSON.stringify(marksOff(a));
+  else if (a[REPLACE_MARK] === true) next = JSON.stringify(withResets(marksOff(a), Math.max(resetsOf(a), resetsOf(b) + 1)));
+  else if (a[MERGE_MARK] === true) next = mergeProgressText(local, kept as string);
+  else if (resetsOf(a) > resetsOf(b)) next = local;
+  else if (resetsOf(b) > resetsOf(a)) next = kept as string;
+  else next = mergeProgressText(local, kept as string);
+  return next !== local && a && sameJson(parseObject(next), a) ? local : next;
 }
 
 const starsOf = (v: Record<string, unknown>): Record<string, number> => {
   const s = v.stars;
   if (!s || typeof s !== 'object' || Array.isArray(s)) return {};
-  return Object.fromEntries(Object.entries(s as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number'));
+  return Object.fromEntries(Object.entries(s as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1])));
 };
 const listOf = (x: unknown): string[] => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : []);
 
 /**
- * The progress saved while the copy was unread (`local`, marked) together with the copy's (`kept`): each level's
- * best stars of the two, every guide seen in either, the earlier first win, and the later rating request. No
- * mark. Exported for tests.
+ * Two stored progresses brought together: each level's best stars of the two, every guide seen in either, the
+ * earlier first win, the later rating request, and the higher count of resets. No mark. Used for progress saved
+ * while the copy was unread (`local`, marked) with the copy's (`kept`), for two copies reset as often, and for a
+ * save from older progress (progress.ts). Exported for tests.
  */
 export function mergeProgressText(local: string, kept: string): string {
   const a = parseObject(local);
   const b = parseObject(kept);
   if (!a) return kept;
-  if (!b) return withoutMergeMark(local);
-  const { [MERGE_MARK]: _mark, ...mine } = a;
-  const stars = { ...starsOf(b) };
+  if (!b) return withoutMarks(local);
+  const mine = marksOff(a);
+  const theirs = marksOff(b);
+  const stars = { ...starsOf(theirs) };
   for (const [id, n] of Object.entries(starsOf(mine))) stars[id] = Math.max(stars[id] ?? 0, n);
-  const merged: Record<string, unknown> = { ...b, ...mine, stars };
+  const merged: Record<string, unknown> = withResets({ ...theirs, ...mine, stars }, Math.max(resetsOf(a), resetsOf(b)));
   const guides = [...new Set([...listOf(b.guidesSeen), ...listOf(mine.guidesSeen)])];
   if (guides.length) merged.guidesSeen = guides;
   const wins = [b.firstWin, mine.firstWin].filter((d): d is string => typeof d === 'string').sort();
