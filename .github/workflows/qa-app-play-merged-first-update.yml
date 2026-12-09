@@ -12,17 +12,17 @@ name: QA app play of every level, merged first update 4402ee9, with close and re
 
 on:
   push:
-    branches: ['test/app-play-merged-first-update-B5B8R']
+    branches: ['test/app-play-se-1-17-B5B8R']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-app-play-merged-first-update-${{ github.sha }}
+  group: qa-app-play-se-1-17-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/app-play-merged-first-update-B5B8R-out
+  OUT_BRANCH: test/app-play-se-1-17-B5B8R-out
 
 jobs:
   plan:
