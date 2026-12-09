@@ -85,3 +85,27 @@ export async function lossCases(): Promise<LossCase[]> {
   }
   return cases;
 }
+
+/** Every loss of `lossCases`, and the second kind of loss where a level has one, with a scene of its own: one that comes only when the moves run out. */
+export async function allLossCases(): Promise<LossCase[]> {
+  const cases = await lossCases();
+  for (const first of [...cases]) {
+    const rules = await levelRules(first.level.dir);
+    const kindOf = (reason: string) => reason.replace(/\d+/g, 'N');
+    const status = rules.status(first.path.reduce((state, m) => rules.apply(state, m), rules.initialState));
+    const other = lastResortLossPaths(rules).find((l) => status.kind === 'lost' && kindOf(l.reason) !== kindOf(status.reason));
+    if (other) cases.push({ level: first.level, path: other.path, kind: 'out of moves' });
+  }
+  return cases;
+}
+
+/** Sounds of an undo itself: pieces going back to where they were. Named by the game's function that plays them. */
+export const PIECES_GOING_BACK: Record<string, RegExp> = {
+  'twelve-coins': /^clink\b/,
+  // Named from the scene's frame loop (`current`) or from a sound function of its own, by how the build names them.
+  'firefly-jars': /(^|<)onLand\b/,
+  'firefly-rainbow': /(^|<)onLand\b/,
+  // A tile sliding back: its poof as it starts, its click as it lands.
+  'picture-tiles': /^(poof<current|click<onEnd)\b/,
+  'family-portrait': /^(poof<current|(click|select)<onEnd)\b/,
+};

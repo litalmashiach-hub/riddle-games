@@ -2,7 +2,7 @@ import { MusicPlayer } from './music/player';
 import type { MusicScene } from './music/pieces';
 import { useSettings } from './settings';
 import { gameAudio } from './sfx';
-import { onSoundCut, onSoundStart, soundsHeard } from './soundLife';
+import { keepThroughTakeBack, onSoundCut, onSoundStart, soundsHeard } from './soundLife';
 
 export { PIECES, type MusicScene, type Piece } from './music/pieces';
 export { MusicEngine } from './music/engine';
@@ -37,6 +37,8 @@ export function startMusic(expose = false) {
     heard: soundsHeard,
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (h) => window.clearTimeout(h as number),
+    // An Undo silences the move it takes back, not the music.
+    ownNote: keepThroughTakeBack,
   }));
 
   // The first touch or key lets sound start (iOS asks for a touch); the music waits for it.

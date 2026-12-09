@@ -302,6 +302,10 @@ export function FocusCam({ target, active, closer = 0.55, speed = 3 }: { target:
 /**
  * Plays a timed sequence of phases, e.g. ['windup', 'fight', 'aftermath'], starting when `start` turns true.
  * Returns the current phase name, or null before it starts / after `start` turns false.
+ *
+ * Null from the very drawing in which `start` turns false (an Undo, a Restart), not one drawing later: a scene's
+ * effects on the phase end with it, and cancel what they planned, such as a sad trombone still to come. Waiting
+ * for the phase to be set back, on a slow device, let such a sound be heard a second after the undo.
  */
 export function usePhases<P extends string>(start: boolean, phases: [P, number][], delayMs = 0): P | null {
   const [phase, setPhase] = useState<P | null>(null);
@@ -319,6 +323,6 @@ export function usePhases<P extends string>(start: boolean, phases: [P, number][
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
-  return phase;
+  return start ? phase : null;
 }
 
