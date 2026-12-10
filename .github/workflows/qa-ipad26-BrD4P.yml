@@ -62,6 +62,7 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "warning:|error:|BUILD" | sort | uniq -c | sort -rn | head -n 60
           plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist | grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS"
+          lipo -info build/ios/Build/Products/Release-iphonesimulator/App.app/App || true
           tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
       - uses: actions/upload-artifact@v4
         with:
@@ -88,7 +89,7 @@ jobs:
     timeout-minutes: 200
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
