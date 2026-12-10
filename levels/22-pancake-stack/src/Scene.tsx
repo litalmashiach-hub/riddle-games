@@ -15,6 +15,12 @@ const slicePad = tapPadRaycast();
 export const MOVE_MS = FLIP_MS + 120;
 /** The radius of the round the hint's words keep off: the widest pancake's, and a little for its wiggle. */
 const SPARE_RADIUS = radiusOf(PANCAKES) + 0.05;
+/**
+ * The drum round Chef Pom that the hint's words keep off too, in the scene's units: his body and feet reach 0.52 out
+ * from his middle, his hat's top 1.58 up, and he hops 0.18 on each flip, all at his scale of 1.3; a little more for
+ * his turn and breath. His spatula arm, held out toward the stack, is left out: it reaches over the gap to the stack.
+ */
+const CHEF_SPARE = { radius: 0.58 * 1.3, high: (1.58 + 0.18 + 0.04) * 1.3 };
 /** Beats of the toppling gag. */
 const FAIL: ['wobble' | 'topple' | 'flopped', number][] = [
   ['wobble', 1100],
@@ -133,6 +139,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         underneath, so the words may sit under the stack where there is room; it holds still while the pancakes flip.
       */}
       <HintSpare position={[0, PLATE_TOP + (PANCAKES * SLOT) / 2, 0]} size={[2 * SPARE_RADIUS, PANCAKES * SLOT]} foot={2 * SPARE_RADIUS * BATTER_BOTTOM} />
+      {/*
+        Chef Pom, for the words to keep off as well: with the stack alone, the place beside it that the words found on
+        the left lay over his face. The stack and he are one block to the words, so they stand beside the two of them.
+      */}
+      <HintSpare position={[CHEF[0], CHEF[1] + CHEF_SPARE.high / 2, CHEF[2]]} size={[2 * CHEF_SPARE.radius, CHEF_SPARE.high]} />
 
       <group position={CHEF} scale={1.3}>
         <Chef mood={mood} swing={swing} nope={nope} />

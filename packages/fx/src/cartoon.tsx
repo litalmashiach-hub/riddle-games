@@ -209,10 +209,81 @@ export function comicWordPlace(
   return [x, Math.max(y, reach)];
 }
 
+/** Space kept between a word kept beside a card (`besideCard`) and the card, in CSS pixels. */
+const CARD_GAP = 8;
+/** The least a word kept beside a card is drawn at, against its own size, before it is taken over or under the card. */
+const CARD_SHRINK = 0.7;
+
+/** A card's box on the screen, in CSS pixels from the screen's top left. */
+export interface CardBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The open card's box (a dialog over the play screen, such as the "Oh no!" card), on `canvas`'s own ground: as it
+ * stands once it has sprung in, without the turn and swell it springs in with. Null with no card open.
+ */
+function openCard(canvas: HTMLCanvasElement): CardBox | null {
+  const card = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
+  const under = card?.offsetParent;
+  if (!card || !under || card.offsetWidth < 1) return null;
+  const u = under.getBoundingClientRect();
+  const c = canvas.getBoundingClientRect();
+  const left = u.left + card.offsetLeft - c.left;
+  const top = u.top + card.offsetTop - c.top;
+  return { left, top, right: left + card.offsetWidth, bottom: top + card.offsetHeight };
+}
+
+/**
+ * Where a comic word kept beside a card (`besideCard`) goes, and how large, where an open card (the "Oh no!" card)
+ * would lie over it: `at` is its middle as `comicWordPlace` keeps it (whole on the screen), `reach` how far it reaches
+ * across and up or down from there at its full size (`comicWordReach`), `top` how far down its middle must stay for
+ * its top to show, and `screen` the screen's size. A word that already lies clear of the card, by `CARD_GAP`, is not
+ * moved, nor is one with no card open.
+ *
+ * 1. Beside the card, on the side its middle is on, at its own height, at full size where that side has the room.
+ * 2. There, drawn smaller, just as much as it takes, down to `CARD_SHRINK` of its size (level 18's ducklings'
+ *    "hee hee!" on a small iPhone: the card leaves 110 pixels at its right, and the word reaches 132 across).
+ * 3. Over the card or under it, at full size, where the screen has that room.
+ * 4. Beside the card on its own side again, as small as that side's room makes it. Where even that leaves under half
+ *    of its size, it is left where it is.
+ */
+export function comicWordBeside(
+  at: [number, number],
+  reach: { x: number; y: number },
+  card: CardBox | null,
+  screen: { width: number; height: number },
+  top: number,
+): { at: [number, number]; scale: number } {
+  const [x, y] = at;
+  const stay = { at, scale: 1 };
+  if (!card || card.right <= card.left || card.bottom <= card.top) return stay;
+  const meets = x + reach.x > card.left - CARD_GAP && x - reach.x < card.right + CARD_GAP && y + reach.y > card.top - CARD_GAP && y - reach.y < card.bottom + CARD_GAP;
+  if (!meets) return stay;
+  const right = x >= (card.left + card.right) / 2;
+  // The room on the word's own side of the card, from the card's gap to the screen's edge gap.
+  const room = right ? screen.width - WORD_EDGE - (card.right + CARD_GAP) : card.left - CARD_GAP - WORD_EDGE;
+  const beside = (scale: number) => ({ at: [right ? card.right + CARD_GAP + reach.x * scale : card.left - CARD_GAP - reach.x * scale, y] as [number, number], scale });
+  const fits = room / (2 * reach.x);
+  if (fits >= 1) return beside(1);
+  if (fits >= CARD_SHRINK) return beside(fits);
+  const over = card.top - CARD_GAP - reach.y;
+  const under = card.bottom + CARD_GAP + reach.y;
+  const ways = [over >= top ? over : null, under + reach.y <= screen.height - WORD_EDGE ? under : null].filter((v): v is number => v != null);
+  if (ways.length) return { at: [x, ways.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a))], scale: 1 };
+  return fits >= 0.5 ? beside(fits) : stay;
+}
+
 /**
  * A big bouncy comic-book word ("CHOMP!", "MUNCH!", "SPLASH!") floating in the scene.
  * `keepOnScreen`: where the point is too near an edge of the screen for the whole word (a phone held sideways, or
  * an iPad, with the camera drawn in on a fail scene), the word is drawn further in, whole, and not cut by the edge.
+ * `besideCard`, with `keepOnScreen`: where the open card (the "Oh no!" card) would lie over the word, it is drawn
+ * beside the card, smaller where it must be, or over or under it (`comicWordBeside`). The card's place is taken as it
+ * stands once it has sprung in, so the word does not follow its spring.
  */
 export function ComicWord({
   position,
@@ -222,6 +293,7 @@ export function ComicWord({
   size = 46,
   tilt = -8,
   keepOnScreen = false,
+  besideCard = false,
 }: {
   position: V3;
   text: string;
@@ -230,8 +302,11 @@ export function ComicWord({
   size?: number;
   tilt?: number;
   keepOnScreen?: boolean;
+  besideCard?: boolean;
 }) {
   const word = useRef<HTMLDivElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const canvas = useThree((s) => s.gl.domElement);
   const stroke = Math.max(3, size / 12);
   return (
     <Html
@@ -248,11 +323,18 @@ export function ComicWord({
               const box = word.current;
               const r = box && box.offsetWidth > 0 ? comicWordReach(box.offsetWidth, box.offsetHeight, tilt, stroke) : null;
               // Half the line, grown by the wobble (1.08), with the ink round it, the tilt of a wide word and a small gap.
-              return comicWordPlace(drawn, size * 0.54 + stroke + size * 0.2 + 6, r ? { width: view.width, height: view.height, x: r.x, down: r.y } : undefined);
+              const top = size * 0.54 + stroke + size * 0.2 + 6;
+              const place = comicWordPlace(drawn, top, r ? { width: view.width, height: view.height, x: r.x, down: r.y } : undefined);
+              if (!besideCard || !r) return place;
+              const beside = comicWordBeside(place, r, openCard(canvas), view, top);
+              const scale = beside.scale === 1 ? '' : `scale(${beside.scale.toFixed(3)})`;
+              if (holder.current && holder.current.style.transform !== scale) holder.current.style.transform = scale;
+              return beside.at;
             }
           : undefined
       }
     >
+      <div ref={holder}>
       <div
         ref={word}
         style={{
@@ -271,6 +353,7 @@ export function ComicWord({
         }}
       >
         {text}
+      </div>
       </div>
       <style>{`
         @keyframes riddle-comic{0%{transform:scale(0) rotate(calc(var(--tilt) - 40deg))}100%{transform:scale(1) rotate(var(--tilt))}}
