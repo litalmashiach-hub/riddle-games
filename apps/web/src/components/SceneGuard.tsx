@@ -161,7 +161,7 @@ function SceneMessage({ onRetry, onExit }: { onRetry(): void; onExit(): void }) 
       tabIndex={-1}
       aria-labelledby="scene-message-title"
       aria-describedby="scene-message-text"
-      className="absolute inset-0 z-30 flex items-center justify-center outline-none bg-slate-950/90 backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+      className="absolute inset-0 z-30 flex items-center justify-center outline-none bg-slate-950/90 backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] windowed:pt-[max(0.75rem,env(safe-area-inset-top),var(--window-controls-top,0px))]"
     >
       <div className="panel flex max-h-full w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-[2rem] p-5 text-center sm:p-6 short:p-4">
         <h2 id="scene-message-title" className="font-display text-3xl font-bold short:text-2xl">
