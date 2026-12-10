@@ -354,6 +354,8 @@ async function main() {
         await waitMap();
         onWinCardOf = 0;
         log(`L${nn(level.number)}: fresh app`);
+        // TEST ONLY (3Vc5D): does iPadOS 26 reopen the app in the window it had, and what does the app see then?
+        if (resizer) await resizer.look(`L${nn(level.number)}-0-relaunched`).catch((e) => log(`relaunch look failed: ${String(e).slice(0, 300)}`));
       } catch (e) {
         log(`fresh app failed: ${e}`);
       }
