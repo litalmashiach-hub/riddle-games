@@ -131,36 +131,41 @@ class GameViewController: CAPBridgeViewController {
     //
     // With the iOS 27 SDK an iPad lets the player resize the game's window, whatever Info.plist asks. The window's own
     // controls (the three dots at its top left) then sit over the page, and WebKit leaves them out of the CSS
-    // safe-area insets. So the page is told here, on <html>: `data-windowed` while the window doesn't fill the
-    // screen, and where the controls end, as `--window-controls-left` (the x beside them) and `--window-controls-top`
-    // (the y below them), in CSS pixels. Full screen, and on iPhone, the page is told nothing and stays as it was.
-    // index.css and the `windowed:` styles use them. See docs/ios-app.md.
+    // safe-area insets. So the page is told here, on <html>: `data-windowed` while UIKit reports real room for those
+    // controls, and where they end, as `--window-controls-left` (the x beside them) and `--window-controls-top` (the y
+    // below them), in CSS pixels. On iPhone, before iPadOS 26 and with "Full Screen Apps" the page is told nothing and
+    // stays as it was. index.css and the `windowed:` styles use them. See docs/ios-app.md.
 
     /// What the page was last told, so that it is told again only when that changes.
-    private var toldPage = WindowRoom.fullScreen
+    private var toldPage = WindowRoom.unmarked
     private var pageWatch: NSKeyValueObservation?
 
     private struct WindowRoom: Equatable {
         var windowed: Bool
         var left: Int
         var top: Int
-        static let fullScreen = WindowRoom(windowed: false, left: 0, top: 0)
+        static let unmarked = WindowRoom(windowed: false, left: 0, top: 0)
     }
 
+    /// Less than this, in points, is a window's rounded corner, not its controls: with "Full Screen Apps" UIKit reports
+    /// 6 by 6, in a window with the dots 66 by 43 past the plain safe area (iOS 27.2 simulator).
+    private static let controlsRoom: CGFloat = 16
+
     private func windowRoom() -> WindowRoom {
-        // The scene says whether it fills the screen. Its screen's bounds can't tell: in a resized window they are
-        // the window's own size (seen with the iOS 27 SDK). Full screen, UIKit still reports room for the window's
-        // controls, but they aren't drawn there, so the page is left as it is.
-        guard let scene = view.window?.windowScene, !scene.isFullScreen else { return .fullScreen }
-        var room = WindowRoom(windowed: true, left: 0, top: 0)
-        if #available(iOS 26.0, *) {
-            // UIKit's own measure of the controls: the safe area adapted to the window's corner, sideways and downwards.
-            let plain = view.safeAreaLayoutGuide.layoutFrame
-            let beside = view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)).layoutFrame
-            let below = view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).layoutFrame
-            if beside.minX > plain.minX + 0.5 { room.left = Int(beside.minX.rounded(.up)) }
-            if below.minY > plain.minY + 0.5 { room.top = Int(below.minY.rounded(.up)) }
+        // Only an iPad's window has controls over its corner. Neither the scene's `isFullScreen` nor its screen's size
+        // can tell: the first answers false on iPhones and with "Full Screen Apps" too, the second is the window's own
+        // size in a resized window (both seen with the iOS 27 SDK). So the page is marked only where UIKit's
+        // corner-adapted safe area, sideways or downwards, gives real room past the plain one.
+        guard traitCollection.userInterfaceIdiom == .pad, #available(iOS 26.0, *) else { return .unmarked }
+        let plain = view.safeAreaLayoutGuide.layoutFrame
+        let beside = view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)).layoutFrame
+        let below = view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).layoutFrame
+        guard beside.minX - plain.minX >= Self.controlsRoom || below.minY - plain.minY >= Self.controlsRoom else {
+            return .unmarked
         }
+        var room = WindowRoom(windowed: true, left: 0, top: 0)
+        if beside.minX > plain.minX + 0.5 { room.left = Int(beside.minX.rounded(.up)) }
+        if below.minY > plain.minY + 0.5 { room.top = Int(below.minY.rounded(.up)) }
         return room
     }
 

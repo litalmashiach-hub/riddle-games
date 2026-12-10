@@ -109,7 +109,7 @@ for (const size of WINDOWS) {
   }
 }
 
-test('full screen (no marks), the top-left places stay where they were', async ({ page }) => {
+test('no marks (iPhone, an iPad with no controls in its corner, the website): the top-left places stay where they were', async ({ page }) => {
   await page.setViewportSize({ width: 486, height: 375 });
   await page.goto('?all&debug&quality=low#/level/wolf-two-sheep');
   await page.getByRole('dialog').first().getByRole('button', { name: "Let's go!" }).tap();

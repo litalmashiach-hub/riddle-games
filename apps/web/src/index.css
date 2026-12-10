@@ -11,7 +11,8 @@
 /*
  * The app in a resized iPad window (iOS 27 SDK): GameViewController.swift sets `data-windowed` on <html>, and where the
  * window's own controls (the dots at its top left) end, as `--window-controls-left` and `--window-controls-top`.
- * Full screen, on iPhone and on the website none of them is set, and these styles do nothing. See docs/ios-app.md.
+ * On iPhone, on an iPad with no window controls in its corner, and on the website none of them is set, and these
+ * styles do nothing. See docs/ios-app.md.
  */
 @custom-variant windowed (&:where(html[data-windowed] *));
 
@@ -56,6 +57,41 @@
 }
 @utility text-map-title {
   font-size: calc(2rem * var(--text-grow-title));
+}
+
+/*
+ * The hint toast's side padding and its close ✕ (PlayScreen.tsx), which sits in that right padding. With Larger
+ * Text the ✕ grows with the words: its circle from 14 to 24 px (22 held sideways) and its cross from 9 to 18 px
+ * (17), as `--text-grow` goes from 1 to 2. The right padding grows by what the circle needs, and the left padding
+ * gives up just as much, so the two always add up to the same: 2.5rem, or 2rem held sideways. The toast is then
+ * exactly as wide and tall as at the standard size, its words wrap the same, and it finds the same free place
+ * over the scene (hintPlace.ts): a wider toast found none in five levels at the small iPhone's size.
+ * At the standard size and on the website these are the sizes the ✕ always had.
+ */
+@utility hint-toast-pad {
+  --hint-grown: calc(var(--text-grow) - 1);
+  /* Upright and on an iPad: 16 px left and 24 right, to 8 and 32. */
+  padding-left: calc(1rem - 0.5rem * var(--hint-grown));
+  padding-right: calc(1.5rem + 0.5rem * var(--hint-grown));
+  /* Held sideways: 12 px left and 20 right, to 6 and 26. */
+  @media (max-height: 500px) {
+    padding-left: calc(0.75rem - 0.375rem * var(--hint-grown));
+    padding-right: calc(1.25rem + 0.375rem * var(--hint-grown));
+  }
+}
+/* The ✕ in that padding: its circle and edge gap add up to the right padding less a gap from the words (4 px, 2 held sideways). */
+@utility hint-close {
+  --hint-grown: calc(var(--text-grow) - 1);
+  width: calc(0.875rem + 0.625rem * var(--hint-grown));
+  height: calc(0.875rem + 0.625rem * var(--hint-grown));
+  right: calc(0.375rem - 0.125rem * var(--hint-grown));
+  font-size: calc(0.5625rem + 0.5625rem * var(--hint-grown));
+  @media (max-height: 500px) {
+    width: calc(0.875rem + 0.5rem * var(--hint-grown));
+    height: calc(0.875rem + 0.5rem * var(--hint-grown));
+    right: calc(0.25rem - 0.125rem * var(--hint-grown));
+    font-size: calc(0.5625rem + 0.5rem * var(--hint-grown));
+  }
 }
 
 html,
