@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, type LabelBox } from './labelSpread';
+import { LABEL_GAP, OBSTACLE_GAP, slideLabels, spreadLabels, type LabelBox } from './labelSpread';
 
 const BOUNDS = { left: 6, top: 6, right: 661, bottom: 369 };
 
@@ -134,5 +134,70 @@ describe('spreadLabels', () => {
     // With it, the badge goes up over Tuk instead.
     expect(withFace.dy).toBeLessThan(0);
     expect(zip.y + withFace.dy + zip.h).toBeLessThanOrEqual(tukFigure.box.y - OBSTACLE_GAP);
+  });
+});
+
+describe('slideLabels', () => {
+  const at = (b: LabelBox, o: { dx: number; dy: number }) => ({ ...b, x: b.x + o.dx, y: b.y + o.dy });
+
+  it('slides a label part of the way to its place, and puts it there once it is nearly there', () => {
+    const boxes = [{ x: 100, y: 100, w: 80, h: 20 }];
+    expect(slideLabels(boxes, [{ dx: 0, dy: 0 }], [{ dx: 0, dy: -40 }], 0.25)).toEqual([{ dx: 0, dy: -10 }]);
+    expect(slideLabels(boxes, [{ dx: 0, dy: -39.8 }], [{ dx: 0, dy: -40 }], 0.25)).toEqual([{ dx: 0, dy: -40 }]);
+  });
+
+  it('lets two labels slide where their ways stay clear of each other', () => {
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 20 },
+      { x: 300, y: 100, w: 80, h: 20 },
+    ];
+    const out = slideLabels(boxes, [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }], [{ dx: 0, dy: -40 }, { dx: 0, dy: 30 }], 0.5);
+    expect(out).toEqual([{ dx: 0, dy: -20 }, { dx: 0, dy: 15 }]);
+  });
+
+  it('puts two labels trading places straight at their places, so they are never drawn on each other', () => {
+    // Two walkers' badges, one above the other, trade places: halfway, both would be drawn at the same height.
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 20 },
+      { x: 110, y: 100, w: 80, h: 20 },
+    ];
+    const now = [{ dx: 0, dy: -26 }, { dx: 0, dy: 0 }];
+    const target = [{ dx: 0, dy: 0 }, { dx: 0, dy: -26 }];
+    const out = slideLabels(boxes, now, target, 0.5);
+    expect(out).toEqual(target);
+    expect(overlap(at(boxes[0], out[0]), at(boxes[1], out[1]))).toBe(false);
+  });
+
+  it('puts a sliding label at its place where its way meets a label that stays still', () => {
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 20 },
+      { x: 100, y: 60, w: 80, h: 20 },
+    ];
+    // The second label stands above the first's spot; the first slides up past it, to above it.
+    const now = [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }];
+    const target = [{ dx: 0, dy: -66 }, { dx: 0, dy: 0 }];
+    expect(slideLabels(boxes, now, target, 0.5)).toEqual(target);
+  });
+
+  it('puts a third label at its place when another, put at its place, would now meet it', () => {
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 20 },
+      { x: 100, y: 100, w: 80, h: 20 },
+      { x: 100, y: 100, w: 80, h: 20 },
+    ];
+    const now = [{ dx: 0, dy: 0 }, { dx: 0, dy: -26 }, { dx: 0, dy: -60 }];
+    const target = [{ dx: 0, dy: -52 }, { dx: 0, dy: 0 }, { dx: 0, dy: -26 }];
+    const out = slideLabels(boxes, now, target, 0.5);
+    const drawn = boxes.map((b, i) => at(b, out[i]));
+    expect(drawn.every((a, i) => drawn.every((b, j) => i >= j || !overlap(a, b)))).toBe(true);
+  });
+
+  it('leaves labels that are already at their places where they are, even if they meet (no room anywhere)', () => {
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 20 },
+      { x: 110, y: 100, w: 80, h: 20 },
+    ];
+    const still = [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }];
+    expect(slideLabels(boxes, still, still, 0.5)).toEqual(still);
   });
 });
