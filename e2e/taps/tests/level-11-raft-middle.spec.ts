@@ -103,18 +103,30 @@ test('level 11: a tap on the empty raft gives its warning, and taps beside the n
   const raft = (await taps.targetNear([-RAFT_X, 0, 0], { handler: 'onClick', within: 0.3 }))!;
   owner.set(raft.uuid, 'raft');
 
-  /** What the scene has under a screen point in three looks, if it is the same each time and the scene is on top there. */
+  /**
+   * Whether the scene is on top at a screen point, and what it has there and 2 points round it (all one thing, or
+   * `same` is false). Some spots lie on the edge of a thing that moves at rest (the raft bobs, people sway): there
+   * the hit flickers, and a tap can land on the other side of the edge from where the last look was.
+   */
+  const AROUND: [number, number][] = [[0, 0], [-2, -2], [0, -2], [2, -2], [-2, 0], [2, 0], [-2, 2], [0, 2], [2, 2]];
+  const lookAround = (at: Point) =>
+    page.evaluate(([x, y, around]) => {
+      const st = document.elementFromPoint(x, y);
+      const hits = around.map(([dx, dy]) => window.__taps.firstHit(x + dx, y + dy)?.uuid ?? null);
+      return { top: st?.tagName === 'CANVAS', same: hits.every((h) => h === hits[0]), hit: hits[0] };
+    }, [at.x, at.y, AROUND] as const);
+  /**
+   * What the scene has under a screen point, if it is the same in 9 looks over about a second, the same 2 points
+   * round it in each look, and the scene is on top there: a spot whose hit holds while the scene moves at rest.
+   */
   const steadyHit = async (at: Point): Promise<Person | 'raft' | 'nothing' | null> => {
     let seen: string | null | undefined;
-    for (let k = 0; k < 3; k++) {
-      const { top, hit } = await page.evaluate(([x, y]) => {
-        const st = document.elementFromPoint(x, y);
-        return { top: st?.tagName === 'CANVAS', hit: window.__taps.firstHit(x, y)?.uuid ?? null };
-      }, [at.x, at.y] as const);
-      if (!top) return null;
+    for (let k = 0; k < 9; k++) {
+      if (k) await page.waitForTimeout(120);
+      const { top, same, hit } = await lookAround(at);
+      if (!top || !same) return null;
       if (seen !== undefined && seen !== hit) return null;
       seen = hit;
-      await page.waitForTimeout(120);
     }
     return seen ? (owner.get(seen) ?? null) : 'nothing';
   };
@@ -154,6 +166,7 @@ test('level 11: a tap on the empty raft gives its warning, and taps beside the n
   let deckTaps = 0;
   let deckNearLabel = 0;
   for (const at of deck) {
+    await expect(warning).toBeHidden({ timeout: 10_000 });
     if ((await steadyHit(at)) !== 'raft') continue;
     await raftWarns(at, 'the empty raft\'s deck');
     deckTaps++;
@@ -162,21 +175,36 @@ test('level 11: a tap on the empty raft gives its warning, and taps beside the n
   expect(deckTaps).toBeGreaterThanOrEqual(5);
   test.info().annotations.push({ type: 'deck', description: `${deckTaps} deck taps gave the warning, ${deckNearLabel} of them within 14 points of a name label's touch pad` });
 
-  // 2. Just outside each name label's touch area: the scene's own pick.
+  // 2. Just outside each name label's touch area: the scene's own pick. Each spot is 5 or 6 points off the touch
+  // pad; where that spot's hit isn't steady (on the edge of the bobbing raft, say), the nearest steady spot within 3
+  // points of it that is still outside every label, at least 4 points off this pad and at most 9, stands in for it.
   const beside: { at: Point; hit: Person | 'raft' | 'nothing'; by: string }[] = [];
+  const NUDGE: [number, number][] = [];
+  for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) NUDGE.push([dx, dy]);
+  NUDGE.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  let nudged = 0;
   for (const b of boxes.filter((b) => b.live)) {
     const { x, y, w, h } = b.pad;
-    for (const at of [
+    for (const spot of [
       { x: x + w + 6, y: y + h / 2 },
       { x: x - 6, y: y + h / 2 },
       { x: x + w / 2, y: y + h + 6 },
       { x: x + w + 5, y: y + h + 5 },
       { x: x - 5, y: y + h + 5 },
     ]) {
-      if (at.x < 2 || at.y < 2 || at.x > size.width - 2 || at.y > size.height - 2) continue;
-      if (boxes.some((o) => inside(at, o.drawing) || inside(at, o.pad))) continue;
-      const hit = await steadyHit(at);
-      if (hit) beside.push({ at, hit, by: b.name });
+      for (const [dx, dy] of NUDGE) {
+        const at = { x: spot.x + dx, y: spot.y + dy };
+        if (at.x < 2 || at.y < 2 || at.x > size.width - 2 || at.y > size.height - 2) continue;
+        if (boxes.some((o) => inside(at, o.drawing) || inside(at, o.pad))) continue;
+        if (inside(at, b.pad, 3) || !inside(at, b.pad, 9)) continue;
+        const first = await lookAround(at);
+        if (!first.top || !first.same) continue;
+        const hit = await steadyHit(at);
+        if (!hit) continue;
+        beside.push({ at, hit, by: b.name });
+        if (dx || dy) nudged++;
+        break;
+      }
     }
   }
   expect(beside.length, 'spots just outside the name labels\' touch areas').toBeGreaterThanOrEqual(10);
@@ -185,6 +213,7 @@ test('level 11: a tap on the empty raft gives its warning, and taps beside the n
     // Looked at again just before the tap: after someone boards and is sent back, the labels may stand a little apart.
     const now = await labelBoxes(page);
     if (now.some((o) => inside(at, o.drawing) || inside(at, o.pad))) continue;
+    await expect(warning).toBeHidden({ timeout: 10_000 });
     const hit = await steadyHit(at);
     if (!hit) continue;
     const what = `a tap ${Math.round(at.x)},${Math.round(at.y)} beside the label of ${by}`;
@@ -203,7 +232,7 @@ test('level 11: a tap on the empty raft gives its warning, and taps beside the n
     tally[hit] = (tally[hit] ?? 0) + 1;
   }
   expect(Object.values(tally).reduce((a, b) => a + b, 0), 'taps just outside the name labels\' touch areas').toBeGreaterThanOrEqual(10);
-  test.info().annotations.push({ type: 'beside labels', description: Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(', ') });
+  test.info().annotations.push({ type: 'beside labels', description: `${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(', ')}; ${nudged} of ${beside.length} spots moved up to 3 points to a steady one` });
 
   // 3. Each person's figure, and each name label, picks that person and nobody else.
   let figureTaps = 0;
