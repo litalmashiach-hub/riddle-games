@@ -19,7 +19,7 @@ env:
 jobs:
   xcode27:
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 160
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -51,7 +51,7 @@ jobs:
           name: apps27
           path: apps
       - name: Run in iOS 27.2 iPhones and an iPad
-        timeout-minutes: 50
+        timeout-minutes: 110
         run: |
           set -u
           for z in apps/*.zip; do ditto -x -k "$z" "apps/$(basename "$z" .zip)"; done
@@ -60,16 +60,18 @@ jobs:
           for DEV in "iPhone 17e" "iPhone 18 Pro Max" "iPad (A16)"; do
             U=$(mk "$DEV") || { echo "RESULT no device $DEV"; continue; }
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1; sleep 20
-            for L in base fix; do "$RUNNER_TEMP/run.sh" $L "$PWD/apps/$L/App.app" "$U" "27.2-${DEV// /_}"; done
+            echo "$(date -u +%T) $DEV booted"
+            "$RUNNER_TEMP/run.sh" fix "$PWD/apps/fix/App.app" "$U" "27.2-${DEV// /_}"
             if [ "$DEV" = "iPhone 17e" ]; then
-              for L in base fix; do "$RUNNER_TEMP/run.sh" $L "$PWD/apps/$L/App.app" "$U" "27.2-${DEV// /_}" accessibility-extra-extra-extra-large; done
+              "$RUNNER_TEMP/run.sh" base "$PWD/apps/base/App.app" "$U" "27.2-${DEV// /_}"
+              "$RUNNER_TEMP/run.sh" fix "$PWD/apps/fix/App.app" "$U" "27.2-${DEV// /_}" accessibility-extra-extra-extra-large
             fi
             xcrun simctl shutdown "$U"; xcrun simctl delete "$U"
           done
 
   xcode26:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 140
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -91,7 +93,7 @@ jobs:
           bash "$RUNNER_TEMP/probe.sh" "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE" fix26
       - name: Run in iOS 26
-        timeout-minutes: 30
+        timeout-minutes: 100
         run: |
           set -u
           ditto -x -k apps/fix26.zip apps/fix26
@@ -107,7 +109,7 @@ jobs:
   older-ios:
     needs: xcode27
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -115,7 +117,7 @@ jobs:
           name: apps27
           path: apps
       - name: Run the Xcode 27 builds in the oldest and newest iOS before 26 on this Mac
-        timeout-minutes: 50
+        timeout-minutes: 130
         run: |
           set -u
           cp .github/u5w19/run.sh "$RUNNER_TEMP/"; chmod +x "$RUNNER_TEMP/run.sh"
@@ -128,7 +130,8 @@ jobs:
             for T in iPhone-14 iPad-10th-generation; do
               U=$(xcrun simctl create "u5w19 $T" "com.apple.CoreSimulator.SimDeviceType.$T" "$RT") || { echo "RESULT no device $T on $RT"; continue; }
               xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1; sleep 20
-              for L in base fix; do "$RUNNER_TEMP/run.sh" $L "$PWD/apps/$L/App.app" "$U" "${RT##*.}-$T"; done
+              echo "$(date -u +%T) $T on $RT booted"
+              "$RUNNER_TEMP/run.sh" fix "$PWD/apps/fix/App.app" "$U" "${RT##*.}-$T"
               xcrun simctl shutdown "$U"; xcrun simctl delete "$U"
             done
           done

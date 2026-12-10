@@ -12,8 +12,11 @@ mkdir -p "$R"; ls "$R" > "$RUNNER_TEMP/before.txt"
 xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 xcrun simctl install "$UDID" "$APP" || echo "install failed"
 T0="$(date '+%Y-%m-%d %H:%M:%S')"
+xcrun simctl spawn "$UDID" log stream --style compact --predicate 'eventMessage CONTAINS "U5W19"' > "$RUNNER_TEMP/probe.txt" 2>&1 &
+LS=$!
+sleep 2
 xcrun simctl launch "$UDID" "$BUNDLE" || echo "RESULT $L $TAG: launch failed"
-for s in $(seq 1 240); do sleep 1; xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE" && break; done
+for s in $(seq 1 120); do sleep 1; xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE" && break; done
 echo "running ${s} s after the launch command"
 shot() {
   xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/s.png" >/dev/null 2>&1 || return
@@ -27,8 +30,8 @@ sleep 36; shot level
 sleep 6
 RUN="$(xcrun simctl spawn "$UDID" launchctl list | grep -c "$BUNDLE")"
 echo "RESULT $L $TAG ${TEXT:-default}: still running after 70 s: $RUN"
-xcrun simctl spawn "$UDID" log show --start "$T0" --style compact --predicate 'eventMessage CONTAINS "U5W19"' 2>&1 \
-  | grep 'U5W19' | sed -E "s/^.*U5W19/RESULT $L $TAG ${TEXT:-default}: U5W19/" | cut -c1-900
+kill $LS 2>/dev/null
+grep 'U5W19' "$RUNNER_TEMP/probe.txt" | sed -E "s/^.*U5W19/RESULT $L $TAG ${TEXT:-default}: U5W19/" | cut -c1-900
 NEW="$(ls "$R" | grep -vxF -f "$RUNNER_TEMP/before.txt" | grep -E '^App[-_.]' || true)"
 [ -z "$NEW" ] && echo "RESULT $L $TAG: no new crash report"
 for f in $NEW; do echo "RESULT $L $TAG: crash report $f"; head -c 6000 "$R/$f"; echo; done
