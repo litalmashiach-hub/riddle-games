@@ -1,0 +1,35 @@
+name: WebKit Swift overlay probe (test only)
+
+# TEST ONLY, never for merging. Branch test/webkit-overlay-7A8G6 (task 7A8G6): lists every member of WebKit's Swift
+# overlay in the current SDK, and builds one tiny program per call form to show which forms load libswiftWebKit.dylib.
+# No app build, no secrets. Results go to the branch test/webkit-overlay-7A8G6-out.
+
+on:
+  push:
+    branches: ['test/webkit-overlay-7A8G6']
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      OUT: ${{ github.workspace }}/../out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Overlay listing and probes
+        run: bash .github/probe-7a8g6/run.sh "$OUT"
+      - name: Results to the results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$OUT"
+          echo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT} ${GITHUB_SHA}" > RUN.txt
+          git init -q -b out
+          git add -A
+          git -c user.name='probe run' -c user.email='actions@users.noreply.github.com' commit -qm "TEST ONLY: WebKit overlay probe, run ${GITHUB_RUN_ID}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" out:test/webkit-overlay-7A8G6-out
