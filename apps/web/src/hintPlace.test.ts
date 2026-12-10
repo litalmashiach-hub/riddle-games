@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, SEEK_EVERY, SETTLE, sideRoom, sparings, STEADY, strayedFrom, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { CLEAR_GAP, clearOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -276,6 +276,100 @@ describe('seatClear', () => {
     const sizes: number[] = [];
     seatClear((s, l) => (sizes.push(s), measure(s, l)), 24, 16, [box(120, 300, 665, 330)], highest, room, CLEAR_GAP, 32);
     expect(Math.max(...sizes)).toBe(24);
+  });
+});
+
+describe('seatSpare and seatLeast', () => {
+  // Level 29 at 667 by 375, at the largest text size, as measured: the toast's room between the corner controls and
+  // the room out to the screen's edges where those controls end, the top of its room under the top bar, the Undo
+  // column and the Hint button in the bottom corners, and the board, which fills the middle down to the bottom edge.
+  const room = { left: 112, right: 523 };
+  const wide = { left: 12, right: 655 };
+  const highest = 64;
+  const corners = [box(12, 215, 72, 367), box(535, 291, 655, 367)];
+  const board = box(205, 64, 465, 340);
+  // "Leap the striped amber cricket from the back left toadstool to the second right one": 1486 pixels long at 32.
+  const lay = (size: number, lane: Lane | null): Laid => {
+    const width = (lane ?? room).right - (lane ?? room).left;
+    const long = (1486 * size) / 32;
+    const lines = Math.ceil(long / (width - 32));
+    const wideBy = lines > 1 ? width : long + 32;
+    const left = (lane ?? room).left + (width - wideBy) / 2;
+    const height = lines * size * 1.5 + 16;
+    return { own: box(left, 363 - height, left + wideBy, 363 + HINT_SLIDE), lines };
+  };
+  const placed = (seat: Seat) => box(seat.own.left + seat.shift, seat.own.top - seat.lift, seat.own.right + seat.shift, seat.own.bottom - seat.lift - HINT_SLIDE);
+  const over = (a: Box, b: Box) => Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+  const area = (a: Box, b: Box) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+  it('puts the words beside the board, lifted over a corner control out to the screen\'s edge, clear of everything', () => {
+    // In its own place the toast lies over the board's front row.
+    expect(over(placed({ size: 32, lane: null, own: lay(32, null).own, lift: 0, shift: 0 }), board)).toBe(true);
+    const found = seatSpare(lay, 32, 16, corners, [board], highest, room, wide, CLEAR_GAP, 32)!;
+    expect(found.clear).toBe(true);
+    const at = placed(found.at);
+    expect(over(at, board)).toBe(false);
+    for (const c of corners) expect(over(at, c)).toBe(false);
+    expect(at.top).toBeGreaterThanOrEqual(highest);
+    expect(at.left).toBeGreaterThanOrEqual(wide.left);
+    expect(at.right).toBeLessThanOrEqual(wide.right);
+    // Beside the board, not between the corner controls: it reaches past where its room ends.
+    expect(found.at.lane).not.toBeNull();
+    expect(found.at.lane!.left < room.left || found.at.lane!.right > room.right).toBe(true);
+    // A narrow block of words, more lines than a lane takes elsewhere, never smaller than the standard size.
+    expect(lay(found.at.size, found.at.lane).lines).toBeGreaterThan(LANE_LINES);
+    expect(lay(found.at.size, found.at.lane).lines).toBeLessThanOrEqual(SPARE_LINES);
+    expect(found.at.size).toBeGreaterThanOrEqual(16);
+  });
+
+  it('keeps the words at the bottom, at their full size, where a lane there clears the pieces', () => {
+    // A short hint, and a narrow stack in the middle: the lane beside it at the bottom holds the words.
+    const short = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? room).right - (lane ?? room).left;
+      const long = (300 * size) / 32;
+      const lines = Math.ceil(long / (width - 32));
+      const wideBy = lines > 1 ? width : long + 32;
+      const left = (lane ?? room).left + (width - wideBy) / 2;
+      const height = lines * size * 1.5 + 16;
+      return { own: box(left, 363 - height, left + wideBy, 363 + HINT_SLIDE), lines };
+    };
+    const stack = box(340, 20, 420, 370);
+    const found = seatSpare(short, 32, 16, corners, [stack], highest, room, wide, CLEAR_GAP, 32)!;
+    expect(found.clear).toBe(true);
+    expect(found.at.size).toBe(32);
+    expect(found.at.lift).toBe(0);
+    expect(over(placed(found.at), stack)).toBe(false);
+  });
+
+  it('where no place clears the pieces, takes the one clear of everything else that covers the least of them', () => {
+    // Pieces from edge to edge, highest at the middle: no place is clear of them.
+    const pieces = [box(12, 64, 655, 300), box(150, 64, 520, 367)];
+    const found = seatSpare(lay, 32, 16, corners, pieces, highest, room, wide, CLEAR_GAP, 32)!;
+    expect(found.clear).toBe(false);
+    const at = placed(found.at);
+    for (const c of corners) expect(over(at, c)).toBe(false);
+    expect(at.top).toBeGreaterThanOrEqual(highest);
+    // It covers less of them than the toast in its own place at full size does.
+    const cover = (b: Box) => pieces.reduce((sum, p) => sum + area(b, p), 0);
+    expect(cover(at)).toBeLessThan(cover(placed({ size: 32, lane: null, own: lay(32, null).own, lift: 0, shift: 0 })));
+    // And no less than the least of every place it could have taken: none of those covers less.
+    const lanes = (s: number) => lanesBeside([...corners, ...pieces], wide, CLEAR_GAP, 6 * s);
+    expect(seatLeast(lay, 32, 16, corners, pieces, highest, lanes)).toEqual(found.at);
+  });
+
+  it('never covers what it must not, to spare a piece', () => {
+    // A named thing right where the only free place beside the board would be: it is never covered.
+    const named = box(480, 64, 655, 290);
+    const left = box(12, 64, 200, 210);
+    const found = seatSpare(lay, 32, 16, [...corners, named, left], [board], highest, room, wide, CLEAR_GAP, 32);
+    if (found) {
+      const at = placed(found.at);
+      expect(over(at, named)).toBe(false);
+      expect(over(at, left)).toBe(false);
+      for (const c of corners) expect(over(at, c)).toBe(false);
+    }
+    // Where nothing at all is clear of it, there is no place: the caller keeps the place it had.
+    expect(seatSpare(lay, 32, 16, [box(0, 0, 667, 375)], [board], highest, room, wide, CLEAR_GAP, 32)).toBeNull();
   });
 });
 

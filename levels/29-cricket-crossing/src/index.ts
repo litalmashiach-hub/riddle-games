@@ -1,12 +1,29 @@
 import type { RiddleLevel } from '@riddle/engine';
-import { BoardContext, MOVE_MS, Scene as CricketScene, type Move, type State } from '@riddle/level-21-cricket-swap';
-import { createElement } from 'react';
+import { BoardContext, CAP_TOP, GAP, MOVE_MS, Scene as CricketScene, type Move, type State } from '@riddle/level-21-cricket-swap';
+import { HintSpare } from '@riddle/props';
+import { createElement, Fragment } from 'react';
 
 import { BOARD, rules } from './rules';
 
 export { BOARD, rules };
 
-const Scene: RiddleLevel<State, Move>['Scene'] = (props) => createElement(BoardContext.Provider, { value: BOARD }, createElement(CricketScene, props));
+/** How far a toadstool's cap reaches out from its middle (Patch draws it 0.66 wide at its foot), and a little more. */
+const CAP_REACH = 0.7;
+/** How high a cricket stands on its toadstool, its feelers included, with its bob. */
+const CRICKET_HIGH = 1.2;
+
+/**
+ * The whole board, every toadstool and cricket on it, for the hint's words to keep off where a place allows it, the
+ * crickets they don't name too (HintSpare): on this long patch the board fills the middle down to the bottom edge, and
+ * the words lay over its front row. Level 21's smaller patch leaves the words their place, and gives none.
+ */
+const SPARE: { position: [number, number, number]; size: [number, number, number] } = {
+  position: [0, (CAP_TOP + CRICKET_HIGH) / 2, -0.15],
+  size: [(BOARD.cols - 1) * GAP + 2 * CAP_REACH, CAP_TOP + CRICKET_HIGH, (BOARD.rows - 1) * GAP + 2 * CAP_REACH],
+};
+
+const Scene: RiddleLevel<State, Move>['Scene'] = (props) =>
+  createElement(Fragment, null, createElement(BoardContext.Provider, { value: BOARD }, createElement(CricketScene, props)), createElement(HintSpare, SPARE));
 
 const level: RiddleLevel<State, Move> = {
   id: 'cricket-crossing',

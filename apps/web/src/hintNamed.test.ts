@@ -1,4 +1,4 @@
-import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import { HINT_MARK, HINT_NAMED, HINT_SPARE, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { namedBoxes, STAND_MOST, type StageView } from './hintNamed';
@@ -131,5 +131,32 @@ describe('namedBoxes', () => {
     s.scene.updateMatrixWorld(true);
     expect(namedBoxes(s, [])).toHaveLength(2);
     expect(namedBoxes(s, []).map((b) => !!b.given).sort()).toEqual([false, true]);
+  });
+  it('takes the box a level gives round pieces its words don\'t name, marked as such and not as a named thing', () => {
+    const s = stage();
+    // Level 22's stack: a box two units wide and four high at (0, 1), as HintSpare gives it, and a named pancake in it.
+    const spare = new THREE.Group();
+    spare.name = HINT_SPARE;
+    spare.position.set(0, 1, 0);
+    spare.userData = { size: [2, 4, 0] };
+    const named = new THREE.Group();
+    named.name = HINT_NAMED;
+    named.position.set(0, 2, 0);
+    named.userData = { size: [2, 1, 0] };
+    s.scene.add(spare, named);
+    s.scene.updateMatrixWorld(true);
+    const boxes = namedBoxes(s, []);
+    expect(boxes.map(round)).toEqual([
+      { left: 340, right: 460, top: 20, bottom: 260 },
+      { left: 340, right: 460, top: 50, bottom: 110 },
+    ]);
+    // The spare box is no named thing: it says `spare`, never `given`, and the named one never `spare`.
+    expect(boxes.map((b) => [!!b.spare, !!b.given])).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    // Hidden, it is left out like any other.
+    spare.visible = false;
+    expect(namedBoxes(s, []).filter((b) => b.spare)).toEqual([]);
   });
 });

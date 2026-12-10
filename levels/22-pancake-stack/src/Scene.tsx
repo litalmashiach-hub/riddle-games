@@ -1,11 +1,11 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, DizzyStars, Shake, sfx, tapPadRaycast, usePhases } from '@riddle/fx';
-import { HintNamed, HintRing } from '@riddle/props';
+import { HintNamed, HintRing, HintSpare } from '@riddle/props';
 import { useEffect, useRef, useState } from 'react';
 import { Backdrop } from './Backdrop';
 import { Chef, type ChefMood } from './Chef';
 import { Kitchen } from './Kitchen';
-import { BATTER_BOTTOM, BATTER_TOP, CHEF, CHEF_HAT, CRUST_LIFT, CRUST_THICK, SLOT, THICK, radiusOf, slotY } from './layout';
+import { BATTER_BOTTOM, BATTER_TOP, CHEF, CHEF_HAT, CRUST_LIFT, CRUST_THICK, PLATE_TOP, SLOT, THICK, radiusOf, slotY } from './layout';
 import { FLIP_MS, Stack, type StackGag } from './Stack';
 import { PANCAKES, type Move, type State } from './rules';
 
@@ -13,6 +13,8 @@ import { PANCAKES, type Move, type State } from './rules';
 const slicePad = tapPadRaycast();
 
 export const MOVE_MS = FLIP_MS + 120;
+/** Half the width of the box the hint's words keep off: the widest pancake, and a little for its wiggle. */
+const SPARE_RADIUS = radiusOf(PANCAKES) + 0.05;
 /** Beats of the toppling gag. */
 const FAIL: ['wobble' | 'topple' | 'flopped', number][] = [
   ['wobble', 1100],
@@ -124,6 +126,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           size={[2 * Math.max(...state.stack.slice(0, hintCount).map(radiusOf)) + 0.1, hintCount * SLOT, 2 * Math.max(...state.stack.slice(0, hintCount).map(radiusOf)) + 0.1]}
         />
       )}
+      {/*
+        The whole stack, for the hint's words to keep off where a place allows it, the pancakes they don't name too
+        (HintSpare): the stack fills the middle down to the bottom edge, and the words lay over its bottom pancake. As
+        wide as the widest pancake and a little more, for the wiggle; it holds still while the pancakes flip.
+      */}
+      <HintSpare position={[0, PLATE_TOP + (PANCAKES * SLOT) / 2, 0]} size={[2 * SPARE_RADIUS, PANCAKES * SLOT, 2 * SPARE_RADIUS]} />
 
       <group position={CHEF} scale={1.3}>
         <Chef mood={mood} swing={swing} nope={nope} />

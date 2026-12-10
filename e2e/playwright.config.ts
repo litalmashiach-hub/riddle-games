@@ -47,7 +47,7 @@ export default defineConfig({
     // An iPad held sideways, its smallest window. Only level 5's newcomer checks run here: its hint, labels and "Pick" button sit apart otherwise than on a phone.
     { name: 'ipad-landscape', testMatch: /level-5-newcomer\.spec\.ts$/, use: { viewport: { width: 1024, height: 768 } } },
     // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot, hint-names and level 5 label-tap checks run here: a play-through would be the same as at 852 by 393.
-    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|level-5-labels-after-crossing)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
+    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
   ],
   webServer: [
     {
