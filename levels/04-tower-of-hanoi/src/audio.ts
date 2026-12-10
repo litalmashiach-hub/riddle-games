@@ -1,19 +1,13 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 
-/** Each disc rings its own note when it lands (bigger disc, lower note), plus a soft stone knock. */
-let ac: AudioContext | null = null;
+/**
+ * Each disc rings its own note when it lands (bigger disc, lower note), plus a soft stone knock. The sounds play
+ * on the game's one sound engine (`gameAudio` in packages/fx/src/sfx.ts), like every level's.
+ */
 // The fifth note is only heard in a taller tower that reuses this scene (level 4 has four discs).
 const NOTES = [0, 880, 698.5, 587.3, 440, 349.2];
 
-function ctx() {
-  if (!ac) {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    ac = new AC();
-  }
-  if (ac.state === 'suspended') void ac.resume();
-  return ac;
-}
+const ctx = () => gameAudio();
 
 export function chime(size: number) {
   if (!useSettings.getState().sound) return;

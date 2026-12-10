@@ -117,6 +117,50 @@ describe('every button has a spoken name', () => {
 });
 
 /**
+ * An arrow sign in a control's words is read out by VoiceOver as "black rightwards arrow". The scene buttons that
+ * show one (levels 1, 2, 6 and 7: "Row across ➜"; level 3's "Pour into 5 L ➜") carry a label of their own without
+ * it; level 12's verdict buttons hide theirs. Where a control has no label, an arrow sign in its words must sit
+ * inside an element hidden from VoiceOver.
+ */
+const ARROW = /[←↑→↓⬅⬆➡⬇➜➔➝➞➤⇦⇧⇨⇩]/u;
+export function arrowsRead(file: string, text = readFileSync(file, 'utf8')): string[] {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found: string[] = [];
+  const reads = (n: ts.Node): boolean => {
+    if (ts.isJsxElement(n)) return !hiddenAttr(n.openingElement) && n.children.some(reads);
+    if (ts.isJsxSelfClosingElement(n)) return false;
+    if (ts.isJsxText(n) || ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateLiteralToken(n)) return ARROW.test(n.text);
+    return !!ts.forEachChild(n, (c) => reads(c) || undefined);
+  };
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxElement(n)) {
+      const open = n.openingElement;
+      if (CONTROL_TAGS.has(open.tagName.getText()) && !hiddenAttr(open) && !hasAttr(open, NAME_ATTRS) && n.children.some(reads)) {
+        const { line } = sf.getLineAndCharacterOfPosition(open.getStart());
+        found.push(`${relative(ROOT, file)}:${line + 1} <${open.tagName.getText()}>`);
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
+describe('no arrow sign is read in a control\'s name', () => {
+  it('in the source of the shell, the shared packages and every level', () => {
+    expect(sources().flatMap((f) => arrowsRead(f))).toEqual([]);
+  });
+
+  it('the check finds an arrow read out, and passes one hidden or under a label', () => {
+    expect(arrowsRead('x.tsx', "const A = () => <button>{left ? 'Row across ➜' : '⬅ Row back'}</button>;")).toHaveLength(1);
+    expect(arrowsRead('x.tsx', 'const A = () => <button>Slide ⬆</button>;')).toHaveLength(1);
+    expect(arrowsRead('x.tsx', 'const A = () => <button>{`Pour into ${n} L ➜`}</button>;')).toHaveLength(1);
+    expect(arrowsRead('x.tsx', 'const A = () => <button>{left ? <>Row across <span aria-hidden="true">➜</span></> : <><span aria-hidden="true">⬅</span> Row back</>}</button>;')).toEqual([]);
+    expect(arrowsRead('x.tsx', 'const A = () => <button aria-label={say}>{`Pour into ${n} L ➜`}</button>;')).toEqual([]);
+  });
+});
+
+/**
  * What the play screen shows without a button is spoken too: the move counter, a hint as it appears, and the
  * 3D scene. Each needs its role as well as its words: VoiceOver skips a label on a plain box, and reads a hint
  * out only from a live region. Taking one of them away leaves every control named, so it is checked here by name.
@@ -164,7 +208,9 @@ describe('the play screen says what it shows', () => {
 
   it('the 3D scene: a picture named after its level', () => {
     expect(calls, 'the canvas has role="img"').toContain("gl.domElement.setAttribute('role', 'img')");
-    expect(calls.some((c) => c.startsWith("gl.domElement.setAttribute('aria-label', `Level ${level.number}: ${level.title}")), 'the canvas is named after the level').toBe(true);
+    expect(calls.some((c) => c.startsWith("gl.domElement.setAttribute('aria-label', `${noun} ${level.number}: ${level.title}")), 'the canvas is named after the level').toBe(true);
+    // "Level" unless the caller says otherwise (the endless mode's "Riddle").
+    expect(text).toContain("noun = 'Level'");
   });
 
   it('the cards: named dialogs', () => {
