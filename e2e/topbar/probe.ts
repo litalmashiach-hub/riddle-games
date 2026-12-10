@@ -168,6 +168,8 @@ async function playLevel(id: string, text: string) {
     how += '; then a script click (the card stayed)';
   }
   log(`${tag}: "Let's go!": ${how}`);
+  // A fresh record for each level: the page stays the same between levels, so the last level's watchers are stopped first.
+  await exec('() => { const w = window; if (w.__sw) { clearInterval(w.__sw.timer); delete w.__sw; } if (w.__tb) { clearInterval(w.__tb.timer); delete w.__tb; } return true; }');
   await exec(SPEECH_SAMPLER);
   await exec(DIRECT, pin);
   await sleep(6000);

@@ -5,7 +5,7 @@ export const DIRECT = `({ sel, words }) => {
   const tb = (w.__tb = { looks: 0, pin: {}, bar: {}, seen: 0 });
   const R = (r) => [Math.round(r.left * 10) / 10, Math.round(r.top * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10];
   const gapOf = (a, b) => Math.max(Math.max(a.left, b.left) - Math.min(a.right, b.right), Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
-  setInterval(() => {
+  tb.timer = setInterval(() => {
     const s = w.__riddle && w.__riddle.getState();
     if (!s || s.status.kind !== 'playing') return;
     const bar = document.querySelector('[data-top-bar]');
