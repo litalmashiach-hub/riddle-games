@@ -362,7 +362,7 @@ const coverOf = (own: Box, p: { lift: number; shift: number }, spares: Box[]) =>
  * 1. The largest words that have a place clear of all of them: at each size, from `size` down to `floor`, the places
  *    `seatClear` looks at (at the bottom, then lifted, then a taller block of up to `SPARE_LINES` lines), in lanes
  *    beside the pieces taken as one block, out to the edge of `room` and of `wide` (over the corner controls, lifted
- *    over them), or between the pieces and one of `hard` beside them (a corner control, at the bottom). Larger words
+ *    over them), or between two of those (a corner control and the pieces, at the bottom). Larger words
  *    beside the pieces read better than small ones under them: the player chose that size.
  * 2. Where none is clear of the pieces: the place, clear of all of `hard`, that covers the least of them (`seatLeast`).
  *
@@ -388,15 +388,16 @@ export function seatSpare(
     : null;
   const beside = (lane: Lane) => !block || lane.right <= block.left - gap || lane.left >= block.right + gap;
   const edges = block ? [block, ...hard] : hard;
-  // And the lanes between the pieces and a thing beside them, such as the corner controls: at the bottom, the toast
-  // may stand between the two, the gap from each.
+  // And the lanes between two of them, such as a corner control and the pieces, or the ring at their foot: at the
+  // bottom, the toast may stand between the two, the gap from each.
   const between = (least: number) => {
-    if (!block) return [];
     const out: Lane[] = [];
-    for (const h of hard) {
-      const lane = h.right <= block.left ? { left: Math.ceil(h.right + gap), right: Math.floor(block.left - gap) } : h.left >= block.right ? { left: Math.ceil(block.right + gap), right: Math.floor(h.left - gap) } : null;
-      if (lane && lane.left >= wide.left && lane.right <= wide.right && lane.right - lane.left >= least) out.push(lane);
-    }
+    for (const a of edges)
+      for (const b of edges) {
+        if (a.right > b.left) continue;
+        const lane = { left: Math.ceil(a.right + gap), right: Math.floor(b.left - gap) };
+        if (lane.left >= wide.left && lane.right <= wide.right && lane.right - lane.left >= least) out.push(lane);
+      }
     return out;
   };
   const lanes = (s: number) => laneSet(lanesBeside(edges, room, gap, LANE_EMS * s), lanesBeside(edges, wide, gap, LANE_EMS * s), between(LANE_EMS * s)).filter(beside);

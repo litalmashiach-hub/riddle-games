@@ -386,7 +386,7 @@ describe('seatSpare and seatLeast', () => {
     expect(smaller.lane).toBeNull();
   });
 
-  it('keeps the words at the bottom between a corner control and the pieces, the gap from each', () => {
+  it('keeps the words at the bottom between a corner control and the pieces, or the ring at their foot, the gap from each', () => {
     // Level 22 at 667 by 375, at the standard size: the glass panel round Undo, Redo and Restart at the left, the
     // stack in the middle down to the bottom edge, and a short hint.
     const panel = box(12, 215, 72, 367);
@@ -404,6 +404,12 @@ describe('seatSpare and seatLeast', () => {
     expect(found.clear).toBe(true);
     expect(found.at.lift).toBe(0);
     expect(found.at.lane).toEqual({ left: panel.right + CLEAR_GAP, right: stack.left - CLEAR_GAP });
+    // With Hint's ring round the foot of the stack, wider than it: between the panel and the ring.
+    const ring = box(200, 330, 508, 372);
+    const ringed = seatSpare(short, 16, 16, [panel, box(535, 291, 655, 367), ring], [stack], highest, { left: 73, right: 594 }, wide, CLEAR_GAP, 16)!;
+    expect(ringed.clear).toBe(true);
+    expect(ringed.at.lift).toBe(0);
+    expect(ringed.at.lane).toEqual({ left: panel.right + CLEAR_GAP, right: ring.left - CLEAR_GAP });
   });
 
   it('measures each layout once', () => {
