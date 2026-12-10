@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_GAP, liftApart } from './Bubble';
+import { BUBBLE_GAP, bubbleUnder, liftApart } from './Bubble';
 
 const meet = (a: { x: number; y: number; w: number; h: number }, b: typeof a, gap: number) =>
   a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
@@ -33,5 +33,18 @@ describe('liftApart', () => {
       { x: 110, y: 20, w: 80, h: 36 },
     ]);
     expect(8 + lift[0]).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('bubbleUnder', () => {
+  it('leaves a bubble that is low enough already where it is', () => {
+    expect(bubbleUnder([300, 400], 300, 45, 19)).toEqual([300, 400]);
+  });
+
+  it('drops a bubble that would meet what it is under, just far enough to keep the gap', () => {
+    // Level 14 at 1024 by 768: "Blub!" drawn 31 pixels under the middle of "SPLOOSH!", which reaches 45 down.
+    const [x, y] = bubbleUnder([452, 295], 264, 45, 19);
+    expect(x).toBe(452);
+    expect(y - 19).toBe(264 + 45 + BUBBLE_GAP);
   });
 });
