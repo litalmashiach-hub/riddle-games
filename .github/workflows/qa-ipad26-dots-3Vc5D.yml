@@ -1,6 +1,8 @@
-name: QA iPad windows on iOS 26 at the first update's head (test only)
+name: QA iPad window dots on iOS 26 (test only, 3Vc5D)
 
-# TEST ONLY, never for merging (task BrD4P). The first update (claude/first-update at 3bb90e1) carries the iPad
+# TEST ONLY, never for merging (task 3Vc5D; rig from task BrD4P). First run: a probe of what the app can see of its
+# shrunk iPadOS 26 window, in Windowed Apps (default and minimal window-control styles) and Full Screen Apps.
+# The first update (claude/first-update at 3bb90e1) carries the iPad
 # window-controls fix (#242). Its iOS 26 iPad run was lost twice on GitHub's hosted Macs. This builds the app as the
 # first update ships it, with Xcode 27.2 and the iOS 27 SDK, with the read-only test hooks, then plays it by real
 # touches (e2e/app, Appium with XCUITest) in simulators on the newest iOS 26 runtime: an iPad with "Windowed Apps"
@@ -10,7 +12,7 @@ name: QA iPad windows on iOS 26 at the first update's head (test only)
 
 on:
   push:
-    branches: ['test/ipad-windows-ios26-BrD4P']
+    branches: ['test/ipad26-window-dots-3Vc5D']
 
 permissions:
   contents: write

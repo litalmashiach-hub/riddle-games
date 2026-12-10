@@ -2,6 +2,7 @@
 # TEST ONLY. Boots one simulator, installs the built app, starts Appium and plays the levels.
 #   ios-play.sh <label> <device name> <orientation PORTRAIT|LANDSCAPE|-> <levels a-b> <extras 0|1>
 set -u
+APP_ARGS="${APP_ARGS:-}"
 LABEL="$1"; NAME="$2"; ORIENT="$3"; LEVELS="$4"; EXTRAS="$5"; FLAGS="${6:-}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/out/$LABEL"
@@ -61,7 +62,8 @@ print(json.dumps({
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1800000,'appium:wdaConnectionTimeout':1800000,
  'appium:webviewConnectTimeout':120000,'appium:includeSafariInWebviews':False,'appium:autoWebview':False,
  'appium:nativeWebScreenshot':True,'appium:showXcodeLog':False,'appium:waitForIdleTimeout':0,'appium:skipLogCapture':True,
- 'appium:webviewConnectRetries':20,'appium:additionalWebviewBundleIds':['*'],'appium:forceAppLaunch':True
+ 'appium:webviewConnectRetries':20,'appium:additionalWebviewBundleIds':['*'],'appium:forceAppLaunch':True,
+ **({'appium:processArguments':{'args':'$APP_ARGS'.split()}} if '$APP_ARGS'.strip() else {})
 }))")
 ARGS=(--backend appium --device "$LABEL" --levels "$LEVELS" --out "$OUT" --caps "$CAPS" --bundle-id "$BUNDLE" --level-minutes 30 --udid "$UDID")
 [ "$ORIENT" != "-" ] && ARGS+=(--orientation "$ORIENT")
