@@ -49,6 +49,10 @@ need another layout then. At the standard size every one of them is as before.
   words (the title and the numbered rules, the left column on a phone held sideways) do the same, as do the
   words of the win and loss cards where they scroll. That holds at the standard size too: on a small iPhone
   the rules of two levels (13 and 23) are a line too long for the card.
+  Where that column can't show two whole lines beside "Let's go!" (the smallest resized iPad windows, with the
+  iOS 27 SDK, at the largest text sizes), the controls and the line on stars go below the numbered rules instead,
+  in the left column, and "Let's go!" stands alone in its own (`apps/web/src/rulesPlace.ts`). It is measured, not
+  tied to a size; every iPhone and every full-screen iPad shows three lines or more there, so nothing moves on them.
 - **Play screen, top bar:** the graphics switch (the word HD and a small switch) keeps the height and the line of
   the round buttons beside it (42), and one width (78); its word grows inside it, and the small switch keeps its size.
 - **Win and loss cards:** their buttons are pinned below the words, which scroll if they must; the win card
@@ -140,6 +144,11 @@ need another layout then. At the standard size every one of them is as before.
   the place, clear of everything else, that covers the least of them (`seatLeast`), and looks again whenever they
   move. A button, a mark of Hint's or anything else its words name is never covered to spare a piece.
   `e2e/tests/hint-off-pieces.spec.ts` checks it.
+- **Hint, off the burrow numbers (level 34):** at the largest text size the toast at the bottom lay over the two front
+  rows' numbers, which the player reads to follow its words. The level asks it to keep off every number, the ones its
+  words don't name too: its `PlaceLabels` say `spare`, and each number's whole card then counts as a piece kept clear
+  of, as a `HintSpare` asks (`hintNamed.ts`), so `seatSpare` places it, beside the board. The numbers its words name
+  count as named things, as on every board. `e2e/tests/level-34-hint-off-numbers.spec.ts` checks it.
   A board that numbers its rows and its columns alike gives each label its word (`word: 'row'` or `'column'` on the
   `PlaceLabel`, levels 15, 17, 18 and the levels that play on their boards), so "row 1, column 5" keeps two numbers
   in view and not four. A ring of Hint's that wears another colour than gold says `hint` (level 12).
@@ -180,6 +189,8 @@ need another layout then. At the standard size every one of them is as before.
   each move of the win Hint leads to: the toast, come to rest, covers no piece (each pancake's and each toadstool's
   tap shape, read from the scene as drawn) and no button, is whole on the screen under the top bar and inside the
   safe area, has words no smaller than the standard size, and closes with a tap on its ✕.
+- `e2e/tests/level-34-hint-off-numbers.spec.ts` does the same for level 34 at the same sizes: the toast, come to
+  rest, covers no burrow number's card (read from the scene as drawn), named or not, and no button.
 - `e2e/tests/hint-names-in-view.spec.ts` plays every level at the largest size, at the three iPhone sizes with
   their safe areas, taking Hint before each move of the win Hint leads to: the toast, come to rest, covers none of
   the marks that came up with the hint, no board number or letter its words name, no box a level gives for a thing

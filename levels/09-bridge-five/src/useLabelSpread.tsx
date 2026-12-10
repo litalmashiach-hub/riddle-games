@@ -1,6 +1,6 @@
-import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, type CSSProperties } from 'react';
-import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, type LabelBox, type Offset } from './labelSpread';
+import { addAfterEffect, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { LABEL_GAP, OBSTACLE_GAP, slideLabels, spreadLabels, type LabelBox, type Offset } from './labelSpread';
 
 /** A length to a quarter of a pixel, for telling whether a label moved. */
 const q = (v: number) => Math.round(v * 4) / 4;
@@ -46,9 +46,23 @@ export interface LabelSpread {
 export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GAP, obstacleGap = OBSTACLE_GAP): LabelSpread {
   const canvas = useThree((s) => s.gl.domElement);
   const entries = useMemo(() => new Map<string, Entry>(), []);
-  const memo = useMemo(() => ({ key: '' }), []);
+  const memo = useMemo(() => ({ key: '', last: 0 }), []);
+  // Read on every frame: the newest the scene gave.
+  const latest = useRef({ obstacles, canvas, gap, obstacleGap });
+  latest.current = { obstacles, canvas, gap, obstacleGap };
 
-  useFrame((_, dtRaw) => {
+  // Each frame's spreading is done once the frame is drawn, after every <Html> has put its label where its traveller
+  // now is, and before the page shows it. So each label is measured where it is drawn on this very frame. Done in the
+  // frame's own turn (as up to the first update), a label was measured where its <Html> had put it on the frame before:
+  // while travellers walked, the walkers' badges had moved on since, most on a small iPhone, where frames are far
+  // apart in software drawing, and badges placed clear of each other were drawn over each other (by up to 19 pixels,
+  // in 10 to 13 frames of a win). As level 5's name tags.
+  useEffect(() => addAfterEffect((timestamp) => frame(timestamp)), []);
+  function frame(timestamp: number) {
+    const { obstacles, canvas, gap, obstacleGap } = latest.current;
+    if (!canvas.isConnected) return;
+    const dtRaw = memo.last ? (timestamp - memo.last) / 1000 : 1 / 60;
+    memo.last = timestamp;
     const live: Entry[] = [];
     const ids: string[] = [];
     const boxes: LabelBox[] = [];
@@ -90,15 +104,18 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
     }
 
     const k = Math.min(1, Math.max(dtRaw, 1e-3) * 14);
+    // A label that has just come up starts in its place; after that it slides, unless on the way it would come up
+    // against another label (see `slideLabels`).
+    const drawn = slideLabels(
+      boxes,
+      live.map((e) => (e.fresh ? e.target : e.now)),
+      live.map((e) => e.target),
+      k,
+    );
     live.forEach((e, i) => {
       const el = e.el!;
-      // A label that has just come up starts in its place; after that it slides.
-      const step = e.fresh ? 1 : k;
       e.fresh = false;
-      let dx = e.now.dx + (e.target.dx - e.now.dx) * step;
-      let dy = e.now.dy + (e.target.dy - e.now.dy) * step;
-      if (Math.abs(e.target.dx - dx) < 0.3) dx = e.target.dx;
-      if (Math.abs(e.target.dy - dy) < 0.3) dy = e.target.dy;
+      const { dx, dy } = drawn[i];
       e.now = { dx, dy };
       el.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
 
@@ -139,7 +156,7 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
         : '';
       stem.style.transform = `translate(${(vx * t).toFixed(1)}px, ${(vy * t).toFixed(1)}px) rotate(${Math.atan2(vy, vx).toFixed(3)}rad)`;
     });
-  });
+  }
 
   return useMemo<LabelSpread>(
     () => ({

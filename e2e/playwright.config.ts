@@ -4,6 +4,11 @@ const PORT = Number(process.env.E2E_PORT ?? 4173);
 /** The app build is served beside the website build, for the About screen's tests. */
 const APP_PORT = Number(process.env.E2E_APP_PORT ?? PORT + 1);
 const ABOUT_ONLY = /(about|voiceover|contrast|touch-layout|rotate-tip|larger-text)\.spec\.ts$/;
+/**
+ * Specs that ABOUT_ONLY matches by their name's end, but that play a level through the website build's debug hook
+ * (`?debug`), which the app build leaves out: there they could only time out.
+ */
+const NOT_IN_APP = /level-34-numbers-contrast\.spec\.ts$/;
 
 /**
  * Play-through tests: they run the production build (apps/web/dist) in Chromium with touch,
@@ -42,12 +47,12 @@ export default defineConfig({
     { name: 'iphone-landscape', use: { viewport: { width: 852, height: 393 } } },
     { name: 'iphone-small-landscape', use: { viewport: { width: 667, height: 375 } } },
     // The app build (apps/web/dist-app): only the About screen and the turn-your-phone tip differ from the website, so only their tests run here, with the spoken-name checks and the touch areas of its four tabs.
-    { name: 'app-iphone-landscape', testMatch: ABOUT_ONLY, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 852, height: 393 } } },
-    { name: 'app-iphone-small-landscape', testMatch: ABOUT_ONLY, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 667, height: 375 } } },
+    { name: 'app-iphone-landscape', testMatch: ABOUT_ONLY, testIgnore: NOT_IN_APP, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 852, height: 393 } } },
+    { name: 'app-iphone-small-landscape', testMatch: ABOUT_ONLY, testIgnore: NOT_IN_APP, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 667, height: 375 } } },
     // An iPad held sideways, its smallest window. Only level 5's newcomer checks run here: its hint, labels and "Pick" button sit apart otherwise than on a phone.
     { name: 'ipad-landscape', testMatch: /level-5-newcomer\.spec\.ts$/, use: { viewport: { width: 1024, height: 768 } } },
-    // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot, hint-names, hint-off-pieces, level 5 label-tap and level 34 number contrast checks run here: a play-through would be the same as at 852 by 393.
-    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing|level-34-numbers-contrast)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
+    // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot, hint-names, hint-off-pieces, level 5 label-tap, level 34 number contrast and level 34 hint-off-numbers checks run here: a play-through would be the same as at 852 by 393.
+    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing|level-34-numbers-contrast|level-34-hint-off-numbers)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
   ],
   webServer: [
     {
