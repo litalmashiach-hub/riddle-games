@@ -35,7 +35,7 @@ export const LAYOUT = `() => {
   const tip = Array.from(document.querySelectorAll('*')).find((e) => /Turn your (phone|device)/i.test(e.textContent || '') && e.children.length === 0 && shown(e));
   const rootStyle = getComputedStyle(document.documentElement);
   const boxOf = (sel) => { const e = document.querySelector(sel); if (!e || !shown(e)) return null; const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.right), Math.round(r.bottom)]; };
-  const win = { attr: document.documentElement.hasAttribute('data-windowed'), left: rootStyle.getPropertyValue('--window-controls-left') || null, top: rootStyle.getPropertyValue('--window-controls-top') || null, textGrow: document.documentElement.dataset.textGrow || null, title: boxOf('header h1'), stars: boxOf('header [role=img]'), home: boxOf('[aria-label="Back to levels"]') };
+  const win = { check: document.documentElement.getAttribute('data-window-check'), attr: document.documentElement.hasAttribute('data-windowed'), left: rootStyle.getPropertyValue('--window-controls-left') || null, top: rootStyle.getPropertyValue('--window-controls-top') || null, textGrow: document.documentElement.dataset.textGrow || null, title: boxOf('header h1'), stars: boxOf('header [role=img]'), home: boxOf('[aria-label="Back to levels"]') };
   return { win, page: [W, H], dpr: devicePixelRatio, screen: [screen.width, screen.height], mq, canvas, docOver, smallControls: small.slice(0, 30), smallCount: small.length, controls: controls.length, overlaps: crowd ? crowd.overlaps : null, outside: crowd ? crowd.outside : null, words: crowd ? crowd.words.slice(0, 25) : null, turnTip: tip ? tip.textContent.trim().slice(0, 80) : null };
 }`;
 

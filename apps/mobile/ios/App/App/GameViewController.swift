@@ -35,6 +35,33 @@ class GameViewController: CAPBridgeViewController {
         webView.scrollView.backgroundColor = background
         webView.isOpaque = false
         coverUntilDrawn(webView)
+        // TEST ONLY (test/ipad-window-controls-VvjXm, never for merging): what the window check sees, every 2 s, on <html>.
+        diagTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.windowCheck() }
+    }
+
+    // TEST ONLY (test/ipad-window-controls-VvjXm): diagnostics of the window-controls bridge.
+    private var diagTimer: Timer?
+    private var tellCalls = 0
+    private var tellSent = 0
+    private func windowCheck() {
+        guard let webView = webView else { return }
+        let r = { (f: CGRect) in "\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))" }
+        var parts = ["calls \(tellCalls)", "sent \(tellSent)", "told \(toldPage.windowed) \(toldPage.left) \(toldPage.top)", "loading \(webView.isLoading)", "url \(webView.url != nil)"]
+        parts.append("hasWindow \(view.window != nil)")
+        if let window = view.window { parts.append("window \(r(window.bounds))"); parts.append("screen \(window.windowScene.map { r($0.screen.bounds) } ?? "none")") }
+        parts.append("view \(r(view.bounds))")
+        parts.append("safe \(r(view.safeAreaLayoutGuide.layoutFrame))")
+        if #available(iOS 26.0, *) {
+            parts.append("beside \(r(view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)).layoutFrame))")
+            parts.append("below \(r(view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).layoutFrame))")
+            let e = view.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal)); parts.append("insetsH \(Int(e.top)),\(Int(e.left)),\(Int(e.bottom)),\(Int(e.right))")
+            let v = view.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)); parts.append("insetsV \(Int(v.top)),\(Int(v.left)),\(Int(v.bottom)),\(Int(v.right))")
+        }
+        let room = windowRoom()
+        parts.append("room \(room.windowed) \(room.left) \(room.top)")
+        let text = parts.joined(separator: "; ")
+        NSLog("RIDDLE window check: %@", text)
+        webView.evaluateJavaScript("document.documentElement.setAttribute('data-window-check', \(String(reflecting: text)))", completionHandler: nil)
     }
 
     /// The system takes its launch screen away as soon as this view exists, which is before the page
@@ -89,6 +116,12 @@ class GameViewController: CAPBridgeViewController {
         tellPageAboutWindow()
     }
 
+    // A resized window: also once the resize has settled, when the window's controls have their new place.
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.tellPageAboutWindow() }
+    }
+
     // MARK: A resized window (iPadOS 26 and later)
     //
     // With the iOS 27 SDK an iPad lets the player resize the game's window, whatever Info.plist asks. The window's own
@@ -131,6 +164,7 @@ class GameViewController: CAPBridgeViewController {
 
     /// Tells the page about the window, when it has changed, or always with `again` (a page that has just loaded).
     private func tellPageAboutWindow(again: Bool = false) {
+        tellCalls += 1   // TEST ONLY
         guard let webView = webView else { return }
         if pageWatch == nil {
             // A page that loads again (after WebKit's process was ended, say) starts with a plain <html>.
@@ -150,6 +184,7 @@ class GameViewController: CAPBridgeViewController {
         } else {
             script = "(function(r){var s=r.style;r.removeAttribute('data-windowed');s.removeProperty('--window-controls-left');s.removeProperty('--window-controls-top');})(document.documentElement)"
         }
+        tellSent += 1   // TEST ONLY
         webView.evaluateJavaScript(script, completionHandler: nil)
     }
 
