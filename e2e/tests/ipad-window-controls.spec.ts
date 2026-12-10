@@ -11,13 +11,14 @@ import { expect, test } from './fixtures';
  *
  * Here the native side is played by setting the same marks before the page starts, with controls that end 64 points
  * from the left and 44 from the top (about what the dots took in Apple's simulator), at the iPad's smallest window
- * and the next one up. The sizes are set by the test, so it runs in one project only.
+ * and two the iPad gave in Apple's simulator. The sizes are set by the test, so it runs in one project only.
  */
 
 const CONTROLS = { left: 64, top: 44 };
 const WINDOWS = [
   { width: 486, height: 375 },
-  { width: 585, height: 375 },
+  { width: 486, height: 457 },
+  { width: 589, height: 491 },
 ];
 const TEXT = [
   { name: 'standard text', body: SYSTEM_BODY.standard },
@@ -47,6 +48,27 @@ const box = (page: Page, selector: string) =>
     const r = e.getBoundingClientRect();
     return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
   });
+
+/** Where the first-play guide's words and Skip overlap a button, the move counter or the window controls. */
+const guideFaults = (page: Page) =>
+  page.evaluate((c) => {
+    const pill = document.querySelector('[data-testid="first-play-guide-say"]')!.parentElement!.getBoundingClientRect();
+    const out: string[] = [];
+    if (pill.left < 0 || pill.right > innerWidth || pill.top < c.top) out.push('the guide is under the window controls or off the screen');
+    const others: [string, Element][] = [...document.querySelectorAll('#root button')]
+      .filter((b) => b.getAttribute('aria-label') !== 'Skip the guide')
+      .map((b) => [`button "${(b.getAttribute('aria-label') || b.textContent || '').trim()}"`, b]);
+    const counter = document.querySelector('#root .tabular-nums')?.parentElement;
+    if (counter) others.push(['move counter', counter]);
+    for (const [name, e] of others) {
+      const r = e.getBoundingClientRect();
+      if (r.width < 2 || e.closest('[aria-hidden="true"]')) continue;
+      const w = Math.min(r.right, pill.right) - Math.max(r.left, pill.left);
+      const h = Math.min(r.bottom, pill.bottom) - Math.max(r.top, pill.top);
+      if (w > 1 && h > 1) out.push(`the guide and ${name} overlap by ${Math.round(w)} by ${Math.round(h)}`);
+    }
+    return out;
+  }, CONTROLS);
 
 for (const size of WINDOWS) {
   for (const text of TEXT) {
@@ -78,6 +100,10 @@ for (const size of WINDOWS) {
         await expect(home).toBeVisible();
         const homeBox = await home.evaluate((e) => e.getBoundingClientRect().left);
         expect(homeBox, 'the home button is right of the window controls').toBeGreaterThanOrEqual(CONTROLS.left);
+        // The first-play guide's words: in a short window they go below the top bar, clear of its buttons and counter.
+        await expect(page.getByTestId('first-play-guide-say')).toBeVisible({ timeout: 60_000 });
+        await page.waitForTimeout(1200);
+        expect(await guideFaults(page)).toEqual([]);
       });
     });
   }
