@@ -6,7 +6,9 @@ set -uo pipefail
 L="$1"; APP="$2"; UDID="$3"; TAG="$4"; TEXT="${5:-}"
 R="$HOME/Library/Logs/DiagnosticReports"
 BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
-echo "################ $L on $TAG ($UDID) text ${TEXT:-default}"
+RES="$RUNNER_TEMP/res-$L-$TAG-${TEXT:-default}.txt"
+exec > >(tee "$RES") 2>&1
+echo "################ $L on $TAG ($UDID) text ${TEXT:-default}, $(date -u +%T)"
 if [ -n "$TEXT" ]; then xcrun simctl ui "$UDID" content_size "$TEXT"; sleep 5; fi
 mkdir -p "$R"; ls "$R" > "$RUNNER_TEMP/before.txt"
 xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
@@ -26,10 +28,10 @@ shot() {
 }
 sleep 16; shot map
 sleep 12; shot rules
-sleep 36; shot level
-sleep 6
+sleep 10; shot level
+sleep 4
 RUN="$(xcrun simctl spawn "$UDID" launchctl list | grep -c "$BUNDLE")"
-echo "RESULT $L $TAG ${TEXT:-default}: still running after 70 s: $RUN"
+echo "RESULT $L $TAG ${TEXT:-default}: still running after 45 s: $RUN"
 kill $LS 2>/dev/null
 grep 'U5W19' "$RUNNER_TEMP/probe.txt" | sed -E "s/^.*U5W19/RESULT $L $TAG ${TEXT:-default}: U5W19/" | cut -c1-900
 NEW="$(ls "$R" | grep -vxF -f "$RUNNER_TEMP/before.txt" | grep -E '^App[-_.]' || true)"
@@ -38,3 +40,6 @@ for f in $NEW; do echo "RESULT $L $TAG: crash report $f"; head -c 6000 "$R/$f"; 
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
 xcrun simctl uninstall "$UDID" "$BUNDLE" || true
 if [ -n "$TEXT" ]; then xcrun simctl ui "$UDID" content_size large; fi
+echo "end $(date -u +%T)"
+sleep 1
+bash "$(dirname "$0")/save.sh" "$RES" "${SAVE_JOB:-job}" < /dev/null > /dev/null 2>&1
