@@ -1,4 +1,4 @@
-import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import { HINT_MARK, HINT_NAMED, HINT_SPARE, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import type { Box, NamedBox } from './hintPlace';
 import type { PlaceName } from './placeNames';
@@ -20,6 +20,10 @@ import type { PlaceName } from './placeNames';
  *   (packages/props): every object named HINT_NAMED counts with the box it gives (`userData.size`).
  *
  * A mark's pulse is left out: each mark counts at the largest it swells to, so its box holds still.
+ *
+ * With them, marked `spare`, the boxes a level gives round pieces its words don't name but asks them to keep off
+ * all the same (a `HintSpare`: level 22's stack, level 29's board). Those are no part of what the hint names: the
+ * toast keeps off them where a place allows it (hintPlace.ts, `seatSpare`).
  */
 
 /** The scene as the toast needs it: read from inside the canvas (PlayScreen's HintEyes). */
@@ -36,6 +40,9 @@ export const STAND_RADII = 2;
 
 /** A ring counts as lying on the ground when its own third way points this much upward (1 is straight up). */
 const FLAT = 0.7;
+
+/** How many points of each rim of a round box (a `HintSpare`) are taken: its page box is within 2 % of the round's. */
+const RIM = 16;
 
 /** A label's painted disc, from the middle of its card (PlaceLabels paints it 3 of 96 pixels in from the edge). */
 const DISC = 0.47;
@@ -70,7 +77,8 @@ function pageBox(points: [number, number, number][], matrix: THREE.Matrix4, came
 /**
  * The boxes on the page of everything the hint names now. `names` are the places its words name (placeNames.ts).
  * A box a level gives with a `HintNamed` says so (`given`): where no place clears everything, the toast still
- * keeps off Hint's own marks and the painted numbers (hintPlace.ts, `sparings`).
+ * keeps off Hint's own marks and the painted numbers (hintPlace.ts, `sparings`). A box a level gives with a
+ * `HintSpare` says so too (`spare`): it is no named thing, only pieces kept clear of where a place allows it.
  */
 export function namedBoxes(stage: StageView, names: PlaceName[]): NamedBox[] {
   const { scene, camera, canvas } = stage;
@@ -78,19 +86,25 @@ export function namedBoxes(stage: StageView, names: PlaceName[]): NamedBox[] {
   if (page.width < 2 || page.height < 2) return [];
   const out: NamedBox[] = [];
   scene.traverse((o) => {
-    if (o.name === HINT_NAMED) {
-      const size = (o.userData as { size?: [number, number, number] }).size;
+    if (o.name === HINT_NAMED || o.name === HINT_SPARE) {
+      const { size, round, foot } = o.userData as { size?: [number, number, number]; round?: boolean; foot?: number };
       if (!size || !shown(o)) return;
       const [w, h, d] = size.map((n) => n / 2);
       const corners: [number, number, number][] = [];
-      for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
+      // An upright drum (a `HintSpare`): the rims of its top and of its foot, which may be narrower.
+      if (round)
+        for (const y of [-h, h]) {
+          const k = y < 0 && foot ? foot / 2 / w : 1;
+          for (let i = 0; i < RIM; i++) corners.push([Math.cos((i / RIM) * Math.PI * 2) * w * k, y, Math.sin((i / RIM) * Math.PI * 2) * d * k]);
+        }
+      else for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
       // Its own place under its parent's, as for a mark: a box put in the scene since the last frame was drawn
       // has no place of its own in the world yet.
       local.compose(o.position, o.quaternion, o.scale);
       if (o.parent) world.multiplyMatrices(o.parent.matrixWorld, local);
       else world.copy(local);
       const box = pageBox(corners, world, camera, page);
-      if (box) out.push({ ...box, given: true });
+      if (box) out.push(o.name === HINT_SPARE ? { ...box, spare: true } : { ...box, given: true });
       return;
     }
     const mesh = o as THREE.Mesh;

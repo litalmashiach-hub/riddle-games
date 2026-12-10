@@ -1,4 +1,4 @@
-import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import { HINT_MARK, HINT_NAMED, HINT_SPARE, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { namedBoxes, STAND_MOST, type StageView } from './hintNamed';
@@ -131,5 +131,41 @@ describe('namedBoxes', () => {
     s.scene.updateMatrixWorld(true);
     expect(namedBoxes(s, [])).toHaveLength(2);
     expect(namedBoxes(s, []).map((b) => !!b.given).sort()).toEqual([false, true]);
+  });
+  it('takes the box a level gives round pieces its words don\'t name, marked as such and not as a named thing', () => {
+    const s = stage();
+    // Level 22's stack: a drum two units across and four high at (0, 1), as HintSpare gives it, and a named pancake in it.
+    const spare = new THREE.Group();
+    spare.name = HINT_SPARE;
+    spare.position.set(0, 1, 0);
+    spare.userData = { size: [2, 4, 2], round: true };
+    const named = new THREE.Group();
+    named.name = HINT_NAMED;
+    named.position.set(0, 2, 0);
+    named.userData = { size: [2, 1, 0] };
+    s.scene.add(spare, named);
+    s.scene.updateMatrixWorld(true);
+    const boxes = namedBoxes(s, []);
+    // The drum's sides are where its widest points are, a unit out at its middle depth; its top and foot are its near
+    // rim's, nearer the camera and so further out.
+    expect(boxes.map(round)).toEqual([
+      { left: 340, right: 460, top: 0, bottom: 267 },
+      { left: 340, right: 460, top: 50, bottom: 110 },
+    ]);
+    // A box of the same size reaches further out at its sides, by its near corners: the drum keeps to the round.
+    spare.userData = { size: [2, 4, 2] };
+    expect(round(namedBoxes(s, [])[0])).toEqual({ left: 333, right: 467, top: 0, bottom: 267 });
+    // A narrower foot, a unit across, reaches less far down: its near rim is half a unit nearer, not a whole one.
+    spare.userData = { size: [2, 4, 2], round: true, foot: 1 };
+    expect(round(namedBoxes(s, [])[0])).toEqual({ left: 340, right: 460, top: 0, bottom: 263 });
+    spare.userData = { size: [2, 4, 2], round: true };
+    // The spare box is no named thing: it says `spare`, never `given`, and the named one never `spare`.
+    expect(boxes.map((b) => [!!b.spare, !!b.given])).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    // Hidden, it is left out like any other.
+    spare.visible = false;
+    expect(namedBoxes(s, []).filter((b) => b.spare)).toEqual([]);
   });
 });
