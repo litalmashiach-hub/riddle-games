@@ -100,7 +100,12 @@ class GameViewController: CAPBridgeViewController {
               look();
             });
             """
-        webView.callAsyncJavaScript(drawn, arguments: [:], in: nil, in: .page) { [weak self] _ in
+        // WebKit's own Objective-C method, called by its Swift name with two underscores, and not WebKit's
+        // Swift wrapper callAsyncJavaScript(_:arguments:in:in:), which lives in libswiftWebKit.dylib. Using the
+        // wrapper made the app load that library at launch, and an app that allows iOS older than 18.4 then
+        // quits before its first screen in the iOS 18.4 and 18.5 simulators, which can't find it (WebKit bug
+        // 293831). Same call and same wait; the answer is not used.
+        webView.__callAsyncJavaScript(drawn, arguments: [:], inFrame: nil, in: .page) { [weak self] _, _ in
             self?.uncover()
         }
     }
