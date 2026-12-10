@@ -131,7 +131,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   /** Explorers picked for the next crossing (UI only, not a move yet). */
   const [picked, setPicked] = useState<Explorer[]>([]);
   const [burst, setBurst] = useState(0);
-  const [dark, setDark] = useState(false);
+  // The run (moves and restarts) in which the torch died. The dark, and the explorers' words in it, belong to that
+  // run alone: they end in the very drawing in which an Undo or a Restart takes its move away, not one drawing later
+  // when the effect below has caught up. Left up for that drawing, the words were drawn where the camera, gliding
+  // home, had already carried them, and met ("My glasses! Oh wait…" on "Is it bedtime?" after a Restart from the dark).
+  const run = `${moveCount}|${resetCount}`;
+  const [darkIn, setDarkIn] = useState<string | null>(null);
+  const dark = darkIn === run;
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
 
@@ -204,7 +210,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     const forward = moveCount > lastCount.current;
     lastCount.current = moveCount;
     setPicked([]);
-    setDark(false);
+    setDarkIn(null);
     flame.outAt = null;
     cross.current = null;
     // The torch's last fizzle, if it is still to come, belongs to the crossing that just ended.
@@ -230,7 +236,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     };
     sfx.row();
     if (outAt != null) {
-      const t = setTimeout(() => setDark(true), PREP_MS + outAt * walk);
+      const t = setTimeout(() => setDarkIn(run), PREP_MS + outAt * walk);
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
