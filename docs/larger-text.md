@@ -148,6 +148,12 @@ need another layout then. At the standard size every one of them is as before.
   A board that numbers its rows and its columns alike gives each label its word (`word: 'row'` or `'column'` on the
   `PlaceLabel`, levels 15, 17, 18 and the levels that play on their boards), so "row 1, column 5" keeps two numbers
   in view and not four. A ring of Hint's that wears another colour than gold says `hint` (level 12).
+- **Hint, off the pond (levels 18 and 27):** at the largest text size on a small iPhone the toast at the bottom lay
+  over a third of the board, logs and the column numbers 4 to 6 (level 18) or 1 to 3 (level 27) among it. The scene
+  both levels play on gives a `HintSpare` over each of the pond's 36 cells (`CELL_SPARES` in
+  `levels/18-log-jam/src/layout.ts`, from the water to over a picked log's top; it holds still as logs slide), and its
+  row and column numbers say `spare`, so `seatSpare` places the toast beside the pond. The numbers and the ring its
+  words name count as named things, as on every board. `e2e/tests/level-18-27-hint-off-board.spec.ts` checks it.
 - **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
   they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at
   least 44 by 44 points. Up to the largest ordinary size they keep their whole words; at the accessibility sizes each

@@ -46,8 +46,8 @@ export default defineConfig({
     { name: 'app-iphone-small-landscape', testMatch: ABOUT_ONLY, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 667, height: 375 } } },
     // An iPad held sideways, its smallest window. Only level 5's newcomer checks run here: its hint, labels and "Pick" button sit apart otherwise than on a phone.
     { name: 'ipad-landscape', testMatch: /level-5-newcomer\.spec\.ts$/, use: { viewport: { width: 1024, height: 768 } } },
-    // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot, hint-names, hint-off-pieces, level 5 label-tap, level 34 number contrast and level 34 hint-off-numbers checks run here: a play-through would be the same as at 852 by 393.
-    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing|level-34-numbers-contrast|level-34-hint-off-numbers)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
+    // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot, hint-names, hint-off-pieces, level 5 label-tap, level 34 number contrast, level 34 hint-off-numbers and levels 18 and 27 hint-off-board checks run here: a play-through would be the same as at 852 by 393.
+    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing|level-34-numbers-contrast|level-34-hint-off-numbers|level-18-27-hint-off-board)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
   ],
   webServer: [
     {
