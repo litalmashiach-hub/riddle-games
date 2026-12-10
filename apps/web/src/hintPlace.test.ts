@@ -352,9 +352,50 @@ describe('seatSpare and seatLeast', () => {
     // It covers less of them than the toast in its own place at full size does.
     const cover = (b: Box) => pieces.reduce((sum, p) => sum + area(b, p), 0);
     expect(cover(at)).toBeLessThan(cover(placed({ size: 32, lane: null, own: lay(32, null).own, lift: 0, shift: 0 })));
-    // And no less than the least of every place it could have taken: none of those covers less.
+    // And no less than the least of every place it could have taken: none of those covers less. The pieces reach
+    // from edge to edge, so no lane lies beside them: the places are in the toast's whole room.
+    expect(seatLeast(lay, 32, 16, corners, pieces, highest, () => [])).toEqual(found.at);
+    // Where a lane does lie beside them, it is looked at too: the least is never more than in the whole room alone.
     const lanes = (s: number) => lanesBeside([...corners, ...pieces], wide, CLEAR_GAP, 6 * s);
-    expect(seatLeast(lay, 32, 16, corners, pieces, highest, lanes)).toEqual(found.at);
+    const inLanes = seatLeast(lay, 32, 16, corners, pieces, highest, lanes)!;
+    expect(cover(placed(inLanes))).toBeLessThanOrEqual(cover(at));
+  });
+
+  it('keeps the largest words that have a place clear of the pieces, in a taller block beside them', () => {
+    // A board that stops just above the toast's own place: one short line of small words fits under it, and a
+    // block of words at full size fits beside it.
+    const near = box(250, 64, 420, 300);
+    const text = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? wide).right - (lane ?? wide).left;
+      const long = (800 * size) / 32;
+      const lines = Math.ceil(long / (width - 32));
+      const wideBy = lines > 1 ? width : long + 32;
+      const left = (lane ?? wide).left + (width - wideBy) / 2;
+      const height = lines * size * 1.5 + 16;
+      return { own: box(left, 363 - height, left + wideBy, 363 + HINT_SLIDE), lines };
+    };
+    const found = seatSpare(text, 32, 16, [], [near], highest, wide, wide, CLEAR_GAP, 32)!;
+    expect(found.clear).toBe(true);
+    expect(found.at.size).toBe(32);
+    expect(found.at.lane).not.toBeNull();
+    expect(text(32, found.at.lane).lines).toBeGreaterThan(LANE_LINES);
+    expect(over(placed(found.at), near)).toBe(false);
+    // Looked for as for any other level, the words would shrink to fit under the board.
+    const smaller = seatClear(text, 32, 16, [near], highest, wide, CLEAR_GAP, 32)!;
+    expect(smaller.size).toBeLessThan(32);
+    expect(smaller.lane).toBeNull();
+  });
+
+  it('measures each layout once', () => {
+    const asked = new Map<string, number>();
+    const counted = (size: number, lane: Lane | null) => {
+      const key = `${size} ${lane?.left} ${lane?.right}`;
+      asked.set(key, (asked.get(key) ?? 0) + 1);
+      return lay(size, lane);
+    };
+    seatSpare(counted, 32, 16, corners, [board], highest, room, wide, CLEAR_GAP, 32);
+    expect(asked.size).toBeGreaterThan(0);
+    expect(Math.max(...asked.values())).toBe(1);
   });
 
   it('never covers what it must not, to spare a piece', () => {

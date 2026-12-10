@@ -127,14 +127,17 @@ need another layout then. At the standard size every one of them is as before.
   bottom edge, where the toast sits, and it lay over the ones its words don't name: in level 22 over the bottom
   pancake, in level 29 over the front row of crickets, and at the largest text size on a small iPhone over the whole
   lower half of the board. Keeping it off everything it doesn't name in every level would move hints in all of them,
-  so only these two levels ask for it: each gives a box round all its pieces with a `HintSpare` (`packages/props`),
-  the whole stack and the whole board, and a level that gives none places its hint as before. Where the place found
-  so far covers that box, `seatSpare` (`hintPlace.ts`) looks for one clear of it too, as `seatClear` looks, with two
-  more kinds of lane: beside the pieces out to the screen's safe edge, lifted over the play screen's own controls in
-  the bottom corners (they are things it never covers there), and a taller block of up to eight lines (level 29's long
-  hints, beside its board on a small iPhone at the largest text size). Where no place clears the pieces,
-  it takes the place, clear of everything else, that covers the least of them (`seatLeast`), and looks again
-  whenever they move. A button, a mark of Hint's or anything else its words name is never covered to spare a piece.
+  so only these two levels ask for it, each with a `HintSpare` (`packages/props`) round its pieces: the whole stack
+  in level 22, each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
+  screen is taken from its round top and foot, so it reaches no further out than the pieces do (a box's corners
+  would). A level that gives none places its hint as before. Where the place found so far covers a piece,
+  `seatSpare` (`hintPlace.ts`) looks for one clear of them too: the largest words that have such a place, at each
+  size as `seatClear` looks, in lanes beside the pieces taken as one block, also out to the screen's safe edge,
+  lifted over the play screen's own controls in the bottom corners (they are things it never covers there), and in a
+  taller block of up to eight lines beside the pieces (level 29's long hints, on an iPhone at the largest text size).
+  Larger words beside the pieces read better than small ones under them. Where no place clears the pieces, it takes
+  the place, clear of everything else, that covers the least of them (`seatLeast`), and looks again whenever they
+  move. A button, a mark of Hint's or anything else its words name is never covered to spare a piece.
   `e2e/tests/hint-off-pieces.spec.ts` checks it.
   A board that numbers its rows and its columns alike gives each label its word (`word: 'row'` or `'column'` on the
   `PlaceLabel`, levels 15, 17, 18 and the levels that play on their boards), so "row 1, column 5" keeps two numbers

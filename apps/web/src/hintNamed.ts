@@ -41,6 +41,9 @@ export const STAND_RADII = 2;
 /** A ring counts as lying on the ground when its own third way points this much upward (1 is straight up). */
 const FLAT = 0.7;
 
+/** How many points of each rim of a round box (a `HintSpare`) are taken: its page box is within 2 % of the round's. */
+const RIM = 16;
+
 /** A label's painted disc, from the middle of its card (PlaceLabels paints it 3 of 96 pixels in from the edge). */
 const DISC = 0.47;
 
@@ -84,11 +87,13 @@ export function namedBoxes(stage: StageView, names: PlaceName[]): NamedBox[] {
   const out: NamedBox[] = [];
   scene.traverse((o) => {
     if (o.name === HINT_NAMED || o.name === HINT_SPARE) {
-      const size = (o.userData as { size?: [number, number, number] }).size;
+      const { size, round } = o.userData as { size?: [number, number, number]; round?: boolean };
       if (!size || !shown(o)) return;
       const [w, h, d] = size.map((n) => n / 2);
       const corners: [number, number, number][] = [];
-      for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
+      // An upright drum (a `HintSpare`): the rims of its top and its foot.
+      if (round) for (const y of [-h, h]) for (let i = 0; i < RIM; i++) corners.push([Math.cos((i / RIM) * Math.PI * 2) * w, y, Math.sin((i / RIM) * Math.PI * 2) * d]);
+      else for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
       // Its own place under its parent's, as for a mark: a box put in the scene since the last frame was drawn
       // has no place of its own in the world yet.
       local.compose(o.position, o.quaternion, o.scale);

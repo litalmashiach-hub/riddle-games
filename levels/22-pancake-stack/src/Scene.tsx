@@ -131,7 +131,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         (HintSpare): the stack fills the middle down to the bottom edge, and the words lay over its bottom pancake. As
         wide as the widest pancake and a little more, for the wiggle; it holds still while the pancakes flip.
       */}
-      <HintSpare position={[0, PLATE_TOP + (PANCAKES * SLOT) / 2, 0]} size={[2 * SPARE_RADIUS, PANCAKES * SLOT, 2 * SPARE_RADIUS]} />
+      <HintSpare position={[0, PLATE_TOP + (PANCAKES * SLOT) / 2, 0]} size={[2 * SPARE_RADIUS, PANCAKES * SLOT]} />
 
       <group position={CHEF} scale={1.3}>
         <Chef mood={mood} swing={swing} nope={nope} />

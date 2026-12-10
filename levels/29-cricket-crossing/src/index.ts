@@ -13,17 +13,18 @@ const CAP_REACH = 0.7;
 const CRICKET_HIGH = 1.2;
 
 /**
- * The whole board, every toadstool and cricket on it, for the hint's words to keep off where a place allows it, the
- * crickets they don't name too (HintSpare): on this long patch the board fills the middle down to the bottom edge, and
- * the words lay over its front row. Level 21's smaller patch leaves the words their place, and gives none.
+ * Each toadstool, with the cricket on it, for the hint's words to keep off where a place allows it, the crickets they
+ * don't name too (HintSpare): on this long patch the board fills the middle down to the bottom edge, and the words
+ * lay over its front row. Level 21's smaller patch leaves the words their place, and gives none.
  */
-const SPARE: { position: [number, number, number]; size: [number, number, number] } = {
-  position: [0, (CAP_TOP + CRICKET_HIGH) / 2, -0.15],
-  size: [(BOARD.cols - 1) * GAP + 2 * CAP_REACH, CAP_TOP + CRICKET_HIGH, (BOARD.rows - 1) * GAP + 2 * CAP_REACH],
-};
+const SPARES = Array.from({ length: BOARD.cols * BOARD.rows }, (_, cell) => ({
+  key: cell,
+  position: [((cell % BOARD.cols) - (BOARD.cols - 1) / 2) * GAP, (CAP_TOP + CRICKET_HIGH) / 2, (Math.floor(cell / BOARD.cols) - (BOARD.rows - 1) / 2) * GAP - 0.15] as [number, number, number],
+  size: [2 * CAP_REACH, CAP_TOP + CRICKET_HIGH] as [number, number],
+}));
 
 const Scene: RiddleLevel<State, Move>['Scene'] = (props) =>
-  createElement(Fragment, null, createElement(BoardContext.Provider, { value: BOARD }, createElement(CricketScene, props)), createElement(HintSpare, SPARE));
+  createElement(Fragment, null, createElement(BoardContext.Provider, { value: BOARD }, createElement(CricketScene, props)), ...SPARES.map((s) => createElement(HintSpare, s)));
 
 const level: RiddleLevel<State, Move> = {
   id: 'cricket-crossing',
