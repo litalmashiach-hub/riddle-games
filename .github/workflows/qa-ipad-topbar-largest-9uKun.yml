@@ -1,0 +1,116 @@
+name: QA iPad top bar at the largest text, launch version and first update (test only)
+
+# TEST ONLY, never for merging. Branch test/ipad-topbar-largest-9uKun holds only test tools (e2e/topbar and this
+# workflow) on top of the launch version. Each build job checks out one game commit as it is (27fabe0, the launch
+# version; 85ba259, the first-update branch's head), adds the two env-gated read-only test hook lines
+# (e2e/topbar/hooks.patch) and a frame cap that is off unless the run sets it, and builds the iPad app unsigned for
+# the simulator. Each play job makes a NEW simulator (iPad mini, 13-inch iPad Pro), held sideways, and runs
+# e2e/topbar/probe.ts: levels 14 and 5 at the standard text size, then the app started cold at the largest size and
+# both again, while the page measures level 5's torch clock and level 14's meter against the top bar.
+# At most two Macs at once. Results go to test/ipad-topbar-largest-9uKun-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/ipad-topbar-largest-9uKun']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-ipad-topbar-largest-9uKun
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/ipad-topbar-largest-9uKun-out
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        game: [27fabe0f5d0b63e45477be4047ec53fd22ecbd66, 85ba259c8ac5c512f163cbba20534fa714b4992c]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.game }}
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+      - name: Which commit, and the game's tree
+        run: git log -1 --format='%H tree %T %s' | tee built-from.txt
+      - name: The read-only test hooks (env-gated)
+        run: |
+          git apply tools/e2e/topbar/hooks.patch
+          git diff --stat | tee -a built-from.txt
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the hooks and the frame cap, synced into the iOS project with the web view readable
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          cp tools/e2e/topbar/fps-cap.js apps/web/dist-app/app-test-fps-cap.js
+          python3 -c "p='apps/web/dist-app/index.html'; s=open(p).read(); s=s.replace('<head>', '<head>\n    <script src=\"./app-test-fps-cap.js\"></script>', 1); open(p, 'w').write(s)"
+          grep -n "app-test-fps-cap" apps/web/dist-app/index.html
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+          sed -n 's/^APP_BUNDLE_ID *= *//p' apps/mobile/ios/AppIdentity.xcconfig | tr -d ' ' > bundle.txt
+          cat bundle.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.game }}
+          path: |
+            app.tgz
+            bundle.txt
+            built-from.txt
+
+  play:
+    needs: [build]
+    if: ${{ !cancelled() }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        game: [27fabe0f5d0b63e45477be4047ec53fd22ecbd66, 85ba259c8ac5c512f163cbba20534fa714b4992c]
+        ipad: ['mini', 'pro13']
+    env:
+      LABEL: ${{ matrix.ipad }}-${{ matrix.game }}
+      SIM: ${{ matrix.ipad == 'mini' && 'iPad mini (A17 Pro)|iPad mini (6th generation)' || 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)' }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - name: Short commit
+        run: echo "SHA=$(echo ${{ matrix.game }} | cut -c1-7)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-${{ matrix.game }}
+      - name: Probe in a new simulator
+        timeout-minutes: 160
+        run: e2e/topbar/job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "==|found|state|Let's go|looks|probe stopped|done:|largest:|standard:|NOT" "out/$LABEL/probe-log.txt" | cut -c1-600 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/topbar/job.sh publish
