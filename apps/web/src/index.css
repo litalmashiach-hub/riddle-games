@@ -11,7 +11,8 @@
 /*
  * The app in a resized iPad window (iOS 27 SDK): GameViewController.swift sets `data-windowed` on <html>, and where the
  * window's own controls (the dots at its top left) end, as `--window-controls-left` and `--window-controls-top`.
- * Full screen, on iPhone and on the website none of them is set, and these styles do nothing. See docs/ios-app.md.
+ * On iPhone, on an iPad with no window controls in its corner, and on the website none of them is set, and these
+ * styles do nothing. See docs/ios-app.md.
  */
 @custom-variant windowed (&:where(html[data-windowed] *));
 
