@@ -6,6 +6,9 @@ name: iOS build
 on:
   pull_request:
   workflow_dispatch:
+  # TEST ONLY (test/xcode27-tools-KQL8z, never for merging): runs on a push to this test branch.
+  push:
+    branches: ['test/xcode27-tools-KQL8z']
 
 permissions:
   contents: read

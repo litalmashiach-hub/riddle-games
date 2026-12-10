@@ -22,6 +22,9 @@ name: TestFlight upload
 # everything set, it checks the owner's real certificate and profile the same way, and still signs nothing.
 
 on:
+  # TEST ONLY (test/xcode27-tools-KQL8z, never for merging): check mode on a push to this test branch.
+  push:
+    branches: ['test/xcode27-tools-KQL8z']
   workflow_dispatch:
     inputs:
       check_only:
@@ -53,7 +56,7 @@ env:
   # Store builds must set RELEASE=1: the About screen's placeholder guard then fails the tests and the build while
   # the contact, publisher or policy date is still empty, where without it it only warns.
   RELEASE: "1"
-  CHECK_ONLY: ${{ github.event_name == 'pull_request' || inputs.check_only == true }}
+  CHECK_ONLY: ${{ github.event_name == 'pull_request' || github.event_name == 'push' || inputs.check_only == true }}
 # Secrets reach a step only on a run by hand: each is written "github.event_name == 'workflow_dispatch' && secrets.X".
 # GitHub would otherwise give them to a pull request from a branch of this repository too.
 
