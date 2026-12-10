@@ -73,7 +73,7 @@ team's workspace, so this run is how a change to the iOS project is proven.
 - No status bar; the page keeps clear of the notch and home bar with CSS safe-area insets.
 - A resized iPad window (iPadOS 26 and later, built with the iOS 27 SDK): the window's own controls, the dots at its
   top left, sit over the page, and WebKit leaves them out of the CSS safe-area insets. `GameViewController.swift`
-  therefore marks `<html>` with `data-windowed` while the window is smaller than the screen, and says where the
+  therefore marks `<html>` with `data-windowed` while the window doesn't fill the screen (`isFullScreen`), and says where the
   controls end, measured with UIKit's corner-adapted safe area: `--window-controls-left` (the x beside them) and
   `--window-controls-top` (the y below them), in CSS pixels. The page's `windowed:` styles (`index.css`) move the map
   title, the home button and the About screen's back button right of the controls, keep the rules, win and lose

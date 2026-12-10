@@ -89,11 +89,17 @@ class GameViewController: CAPBridgeViewController {
         tellPageAboutWindow()
     }
 
+    // A resized window: also once the resize has settled, when the window's controls have their new place.
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.tellPageAboutWindow() }
+    }
+
     // MARK: A resized window (iPadOS 26 and later)
     //
     // With the iOS 27 SDK an iPad lets the player resize the game's window, whatever Info.plist asks. The window's own
     // controls (the three dots at its top left) then sit over the page, and WebKit leaves them out of the CSS
-    // safe-area insets. So the page is told here, on <html>: `data-windowed` while the window is smaller than the
+    // safe-area insets. So the page is told here, on <html>: `data-windowed` while the window doesn't fill the
     // screen, and where the controls end, as `--window-controls-left` (the x beside them) and `--window-controls-top`
     // (the y below them), in CSS pixels. Full screen, and on iPhone, the page is told nothing and stays as it was.
     // index.css and the `windowed:` styles use them. See docs/ios-app.md.
@@ -110,13 +116,10 @@ class GameViewController: CAPBridgeViewController {
     }
 
     private func windowRoom() -> WindowRoom {
-        guard let window = view.window, let screen = window.windowScene?.screen else { return .fullScreen }
-        let inWindow = window.bounds.size, onScreen = screen.bounds.size
-        guard inWindow.width > 0, inWindow.height > 0 else { return .fullScreen }
-        // Turned or not, a window that fills the screen has the screen's two sides.
-        let smaller = min(inWindow.width, inWindow.height) < min(onScreen.width, onScreen.height) - 1
-            || max(inWindow.width, inWindow.height) < max(onScreen.width, onScreen.height) - 1
-        guard smaller else { return .fullScreen }
+        // The scene says whether it fills the screen. Its screen's bounds can't tell: in a resized window they are
+        // the window's own size (seen with the iOS 27 SDK). Full screen, UIKit still reports room for the window's
+        // controls, but they aren't drawn there, so the page is left as it is.
+        guard let scene = view.window?.windowScene, !scene.isFullScreen else { return .fullScreen }
         var room = WindowRoom(windowed: true, left: 0, top: 0)
         if #available(iOS 26.0, *) {
             // UIKit's own measure of the controls: the safe area adapted to the window's corner, sideways and downwards.
