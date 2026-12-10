@@ -66,12 +66,15 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
   return (
     <div className="relative flex h-full flex-col overflow-hidden" style={{ background: MAP_BACKGROUND }}>
       <Backdrop />
-      <header className="relative flex shrink-0 items-center justify-between gap-4 pb-1 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))]">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none">
+      {/* In a resized iPad window (the `windowed:` styles, index.css) the title starts right of the window's own controls,
+          and gets smaller when the window is too narrow for it beside the star count (5.8 is about its width in letters' sizes).
+          The "legendary puzzles" pill leaves when there is no room for it to say anything. */}
+      <header className="relative flex shrink-0 items-center justify-between gap-4 pb-1 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] windowed:pl-[max(1.25rem,env(safe-area-inset-left),var(--window-controls-left,0px))]">
+        <div className="flex min-w-0 items-baseline gap-3 windowed:@container windowed:flex-1">
+          <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none windowed:text-[length:min(calc(2rem*var(--text-grow-title)),calc(100cqw/5.8))]">
             <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent">{SHOWN_NAME}</span>
           </h1>
-          <p className={`truncate px-2 py-1 grown:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
+          <p className={`truncate px-2 py-1 grown:hidden windowed:@max-[16rem]:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="glass-readout inline-flex items-center gap-2 rounded-full px-3.5 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>
