@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -70,5 +70,35 @@ describe('iOS minimum system', () => {
 
   it('the Swift package says iOS 16, as cap sync writes it', () => {
     expect(spm).toContain('platforms: [.iOS(.v16)]');
+  });
+});
+
+/**
+ * WebKit's Swift-only wrappers, like callAsyncJavaScript(_:arguments:in:in:), live in libswiftWebKit.dylib, and an
+ * app that calls one loads that library at launch. The iOS 18.4 and 18.5 simulators can't find it for an app that
+ * allows iOS older than 18.4 (WebKit bug 293831), so there the app quits before its first screen. The shell calls
+ * WebKit's Objective-C methods instead, by their Swift names with two underscores. See docs/ios-app.md.
+ */
+describe('iOS shell and the iOS 18.4 and 18.5 simulators', () => {
+  const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const swift = readdirSync(app)
+    .filter((name) => name.endsWith('.swift'))
+    .map((name) => [name, code(readFileSync(join(app, name), 'utf8'))] as const);
+  // The WebKit methods that have a Swift-only wrapper, as WebKit bug 293831 lists them. `\b` keeps the
+  // `__` names, which call the Objective-C method itself, out of the match.
+  const wrappers = [
+    /\bcallAsyncJavaScript\(/,
+    /\bevaluateJavaScript\([^)]*\bin:/,
+    /\bcreatePDF\(/,
+    /\bcreateWebArchiveData\(/,
+    /\.find\([^)]*configuration:/,
+    /\bproxyConfigurations\b/,
+  ];
+
+  it('no Swift file of the shell calls one of WebKit\'s Swift-only wrappers', () => {
+    expect(swift.length).toBeGreaterThan(0);
+    for (const [name, text] of swift) {
+      for (const wrapper of wrappers) expect(text, `${name} matches ${wrapper}`).not.toMatch(wrapper);
+    }
   });
 });
