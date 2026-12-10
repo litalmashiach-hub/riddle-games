@@ -49,6 +49,10 @@ need another layout then. At the standard size every one of them is as before.
   words (the title and the numbered rules, the left column on a phone held sideways) do the same, as do the
   words of the win and loss cards where they scroll. That holds at the standard size too: on a small iPhone
   the rules of two levels (13 and 23) are a line too long for the card.
+  Where that column can't show two whole lines beside "Let's go!" (the smallest resized iPad windows, with the
+  iOS 27 SDK, at the largest text sizes), the controls and the line on stars go below the numbered rules instead,
+  in the left column, and "Let's go!" stands alone in its own (`apps/web/src/rulesPlace.ts`). It is measured, not
+  tied to a size; every iPhone and every full-screen iPad shows three lines or more there, so nothing moves on them.
 - **Play screen, top bar:** the graphics switch (the word HD and a small switch) keeps the height and the line of
   the round buttons beside it (42), and one width (78); its word grows inside it, and the small switch keeps its size.
 - **Win and loss cards:** their buttons are pinned below the words, which scroll if they must; the win card

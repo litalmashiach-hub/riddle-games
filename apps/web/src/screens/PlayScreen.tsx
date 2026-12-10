@@ -24,6 +24,7 @@ import { fitFor } from '../cameraFit';
 import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLeave';
 import { useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
+import { useHowToPlace } from '../rulesPlace';
 import { HINT_SLIDE, useLiftClear, type NamedBox } from '../hintPlace';
 import { TIP_SLIDE, useTipClear } from '../tipPlace';
 import { namedBoxes, type StageView } from '../hintNamed';
@@ -112,6 +113,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   const lastMove = s.moves.length ? s.moves[s.moves.length - 1] : null;
   const moveCount = s.moves.length;
   const [showRules, setShowRules] = useState(true);
+  // Beside "Let's go!" or below the rules: where the rules card's how-to words fit (rulesPlace.ts).
+  const howToPlace = useHowToPlace<HTMLDivElement>();
+  const starLine = level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun}, with no hint, for three stars.`;
   // False until the scene has drawn its first frames; a curtain in the world's colours covers the wait.
   const [sceneReady, setSceneReady] = useState(false);
   // True when the scene's first drawing has taken longer than its wait: the guard then says so, over the curtain.
@@ -443,12 +447,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
             wide
             aside={
               <>
-                <HowTo controls={level.controls} keyControls={level.keyControls} starLine={level.starLine ?? `Solve it in ${level.bestMoves} ${level.moveNoun}, with no hint, for three stars.`} />
-                <Button tone="gold" className="mt-4 w-full !py-3 text-lg short:mt-3" onClick={() => setShowRules(false)}>Let's go!</Button>
+                {!howToPlace.below && <HowTo controls={level.controls} keyControls={level.keyControls} starLine={starLine} />}
+                <Button tone="gold" className={`w-full !py-3 text-lg ${howToPlace.below ? '' : 'mt-4 short:mt-3'}`} onClick={() => setShowRules(false)}>Let's go!</Button>
                 {/* As tall as its words, which wrap when grown: never a fixed box they could spill from, and never squeezed
                     (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
-                    drawing (`invisible`), keeping its room so the card doesn't jump. */}
-                <div data-testid="rules-loading" className={`mt-2 flex min-h-4 shrink-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60 transition-[opacity,visibility] duration-500 ${sceneReady ? 'invisible opacity-0' : ''}`} aria-hidden={sceneReady}>
+                    drawing (`invisible`), keeping its room so the card doesn't jump. It is also where the card measures
+                    its right column, to tell whether the how-to words fit beside the rules (rulesPlace.ts). */}
+                <div ref={howToPlace.anchor} data-testid="rules-loading" className={`mt-2 flex min-h-4 shrink-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60 transition-[opacity,visibility] duration-500 ${sceneReady ? 'invisible opacity-0' : ''}`} aria-hidden={sceneReady}>
                   <span className="shrink-0 leading-none"><LoadingDots /></span>
                   <span>Setting the scene</span>
                 </div>
@@ -462,6 +467,10 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
                 <li key={i} className="flex gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/20 text-sm font-bold short:mt-0">{i + 1}</span><span>{t}</span></li>
               ))}
             </ul>
+            {/* Where the right column is too short for the how-to words beside "Let's go!" (the smallest resized iPad
+                windows, at the largest text sizes), they go here, below the rules, and scroll with them (rulesPlace.ts).
+                Always in the card, empty otherwise, so the card's words see it change size. */}
+            <div data-testid="rules-how-to-below" className={howToPlace.below ? 'mt-4 short:mt-3' : undefined}>{howToPlace.below && <HowToWords controls={level.controls} keyControls={level.keyControls} starLine={starLine} />}</div>
           </Modal>
         )}
 
@@ -500,27 +509,42 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
  * screen from a third of its height), and "Let's go!" stays in view below it. It then ends between two lines,
  * never through one, with a mark below it for "more" (wholeLines.ts).
  */
-function HowTo({ controls, keyControls = [], starLine }: { controls: string[]; keyControls?: string[]; starLine: string }) {
+function HowTo({ controls, keyControls, starLine }: HowToProps) {
   const lines = useWholeLines<HTMLDivElement>();
+  return (
+    <>
+      <div ref={lines.ref} onScroll={lines.onScroll} style={lines.fade} data-testid="rules-how-to" data-how-to className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
+        <HowToWords controls={controls} keyControls={keyControls} starLine={starLine} />
+      </div>
+      {lines.more && <MoreMark testid="rules-how-to-more" shown={lines.below} howTo />}
+    </>
+  );
+}
+
+interface HowToProps {
+  controls: string[];
+  keyControls?: string[];
+  starLine: string;
+}
+
+/** The how-to words themselves, in their box beside "Let's go!" or below the rules (rulesPlace.ts). */
+function HowToWords({ controls, keyControls = [], starLine }: HowToProps) {
   // Lines on keys only where a keyboard is likely: on an iPhone they would speak of keys the player doesn't have.
   const keys = useKeyboardLikely();
   return (
     <>
-      <div ref={lines.ref} onScroll={lines.onScroll} style={lines.fade} data-testid="rules-how-to" className="min-h-0 overflow-y-auto overscroll-contain grown:tall:max-h-[30vh]">
-        <div className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
-          {(keys ? [...controls, ...keyControls] : controls).map((t, i) => (<p key={i}>{t}</p>))}
-        </div>
-        <p className="mt-3 text-sm text-white/75">{starLine}</p>
+      <div data-how-to-box className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
+        {(keys ? [...controls, ...keyControls] : controls).map((t, i) => (<p key={i}>{t}</p>))}
       </div>
-      {lines.more && <MoreMark testid="rules-how-to-more" shown={lines.below} />}
+      <p className="mt-3 text-sm text-white/75">{starLine}</p>
     </>
   );
 }
 
 /** The mark for "more to read" under a box that shows whole lines only (wholeLines.ts). It goes at the end of the words. */
-function MoreMark({ testid, shown }: { testid: string; shown: boolean }) {
+function MoreMark({ testid, shown, howTo }: { testid: string; shown: boolean; howTo?: boolean }) {
   return (
-    <div data-testid={testid} aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${shown ? '' : 'opacity-0'}`}>
+    <div data-testid={testid} data-how-to={howTo ? '' : undefined} aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${shown ? '' : 'opacity-0'}`}>
       <svg width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2l7 6 7-6" /></svg>
     </div>
   );
