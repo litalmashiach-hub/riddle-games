@@ -6,10 +6,12 @@ import * as THREE from 'three';
 import { brass, iron } from './Gear';
 import { roleOf, type Person, type Role } from './rules';
 
-/** Standing height of each role, used to place name tags and bubbles. */
 /** The name of the group that holds Mom's parasol. */
 export const PARASOL = 'parasol';
+/** The name of the group that a person's idle motion moves (breathing, bouncing, shaking): what lies under it stands still. */
+export const POSED = 'posed';
 
+/** Standing height of each role, used to place name tags and bubbles. */
 export const HEIGHT: Record<Role, number> = { father: 1.38, mother: 1.22, son: 0.82, daughter: 0.82, guard: 1.38, thief: 1.08 };
 
 const Eye = ({ x, y, z, r }: { x: number; y: number; z: number; r: number }) => (
@@ -137,7 +139,7 @@ function Humanoid({ mood, seed, skin = '#f1c19a', top, bottom, shoes = '#3b2f2b'
   const armLen = kid ? 0.2 : 0.26;
 
   return (
-    <group ref={root}>
+    <group ref={root} name={POSED}>
       {/* legs or a skirt */}
       {skirt ? (
         <>

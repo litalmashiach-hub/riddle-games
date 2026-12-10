@@ -6,7 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { CANAL_HALF, Canal, QUAY_Y } from './Canal';
-import { Character, HEIGHT, PARASOL } from './People';
+import { Character, HEIGHT, PARASOL, POSED } from './People';
 import { DECK_Y, Raft, RAFT_LENGTH } from './Raft';
 import { sign, slot, thiefGetaway, thiefSpot } from './layout';
 import { FAIL_PHASES, Mishap, gagSpot, type FailPhase } from './Mishaps';
@@ -143,19 +143,51 @@ function screenBox([lo, hi]: WorldBox, camera: THREE.Camera, c: DOMRect, point: 
 }
 
 const parasolBox = new THREE.Box3();
+const stillPose = new WeakMap<THREE.Object3D, THREE.Box3>();
+const meshBox = new THREE.Box3();
+const toPose = new THREE.Matrix4();
+
+/**
+ * The box round `part` in the still pose of the person it belongs to: in the frame of their `POSED` group, which their
+ * idle motion moves (breathing, a bounce), so the box is the same on every frame. Taken once for each part, from
+ * the shapes of its meshes, with a little room for the breathing.
+ */
+function posedBox(posed: THREE.Object3D, part: THREE.Object3D): THREE.Box3 {
+  let box = stillPose.get(part);
+  if (box) return box;
+  box = new THREE.Box3();
+  posed.updateWorldMatrix(true, true);
+  const fromWorld = posed.matrixWorld.clone().invert();
+  part.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    // What lies between the posed group and the mesh holds still: only the posed group itself moves.
+    box!.union(meshBox.copy(mesh.geometry.boundingBox!).applyMatrix4(toPose.multiplyMatrices(fromWorld, mesh.matrixWorld)));
+  });
+  box.expandByScalar(0.02);
+  stillPose.set(part, box);
+  return box;
+}
+
 /**
  * Things, not people, that the name labels keep off where they can (`soft`, see `spreadLabels`): Mom's parasol, whose
  * canopy a label could cover on the iPads, and the raft, whose edge a label could cover on a small iPhone (and take a
  * tap meant to cast off). Mom's own label may stand over her parasol, and the riders' over the raft they stand on.
- * Each is taken where it comes to rest, as the people are (see `figureObstacles`).
+ * Each is taken where it comes to rest, as the people are (see `figureObstacles`), and still: the parasol in Mom's
+ * still pose, not as her idle motion sways it. Taken as it was drawn, its box crossed a pixel now and then while
+ * nobody moved, and the labels near it were laid out again each time: one slid a pixel or two to and fro for as long
+ * as the level was open.
  */
 function thingObstacles(figures: Partial<Record<Person, THREE.Object3D>>, rest: (p: Person) => Vec3, raftAt: number, riders: Person[], camera: THREE.Camera, c: DOMRect, point: THREE.Vector3): LabelObstacle[] {
   const out: LabelObstacle[] = [];
   const mom = figures.mother;
   const parasol = mom?.getObjectByName(PARASOL);
-  if (mom && parasol && mom.visible) {
-    // Where the parasol is drawn now, moved by as much as Mom still has to go to her place.
-    parasolBox.setFromObject(parasol);
+  const posed = mom?.getObjectByName(POSED);
+  if (mom && parasol && posed?.parent && mom.visible) {
+    // The parasol in Mom's still pose, as she faces now, moved by as much as she still has to go to her place.
+    posed.parent.updateWorldMatrix(true, false);
+    parasolBox.copy(posedBox(posed, parasol)).applyMatrix4(posed.parent.matrixWorld);
     const at = rest('mother');
     const [dx, dy, dz] = [at[0] - mom.position.x, at[1] - mom.position.y, at[2] - mom.position.z];
     const { min, max } = parasolBox;

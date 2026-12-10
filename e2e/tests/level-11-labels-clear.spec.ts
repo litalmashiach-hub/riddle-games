@@ -245,6 +245,70 @@ for (const size of AT_REST_SIZES)
     expect(faults, `labels over the parasol or the raft at ${size.width} by ${size.height}`).toEqual([]);
   });
 
+/**
+ * Holds still: with nobody moving, no label moves either, for 20 seconds, at the start and after the fourth crossing.
+ * The first parasol rule took the parasol where it was drawn, and it sways with Mom's idle motion: the Second son's
+ * label (on the small iPhone the Second daughter's too) slid a pixel or two to and fro for as long as the level was open.
+ */
+const STILL_SIZES = [
+  { width: 667, height: 375, name: 'iPhone SE' },
+  { width: 667, height: 375, name: 'iPhone SE', largest: true },
+  { width: 1366, height: 1024, name: 'iPad Pro 12.9-inch' },
+  { width: 1366, height: 1024, name: 'iPad Pro 12.9-inch', largest: true },
+];
+const STILL_MS = 20_000;
+for (const size of STILL_SIZES)
+  test(`level 11: labels hold still while nobody moves at ${size.width} by ${size.height} (${size.name}${size.largest ? ', largest text' : ''})`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+    test.setTimeout(600_000);
+    await open(page, size, size.largest);
+    const watch = async (where: string) => {
+      await atRest(page);
+      // Every frame for 20 seconds: where each label is drawn, to a tenth of a pixel, and whether it is faded.
+      const seen = await page.evaluate(
+        ([spoken, ms]) =>
+          new Promise<{ frames: number; moves: string[]; faded: number }>((done) => {
+            const last = new Map<string, string>();
+            const moves: string[] = [];
+            let frames = 0;
+            let faded = 0;
+            const end = performance.now() + ms;
+            const frame = () => {
+              frames++;
+              for (const [who, n] of Object.entries(spoken)) {
+                const b = document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
+                const r = b?.querySelector<HTMLElement>(':scope > span:not([aria-hidden])')?.getBoundingClientRect();
+                if (!b || !r) continue;
+                if (b.closest('[data-faded]') || Number(getComputedStyle(b.parentElement!).opacity) < 1) faded++;
+                const at = `${r.left.toFixed(1)},${r.top.toFixed(1)}`;
+                const was = last.get(who);
+                if (was !== undefined && was !== at) moves.push(`${who}'s label from ${was} to ${at}`);
+                last.set(who, at);
+              }
+              if (performance.now() < end) requestAnimationFrame(frame);
+              else done({ frames, moves, faded });
+            };
+            requestAnimationFrame(frame);
+          }),
+        [SPOKEN, STILL_MS] as const,
+      );
+      console.log(`level 11, ${size.width} by ${size.height}${size.largest ? ' largest text' : ''}, ${where}: ${seen.frames} frames in ${STILL_MS / 1000} s, ${seen.moves.length} label moves`);
+      expect(seen.frames, `${where}: frames read`).toBeGreaterThan(20);
+      expect(seen.faded, `${where}: label-frames faded while nobody moves`).toBe(0);
+      expect(seen.moves.slice(0, 5), `${where}: labels moved while nobody moved (${seen.moves.length} times)`).toEqual([]);
+    };
+    await watch('at the start');
+    const moves = level.moves as Move[];
+    for (const move of moves.slice(0, 4)) {
+      for (const who of move.riders) {
+        await pick(page, who);
+        await atRest(page);
+      }
+      await page.evaluate((m) => window.__riddle!.getState().play(m), move);
+    }
+    await watch('after the fourth crossing');
+  });
+
 declare global {
   interface Window {
     __labelsScene(): any;
