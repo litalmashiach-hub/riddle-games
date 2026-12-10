@@ -87,12 +87,16 @@ export function namedBoxes(stage: StageView, names: PlaceName[]): NamedBox[] {
   const out: NamedBox[] = [];
   scene.traverse((o) => {
     if (o.name === HINT_NAMED || o.name === HINT_SPARE) {
-      const { size, round } = o.userData as { size?: [number, number, number]; round?: boolean };
+      const { size, round, foot } = o.userData as { size?: [number, number, number]; round?: boolean; foot?: number };
       if (!size || !shown(o)) return;
       const [w, h, d] = size.map((n) => n / 2);
       const corners: [number, number, number][] = [];
-      // An upright drum (a `HintSpare`): the rims of its top and its foot.
-      if (round) for (const y of [-h, h]) for (let i = 0; i < RIM; i++) corners.push([Math.cos((i / RIM) * Math.PI * 2) * w, y, Math.sin((i / RIM) * Math.PI * 2) * d]);
+      // An upright drum (a `HintSpare`): the rims of its top and of its foot, which may be narrower.
+      if (round)
+        for (const y of [-h, h]) {
+          const k = y < 0 && foot ? foot / 2 / w : 1;
+          for (let i = 0; i < RIM; i++) corners.push([Math.cos((i / RIM) * Math.PI * 2) * w * k, y, Math.sin((i / RIM) * Math.PI * 2) * d * k]);
+        }
       else for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) corners.push([x, y, z]);
       // Its own place under its parent's, as for a mark: a box put in the scene since the last frame was drawn
       // has no place of its own in the world yet.

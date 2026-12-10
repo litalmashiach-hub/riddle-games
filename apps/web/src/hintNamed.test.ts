@@ -155,6 +155,9 @@ describe('namedBoxes', () => {
     // A box of the same size reaches further out at its sides, by its near corners: the drum keeps to the round.
     spare.userData = { size: [2, 4, 2] };
     expect(round(namedBoxes(s, [])[0])).toEqual({ left: 333, right: 467, top: 0, bottom: 267 });
+    // A narrower foot, a unit across, reaches less far down: its near rim is half a unit nearer, not a whole one.
+    spare.userData = { size: [2, 4, 2], round: true, foot: 1 };
+    expect(round(namedBoxes(s, [])[0])).toEqual({ left: 340, right: 460, top: 0, bottom: 263 });
     spare.userData = { size: [2, 4, 2], round: true };
     // The spare box is no named thing: it says `spare`, never `given`, and the named one never `spare`.
     expect(boxes.map((b) => [!!b.spare, !!b.given])).toEqual([

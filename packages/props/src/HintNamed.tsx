@@ -30,7 +30,9 @@ export const HINT_SPARE = 'hint-spare';
  * top and foot, so it reaches no further out than the round thing it stands for (a box's corners would stand out
  * past it, and keep the words further from the pieces than they need be). Put one round each piece or stack of
  * pieces, large enough for their bob, and keep it still as they move: a place that holds still keeps the words still.
+ * `foot`, where it is given, is how far across its foot is, where that is narrower than its top (level 22's stack,
+ * whose pancakes are narrower underneath): the near rim of its foot is where it reaches lowest on the screen.
  */
-export function HintSpare({ size, position }: { size: [number, number]; position?: [number, number, number] }) {
-  return <group name={HINT_SPARE} position={position} userData={{ size: [size[0], size[1], size[0]], round: true }} />;
+export function HintSpare({ size, foot, position }: { size: [number, number]; foot?: number; position?: [number, number, number] }) {
+  return <group name={HINT_SPARE} position={position} userData={{ size: [size[0], size[1], size[0]], round: true, foot }} />;
 }

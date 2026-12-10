@@ -11,9 +11,10 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  *
  * There the pieces fill the middle of the screen down to its bottom edge, where the toast sits: in level 22 it lay
  * over the bottom pancake, in level 29 over the front row of crickets, and at the largest text size on a small
- * iPhone over the whole lower half of the board. Those two levels give a box round all their pieces (`HintSpare`), and
- * the toast now takes a place clear of it where there is one (apps/web/src/hintPlace.ts, `seatSpare`): beside the
- * stack or the board, at the bottom or lifted over the corner controls.
+ * iPhone over the whole lower half of the board. Those two levels mark where their pieces stand (`HintSpare`: the
+ * stack in level 22, each toadstool in level 29), and the toast now takes a place clear of them where there is one
+ * (apps/web/src/hintPlace.ts, `seatSpare`): beside the stack or the board, at the bottom or lifted over the corner
+ * controls.
  *
  * This plays both levels along the win that Hint leads to, taking Hint before each move, at the standard text size
  * and the largest, and checks each time, once the toast has come to rest:

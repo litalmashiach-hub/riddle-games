@@ -13,7 +13,7 @@ import { PANCAKES, type Move, type State } from './rules';
 const slicePad = tapPadRaycast();
 
 export const MOVE_MS = FLIP_MS + 120;
-/** Half the width of the box the hint's words keep off: the widest pancake, and a little for its wiggle. */
+/** The radius of the round the hint's words keep off: the widest pancake's, and a little for its wiggle. */
 const SPARE_RADIUS = radiusOf(PANCAKES) + 0.05;
 /** Beats of the toppling gag. */
 const FAIL: ['wobble' | 'topple' | 'flopped', number][] = [
@@ -129,9 +129,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {/*
         The whole stack, for the hint's words to keep off where a place allows it, the pancakes they don't name too
         (HintSpare): the stack fills the middle down to the bottom edge, and the words lay over its bottom pancake. As
-        wide as the widest pancake and a little more, for the wiggle; it holds still while the pancakes flip.
+        wide as the widest pancake and a little more, for the wiggle, and as narrow at its foot as a pancake is
+        underneath, so the words may sit under the stack where there is room; it holds still while the pancakes flip.
       */}
-      <HintSpare position={[0, PLATE_TOP + (PANCAKES * SLOT) / 2, 0]} size={[2 * SPARE_RADIUS, PANCAKES * SLOT]} />
+      <HintSpare position={[0, PLATE_TOP + (PANCAKES * SLOT) / 2, 0]} size={[2 * SPARE_RADIUS, PANCAKES * SLOT]} foot={2 * SPARE_RADIUS * BATTER_BOTTOM} />
 
       <group position={CHEF} scale={1.3}>
         <Chef mood={mood} swing={swing} nope={nope} />

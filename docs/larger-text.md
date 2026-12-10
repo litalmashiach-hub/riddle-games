@@ -130,11 +130,12 @@ need another layout then. At the standard size every one of them is as before.
   so only these two levels ask for it, each with a `HintSpare` (`packages/props`) round its pieces: the whole stack
   in level 22, each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
   screen is taken from its round top and foot, so it reaches no further out than the pieces do (a box's corners
-  would). A level that gives none places its hint as before. Where the place found so far covers a piece,
-  `seatSpare` (`hintPlace.ts`) looks for one clear of them too: the largest words that have such a place, at each
-  size as `seatClear` looks, in lanes beside the pieces taken as one block, also out to the screen's safe edge,
-  lifted over the play screen's own controls in the bottom corners (they are things it never covers there), and in a
-  taller block of up to eight lines beside the pieces (level 29's long hints, on an iPhone at the largest text size).
+  would); level 22's is as narrow at its foot as a pancake is underneath. A level that gives none places its hint as
+  before. Where the place found so far covers a piece, `seatSpare` (`hintPlace.ts`) looks for one clear of them too:
+  the largest words that have such a place, at each size as `seatClear` looks, in lanes beside the pieces taken as
+  one block, also out to the screen's safe edge, lifted over the play screen's own controls in the bottom corners
+  (they are things it never covers there), and in a taller block of up to eight lines beside the pieces (level 29's
+  long hints, on an iPhone at the largest text size).
   Larger words beside the pieces read better than small ones under them. Where no place clears the pieces, it takes
   the place, clear of everything else, that covers the least of them (`seatLeast`), and looks again whenever they
   move. A button, a mark of Hint's or anything else its words name is never covered to spare a piece.
