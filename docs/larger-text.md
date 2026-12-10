@@ -123,6 +123,23 @@ need another layout then. At the standard size every one of them is as before.
   stays as it was placed round the buttons: a button is never covered to spare a mark. The lane is
   written to the holder's `data-hint-lane`. This holds at every text size, though the test plays the largest
   only: a toast of the standard size is one line at the bottom and seldom reaches a mark.
+- **Hint, off a level's pieces (levels 22 and 29):** there the pieces fill the middle of the screen down to its
+  bottom edge, where the toast sits, and it lay over the ones its words don't name: in level 22 over the bottom
+  pancake, in level 29 over the front row of crickets, and at the largest text size on a small iPhone over the whole
+  lower half of the board. Keeping it off everything it doesn't name in every level would move hints in all of them,
+  so only these two levels ask for it, each with a `HintSpare` (`packages/props`) round its pieces: the whole stack
+  in level 22, each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
+  screen is taken from its round top and foot, so it reaches no further out than the pieces do (a box's corners
+  would); level 22's is as narrow at its foot as a pancake is underneath. A level that gives none places its hint as
+  before. Where the place found so far covers a piece, `seatSpare` (`hintPlace.ts`) looks for one clear of them too:
+  the largest words that have such a place, at each size as `seatClear` looks, in lanes beside the pieces taken as
+  one block, also out to the screen's safe edge, lifted over the play screen's own controls in the bottom corners
+  (they are things it never covers there), and in a taller block of up to eight lines beside the pieces (level 29's
+  long hints, on an iPhone at the largest text size).
+  Larger words beside the pieces read better than small ones under them. Where no place clears the pieces, it takes
+  the place, clear of everything else, that covers the least of them (`seatLeast`), and looks again whenever they
+  move. A button, a mark of Hint's or anything else its words name is never covered to spare a piece.
+  `e2e/tests/hint-off-pieces.spec.ts` checks it.
   A board that numbers its rows and its columns alike gives each label its word (`word: 'row'` or `'column'` on the
   `PlaceLabel`, levels 15, 17, 18 and the levels that play on their boards), so "row 1, column 5" keeps two numbers
   in view and not four. A ring of Hint's that wears another colour than gold says `hint` (level 12).
@@ -158,6 +175,11 @@ need another layout then. At the standard size every one of them is as before.
   the hint is not moved on an iPad.
   For both columns of the rules card it checks, at five text sizes, that no edge runs through a line of words at
   rest or at the end of the scroll, that the mark for "more" shows and goes, and that "Let's go!" never moves.
+- `e2e/tests/hint-off-pieces.spec.ts` plays levels 22 and 29 at the standard and the largest text size, at the
+  three iPhone sizes with their safe areas and at two iPad sizes (1024 by 768, 1366 by 1024), taking Hint before
+  each move of the win Hint leads to: the toast, come to rest, covers no piece (each pancake's and each toadstool's
+  tap shape, read from the scene as drawn) and no button, is whole on the screen under the top bar and inside the
+  safe area, has words no smaller than the standard size, and closes with a tap on its ✕.
 - `e2e/tests/hint-names-in-view.spec.ts` plays every level at the largest size, at the three iPhone sizes with
   their safe areas, taking Hint before each move of the win Hint leads to: the toast, come to rest, covers none of
   the marks that came up with the hint, no board number or letter its words name, no box a level gives for a thing

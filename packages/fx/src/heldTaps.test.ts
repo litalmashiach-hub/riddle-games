@@ -60,6 +60,11 @@ describe('held taps', () => {
     expect(fired).toBe(HELD_TAPS_MAX);
   });
 
+  it('keeps three lift-and-drop moves waiting: six taps', () => {
+    // The quick-tap tests in e2e/taps tap four moves, so they no longer fill the line: its length is kept here.
+    expect(HELD_TAPS_MAX).toBe(6);
+  });
+
   it('taken() makes the next tap wait for the scene to draw', () => {
     const q = new TapQueue();
     let draws = 0;

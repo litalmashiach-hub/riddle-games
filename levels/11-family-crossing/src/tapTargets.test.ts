@@ -66,3 +66,49 @@ describe('tap padding', () => {
     expect(tapped(scene(), 3, 2)).toBeNull();
   });
 });
+
+describe('a rider on the raft', () => {
+  /** A rider standing on a drawn deck, seen from the front and above, as the camera sees the raft. */
+  function raftWithRider(solid: boolean) {
+    const root = new THREE.Group();
+    const raft = new THREE.Group();
+    raft.name = 'raft';
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 2));
+    deck.position.y = -0.05;
+    raft.add(deck);
+    const rider = new THREE.Group();
+    rider.name = 'rider';
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 8));
+    body.position.y = 0.6;
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.4, 8));
+    pad.position.y = 0.6;
+    pad.visible = false;
+    pad.raycast = padRaycast({ axis: 1.4, solid });
+    rider.add(body, pad);
+    root.add(raft, rider);
+    root.updateMatrixWorld(true);
+    return root;
+  }
+  /** Who a tap goes to, along a ray from a camera in front and above, aimed at a point. */
+  function tappedAt(root: THREE.Group, at: [number, number, number]) {
+    const eye = new THREE.Vector3(0, 3, 6);
+    const ray = new THREE.Raycaster(eye, new THREE.Vector3(...at).sub(eye).normalize());
+    const hit = ray.intersectObjects(root.children, true)[0];
+    return hit ? hit.object.parent!.name : null;
+  }
+
+  it('takes a tap beside its knees, where the deck is drawn behind it', () => {
+    // Aimed just beside the leg, at knee height: the ray goes on to the deck behind the rider.
+    expect(tappedAt(raftWithRider(true), [0.25, 0.3, 0])).toBe('rider');
+    // Plain padding lost that tap to the deck.
+    expect(tappedAt(raftWithRider(false), [0.25, 0.3, 0])).toBe('raft');
+  });
+
+  it('leaves the raft the deck in front of its feet', () => {
+    expect(tappedAt(raftWithRider(true), [0.1, 0, 0.3])).toBe('raft');
+  });
+
+  it('leaves the raft the deck beyond its padding', () => {
+    expect(tappedAt(raftWithRider(true), [0.7, 0.3, 0])).toBe('raft');
+  });
+});

@@ -10,7 +10,9 @@ import { startMusic, startSoundLife } from '@riddle/fx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { reloadSettings } from '@riddle/fx';
+import { onStoredRestored } from '@riddle/engine';
 import { App } from './App';
+import { AGE_CHECK_ON } from './ageCheckSwitch';
 import { hasTestFlag } from './appShell';
 import { restoreBackup } from './backup';
 import './index.css';
@@ -33,13 +35,18 @@ const draw = () =>
   );
 
 // In the app, progress lost from the web view's storage comes back from the app's own copy before the first
-// screen (backup.ts). On the website, and on a usual app start, this draws at once, as before.
+// screen (backup.ts), or, if the copy is slow to answer, as soon as it does: settings here, stars in App.tsx.
+// On the website, and on a usual app start, this draws at once, as before.
+onStoredRestored((key) => {
+  if (key === 'riddle-games:settings:v1') reloadSettings();
+});
 const restoring = restoreBackup();
 if (restoring) {
-  void restoring.then((back) => {
-    if (back.includes('riddle-games:settings:v1')) reloadSettings();
-    draw();
-  });
+  void restoring.then(draw);
 } else {
   draw();
 }
+
+// The optional age check (ageCheck.ts), in the app with its switch on only. The switch is off, the build fixes
+// AGE_CHECK_ON to false, and this line and the whole file it loads are left out of the built game.
+if (AGE_CHECK_ON) void import('./ageCheck').then((m) => m.startAgeCheck());

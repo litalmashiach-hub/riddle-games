@@ -32,9 +32,10 @@ type Box = { x: number; y: number; width: number; height: number };
 /**
  * Each drawn label (the pill inside the button) on the screen, once every label takes taps and none has moved for
  * a while. Two things are waited on, both read from the page on its own drawn frames (not on a timer):
- *  - every label's button is switched on. The game switches the labels off while someone walks, and back on when
- *    the walk is over; each label is its own little page root, redrawn in its own turn, so on a slow page a label
- *    can sit still, looking ready, while its button still lets a touch through to the scene behind it;
+ *  - every label's button is switched on. Up to the first update after launch the game switched the labels off
+ *    while someone walked, and back on when the walk was over; each label is its own little page root, redrawn in
+ *    its own turn, so on a slow page a label could sit still, looking ready, while its button still let a touch
+ *    through to the scene behind it. Now they stay on while the level is played (level-5-labels-after-crossing.spec.ts);
  *  - no label has moved for 4 drawn frames and 300 ms. Two readings 250 ms apart are not enough: on a page that
  *    draws under 4 frames a second they can be two readings of one frame while someone still walks back.
  * The same wait as level 9 and 11's (level-9-11-newcomer.spec.ts).

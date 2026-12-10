@@ -25,20 +25,187 @@ export type StoredKey = (typeof STORED_KEYS)[number];
 
 let backup: Backup | null = null;
 
+/**
+ * The entries whose copy has not been read back yet in this run of the app (`holdBackupUntilRead`). Until it has,
+ * a save of such an entry goes to localStorage alone: the copy may hold what localStorage lost, and a save made
+ * before the copy has been read must never write over it. Empty on the website, and once every read has answered.
+ */
+const unread = new Set<StoredKey>();
+/**
+ * True when the progress entry was missing from localStorage when the hold began, or still carried the mark
+ * below: the stars on screen may then be fewer than the copy's, so a save of progress made before the copy has
+ * been read is marked, and the read merges the two.
+ */
+let mergeProgressOnRead = false;
+/** True when Reset progress was pressed while the progress copy was unread (`REPLACE_MARK`), in this run or before a quit. */
+let replaceProgressOnRead = false;
+/**
+ * The one-time name (`MARK_ID`) that a mark put on progress in this run carries: a fresh one for a mark that this
+ * run calls for, the stored one for a mark kept from before a quit, and none for a mark stored by a version that
+ * gave none.
+ */
+let progressMarkId: string | null = null;
+
+const PROGRESS_KEY: StoredKey = 'riddle-games:progress:v1';
+const LEVEL_KEY: StoredKey = 'riddle-games:level:v1';
+/**
+ * Put in an unfinished level's save, beside its moves, when it was saved while the app's copy of it had not been
+ * read: the copy can't have it, so the copy's cleared entry is older than this save, never newer
+ * (`reconcileStored`). It stays on the device until a read of the copy has answered, also across a quit. The
+ * level save's reader ignores it, as every version of the game does with a field it doesn't know.
+ */
+export const LEVEL_HELD_MARK = 'heldFromCopy';
+/**
+ * Put in the stored progress, beside the stars, when it was saved while the app's copy of it had not been read:
+ * those stars are to be added to the copy's, never put in their place. It stays on the device until a read of
+ * the copy has answered, also across a quit, so that a copy that answered only at a later start is merged then.
+ * `loadProgress` leaves it out: the game never sees it.
+ */
+export const MERGE_MARK = 'mergeWithCopy';
+/**
+ * Put in the stored progress, beside the stars, when Reset progress was pressed while the app's copy of it had not
+ * been read: the copy's stars are older than the reset, whatever it holds, and are to be replaced, never merged.
+ * Like the other mark, it stays until a read of the copy has answered, also across a quit. `loadProgress` leaves
+ * it out.
+ */
+export const REPLACE_MARK = 'replacesCopy';
+/**
+ * Kept in the stored progress, beside the stars, in the app only: how many times Reset progress has been pressed.
+ * It orders the two copies without a clock: the copy reset more often holds the newer progress, whatever the
+ * other holds. Left out while it is 0, so the website and a player who never reset store exactly what they did.
+ * `loadProgress` leaves it out: the game never sees it, and every save keeps the count stored.
+ */
+export const RESETS = 'resets';
+/**
+ * Put beside either mark: a one-time name for it, made when the mark is first put on. The read that brings the
+ * copies together lists it as settled (`SETTLED`), in both stores.
+ */
+export const MARK_ID = 'markId';
+/**
+ * Kept in the stored progress, beside the stars, in the app only: the names of the last marks that a read of the
+ * copy has brought together, in both stores, and kept by every save. If web storage later loses the read's save
+ * and the ones after it, an old marked save comes back; its mark is then settled already, and it is read as a
+ * plain save, so that it can't undo a later reset or drop newer stars from the copy. `loadProgress` leaves it out.
+ */
+export const SETTLED = 'settledMarks';
+/** How many settled names the stored progress keeps, the newest last. */
+const SETTLED_KEEP = 16;
+/** Every field of the stored progress that is the storage's own business, and never the game's. */
+export const PROGRESS_BOOKKEEPING = [MERGE_MARK, REPLACE_MARK, MARK_ID, RESETS, SETTLED] as const;
+
+/** A new one-time name for a mark. Only needs to differ from every other made on this device. */
+function newMarkId(): string {
+  const bytes = new Uint8Array(8);
+  try {
+    globalThis.crypto.getRandomValues(bytes);
+  } catch {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Set (or, with null, drop) the second copy. Only the app does this. */
 export function setBackup(b: Backup | null): void {
   backup = b;
 }
 
-/** Writes an entry to localStorage, and to the second copy when there is one. */
-export function writeStored(key: StoredKey, value: string): void {
+/**
+ * Called once at the app's start, before the first screen and before any save: from now on, a save of an entry
+ * goes to the copy only once the copy of that entry has been read back (`reconcileStored`). So a start that
+ * stops waiting for a slow read never writes over the copy with less than it holds.
+ */
+export function holdBackupUntilRead(local: { getItem(key: string): string | null } = localStorage): void {
+  for (const key of STORED_KEYS) unread.add(key);
+  let progress: string | null = null;
   try {
-    localStorage.setItem(key, value);
+    progress = local.getItem(PROGRESS_KEY);
+  } catch {
+    /* blocked storage counts as missing */
+  }
+  replaceProgressOnRead = progress !== null && hasMark(progress, REPLACE_MARK);
+  mergeProgressOnRead = !replaceProgressOnRead && (progress === null || hasMark(progress, MERGE_MARK));
+  // A mark kept from before a quit keeps its name, so that the read can tell whether it was settled already.
+  progressMarkId = progress === null ? newMarkId() : replaceProgressOnRead || mergeProgressOnRead ? markIdOf(parseObject(progress)) : null;
+}
+
+/** Whether a second copy is in use in this run: one is set, or the start is still reading it. Never on the website. */
+export function copyInUse(): boolean {
+  return backup !== null || unread.size > 0;
+}
+
+/**
+ * The app has no copy to read after all (no native shell, or no Preferences plugin): the hold ends, and a mark
+ * put on the progress or the level save meanwhile is taken off. Nothing is copied.
+ */
+export function endHoldWithoutCopy(local: { getItem(key: string): string | null; setItem(key: string, value: string): void } = localStorage): void {
+  unread.clear();
+  mergeProgressOnRead = false;
+  replaceProgressOnRead = false;
+  progressMarkId = null;
+  try {
+    const progress = local.getItem(PROGRESS_KEY);
+    if (progress !== null && hasAnyMark(progress)) local.setItem(PROGRESS_KEY, withoutMarks(progress));
+    const level = local.getItem(LEVEL_KEY);
+    if (level && hasMark(level, LEVEL_HELD_MARK)) local.setItem(LEVEL_KEY, newerLevelSaveText(level, null));
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * True when localStorage holds an unfinished level's save. In the app, the start then reads the copy before the
+ * first screen, which opens that level: the copy may show that the save was cleared after all (`newerLevelSaveText`).
+ */
+export function levelSaveStored(local: { getItem(key: string): string | null } = localStorage): boolean {
+  try {
+    return !!local.getItem(LEVEL_KEY);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a save is still held back from the copy of this entry. For tests. */
+export function isHeldFromCopy(key: StoredKey): boolean {
+  return unread.has(key);
+}
+
+/**
+ * Writes an entry to localStorage, and to the second copy when there is one and the copy of this entry has been
+ * read. `replacesCopy`: this text is to stand in place of whatever the copy holds (Reset progress), so it is
+ * never merged with it.
+ */
+export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?: boolean } = {}): void {
+  let text = value;
+  if (key === PROGRESS_KEY) {
+    // A save of progress carries at most the one mark that this run calls for: none once the copy has been read.
+    if (hasAnyMark(value)) text = withoutMarks(value);
+    // It keeps every mark already settled, also through Reset progress, which stores nothing else.
+    text = withSettledFrom(text, readStoredQuietly(key));
+    if (unread.has(key)) {
+      if (opts.replacesCopy) {
+        // A reset pressed now is newer than anything the copy holds: a fresh mark, never one settled before. The
+        // mark it takes the place of is settled by this save: should web storage lose it and fall back to an
+        // earlier save with the old mark, a read that has listed it in the copy reads that save as a plain one.
+        const v = progressMarkId === null ? null : parseObject(text);
+        if (v) text = JSON.stringify(withSettled(v, settledUnion(settledOf(v), [progressMarkId as string])));
+        mergeProgressOnRead = false;
+        replaceProgressOnRead = true;
+        progressMarkId = newMarkId();
+      }
+      if (replaceProgressOnRead) text = withMark(text, REPLACE_MARK, progressMarkId);
+      else if (mergeProgressOnRead) text = withMark(text, MERGE_MARK, progressMarkId);
+    }
+  } else if (key === LEVEL_KEY && unread.has(key) && text !== '') {
+    text = withMark(text, LEVEL_HELD_MARK, null);
+  }
+  try {
+    localStorage.setItem(key, text);
   } catch {
     /* private mode or blocked storage: the second copy below still keeps it */
   }
+  if (unread.has(key)) return;
   try {
-    backup?.set(key, value);
+    backup?.set(key, text);
   } catch {
     /* ignore */
   }
@@ -53,6 +220,25 @@ export function readStored(key: StoredKey): string | null {
   }
 }
 
+type Listener = (key: StoredKey) => void;
+const listeners = new Set<Listener>();
+let changes = 0;
+
+/**
+ * Calls `listener` whenever the start's read of the copy changes an entry in localStorage: one put back, or
+ * progress merged. A read that answers after the first screen is drawn changes what is on screen this way.
+ * Returns the function that stops it.
+ */
+export function onStoredRestored(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** How many entries the read of the copy has changed so far: a screen drawn before can tell whether it missed one. */
+export function storedRestoreCount(): number {
+  return changes;
+}
+
 /** The two sides of a restore, so that it can be tested without a device. */
 export interface RestoreSides {
   /** localStorage, or a stand-in. */
@@ -64,38 +250,91 @@ export interface RestoreSides {
 }
 
 /**
- * Brings both copies into line, once, at start:
+ * Brings both copies into line, once, at start, each entry on its own (one slow read holds back no other):
  * - an entry missing from localStorage but held in the second copy is put back into localStorage;
- * - an entry in localStorage that the second copy lacks or holds differently is copied to it (an install
+ * - progress held in both is brought together by `newerProgressText`: the newer of the two, by the count of resets
+ *   and never by a clock, and within the same count the best stars of each level from either, so that a last save
+ *   that one store lost while the other kept it is never lost. A damaged copy gives way to a good one;
+ * - otherwise an entry in localStorage that the second copy lacks or holds differently is copied to it (an install
  *   from before the second copy, or a write that the app was ended before it reached).
- * localStorage wins wherever it has the entry: it is the store the game wrote last. Resolves with the keys
- * that were put back. Never rejects.
+ * For the settings and an unfinished level's moves, localStorage wins wherever it has the entry: it is the store
+ * the game wrote last. One exception (`newerLevelSaveText`): an unfinished level's save in localStorage that the copy
+ * holds as cleared. Only once an entry's copy has been read are saves of it copied again. A read that fails leaves the copy of that entry alone for the
+ * rest of the run. Resolves with the keys that were put back. Never rejects.
  */
 export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]> {
   const restored: StoredKey[] = [];
-  for (const key of STORED_KEYS) {
-    try {
-      const kept = await sides.get(key);
-      // Read after the wait, so that a save the game made meanwhile is the one compared and copied.
-      let local: string | null = null;
+  await Promise.all(
+    STORED_KEYS.map(async (key) => {
+      let kept: string | null;
       try {
-        local = sides.local.getItem(key);
+        kept = await sides.get(key);
       } catch {
-        /* blocked storage counts as missing */
+        // Not read: saves of this entry stay away from the copy, and a mark stays for the next start.
+        return;
       }
-      if (local === null) {
-        if (kept !== null) {
-          sides.local.setItem(key, kept);
-          restored.push(key);
+      try {
+        // Read after the wait, so that a save the game made meanwhile is the one compared and copied.
+        let local: string | null = null;
+        try {
+          local = sides.local.getItem(key);
+        } catch {
+          /* blocked storage counts as missing */
         }
-      } else if (kept !== local) {
-        await sides.set(key, local);
+        let next = local;
+        if (local === null) {
+          if (kept !== null) {
+            next = kept;
+            restored.push(key);
+          }
+        } else if (key === PROGRESS_KEY) {
+          next = newerProgressText(local, kept);
+        } else if (key === LEVEL_KEY) {
+          next = newerLevelSaveText(local, kept);
+        }
+        if (next !== local && next !== null) {
+          sides.local.setItem(key, next);
+          changes++;
+        }
+        // From here on, saves of this entry go to the copy too.
+        unread.delete(key);
+        if (key === PROGRESS_KEY) {
+          mergeProgressOnRead = replaceProgressOnRead = false;
+          progressMarkId = null;
+        }
+        if (next !== local) for (const l of [...listeners]) l(key);
+        if (next !== null && next !== kept) await sides.set(key, next);
+      } catch {
+        /* one entry that can't be read or written doesn't stop the other */
       }
-    } catch {
-      /* one entry that can't be read or written doesn't stop the other */
-    }
-  }
+    }),
+  );
   return restored;
+}
+
+/**
+ * The unfinished level's save to keep at start when localStorage holds `local` and the app's copy holds `kept`
+ * (null: none). Every save writes localStorage first and the copy in the same call, so the two differ only when one
+ * of them missed a write. Which one did is told by what they hold, never by a clock:
+ * - the copy holds the save as cleared (`''`) and localStorage still holds moves: localStorage missed the clearing
+ *   write. That is a game ended within a fraction of a second of a winning move (or of a restart, or of leaving
+ *   the level): the clearing write reached the app's own store, but the web view had not yet put it into its
+ *   storage, which it does a little later. Reopening that level would bring it back one move short of a win the
+ *   player already made, and kept the stars of. The copy wins: no level is saved. The one way the copy can lack a
+ *   later save is a save made while it was unread, and such a save carries `LEVEL_HELD_MARK`: then localStorage
+ *   wins, without the mark;
+ * - otherwise localStorage wins wherever it has the entry, as before, without the mark.
+ * Returns `local` itself when nothing changes. Exported for tests.
+ */
+export function newerLevelSaveText(local: string, kept: string | null): string {
+  const v = local === '' ? null : parseObject(local);
+  const held = !!v && v[LEVEL_HELD_MARK] === true;
+  if (kept === '' && local !== '' && !held) return '';
+  if (held) {
+    const { [LEVEL_HELD_MARK]: _held, ...rest } = v as Record<string, unknown>;
+    return JSON.stringify(rest);
+  }
+  return local;
 }
 
 /** True when an entry is missing from localStorage, so that the start must first ask the second copy. */
@@ -105,4 +344,187 @@ export function anyStoredMissing(local: { getItem(key: string): string | null } 
   } catch {
     return true;
   }
+}
+
+function parseObject(text: string): Record<string, unknown> | null {
+  try {
+    const v = JSON.parse(text) as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function hasMark(text: string, mark: string): boolean {
+  return parseObject(text)?.[mark] === true;
+}
+
+function hasAnyMark(text: string): boolean {
+  const v = parseObject(text);
+  return !!v && (MERGE_MARK in v || REPLACE_MARK in v || MARK_ID in v);
+}
+
+function withMark(text: string, mark: string, id: string | null): string {
+  const v = parseObject(text);
+  return v ? JSON.stringify({ ...v, [mark]: true, ...(id ? { [MARK_ID]: id } : {}) }) : text;
+}
+
+/** The stored progress without either mark or its name: what is stored once the copy has been read. */
+function marksOff(v: Record<string, unknown>): Record<string, unknown> {
+  const { [MERGE_MARK]: _merge, [REPLACE_MARK]: _replace, [MARK_ID]: _id, ...rest } = v;
+  return rest;
+}
+
+function isMarked(v: Record<string, unknown>): boolean {
+  return v[MERGE_MARK] === true || v[REPLACE_MARK] === true;
+}
+
+/** A mark's name; null when it has none (a save from a version that gave none). */
+function markIdOf(v: Record<string, unknown> | null): string | null {
+  const id = v?.[MARK_ID];
+  return typeof id === 'string' && id.length > 0 && id.length <= 64 ? id : null;
+}
+
+/** The names of the settled marks in stored progress, the newest last. One that is missing or damaged: none. */
+function settledOf(v: Record<string, unknown> | null): string[] {
+  const list = v?.[SETTLED];
+  return Array.isArray(list) ? list.filter((i): i is string => typeof i === 'string' && i.length > 0 && i.length <= 64) : [];
+}
+
+/** Both lists of settled names in one, each once, the newest last, at most `SETTLED_KEEP`. */
+function settledUnion(...lists: string[][]): string[] {
+  const all: string[] = [];
+  for (const list of lists) for (const id of list) if (!all.includes(id)) all.push(id);
+  return all.slice(-SETTLED_KEEP);
+}
+
+/** Sets the list of settled names, leaving it out when it is empty. */
+function withSettled(v: Record<string, unknown>, list: string[]): Record<string, unknown> {
+  const { [SETTLED]: _s, ...rest } = v;
+  return list.length ? { ...rest, [SETTLED]: list } : rest;
+}
+
+/** `text` keeping also the settled names of `stored`. Unchanged when it has them all already. */
+function withSettledFrom(text: string, stored: string | null): string {
+  const extra = stored === null ? [] : settledOf(parseObject(stored));
+  if (!extra.length) return text;
+  const v = parseObject(text);
+  if (!v) return text;
+  const mine = settledOf(v);
+  if (extra.every((id) => mine.includes(id))) return text;
+  return JSON.stringify(withSettled(v, settledUnion(extra, mine)));
+}
+
+function readStoredQuietly(key: StoredKey): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function withoutMarks(text: string): string {
+  const v = parseObject(text);
+  return v ? JSON.stringify(marksOff(v)) : text;
+}
+
+/** The count of resets in stored progress (`RESETS`). One that is missing or damaged counts as 0. */
+export function resetsOf(v: Record<string, unknown> | null): number {
+  const n = v?.[RESETS];
+  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
+/** The count of resets in stored progress text. */
+export function resetsIn(text: string | null): number {
+  return text === null ? 0 : resetsOf(parseObject(text));
+}
+
+/** Sets the count, leaving it out when it is 0. */
+function withResets(v: Record<string, unknown>, n: number): Record<string, unknown> {
+  const { [RESETS]: _n, ...rest } = v;
+  return n > 0 ? { ...rest, [RESETS]: n } : rest;
+}
+
+/** The same JSON, whatever the order of its keys. */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameJson((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/**
+ * The progress to keep at start when localStorage holds `local` and the app's copy holds `kept` (null: none). No
+ * clock decides it, since a device's clock can be set back; the order of saves on one device does:
+ * - a side that is damaged gives way to one that is not (both damaged: localStorage stays as it is);
+ * - Reset progress pressed while the copy was unread (`REPLACE_MARK`): localStorage replaces the copy, and its count
+ *   is raised above the copy's, so that the reset stays the newer;
+ * - progress saved while the copy was unread (`MERGE_MARK`): merged with the copy's, whatever the counts. The game
+ *   could not know them, and nothing the player won is lost;
+ * - otherwise the side reset more often is newer, and wins whole: what the other holds is from before that reset;
+ * - with the same count, each level's best stars from either side, every guide seen in either, the earlier first
+ *   win and the later rating request (`mergeProgressText`). Stars only ever go up between resets, so the best of
+ *   each is the newer, and a last save that one store lost while the other kept it comes back.
+ * Returns `local` itself when the result holds the same as it, so that nothing is rewritten for no change.
+ * Exported for tests.
+ */
+export function newerProgressText(local: string, kept: string | null): string {
+  const a0 = parseObject(local);
+  const b = kept === null ? null : parseObject(kept);
+  if (!a0) return b ? (kept as string) : local;
+  // This read settles the mark that localStorage carries: its name goes on the settled list of both stores.
+  const id = isMarked(a0) ? markIdOf(a0) : null;
+  const settled = settledUnion(settledOf(b), settledOf(a0), id ? [id] : []);
+  // A mark that a read has settled already came back with an old save that web storage fell back to: it is a
+  // plain save now, ordered by its count like any other.
+  const stale = id !== null && (settledOf(b).includes(id) || settledOf(a0).includes(id));
+  const a = stale ? marksOff(a0) : a0;
+  const aText = stale ? JSON.stringify(a) : local;
+  let v: Record<string, unknown>;
+  if (!b) v = marksOff(a);
+  else if (a[REPLACE_MARK] === true) v = withResets(marksOff(a), Math.max(resetsOf(a), resetsOf(b) + 1));
+  else if (a[MERGE_MARK] === true) v = parseObject(mergeProgressText(aText, kept as string)) as Record<string, unknown>;
+  else if (resetsOf(a) > resetsOf(b)) v = a;
+  else if (resetsOf(b) > resetsOf(a)) v = b;
+  else v = parseObject(mergeProgressText(aText, kept as string)) as Record<string, unknown>;
+  v = withSettled(v, settled);
+  if (sameJson(v, a0)) return local;
+  if (b && sameJson(v, b)) return kept as string;
+  return JSON.stringify(v);
+}
+
+const starsOf = (v: Record<string, unknown>): Record<string, number> => {
+  const s = v.stars;
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return {};
+  return Object.fromEntries(Object.entries(s as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1])));
+};
+const listOf = (x: unknown): string[] => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : []);
+
+/**
+ * Two stored progresses brought together: each level's best stars of the two, every guide seen in either, the
+ * earlier first win, the later rating request, and the higher count of resets. No mark. Used for progress saved
+ * while the copy was unread (`local`, marked) with the copy's (`kept`), for two copies reset as often, and for a
+ * save from older progress (progress.ts). Exported for tests.
+ */
+export function mergeProgressText(local: string, kept: string): string {
+  const a = parseObject(local);
+  const b = parseObject(kept);
+  if (!a) return kept;
+  if (!b) return withoutMarks(local);
+  const mine = marksOff(a);
+  const theirs = marksOff(b);
+  const stars = { ...starsOf(theirs) };
+  for (const [id, n] of Object.entries(starsOf(mine))) stars[id] = Math.max(stars[id] ?? 0, n);
+  const merged: Record<string, unknown> = withSettled(
+    withResets({ ...theirs, ...mine, stars }, Math.max(resetsOf(a), resetsOf(b))),
+    settledUnion(settledOf(b), settledOf(a)),
+  );
+  const guides = [...new Set([...listOf(b.guidesSeen), ...listOf(mine.guidesSeen)])];
+  if (guides.length) merged.guidesSeen = guides;
+  const wins = [b.firstWin, mine.firstWin].filter((d): d is string => typeof d === 'string').sort();
+  if (wins.length) merged.firstWin = wins[0];
+  const asked = [b.ratingAsked, mine.ratingAsked].filter((r): r is { day: string; solved: number } => !!r && typeof r === 'object' && typeof (r as { day?: unknown }).day === 'string');
+  if (asked.length) merged.ratingAsked = asked.sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : 0))[asked.length - 1];
+  return JSON.stringify(merged);
 }

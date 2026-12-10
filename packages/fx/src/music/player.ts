@@ -29,6 +29,8 @@ export interface PlayerDeps {
   heard(): boolean;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(handle: unknown): void;
+  /** Hears of each note the music makes, before it starts: an Undo leaves them alone (soundLife.ts). */
+  ownNote?(node: AudioScheduledSourceNode): void;
 }
 
 /**
@@ -99,7 +101,13 @@ export class MusicPlayer {
     const ctx = this.deps.audio();
     if (!ctx) return;
     if (!this.engine || this.engine.ctx !== ctx) {
-      this.engine = new MusicEngine(ctx, { onNode: (n) => this.mine.add(n), later: (fn, ms) => this.deps.setTimer(fn, ms) });
+      this.engine = new MusicEngine(ctx, {
+        onNode: (n) => {
+          this.mine.add(n);
+          this.deps.ownNote?.(n);
+        },
+        later: (fn, ms) => this.deps.setTimer(fn, ms),
+      });
     }
     if (this.timer === null) this.tick();
   }

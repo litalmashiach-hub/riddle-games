@@ -38,6 +38,44 @@ describe('session', () => {
   });
 });
 
+describe('a move that takes its own time (moveMsFor)', () => {
+  // Adding 2 animates 4 ms, adding 1 asks for 50 (more than the level's longest move, 10): it gets 10.
+  const timed = { ...level, moveMsFor: (d: number) => (d === 2 ? 4 : 50) } as RiddleLevel<number, number>;
+
+  it('locks input for that move\'s own time, after a move and after Redo', () => {
+    vi.useFakeTimers();
+    const s = createSession(timed);
+    s.getState().play(2);
+    vi.advanceTimersByTime(3);
+    expect(s.getState().busy).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(s.getState().busy).toBe(false);
+    s.getState().undo();
+    s.getState().redo();
+    expect(s.getState().busy).toBe(true);
+    vi.advanceTimersByTime(4);
+    expect(s.getState().busy).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('never for longer than moveDurationMs, and the end card waits from the end of that move', () => {
+    vi.useFakeTimers();
+    const s = createSession({ ...timed, endDelayMs: 5 } as RiddleLevel<number, number>);
+    s.getState().play(1);
+    vi.advanceTimersByTime(9);
+    expect(s.getState().busy).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(s.getState().busy).toBe(false);
+    s.getState().play(2); // 3: lost, a 4 ms move
+    vi.advanceTimersByTime(4);
+    expect(s.getState().busy).toBe(false);
+    expect(s.getState().ended).toBe(false);
+    vi.advanceTimersByTime(5);
+    expect(s.getState().ended).toBe(true);
+    vi.useRealTimers();
+  });
+});
+
 describe('hints', () => {
   // Reach 5 by adding 2 only: from 1 every path ends on 3 or passes 5, so no win is left there.
   const odd: RiddleRules<number, number> = {

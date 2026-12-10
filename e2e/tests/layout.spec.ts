@@ -17,6 +17,11 @@ interface Box {
   y: number;
   right: number;
   bottom: number;
+  /**
+   * The note it is part of, if any: 'hint' for the hint toast and what lies inside it (its own Close button, put in
+   * the toast's padding by design). Parts of one note may lie over each other; each still keeps apart from all else.
+   */
+  note?: string;
 }
 
 /**
@@ -38,7 +43,8 @@ async function boxes(page: Page): Promise<Box[]> {
     const add = (e: Element, name: string) => {
       if (!seen(e)) return;
       const r = e.getBoundingClientRect();
-      out.push({ name, x: r.left, y: r.top, right: r.right, bottom: r.bottom });
+      const note = e.closest('[data-testid="hint-toast"]') ? 'hint' : undefined;
+      out.push({ name, x: r.left, y: r.top, right: r.right, bottom: r.bottom, ...(note ? { note } : {}) });
     };
     for (const b of document.querySelectorAll('#root button')) add(b, `button "${(b.getAttribute('aria-label') || b.textContent || '').trim()}"`);
     const counter = document.querySelector('#root .tabular-nums')?.parentElement;
@@ -52,8 +58,8 @@ async function boxes(page: Page): Promise<Box[]> {
   });
 }
 
-/** No two of them overlap, and each is wholly on the screen. */
-function expectApart(all: Box[], size: { width: number; height: number }, when: string) {
+/** What lies over what, or partly off the screen. Two parts of one note (the hint toast and its Close) are not counted. */
+function apartFaults(all: Box[], size: { width: number; height: number }): string[] {
   const faults: string[] = [];
   for (const a of all) {
     if (a.x < -0.5 || a.y < -0.5 || a.right > size.width + 0.5 || a.bottom > size.height + 0.5) faults.push(`${a.name} is partly off the screen`);
@@ -61,12 +67,18 @@ function expectApart(all: Box[], size: { width: number; height: number }, when: 
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const [a, b] = [all[i], all[j]];
+      if (a.note && a.note === b.note) continue;
       const w = Math.min(a.right, b.right) - Math.max(a.x, b.x);
       const h = Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y);
       if (w > 1 && h > 1) faults.push(`${a.name} and ${b.name} overlap by ${Math.round(w)} by ${Math.round(h)}`);
     }
   }
-  expect(faults, when).toEqual([]);
+  return faults;
+}
+
+/** No two of them overlap, and each is wholly on the screen. */
+function expectApart(all: Box[], size: { width: number; height: number }, when: string) {
+  expect(apartFaults(all, size), when).toEqual([]);
 }
 
 /** Opens a level, checks its rules card, taps "Let's go!" and waits for the camera to land. */
@@ -140,3 +152,38 @@ for (const jug of ['big', 'small'] as const) {
     await hintApart(page, size, `with the ${jug} jug's menu open and the hint text up`);
   });
 }
+
+/**
+ * The test still sees a real overlap with the hint up: an overlap is planted on level 1, and the check must name it.
+ * First the whole hint toast is moved over Undo; then, with the toast back, only its Close button is moved over Hint,
+ * so the toast's own parts are let off only with each other, never with the rest of the screen.
+ */
+test('level 1: an overlap planted with the hint up is still caught', async ({ page }) => {
+  const one = LEVELS[0];
+  const size = await start(page, one.id, one.title);
+  await hintApart(page, size, 'with the hint text up, before any plant');
+
+  // The toast over Undo, moved by CSS `translate` (its holder's slide is a transform of its own, left alone).
+  await page.evaluate(() => {
+    const toast = document.querySelector<HTMLElement>('[data-testid="hint-toast"]')!;
+    const undo = document.querySelector<HTMLElement>('#root button[aria-label="Undo"]')!.getBoundingClientRect();
+    const t = toast.getBoundingClientRect();
+    toast.style.translate = `${undo.left - t.left + 4}px ${undo.top - t.top + 4}px`;
+  });
+  const moved = apartFaults(await boxes(page), size);
+  expect(moved.some((f) => /hint text/.test(f) && /button "Undo"/.test(f)), `faults found: ${JSON.stringify(moved)}`).toBe(true);
+
+  // The toast back in its place, and its Close alone over Hint.
+  await page.evaluate(() => {
+    const toast = document.querySelector<HTMLElement>('[data-testid="hint-toast"]')!;
+    toast.style.translate = '';
+    const close = toast.querySelector<HTMLElement>('button[aria-label="Close"]')!;
+    const hints = [...document.querySelectorAll<HTMLElement>('#root button[aria-label="Hint"]')].filter((b) => b.getBoundingClientRect().width > 2);
+    const at = hints[hints.length - 1].getBoundingClientRect();
+    Object.assign(close.style, { position: 'fixed', left: `${at.left + 4}px`, top: `${at.top + 4}px`, right: 'auto', translate: 'none' });
+  });
+  const all = await boxes(page);
+  expect(all.find((b) => b.name === 'button "Close"')?.note, "the Close button is known as the hint's own").toBe('hint');
+  const closeMoved = apartFaults(all, size);
+  expect(closeMoved.some((f) => /button "Close"/.test(f) && /button "Hint"/.test(f)), `faults found: ${JSON.stringify(closeMoved)}`).toBe(true);
+});

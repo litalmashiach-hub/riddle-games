@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { freshLevelImports } from './freshImports';
 import { releaseChecks } from './releaseChecks';
 import { nameForMode, withShownName } from './src/about/pageName';
+import { ageCheckInBuild } from './src/ageCheckSwitch';
 
 /** Lists every built file into dist/sw.js so the installed app works offline. */
 function offlineServiceWorker(): Plugin {
@@ -78,10 +79,14 @@ function shownNameInPage(mode: string): Plugin {
  */
 export default defineConfig(({ mode }) => {
   const appShell = mode === 'app';
+  // The optional age check's switch (apps/mobile/ios/AgeCheck.xcconfig, OFF), the same file Xcode reads. Only an app
+  // build can carry it; the website never does. See src/ageCheckSwitch.ts and docs/ios-app.md.
+  const ageCheck = ageCheckInBuild(mode, readFileSync(new URL('../mobile/ios/AgeCheck.xcconfig', import.meta.url), 'utf8'));
   return {
+    define: { __AGE_CHECK__: JSON.stringify(ageCheck) },
     // Relative base so the build works on GitHub Pages, Vercel or any static host.
     base: './',
-    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks()],
+    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks(ageCheck)],
     build: {
       outDir: appShell ? 'dist-app' : 'dist',
       chunkSizeWarningLimit: 2000,

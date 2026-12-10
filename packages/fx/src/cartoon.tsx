@@ -165,19 +165,54 @@ export function DizzyStars({ position, radius = 0.32, count = 5, visible = true 
 
 const wordAt = new THREE.Vector3();
 
+/** How much a comic word grows at the top of its wobble (`riddle-wobble` below). */
+const WOBBLE = 1.08;
+/** Space kept between a word kept whole (`keepOnScreen`) and the screen's side and bottom edges, in CSS pixels. */
+const WORD_EDGE = 6;
+
+/**
+ * How far a comic word reaches from its middle, across and up or down, in CSS pixels: its laid-out box (`w` by
+ * `h`, before its own turning and swelling), turned by its tilt and grown by the wobble, with the ink round it.
+ * The wobble turns it between `tilt` and -0.6 `tilt`, so the full tilt reaches furthest.
+ */
+export function comicWordReach(w: number, h: number, tilt: number, ink: number): { x: number; y: number } {
+  const a = (Math.abs(tilt) * Math.PI) / 180;
+  return {
+    x: ((w * Math.cos(a) + h * Math.sin(a)) / 2) * WOBBLE + ink,
+    y: ((w * Math.sin(a) + h * Math.cos(a)) / 2) * WOBBLE + ink,
+  };
+}
+
 /**
  * Where a comic word's middle goes on the screen, for a word that is kept whole (`keepOnScreen`): where its point
  * in the scene is drawn, moved down just as far as it takes for the word to clear the top edge, with its wobble,
  * its ink and its tilt. `reach` is how far the word reaches up from its middle, in CSS pixels.
+ *
+ * Once the word's size is known (`whole`: the screen's size and how far the word reaches across and down), it is
+ * also kept off the sides and the bottom: drawn in, by just as much as it takes, where its point is near an edge or
+ * beyond it (level 18's ducklings' "hee hee!", whose bank is off the right of an iPad's screen as the camera draws
+ * in). A word that already lies whole on the screen is not moved. The top comes first: on a screen too small for the
+ * whole word it is the bottom or a side that cuts it.
  */
-export function comicWordPlace(drawn: [number, number], reach: number): [number, number] {
-  return [drawn[0], Math.max(drawn[1], reach)];
+export function comicWordPlace(
+  drawn: [number, number],
+  reach: number,
+  whole?: { width: number; height: number; x: number; down: number },
+): [number, number] {
+  let [x, y] = drawn;
+  if (whole) {
+    const lo = whole.x + WORD_EDGE;
+    const hi = whole.width - whole.x - WORD_EDGE;
+    x = lo > hi ? whole.width / 2 : Math.min(Math.max(x, lo), hi);
+    y = Math.min(y, whole.height - whole.down - WORD_EDGE);
+  }
+  return [x, Math.max(y, reach)];
 }
 
 /**
  * A big bouncy comic-book word ("CHOMP!", "MUNCH!", "SPLASH!") floating in the scene.
- * `keepOnScreen`: where the point is too near the top of the screen for the whole word (a phone held sideways,
- * with the camera drawn in on a fail scene), the word is drawn lower, whole, and not cut by the screen's edge.
+ * `keepOnScreen`: where the point is too near an edge of the screen for the whole word (a phone held sideways, or
+ * an iPad, with the camera drawn in on a fail scene), the word is drawn further in, whole, and not cut by the edge.
  */
 export function ComicWord({
   position,
@@ -196,6 +231,8 @@ export function ComicWord({
   tilt?: number;
   keepOnScreen?: boolean;
 }) {
+  const word = useRef<HTMLDivElement>(null);
+  const stroke = Math.max(3, size / 12);
   return (
     <Html
       position={position}
@@ -206,20 +243,25 @@ export function ComicWord({
         keepOnScreen
           ? (el, camera, view) => {
               wordAt.setFromMatrixPosition(el.matrixWorld).project(camera);
+              const drawn: [number, number] = [(wordAt.x * view.width) / 2 + view.width / 2, -(wordAt.y * view.height) / 2 + view.height / 2];
+              // The word's own laid-out size (its turning and swelling are left out, and added by comicWordReach).
+              const box = word.current;
+              const r = box && box.offsetWidth > 0 ? comicWordReach(box.offsetWidth, box.offsetHeight, tilt, stroke) : null;
               // Half the line, grown by the wobble (1.08), with the ink round it, the tilt of a wide word and a small gap.
-              return comicWordPlace([(wordAt.x * view.width) / 2 + view.width / 2, -(wordAt.y * view.height) / 2 + view.height / 2], size * 0.54 + Math.max(3, size / 12) + size * 0.2 + 6);
+              return comicWordPlace(drawn, size * 0.54 + stroke + size * 0.2 + 6, r ? { width: view.width, height: view.height, x: r.x, down: r.y } : undefined);
             }
           : undefined
       }
     >
       <div
+        ref={word}
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
           fontSize: size,
           lineHeight: 1,
           color,
-          WebkitTextStroke: `${Math.max(3, size / 12)}px ${ink}`,
+          WebkitTextStroke: `${stroke}px ${ink}`,
           paintOrder: 'stroke fill',
           textShadow: `0 ${size / 10}px 0 ${ink}, 0 ${size / 5}px ${size / 3}px rgba(0,0,0,.35)`,
           whiteSpace: 'nowrap',
@@ -302,6 +344,10 @@ export function FocusCam({ target, active, closer = 0.55, speed = 3 }: { target:
 /**
  * Plays a timed sequence of phases, e.g. ['windup', 'fight', 'aftermath'], starting when `start` turns true.
  * Returns the current phase name, or null before it starts / after `start` turns false.
+ *
+ * Null from the very drawing in which `start` turns false (an Undo, a Restart), not one drawing later: a scene's
+ * effects on the phase end with it, and cancel what they planned, such as a sad trombone still to come. Waiting
+ * for the phase to be set back, on a slow device, let such a sound be heard a second after the undo.
  */
 export function usePhases<P extends string>(start: boolean, phases: [P, number][], delayMs = 0): P | null {
   const [phase, setPhase] = useState<P | null>(null);
@@ -319,6 +365,6 @@ export function usePhases<P extends string>(start: boolean, phases: [P, number][
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
-  return phase;
+  return start ? phase : null;
 }
 

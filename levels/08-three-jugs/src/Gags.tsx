@@ -3,13 +3,19 @@ import { gameAudio, reducedMotion, useSettings } from '@riddle/fx';
 import { toon } from '@riddle/props';
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
+import { EMPTY_DROP_AT, type GagKind } from './gagTimes';
+
+export { BURP_MS, EMPTY_DROP_AT, EMPTY_MS, gagHoldsTaps, type GagKind } from './gagTimes';
 
 /**
  * Funny reactions for silly taps:
  * - "burp": pouring into a full flask makes it burp, spit a spray of potion that splats on the ground, and puff a smoke ring.
  * - "empty": an empty flask flips over and shakes; one sad drop falls ("plip"), a dust puff and a little moth flutter out.
+ *
+ * With Reduce Motion on, nothing flies: the burp's potion is simply there as splats round the flask, still, until
+ * they go; its smoke ring stands still over the mouth and fades; the sad drop is a splat on the pedestal; no dust
+ * and no moth. The words and the alchemist's quip say the rest.
  */
-export type GagKind = 'burp' | 'empty';
 export interface GagEvent {
   kind: GagKind;
   /** World position of the flask's mouth when the gag fires. */
@@ -18,11 +24,6 @@ export interface GagEvent {
   floor: number;
   t0: number;
 }
-
-export const BURP_MS = 900;
-export const EMPTY_MS = 1350;
-/** When, inside the "empty" gag, the flask hangs upside down and the drop falls. */
-export const EMPTY_DROP_AT = 520;
 
 // ---- Little synthesized sounds, on the game's one sound engine ----
 function audio() {
@@ -70,8 +71,14 @@ interface Drop {
   alive: boolean;
 }
 
-/** Plays every gag effect that `events` asks for. One draw call per effect type. */
-export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>; potion: MutableRefObject<THREE.Color> }) {
+/** A splat drawn with Reduce Motion on: still, at its full size, for this long. */
+const STILL_SPLAT_MS = 1300;
+
+/**
+ * Plays every gag effect that `events` asks for. One draw call per effect type.
+ * `ended`: counts up when the scene ends every gag at once (Undo, Restart): what is still flying or lying about goes.
+ */
+export function GagFx({ events, potion, ended }: { events: MutableRefObject<GagEvent[]>; potion: MutableRefObject<THREE.Color>; ended: MutableRefObject<number> }) {
   const high = useSettings((s) => s.quality) === 'high';
   const drops = useRef<THREE.InstancedMesh>(null);
   const puffs = useRef<THREE.InstancedMesh>(null);
@@ -87,6 +94,7 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
   );
   const handled = useRef(new Set<number>());
   const state = useRef<{ ring?: GagEvent; puff?: GagEvent; moth?: GagEvent }>({});
+  const endedSeen = useRef(ended.current);
 
   const spawn = (at: [number, number, number], floor: number, count: number, now: number, spread: number, up: number) => {
     let n = 0;
@@ -103,13 +111,35 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
       const a = Math.random() * Math.PI * 2;
       const s = spread * (0.4 + Math.random() * 0.6);
       d.v.set(Math.cos(a) * s, up * (0.6 + Math.random() * 0.6), Math.sin(a) * s);
+      if (reducedMotion()) {
+        // Nothing flies: the drop is already a splat on the pedestal round the flask.
+        const r = 0.18 + Math.random() * 0.3;
+        d.p.set(at[0] + Math.cos(a) * r, floor + 0.012, at[2] + Math.sin(a) * r);
+        d.landed = now;
+      }
       n++;
     }
+  };
+
+  /** Puts a drop down where it is, as a splat: with Reduce Motion on, nothing falls. */
+  const lay = (d: Drop, now: number) => {
+    const floor = Math.hypot(d.p.x - d.cx, d.p.z - d.cz) < 0.55 ? d.floor : 0.02;
+    d.p.y = floor + 0.012;
+    d.landed = now;
   };
 
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const now = performance.now();
+    const still = reducedMotion();
+
+    // Every gag ended at once (Undo, Restart): nothing of them stays.
+    if (endedSeen.current !== ended.current) {
+      endedSeen.current = ended.current;
+      for (const d of pool) d.alive = false;
+      state.current = {};
+      events.current = [];
+    }
 
     // Start new events.
     for (const e of events.current) {
@@ -139,6 +169,8 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
         d.cz = pe.at[2];
         d.p.set(pe.at[0], pe.at[1] - 0.05, pe.at[2]);
         d.v.set(0, -0.5, 0);
+        // With Reduce Motion on it doesn't fall: it is a splat on the pedestal at once.
+        if (still) lay(d, now);
         break;
       }
     }
@@ -151,6 +183,8 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
         dropMat.current.emissive.copy(potion.current);
       }
       pool.forEach((d, i) => {
+        // Reduce Motion switched on while drops fly: they are put down where they are.
+        if (d.alive && d.landed < 0 && still) lay(d, now);
         if (d.alive && now >= d.born) {
           if (d.landed < 0) {
             d.v.y -= 9.8 * dt;
@@ -165,6 +199,14 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
             dummy.position.copy(d.p);
             dummy.lookAt(d.p.x + d.v.x, d.p.y + d.v.y, d.p.z + d.v.z);
             dummy.scale.set(1, 1, 1 + Math.min(sp * 0.25, 1.4));
+          } else if (still) {
+            // A still splat: no growing, no shrinking, gone when its time is up.
+            if (now - d.landed >= STILL_SPLAT_MS) d.alive = false;
+            if (d.alive) dummy.position.copy(d.p);
+            else dummy.position.set(0, -50, 0);
+            dummy.rotation.set(0, 0, 0);
+            if (d.alive) dummy.scale.set(2, 0.12, 2);
+            else dummy.scale.setScalar(0);
           } else {
             const age = (now - d.landed) / 1300;
             if (age >= 1) d.alive = false;
@@ -191,9 +233,16 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
       const u = re ? (now - re.t0 - 80) / 1100 : 2;
       if (re && u >= 0 && u < 1) {
         r.visible = true;
-        r.position.set(re.at[0], re.at[1] + 0.15 + u * 1.1, re.at[2]);
-        r.scale.setScalar(0.6 + u * 2.2);
-        r.rotation.set(Math.PI / 2 + Math.sin(u * 6) * 0.2, 0, 0);
+        if (still) {
+          // With Reduce Motion on, the ring stands still over the flask's mouth, and only fades.
+          r.position.set(re.at[0], re.at[1] + 0.4, re.at[2]);
+          r.scale.setScalar(1.2);
+          r.rotation.set(Math.PI / 2, 0, 0);
+        } else {
+          r.position.set(re.at[0], re.at[1] + 0.15 + u * 1.1, re.at[2]);
+          r.scale.setScalar(0.6 + u * 2.2);
+          r.rotation.set(Math.PI / 2 + Math.sin(u * 6) * 0.2, 0, 0);
+        }
         (r.material as THREE.MeshStandardMaterial).opacity = (1 - u) * 0.85;
       } else r.visible = false;
     }
@@ -202,7 +251,7 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
     const pm = puffs.current;
     if (pm) {
       // With Reduce Motion on, no dust is thrown (like the shared dust bursts).
-      const u = pe && !reducedMotion() ? (now - pe.t0 - EMPTY_DROP_AT) / 1100 : 2;
+      const u = pe && !still ? (now - pe.t0 - EMPTY_DROP_AT) / 1100 : 2;
       for (let i = 0; i < PUFF; i++) {
         if (pe && u >= 0 && u < 1) {
           const a = (i / PUFF) * Math.PI * 2 + i;
@@ -220,11 +269,11 @@ export function GagFx({ events, potion }: { events: MutableRefObject<GagEvent[]>
       pm.instanceMatrix.needsUpdate = true;
     }
 
-    // A tiny moth flutters out of the empty flask and away.
+    // A tiny moth flutters out of the empty flask and away. Not with Reduce Motion on: a moth only flies.
     const mo = moth.current;
     const me = state.current.moth;
     if (mo) {
-      const u = me ? (now - me.t0 - EMPTY_DROP_AT + 100) / 2400 : 2;
+      const u = me && !still ? (now - me.t0 - EMPTY_DROP_AT + 100) / 2400 : 2;
       if (me && u >= 0 && u < 1) {
         mo.visible = true;
         const t = u * 2400;
