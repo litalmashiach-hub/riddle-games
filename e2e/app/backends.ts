@@ -242,6 +242,16 @@ export class AppiumBackend implements Backend {
       ...(Number.isFinite(o.x) && Math.hypot(d0.x - d1.x, d0.y - d1.y) < 6 && Math.hypot(o.x, o.y) >= 2
         ? [{ name: `moved by ${Math.round(o.x)}, ${Math.round(o.y)} (the window's place)`, toDevice: (p: Point) => ({ x: p.x + o.x, y: p.y + o.y }), toPage: (d: Point) => ({ x: d.x - o.x, y: d.y - o.y }) }]
         : []),
+      // iPadOS 26 shows an app that asks for full screen in a window by scaling the whole screen down (the page keeps
+      // its full size): fit a scale and an offset on each axis from the two touches.
+      ...(() => {
+        const sx = (seen[1].x - seen[0].x) / (sent[1].x - sent[0].x);
+        const sy = (seen[1].y - seen[0].y) / (sent[1].y - sent[0].y);
+        if (!Number.isFinite(sx) || !Number.isFinite(sy) || Math.abs(sx - sy) > 0.03 || Math.abs(sx - 1) < 0.02 || sx < 0.5 || sx > 3) return [];
+        const bx = seen[0].x - sx * sent[0].x;
+        const by = seen[0].y - sy * sent[0].y;
+        return [{ name: `scaled ${(1 / sx).toFixed(3)} on screen, window at ${(-bx / sx).toFixed(1)}, ${(-by / sy).toFixed(1)}`, toDevice: (p: Point) => ({ x: (p.x - bx) / sx, y: (p.y - by) / sy }), toPage: (d: Point) => ({ x: sx * d.x + bx, y: sy * d.y + by }) }];
+      })(),
       { name: 'turned right', toDevice: (p) => ({ x: H - p.y, y: p.x }), toPage: (d) => ({ x: d.y, y: H - d.x }) },
       { name: 'turned left', toDevice: (p) => ({ x: p.y, y: W - p.x }), toPage: (d) => ({ x: W - d.y, y: d.x }) },
       { name: 'upside down', toDevice: (p) => ({ x: W - p.x, y: H - p.y }), toPage: (d) => ({ x: W - d.x, y: H - d.y }) },

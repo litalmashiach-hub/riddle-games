@@ -291,8 +291,16 @@ export class Resizer {
       const from = { x: win.x + win.width - corner, y: win.y + win.height - corner };
       const F = this.full ?? { width: 1e5, height: 1e5 };
       const to = { x: Math.min(win.x + w - corner, F.width - 6), y: Math.min(win.y + h - corner, F.height - 6) };
-      const a = this.dev(from);
-      const b = this.dev(to);
+      let a = this.dev(from);
+      let b = this.dev(to);
+      // a scaled window (iPadOS 26, an app that asks for full screen): its corner is where the scaled page's corner is
+      const T = this.b.transform;
+      if (T && T.name.startsWith('scaled')) {
+        const o = T.toDevice({ x: 0, y: 0 });
+        const c = T.toDevice({ x: before.width || rep.width, y: before.height || rep.height });
+        a = { x: Math.round(c.x - corner), y: Math.round(c.y - corner) };
+        b = { x: Math.round(Math.min(o.x + w, (this.full?.width ?? 1e5) - 6) - corner), y: Math.round(Math.min(o.y + h, (this.full?.height ?? 1e5) - 6) - corner) };
+      }
       await this.native(async () => {
         await this.b.driver.execute('mobile: dragFromToForDuration', { duration: 0.8, fromX: a.x, fromY: a.y, toX: b.x, toY: b.y });
       });
