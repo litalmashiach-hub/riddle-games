@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { noHit } from './HintRing';
+import { HINT_GOLD } from './hintMark';
 
 /**
  * Small, quiet name tags painted on a board: the row and column numbers round a grid of lily pads, the number in
@@ -20,6 +21,10 @@ import { noHit } from './HintRing';
  *   is drawn on a solid disc, over the ring or the glow, so the ring frames the number and never runs through it. A
  *   scene whose glow is drawn late (the moonbeam) draws its labels later still (`renderOrder`), and a board whose far
  *   labels come out small on a small screen gives them a smallest size on the screen (`minPx`).
+ * - A board whose ground is too light for the soft disc (the bunnies' grass) puts every label on the solid disc, at
+ *   all times (`solid`), and marks what Hint names by a band of Hint's gold round its disc, edged in dark, outside
+ *   the disc the words are read against: the named labels stand out by the band, in grey too, not by fading the
+ *   others.
  */
 
 /** The name every label's mesh carries, so a browser test can find the labels without asking how they are drawn. */
@@ -36,6 +41,16 @@ export interface PlaceLabel {
    */
   word?: string;
 }
+
+/** The name of the gold band round a named label on a `solid` board: no label itself, so a test counting labels passes it by. */
+export const PLACE_LABEL_BAND = 'place-label-band';
+
+/**
+ * The band round a named label on a `solid` board, in the label's own size (its card is 1 across): Hint's gold
+ * from just outside the painted disc and its pale rim (which end at 0.485), then a dark edge that parts the gold
+ * from light ground. Wide enough to show on the smallest iPhone, where a label is about 20 points across.
+ */
+export const LABEL_BAND = { inner: 0.49, gold: 0.62, outer: 0.68, edge: 'rgb(18, 22, 32)' };
 
 /** Pixels of one label's picture. Small: a board has up to 36 labels, each a texture on the graphics card. */
 const PX = 96;
@@ -110,6 +125,8 @@ export const LABEL_RENDER_ORDER = 1;
  *   disc, so the ring or the glow, where it reaches them, shows round the number and not through it.
  * - `renderOrder`: raise it over a glow that the scene draws late (the moonbeam's 3), so the glow can't wash a
  *   label out where it passes over it. Pieces in front of a label still hide it: the label still tests depth.
+ * - `solid`: every label stands on the solid disc, for a board whose ground is too light for the soft one, and the
+ *   labels `strong` picks get Hint's gold band round their disc (LABEL_BAND), so what Hint names still stands out.
  * - `minPx`: the smallest a label may be on the screen, across its narrower way, in page pixels. A label lying
  *   on the ground far off is seen flattened as well as small; one that comes out smaller than this, far off or on
  *   a small screen, grows until its narrower way reaches it, about its own middle. Nearer labels keep `size`.
@@ -122,6 +139,7 @@ export function PlaceLabels({
   strong = never,
   renderOrder = LABEL_RENDER_ORDER,
   minPx = 0,
+  solid = false,
 }: {
   labels: PlaceLabel[];
   size: number;
@@ -130,11 +148,21 @@ export function PlaceLabels({
   strong?: (label: PlaceLabel) => boolean;
   renderOrder?: number;
   minPx?: number;
+  solid?: boolean;
 }) {
-  const soft = useLabelTextures(labels.map((l) => l.text), false);
-  const solid = useLabelTextures(labels.filter(strong).map((l) => l.text), true);
+  const soft = useLabelTextures(solid ? [] : labels.map((l) => l.text), false);
+  const onSolid = useLabelTextures((solid ? labels : labels.filter(strong)).map((l) => l.text), true);
   const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const gold = useMemo(() => new THREE.RingGeometry(LABEL_BAND.inner, LABEL_BAND.gold, 48), []);
+  const edge = useMemo(() => new THREE.RingGeometry(LABEL_BAND.gold, LABEL_BAND.outer, 48), []);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      gold.dispose();
+      edge.dispose();
+    },
+    [geometry, gold, edge],
+  );
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const pts = useMemo(() => [0, 1, 2, 3].map(() => new THREE.Vector3()), []);
   useFrame(({ camera, size: screen }) => {
@@ -157,22 +185,37 @@ export function PlaceLabels({
   });
   return (
     <group>
-      {labels.map((l, i) => (
-        <mesh
-          key={`${l.text}@${l.position.join(',')}`}
-          ref={(m) => void (meshes.current[i] = m)}
-          name={PLACE_LABEL}
-          userData={{ text: l.text, strong: strong(l), word: l.word }}
-          position={l.position}
-          rotation={rotation}
-          scale={size}
-          geometry={geometry}
-          raycast={noHit}
-          renderOrder={renderOrder}
-        >
-          <meshBasicMaterial map={(strong(l) ? solid : soft).get(l.text)?.texture} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
-        </mesh>
-      ))}
+      {labels.map((l, i) => {
+        const named = strong(l);
+        const look = solid ? (named ? 'banded' : 'solid') : named ? 'solid' : 'soft';
+        return (
+          <mesh
+            key={`${l.text}@${l.position.join(',')}`}
+            ref={(m) => void (meshes.current[i] = m)}
+            name={PLACE_LABEL}
+            userData={{ text: l.text, strong: named, look, word: l.word }}
+            position={l.position}
+            rotation={rotation}
+            scale={size}
+            geometry={geometry}
+            raycast={noHit}
+            renderOrder={renderOrder}
+          >
+            <meshBasicMaterial map={(solid || named ? onSolid : soft).get(l.text)?.texture} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
+            {/* Drawn just before the label (the band lies outside its disc), after Hint's rings. */}
+            {look === 'banded' && (
+              <>
+                <mesh name={PLACE_LABEL_BAND} geometry={gold} raycast={noHit} renderOrder={renderOrder - 0.5}>
+                  <meshBasicMaterial color={HINT_GOLD} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
+                </mesh>
+                <mesh name={PLACE_LABEL_BAND} geometry={edge} raycast={noHit} renderOrder={renderOrder - 0.5}>
+                  <meshBasicMaterial color={LABEL_BAND.edge} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
+                </mesh>
+              </>
+            )}
+          </mesh>
+        );
+      })}
     </group>
   );
 }
