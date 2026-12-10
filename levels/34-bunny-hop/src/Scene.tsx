@@ -138,9 +138,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
     <group>
       <Hollow clearing={6.2} earth="#b7c46e" keepClear={LEAF_FREE} />
       {/* The burrows' numbers that the hint names them by. */}
-      {/* Every burrow the hint names stands on a solid disc: the two that Hint rings, over the rings, and the one it
-          leaps over, which has no ring but must read as well on the light grass ("Leap from burrow 4 over 2 into 1"). */}
-      <PlaceLabels labels={BURROW_LABELS} size={BURROW_LABEL_SIZE} rotation={BURROW_LABEL_TILT} strong={(l) => !!hinted && [hinted.from, hinted.over, hinted.to].some((b) => l.text === String(b + 1))} />
+      {/* Every number stands on a solid disc, at all times: on the light grass a soft one read at under 3 to 1. The
+          three burrows the hint names ("Leap from burrow 4 over 2 into 1") stand on Hint's gold instead: the two
+          that Hint rings, over the rings, and the one it leaps over, which has no ring of its own. */}
+      <PlaceLabels labels={BURROW_LABELS} size={BURROW_LABEL_SIZE} rotation={BURROW_LABEL_TILT} solid strong={(l) => !!hinted && [hinted.from, hinted.over, hinted.to].some((b) => l.text === String(b + 1))} />
       {/* the burrows: a ring of earth and a dark hole each */}
       {Array.from({ length: BURROWS }, (_, i) => (
         <group key={i} position={burrowPos(i)}>
