@@ -269,6 +269,9 @@ for (const t of TEXT) {
       for (const ipad of IPADS) {
         test(`level ${level.number} ${level.title} on an iPad, ${ipad.width} by ${ipad.height}`, async ({ page }) => {
           test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set to the iPad here');
+          // An iPad's screen is the slowest to draw in software: level 29's sixteen hints at 1366 by 1024 took over
+          // seven minutes, near the usual limit, with other tests beside them.
+          test.setTimeout(900_000);
           await page.setViewportSize(ipad);
           await playOffPieces(page, level, t.body, t.name);
         });

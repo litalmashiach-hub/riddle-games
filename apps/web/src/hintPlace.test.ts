@@ -386,6 +386,26 @@ describe('seatSpare and seatLeast', () => {
     expect(smaller.lane).toBeNull();
   });
 
+  it('keeps the words at the bottom between a corner control and the pieces, the gap from each', () => {
+    // Level 22 at 667 by 375, at the standard size: the glass panel round Undo, Redo and Restart at the left, the
+    // stack in the middle down to the bottom edge, and a short hint.
+    const panel = box(12, 215, 72, 367);
+    const stack = box(236, 12, 472, 372);
+    const short = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? room).right - (lane ?? room).left;
+      const long = (190 * size) / 16;
+      const lines = Math.ceil(long / (width - 32));
+      const wideBy = lines > 1 ? width : long + 32;
+      const left = (lane ?? room).left + (width - wideBy) / 2;
+      const height = lines * size * 1.5 + 16;
+      return { own: box(left, 363 - height, left + wideBy, 363 + HINT_SLIDE), lines };
+    };
+    const found = seatSpare(short, 16, 16, [panel, box(535, 291, 655, 367)], [stack], highest, { left: 73, right: 594 }, wide, CLEAR_GAP, 16)!;
+    expect(found.clear).toBe(true);
+    expect(found.at.lift).toBe(0);
+    expect(found.at.lane).toEqual({ left: panel.right + CLEAR_GAP, right: stack.left - CLEAR_GAP });
+  });
+
   it('measures each layout once', () => {
     const asked = new Map<string, number>();
     const counted = (size: number, lane: Lane | null) => {
