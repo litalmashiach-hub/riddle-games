@@ -317,7 +317,7 @@ test('level 11: a name label that is back after a crossing stays put while the o
   expect(faults).toEqual([]);
 });
 
-test('level 11: a name label that comes back after a crossing is clear of the others from the moment it is in the page', async ({ page }) => {
+test('level 11: a name label that comes back after a crossing is clear of the others, and where it stays, from the moment it is in the page', async ({ page }) => {
   test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
   // Each label is built by its own root, between frames, and the label spreader places it on the next frame. A touch
   // can land in between: a label that stood for that moment at its own spot, over a label already back, took a tap
@@ -333,8 +333,8 @@ test('level 11: a name label that comes back after a crossing is clear of the ot
   await expect(page.getByRole('button', { name: 'Dad', exact: true })).toBeEnabled();
   await page.waitForTimeout(1000);
   await page.evaluate((all) => {
-    const w = window as unknown as { __arrivals: { looked: number; over: string[] } };
-    w.__arrivals = { looked: 0, over: [] };
+    const w = window as unknown as { __arrivals: { looked: number; over: string[]; at: Record<string, { x: number; y: number }> } };
+    w.__arrivals = { looked: 0, over: [], at: {} };
     const pill = (b: Element) => b.querySelector<HTMLElement>(':scope > span:not([aria-hidden])');
     // On, and drawn: not switched off, not hidden (a rider's label while they hop home), not marked off.
     const on = (b: HTMLButtonElement) => !b.disabled && getComputedStyle(b).visibility !== 'hidden' && !b.closest('[data-off]');
@@ -348,6 +348,7 @@ test('level 11: a name label that comes back after a crossing is clear of the ot
             if (!(b instanceof HTMLButtonElement) || !name || !all.includes(name) || !on(b)) continue;
             w.__arrivals.looked++;
             const a = pill(b)!.getBoundingClientRect();
+            w.__arrivals.at[name] = { x: a.left, y: a.top };
             for (const n of all) {
               const o = n === name ? null : document.querySelector<HTMLButtonElement>(`button[aria-label="${n}"]`);
               if (!o || !on(o)) continue;
@@ -369,9 +370,25 @@ test('level 11: a name label that comes back after a crossing is clear of the ot
       { timeout: 30_000 },
     );
     await page.waitForTimeout(1000);
-    const { over } = await page.evaluate(() => (window as unknown as { __arrivals: { over: string[] } }).__arrivals);
-    faults.push(...over.splice(0).map((f) => `crossing ${i + 1}: ${f}`));
-    await page.evaluate(() => ((window as unknown as { __arrivals: { over: string[] } }).__arrivals.over = []));
+    // And each came in where it stays. Its place is worked out while it is away, so the moment it is in the page it is
+    // where it will stand: one that came in at its place of before the crossing (Dad's, 11 to 64 pixels off, on most
+    // crossings) stood there until the next frame, and where two came back before that frame, over another label.
+    const { over, moved } = await page.evaluate((all) => {
+      const w = window as unknown as { __arrivals: { over: string[]; at: Record<string, { x: number; y: number }> } };
+      const moved: string[] = [];
+      for (const [n, at] of Object.entries(w.__arrivals.at)) {
+        const b = document.querySelector(`button[aria-label="${n}"] > span:not([aria-hidden])`);
+        if (!b || !all.includes(n)) continue;
+        const r = b.getBoundingClientRect();
+        const d = Math.hypot(r.left - at.x, r.top - at.y);
+        if (d > 3) moved.push(`${n}'s label came in ${d.toFixed(0)} pixels from where it stays`);
+      }
+      const out = { over: w.__arrivals.over, moved };
+      w.__arrivals.over = [];
+      w.__arrivals.at = {};
+      return out;
+    }, spoken);
+    faults.push(...over.map((f) => `crossing ${i + 1}: ${f}`), ...moved.map((f) => `crossing ${i + 1}: ${f}`));
   }
   const { looked } = await page.evaluate(() => (window as unknown as { __arrivals: { looked: number } }).__arrivals);
   // After every crossing every label but the riders' (at most two, which come in hidden and are shown once they
