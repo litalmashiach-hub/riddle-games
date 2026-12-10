@@ -580,7 +580,7 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   return (
     <motion.div
       ref={cover}
-      className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/55 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+      className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/55 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] windowed:pt-[max(0.75rem,env(safe-area-inset-top),var(--window-controls-top,0px))]"
       style={{ pointerEvents: present ? undefined : 'none' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

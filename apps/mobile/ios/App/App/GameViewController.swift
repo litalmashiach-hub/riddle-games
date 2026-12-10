@@ -86,6 +86,84 @@ class GameViewController: CAPBridgeViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         launchCover?.frame = view.bounds
+        tellPageAboutWindow()
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        tellPageAboutWindow()
+    }
+
+    // A resized window: also once the resize has settled, when the window's controls have their new place.
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.tellPageAboutWindow() }
+    }
+
+    // MARK: A resized window (iPadOS 26 and later)
+    //
+    // With the iOS 27 SDK an iPad lets the player resize the game's window, whatever Info.plist asks. The window's own
+    // controls (the three dots at its top left) then sit over the page, and WebKit leaves them out of the CSS
+    // safe-area insets. So the page is told here, on <html>: `data-windowed` while UIKit reports real room for those
+    // controls, and where they end, as `--window-controls-left` (the x beside them) and `--window-controls-top` (the y
+    // below them), in CSS pixels. On iPhone, before iPadOS 26 and with "Full Screen Apps" the page is told nothing and
+    // stays as it was. index.css and the `windowed:` styles use them. See docs/ios-app.md.
+
+    /// What the page was last told, so that it is told again only when that changes.
+    private var toldPage = WindowRoom.unmarked
+    private var pageWatch: NSKeyValueObservation?
+
+    private struct WindowRoom: Equatable {
+        var windowed: Bool
+        var left: Int
+        var top: Int
+        static let unmarked = WindowRoom(windowed: false, left: 0, top: 0)
+    }
+
+    /// Less than this, in points, is a window's rounded corner, not its controls: with "Full Screen Apps" UIKit reports
+    /// 6 by 6, in a window with the dots 66 by 43 past the plain safe area (iOS 27.2 simulator).
+    private static let controlsRoom: CGFloat = 16
+
+    private func windowRoom() -> WindowRoom {
+        // Only an iPad's window has controls over its corner. Neither the scene's `isFullScreen` nor its screen's size
+        // can tell: the first answers false on iPhones and with "Full Screen Apps" too, the second is the window's own
+        // size in a resized window (both seen with the iOS 27 SDK). So the page is marked only where UIKit's
+        // corner-adapted safe area, sideways or downwards, gives real room past the plain one.
+        guard traitCollection.userInterfaceIdiom == .pad, #available(iOS 26.0, *) else { return .unmarked }
+        let plain = view.safeAreaLayoutGuide.layoutFrame
+        let beside = view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)).layoutFrame
+        let below = view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).layoutFrame
+        guard beside.minX - plain.minX >= Self.controlsRoom || below.minY - plain.minY >= Self.controlsRoom else {
+            return .unmarked
+        }
+        var room = WindowRoom(windowed: true, left: 0, top: 0)
+        if beside.minX > plain.minX + 0.5 { room.left = Int(beside.minX.rounded(.up)) }
+        if below.minY > plain.minY + 0.5 { room.top = Int(below.minY.rounded(.up)) }
+        return room
+    }
+
+    /// Tells the page about the window, when it has changed, or always with `again` (a page that has just loaded).
+    private func tellPageAboutWindow(again: Bool = false) {
+        guard let webView = webView else { return }
+        if pageWatch == nil {
+            // A page that loads again (after WebKit's process was ended, say) starts with a plain <html>.
+            pageWatch = webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
+                guard !webView.isLoading else { return }
+                DispatchQueue.main.async { self?.tellPageAboutWindow(again: true) }
+            }
+        }
+        let room = windowRoom()
+        guard again || room != toldPage, !webView.isLoading, webView.url != nil else { return }
+        toldPage = room
+        let script: String
+        if room.windowed {
+            let left = room.left > 0 ? "s.setProperty('--window-controls-left','\(room.left)px');" : "s.removeProperty('--window-controls-left');"
+            let top = room.top > 0 ? "s.setProperty('--window-controls-top','\(room.top)px');" : "s.removeProperty('--window-controls-top');"
+            script = "(function(r){var s=r.style;r.setAttribute('data-windowed','');\(left)\(top)})(document.documentElement)"
+        } else {
+            script = "(function(r){var s=r.style;r.removeAttribute('data-windowed');s.removeProperty('--window-controls-left');s.removeProperty('--window-controls-top');})(document.documentElement)"
+        }
+        webView.evaluateJavaScript(script, completionHandler: nil)
     }
 
     private func uncover() {
