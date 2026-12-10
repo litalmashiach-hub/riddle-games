@@ -350,7 +350,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
       {phase === 'huff' && <ComicWord position={[failPlan.start[0], 1.5, failPlan.start[2]]} text="QUACK!!" color="#fff36b" />}
       {phase === 'slip' && <ComicWord position={[failPlan.perch[0], 1.4, failPlan.perch[2]]} text="WHOOPS!" color="#7ef0ff" tilt={8} />}
       {(phase === 'splash' || phase === 'after') && <ComicWord position={[failPlan.splash[0], 1.5, failPlan.splash[2]]} text="SPLOOSH!" color="#9be7ff" />}
-      {phase === 'after' && <ComicWord position={[DUCKLING_HOME[1][0], 0.9, DUCKLING_HOME[1][2]]} text="hee hee!" color="#ffe14d" size={28} tilt={-4} keepOnScreen />}
+      {phase === 'after' && <ComicWord position={[DUCKLING_HOME[1][0], 0.9, DUCKLING_HOME[1][2]]} text="hee hee!" color="#ffe14d" size={28} tilt={-4} keepOnScreen besideCard />}
       <FocusCam target={[failPlan.splash[0] * 0.6, 0.2, EXIT_Z + 0.4]} active={phase !== null} closer={0.72} />
 
       <Burst trigger={splashBurst} position={[failPlan.splash[0], 0.1, failPlan.splash[2]]} colors={['#bfefff', '#7fd8ff', '#ffffff', '#5fb24f']} power={0.55} size={0.8} count={120} />
