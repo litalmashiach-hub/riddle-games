@@ -1,0 +1,56 @@
+name: QA iPad window controls after the mend, iPad on iOS 26 (test only)
+
+# TEST ONLY, never for merging (second separate check of #242, at f5c439b after the mend). Round 2 lost its runner
+# while an iPad ran in iOS 26. This runs only that: the fix with the test-only probe, built with Xcode 26.6, in an
+# iPad simulator on the newest iOS 26 runtime, and saves the probe's lines every two minutes to the results branch
+# so that a lost runner still leaves them. Unsigned, no secrets, nothing published.
+
+on:
+  push:
+    branches: ['test/ipad-window-controls-U5w19-r3']
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  ipad26:
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      SAVE_JOB: r3-ipad26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          cp .github/u5w19/*.sh "$RUNNER_TEMP/"; chmod +x "$RUNNER_TEMP"/*.sh
+          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i ipad
+      - name: The fix with the probe, for the simulator with Xcode 26.6
+        run: |
+          bash "$RUNNER_TEMP/probe.sh" "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE" fix26
+      - name: Run in an iPad on iOS 26
+        timeout-minutes: 90
+        run: |
+          set -u
+          ditto -x -k apps/fix26.zip apps/fix26
+          RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[-1]["identifier"])')"
+          echo "runtime $RT"
+          LIVE="$RUNNER_TEMP/live-ipad26.txt"
+          ( while true; do sleep 120; { echo "live $(date -u +%T)"; tail -n 60 "$RUNNER_TEMP/probe.txt" 2>/dev/null; } > "$LIVE"; "$RUNNER_TEMP/save.sh" "$LIVE" "$SAVE_JOB" > /dev/null 2>&1; done ) &
+          for T in iPad-A16 iPad-10th-generation; do
+            U=$(xcrun simctl create "u5w19 $T" "com.apple.CoreSimulator.SimDeviceType.$T" "$RT") || { echo "RESULT no device $T"; continue; }
+            echo "booting $T $(date -u +%T)"
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1; echo "booted $(date -u +%T)"; sleep 20
+            RUN_SECONDS=150 "$RUNNER_TEMP/run.sh" fix26 "$PWD/apps/fix26/App.app" "$U" "${RT##*.}-$T"
+            break
+          done
