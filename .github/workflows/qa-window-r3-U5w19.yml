@@ -1,7 +1,7 @@
 name: QA iPad window controls after the mend, iPad on iOS 26 (test only)
 
 # TEST ONLY, never for merging (second separate check of #242, at f5c439b after the mend). Round 2 lost its runner
-# while an iPad ran in iOS 26. This runs only that: the fix with the test-only probe, built with Xcode 26.6, in an
+# while an iPad ran in iOS 26. This runs only that, with Windowed Apps turned on in the simulator: the fix with the test-only probe, built with Xcode 26.6, in an
 # iPad simulator on the newest iOS 26 runtime, and saves the probe's lines every two minutes to the results branch
 # so that a lost runner still leaves them. Unsigned, no secrets, nothing published.
 
@@ -50,7 +50,11 @@ jobs:
           for T in iPad-A16 iPad-10th-generation; do
             U=$(xcrun simctl create "u5w19 $T" "com.apple.CoreSimulator.SimDeviceType.$T" "$RT") || { echo "RESULT no device $T"; continue; }
             echo "booting $T $(date -u +%T)"
-            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1; echo "booted $(date -u +%T)"; sleep 20
-            RUN_SECONDS=150 "$RUNNER_TEMP/run.sh" fix26 "$PWD/apps/fix26/App.app" "$U" "${RT##*.}-$T"
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1; echo "booted $(date -u +%T)"
+            xcrun simctl spawn "$U" defaults write com.apple.springboard SBChamoisWindowingEnabled -bool YES
+            xcrun simctl shutdown "$U"; xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1; echo "rebooted $(date -u +%T)"
+            xcrun simctl spawn "$U" defaults read com.apple.springboard 2>/dev/null | grep -E "Chamois|Medusa|Windowing" || true
+            sleep 20
+            RUN_SECONDS=150 "$RUNNER_TEMP/run.sh" fix26 "$PWD/apps/fix26/App.app" "$U" "${RT##*.}-$T-windowed-apps"
             break
           done
