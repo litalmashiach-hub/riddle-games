@@ -15,7 +15,18 @@ for N in "${NAMES[@]}"; do
   TYPE_NAME="${N#u26 }"
   TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t=[t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']=='$TYPE_NAME']; print(t[0] if t else '')")
   [ -z "$TYPE" ] && { echo "no device type $TYPE_NAME"; continue; }
-  if U=$(xcrun simctl create "$N" "$TYPE" "$RT"); then echo "RESULT made $N ($TYPE) on $RT: $U"; exit 0; fi
+  if U=$(xcrun simctl create "$N" "$TYPE" "$RT"); then
+    echo "RESULT made $N ($TYPE) on $RT: $U"
+    # The simulator on iOS 26 starts in Full Screen Apps, and its Settings app has no Multitasking page to change
+    # that by touches (first run of this branch): the window mode is set in SpringBoard's settings, then a restart.
+    if [ -n "${WINDOWING:-}" ]; then
+      xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -n 1
+      for KV in $WINDOWING; do xcrun simctl spawn "$U" defaults write com.apple.springboard "${KV%%=*}" -bool "${KV#*=}"; done
+      echo "RESULT springboard window keys: $(xcrun simctl spawn "$U" defaults read com.apple.springboard 2>/dev/null | grep -E 'Chamois|Medusa|Windowing' | tr -s ' \n' ' ')"
+      xcrun simctl shutdown "$U"
+    fi
+    exit 0
+  fi
 done
 echo "RESULT could not make any of $SIM on $RT"
 exit 1
