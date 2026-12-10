@@ -59,14 +59,15 @@ env:
 
 jobs:
   testflight:
-    # Capacitor 8 needs Xcode 26 or newer, and Apple takes uploads only from Xcode 26 and the iOS 26 SDK.
-    runs-on: macos-26
+    # Capacitor 8 needs Xcode 26 or newer, and from April 2027 Apple takes uploads only from Xcode 27 and the
+    # iOS 27 SDK. GitHub has Xcode 27 on its separate xcode-27 image (arm64), not on macos-26.
+    runs-on: xcode-27
     timeout-minutes: 60
     # Xcode is pinned, not left to the runner image's default, so a change of that default can't change the SDK
-    # the app is built with. 26.6 is on GitHub's macos-26 image (actions/runner-images, macos-26 Readme).
+    # the app is built with. 27.2 is on GitHub's xcode-27 image (Xcode 27.2, build 27B52, iOS 27.2 SDK).
     env:
-      XCODE_VERSION: "26.6"
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      XCODE_VERSION: "27.2"
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       # Actions are pinned to the commit of the tag named beside each, since this job later holds the owner's keys.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
