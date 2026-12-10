@@ -84,13 +84,18 @@ team's workspace, so this run is how a change to the iOS project is proven.
 - No status bar; the page keeps clear of the notch and home bar with CSS safe-area insets.
 - A resized iPad window (iPadOS 26 and later, built with the iOS 27 SDK): the window's own controls, the dots at its
   top left, sit over the page, and WebKit leaves them out of the CSS safe-area insets. `GameViewController.swift`
-  therefore marks `<html>` with `data-windowed` while the window doesn't fill the screen (`isFullScreen`), and says where the
-  controls end, measured with UIKit's corner-adapted safe area: `--window-controls-left` (the x beside them) and
-  `--window-controls-top` (the y below them), in CSS pixels. The page's `windowed:` styles (`index.css`) move the map
-  title, the home button and the About screen's back button right of the controls, keep the rules, win and lose
-  cards below them, and let the map title get smaller in a narrow window, so that it stays clear of the star count
-  with the largest text. Full screen, on iPhone and on the website nothing is set and nothing changes.
-  `e2e/tests/ipad-window-controls.spec.ts` plays the marks in Chromium.
+  therefore marks `<html>` with `data-windowed` whenever the window scene isn't full screen (`isFullScreen`), and says
+  where the controls end, measured with UIKit's corner-adapted safe area: `--window-controls-left` (the x beside them)
+  and `--window-controls-top` (the y below them), in CSS pixels. The page's `windowed:` styles (`index.css`) move the
+  map title, the home button and the About screen's back button right of the controls, keep the rules, win and lose
+  cards below them, put the first-play guide's words below the top bar in a short window, and let the map title get
+  smaller in a narrow window, so that it stays clear of the star count with the largest text. Each move is a `max()`
+  with the old place, so a small room moves nothing, and the guide and title rules only act in windows no full-screen
+  iPad has (at most 500 points tall, or narrower than the title). Seen in the iOS 27.2 simulator: in a resized window the scene's
+  screen reports the window's own size, so the window can't be told from the screen by size; `isFullScreen` was false
+  with "Full Screen Apps" too, where UIKit gave only 6 points of room, so nothing moved; with "Windowed Apps" and the
+  window at full size UIKit gave the full room (66 by 53), so the home button steps right there too. On iPhone and on
+  the website nothing is set and nothing changes. `e2e/tests/ipad-window-controls.spec.ts` plays the marks in Chromium.
 - No page scroll, bounce or pinch zoom of the page (`GameViewController.swift`, `capacitor.config.ts`);
   text selection and long-press menus are already off in the game's CSS.
 - Launch screen: `Base.lproj/LaunchScreen.storyboard` showing the `Splash` image on the game's dark blue.
