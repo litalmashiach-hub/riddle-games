@@ -8,6 +8,13 @@
 /* The words have grown with the player's text size setting (textSize.ts): for the few layouts that change then. */
 @custom-variant grown (&:where(html[data-text-grow]:not([data-text-grow='1']) *));
 
+/*
+ * The app in a resized iPad window (iOS 27 SDK): GameViewController.swift sets `data-windowed` on <html>, and where the
+ * window's own controls (the dots at its top left) end, as `--window-controls-left` and `--window-controls-top`.
+ * Full screen, on iPhone and on the website none of them is set, and these styles do nothing. See docs/ios-app.md.
+ */
+@custom-variant windowed (&:where(html[data-windowed] *));
+
 @theme {
   --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
   --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
@@ -88,6 +95,10 @@ canvas {
   padding-top: max(0.75rem, env(safe-area-inset-top));
   padding-left: max(0.75rem, env(safe-area-inset-left));
   padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+/* In a resized window, the home button steps right of the window's controls. */
+html[data-windowed] .safe-top {
+  padding-left: max(0.75rem, env(safe-area-inset-left), var(--window-controls-left, 0px));
 }
 
 .glass {
