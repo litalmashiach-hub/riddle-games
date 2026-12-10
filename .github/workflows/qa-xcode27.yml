@@ -1,0 +1,160 @@
+name: QA Xcode 27 build and resized-window play (test only)
+
+# TEST ONLY, never for merging. Copied to test/rules-card-Vmrr1 (with the fix). Before: test/ipad-window-controls-VvjXm (the iPad window-controls fix, on the first
+# update's newest head with the Xcode 27 build setup of test/xcode27-latest-update-5jgt1). Before that: branches test/xcode27-5jgt1 (launch head 27fabe0 + the build tools of #206) and
+# test/xcode27-update-5jgt1 (first update 4402ee9 + the same tools): the app built with Xcode 27 and the iOS 27 SDK
+# on GitHub's Xcode 27 runner, as a device archive (unsigned) and for the simulator with the read-only test hooks,
+# then played by real touches (e2e/app, Appium with XCUITest) in iOS 27 simulators: a small and a large iPhone and
+# an iPad, the iPad also in resized windows (Settings > Multitasking & Gestures > Windowed Apps, then a drag on the
+# window's corner). Results go to the branch <this branch>-out, one folder per job. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/rules-card-Vmrr1']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-xcode27-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  RUNNER_LABEL: xcode-27
+  XCODE_VERSION: "27.2"
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "matrix=$(jq -c '.' e2e/app/xcode27-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/xcode27-plan.json
+
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode, simulators and Mac on this runner
+        run: |
+          sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          ls -d /Applications/Xcode* || true
+          e2e/app/xcode27-pick.sh; unset DEVELOPER_DIR
+          xcodebuild -version
+          xcrun simctl help | head -n 60
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -iE "ipad|iphone"
+          xcrun simctl list devices available
+      - name: UIKit's window-corner layout API in this SDK (what GameViewController.swift calls)
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          find "$SDK/System/Library/Frameworks/UIKit.framework" -name "*.swiftinterface" | head -n 3
+          grep -rhn -i "cornerAdaptation\|struct LayoutRegion\|func layoutGuide(for\|func edgeInsets(for\|AdaptivityAxis" "$SDK/System/Library/Frameworks/UIKit.framework" 2>/dev/null | cut -c1-300 | head -n 40 || true
+          grep -rhn -i "cornerAdaptation\|UIViewLayoutRegion" "$SDK/System/Library/Frameworks/UIKit.framework/Headers" 2>/dev/null | cut -c1-300 | head -n 40 || true
+          grep -rhn "isFullScreen" "$SDK/System/Library/Frameworks/UIKit.framework" 2>/dev/null | cut -c1-300 | head -n 10 || true
+      - name: Device archive for the App Store, unsigned (Release, iOS 27 SDK)
+        run: |
+          set -o pipefail
+          pnpm ios:sync
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/archive/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO archive 2>&1 | tee build-archive.log | grep -E "warning:|error:|ARCHIVE|BUILD" | sort | uniq -c | sort -rn | head -n 80
+          APP=build/archive/App.xcarchive/Products/Applications/App.app
+          test -d "$APP"
+          plutil -p "$APP/Info.plist" | grep -E "DTSDK|DTXcode|DTPlatform|MinimumOS|UIRequiresFullScreen|Orientations|LaunchStoryboard|CFBundleIdentifier" -A3 || true
+          otool -l "$APP/App" | grep -A4 LC_BUILD_VERSION | head -n 12
+          ls "$APP/Frameworks" || true
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the test app for the simulator (Release, iOS 27 SDK)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "warning:|error:|BUILD" | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist | grep -E "DTSDK|DTXcode|UIRequiresFullScreen"
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  play:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: xcode-27
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PLAN: ${{ toJSON(matrix) }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Xcode
+        run: |
+          e2e/app/xcode27-pick.sh; unset DEVELOPER_DIR
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Text size before the app starts
+        if: ${{ matrix.text != '' && matrix.text != null }}
+        run: echo "TEXT_SIZE=${{ matrix.text }}" >> "$GITHUB_ENV"
+      - name: Play in the simulator
+        timeout-minutes: 185
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: |
+          e2e/app/ipad-job.sh summary || true
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          grep -hE "resize|windowed|calibration|KEPT|CHANGED" "out/$L/run-log.txt" | cut -c1-900 || true
+      - name: Small pictures of the resized windows, in the log
+        if: always()
+        run: |
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          for f in out/$L/shots/resize-*.jpg out/$L/shots/settings-*.jpg; do
+            [ -f "$f" ] || continue
+            sips -Z 640 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/p.jpg" >/dev/null
+            echo "-----BEGIN PREVIEW $(basename "$f" .jpg)-----"
+            base64 -i "$RUNNER_TEMP/p.jpg" | fold -w 120
+            echo "-----END PREVIEW-----"
+          done
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
