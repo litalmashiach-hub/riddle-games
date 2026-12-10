@@ -102,6 +102,17 @@ for (const size of SIZES)
 
 /** How long the tags are watched while nobody moves. */
 const STILL_MS = 10_000;
+/**
+ * Before the watch, the camera's fly-in, or the walkers' step off the bridge, and the tags' slide to their places
+ * end: the tags count as settled once none has moved for this long and this many frames on end. The game takes taps
+ * again before the walkers are off the bridge, and their step off lasts a set time, not a set number of frames: drawn
+ * in software at 1376 by 1032 with the largest text on a loaded machine (2 to 3 frames a second), the last tag came to
+ * rest 2.6 s after that, so a fixed 2.5 s wait sometimes watched the end of the step off.
+ */
+const SETTLE_MS = 1500;
+const SETTLE_FRAMES = 6;
+/** The longest wait for the tags to settle. Tags that never settle are not waited out: the watch then finds them moving. */
+const SETTLE_MAX_MS = 20_000;
 const STILL_SIZES = [
   { width: 667, height: 375, name: 'iPhone SE' },
   { width: 1376, height: 1032, name: 'iPad Pro 13-inch', largest: true },
@@ -112,8 +123,33 @@ for (const size of STILL_SIZES)
     await open(page, size, size.largest);
     await page.evaluate(READ_TAGS, SPOKEN);
     const still = async (where: string) => {
-      // The camera's fly-in, or the walkers' step off the bridge, and the tags' slide to their places.
-      await page.waitForTimeout(2500);
+      const settle = await page.evaluate(
+        async ([quietMs, quietFrames, maxMs]) => {
+          const w = window as any;
+          const key = () => w.__tags().map((t: any) => `${t.who}:${t.l.toFixed(1)},${t.t.toFixed(1)}`).join(';');
+          const start = performance.now();
+          let last = key();
+          let quietSince = start;
+          let quiet = 0;
+          return new Promise<{ settled: boolean; ms: number }>((done) => {
+            const frame = () => {
+              const now = performance.now();
+              const tags = key();
+              if (tags !== last) {
+                last = tags;
+                quietSince = now;
+                quiet = 0;
+              } else quiet++;
+              if (quiet >= quietFrames && now - quietSince >= quietMs) done({ settled: true, ms: Math.round(now - start) });
+              else if (now - start >= maxMs) done({ settled: false, ms: Math.round(now - start) });
+              else requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+          });
+        },
+        [SETTLE_MS, SETTLE_FRAMES, SETTLE_MAX_MS] as const,
+      );
+      console.log(`level 5 at ${size.width} by ${size.height}${size.largest ? ', largest text' : ''}, ${where}: tags ${settle.settled ? 'settled' : 'still moving'} after ${settle.ms} ms`);
       const moves = await page.evaluate(async (ms) => {
         const w = window as any;
         const key = () => w.__tags().map((t: any) => `${t.who}:${t.l.toFixed(1)},${t.t.toFixed(1)}`).join(';');
