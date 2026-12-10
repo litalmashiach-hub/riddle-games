@@ -81,7 +81,7 @@ class GameViewController: CAPBridgeViewController {
         let wt = window.transform, lt = window.layer.transform, st = window.layer.sublayerTransform
         p.append("tf \(n(wt.a)),\(n(wt.d)),\(n(wt.tx)),\(n(wt.ty)) layer \(n(lt.m11)),\(n(lt.m22)),\(n(lt.m41)),\(n(lt.m42)) sub \(n(st.m11)) cs \(n(window.contentScaleFactor)) ls \(n(window.layer.contentsScale))")
         let g = scene.effectiveGeometry
-        p.append("sysFrame \(r(g.systemFrame)) gOrient \(g.interfaceOrientation.rawValue) gMin \(sz(g.minimumSize)) gMax \(sz(g.maximumSize)) gRestr \(g.resizingRestrictions.rawValue)")
+        p.append("gOrient \(g.interfaceOrientation.rawValue)")  // systemFrame, sizes and restrictions: Mac Catalyst only
         if #available(iOS 26.0, *) {
             p.append("gSpace \(r(g.coordinateSpace.bounds)) gLocked \(g.isInterfaceOrientationLocked) gResizing \(g.isInteractivelyResizing)")
         }
