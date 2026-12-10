@@ -177,10 +177,18 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.ended]);
 
+  // The tip is tried once a level, as its rules card first closes. Opening and closing the rules later in the level
+  // never brings it, so it can't come in the middle of play (after H with the card up, then the hint closed).
+  const tipTried = useRef(false);
+  // Its 4.5 seconds run on if the rules open meanwhile: only leaving the level stops them, so it never stays up.
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(tipTimer.current), []);
   useEffect(() => {
+    if (showRules || tipTried.current) return;
+    tipTried.current = true;
     // Not in the app: it holds an iPhone sideways, so an upright window there is an iPad, which the words do not fit.
     // Not over a hint already up (H on a keyboard works with the rules card up): it is kept for the next level.
-    if (APP_SHELL || showRules || hintUp.current || !window.matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return;
+    if (APP_SHELL || hintUp.current || !window.matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return;
     try {
       if (sessionStorage.getItem('riddle-rotate-tip')) return;
       sessionStorage.setItem('riddle-rotate-tip', '1');
@@ -188,8 +196,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
       /* private mode: show it anyway */
     }
     setRotateTip(true);
-    const t = setTimeout(() => setRotateTip(false), 4500);
-    return () => clearTimeout(t);
+    tipTimer.current = setTimeout(() => setRotateTip(false), 4500);
   }, [showRules]);
   // The tip steps down below what a level pins under the top bar (level 5's clock, level 12's ledger), which stays put.
   const rotateTipHolder = useRef<HTMLDivElement>(null);
@@ -340,7 +347,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
             <HomeIcon />
           </Button>
           <div data-hud-panel className="glass-readout hidden rounded-2xl px-4 py-1.5 sm:block short:hidden">
-            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">{`${noun} ${level.number} · ${look.name}`}</div>
+            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">{`${noun} ${level.number} · ${level.placeName ?? look.name}`}</div>
             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
           </div>
         </div>
@@ -448,7 +455,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
               </>
             }
           >
-            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>{`${noun} ${level.number} · ${look.name}`}</div>
+            <div className="text-xs font-bold uppercase tracking-widest" style={{ color: look.accent }}>{`${noun} ${level.number} · ${level.placeName ?? look.name}`}</div>
             <h2 className="mt-1 font-display text-3xl font-bold short:text-2xl">{level.title}</h2>
             <ul className="mt-4 space-y-2 text-left short:mt-3 short:space-y-1.5 short:text-15 short:leading-snug">
               {level.instructions.map((t, i) => (

@@ -45,6 +45,8 @@ export function noseToNose(s: State): number[] {
 }
 
 const NAME: Record<'G' | 'O', string> = { G: 'green', O: 'orange' };
+/** Which way each team faces, and so goes. */
+const WAY: Record<'G' | 'O', string> = { G: 'right', O: 'left' };
 
 /** The loss card's words when nobody can hop at all. */
 export const STUCK = 'The frogs are stuck nose to nose and nobody can hop! BONK!';
@@ -100,7 +102,10 @@ export function makeRules(start: State): RiddleRules<State, Move> {
     describeMove(m, s) {
       const c = s[m.from] as 'G' | 'O';
       const other = c === 'G' ? 'O' : 'G';
-      return isJump(s, m) ? `The ${NAME[c]} frog on pad ${m.from + 1} leaps over the ${NAME[other]} frog` : `The ${NAME[c]} frog on pad ${m.from + 1} hops forward`;
+      // The way it goes, not only its colour: the green and orange frogs are one grey for a player who can't tell
+      // the two apart, but the green ones face right and the orange ones left, and a frog only goes the way it looks.
+      const way = WAY[c];
+      return isJump(s, m) ? `The ${NAME[c]} frog on pad ${m.from + 1} leaps ${way} over the ${NAME[other]} frog` : `The ${NAME[c]} frog on pad ${m.from + 1} hops ${way}`;
     },
     // Spoken after every hop (apps/web/src/movesList.ts): every pad, left to right, numbered as the buttons
     // number them. The hint's words already do as button names. "Pads 1 to 7: green, green, empty, green, …"

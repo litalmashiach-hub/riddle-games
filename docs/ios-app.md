@@ -174,6 +174,45 @@ iPhone sizes (one request, about two seconds after the fifth riddle's card, on a
 on the first day, after a replay or once the card is left), and checks that the website makes no call and that none
 of its scripts holds the request.
 
+## The optional age check
+
+**Off.** A check of the player's age with Apple's Declared Age Range API, built so that it can be switched on in an
+update if the owner decides a US state law (Texas, Utah, Louisiana; California's from 1 January 2027) covers the
+game. Whether one does is the owner's legal decision, not the code's. The switch is `AGE_CHECK` in
+`apps/mobile/ios/AgeCheck.xcconfig`, and it is `NO`.
+
+**Off, nothing changes.** No age code is compiled into the app (`AgeRangePlugin.swift` and its registration sit
+inside `#if AGE_CHECK`), no framework is linked, no entitlement is asked for (`CODE_SIGN_ENTITLEMENTS` stays empty),
+and the game's page holds none of it: the page's build reads the same file and leaves `apps/web/src/ageCheck.ts` out
+(`releaseChecks.ts` fails a build that holds it). Nothing is shown, stored or sent. The website never has it, whatever
+the switch says. `apps/web/src/ageCheck.test.ts` and `apps/mobile/src/ageCheck.test.ts` check all of this.
+
+**On, what the app does.** Once per launch, about a second after the first screen has drawn and while the game is in
+front, the page asks the app's own `AgeRange` plugin, which:
+
+- on iOS before 26.2 asks nothing and answers "unavailable" (Apple's eligibility check is new in 26.2);
+- asks iOS whether the player's region requires age assurance (`isEligibleForAgeFeatures`). If not, it asks nothing
+  more and shows nothing: that is every player outside the regions Apple applies it to;
+- if so, asks for the age range with gates 13, 16 and 18 (the bands Texas names; iOS may use the region's own),
+  anchored on the game's screen. iOS shows its own sheet, or in some regions answers without one. From iOS 26.4 it
+  also reads which duties apply (`requiredRegulatoryFeatures`) and passes them on.
+
+The game then holds the answer in memory until the app closes, and does nothing else with it: every part of the
+game suits every age band, and there are no accounts, chat, purchases, ads or links out to restrict. Declined,
+unavailable or failed, play goes on the same. Nothing is stored and nothing is sent by the game (iOS may talk to
+Apple to answer, as it does for any system service).
+
+**Not built.** The significant-change flow (Apple's `showSignificantUpdateAcknowledgment` for adults, PermissionKit's
+`SignificantAppUpdateTopic` for a parent's consent) and App Store Server Notifications (`RESCIND_CONSENT`, which needs
+a server; Apple itself stops the app launching when a parent withdraws consent). What counts as a significant change
+is the developer's call under each law, so these wait for the owner's decision.
+
+**To switch it on.** Set `AGE_CHECK = YES` in `AgeCheck.xcconfig` and change the first test in each of the two test
+files with it. In the Apple developer account, turn on the Declared Age Range capability for the app's identifier
+and make the provisioning profile again, or a signed build fails. Build with Xcode 26.2 or later. Then check the
+privacy policy's wording and the store's age-rating answer ("Age Assurance"), which today say the game asks no one's
+age, and test with Apple's sandbox age scenarios (Developer settings on the device) before an upload.
+
 ## The privacy manifest
 
 `apps/mobile/ios/App/App/PrivacyInfo.xcprivacy` is the app's privacy manifest. It is in the Xcode project's
@@ -187,7 +226,8 @@ resources, so it is copied to the top of the built `App.app`. It declares:
 Before the Preferences plugin the last list was empty, because that was true, not because it was skipped. Apple names five groups of such APIs:
 file timestamps, system boot time, disk space, active keyboards and `UserDefaults`. Apple asks an app to declare
 what its own code calls, and an SDK to declare its own calls in its own manifest. The app's four Swift files call
-none of them (the fourth, `RatingPlugin.swift`, calls StoreKit's rating request, which is not one of them). Capacitor and Cordova 8.6.2 carry their own manifests inside their frameworks, also with nothing
+none of them (the fourth, `RatingPlugin.swift`, calls StoreKit's rating request, which is not one of them). A fifth,
+`AgeRangePlugin.swift`, is compiled only with the age check on (above), and calls none of them either. Capacitor and Cordova 8.6.2 carry their own manifests inside their frameworks, also with nothing
 declared, and their sources call none either. The game's stars, settings and unfinished level are kept by the web view's
 `localStorage`, which is WebKit's own storage and not a call to `UserDefaults` by the app.
 

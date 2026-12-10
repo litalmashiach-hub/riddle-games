@@ -14,6 +14,10 @@ class GameViewController: CAPBridgeViewController {
         // The app's own plugin, the request for an App Store rating (RatingPlugin.swift). Registered here,
         // before the page loads, so that the page finds it as it finds the installed plugins.
         bridge?.registerPluginInstance(RatingPlugin())
+        #if AGE_CHECK
+        // The optional age check (AgeRangePlugin.swift), only when AgeCheck.xcconfig turns it on. Off, this is not compiled.
+        bridge?.registerPluginInstance(AgeRangePlugin())
+        #endif
         guard let webView = webView else { return }
         // No rubber-band bounce, no page scroll, no pinch zoom of the page.
         // (The 3D view has its own pinch, handled inside the game.)

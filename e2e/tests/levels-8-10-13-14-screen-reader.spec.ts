@@ -57,23 +57,23 @@ const PLANS: Plan[] = [
     number: 13,
     noun: 'hops',
     start: 'Pads 1 to 7: green, green, green, empty, orange, orange, orange.',
-    first: ['The green frog on pad 3 hops forward', 'The orange frog on pad 5 hops forward'],
+    first: ['The green frog on pad 3 hops right', 'The orange frog on pad 5 hops left'],
     steps: [
-      ['The green frog on pad 3 hops forward', 'Pads 1 to 7: green, green, empty, green, orange, orange, orange.'],
-      ['The orange frog on pad 5 leaps over the green frog', 'Pads 1 to 7: green, green, orange, green, empty, orange, orange.'],
-      ['The orange frog on pad 6 hops forward', 'Pads 1 to 7: green, green, orange, green, orange, empty, orange.'],
-      ['The green frog on pad 4 leaps over the orange frog', 'Pads 1 to 7: green, green, orange, empty, orange, green, orange.'],
-      ['The green frog on pad 2 leaps over the orange frog', 'Pads 1 to 7: green, empty, orange, green, orange, green, orange.'],
-      ['The green frog on pad 1 hops forward', 'Pads 1 to 7: empty, green, orange, green, orange, green, orange.'],
-      ['The orange frog on pad 3 leaps over the green frog', 'Pads 1 to 7: orange, green, empty, green, orange, green, orange.'],
-      ['The orange frog on pad 5 leaps over the green frog', 'Pads 1 to 7: orange, green, orange, green, empty, green, orange.'],
-      ['The orange frog on pad 7 leaps over the green frog', 'Pads 1 to 7: orange, green, orange, green, orange, green, empty.'],
-      ['The green frog on pad 6 hops forward', 'Pads 1 to 7: orange, green, orange, green, orange, empty, green.'],
-      ['The green frog on pad 4 leaps over the orange frog', 'Pads 1 to 7: orange, green, orange, empty, orange, green, green.'],
-      ['The green frog on pad 2 leaps over the orange frog', 'Pads 1 to 7: orange, empty, orange, green, orange, green, green.'],
-      ['The orange frog on pad 3 hops forward', 'Pads 1 to 7: orange, orange, empty, green, orange, green, green.'],
-      ['The orange frog on pad 5 leaps over the green frog', 'Pads 1 to 7: orange, orange, orange, green, empty, green, green.'],
-      ['The green frog on pad 4 hops forward', 'Solved in 15 hops!'],
+      ['The green frog on pad 3 hops right', 'Pads 1 to 7: green, green, empty, green, orange, orange, orange.'],
+      ['The orange frog on pad 5 leaps left over the green frog', 'Pads 1 to 7: green, green, orange, green, empty, orange, orange.'],
+      ['The orange frog on pad 6 hops left', 'Pads 1 to 7: green, green, orange, green, orange, empty, orange.'],
+      ['The green frog on pad 4 leaps right over the orange frog', 'Pads 1 to 7: green, green, orange, empty, orange, green, orange.'],
+      ['The green frog on pad 2 leaps right over the orange frog', 'Pads 1 to 7: green, empty, orange, green, orange, green, orange.'],
+      ['The green frog on pad 1 hops right', 'Pads 1 to 7: empty, green, orange, green, orange, green, orange.'],
+      ['The orange frog on pad 3 leaps left over the green frog', 'Pads 1 to 7: orange, green, empty, green, orange, green, orange.'],
+      ['The orange frog on pad 5 leaps left over the green frog', 'Pads 1 to 7: orange, green, orange, green, empty, green, orange.'],
+      ['The orange frog on pad 7 leaps left over the green frog', 'Pads 1 to 7: orange, green, orange, green, orange, green, empty.'],
+      ['The green frog on pad 6 hops right', 'Pads 1 to 7: orange, green, orange, green, orange, empty, green.'],
+      ['The green frog on pad 4 leaps right over the orange frog', 'Pads 1 to 7: orange, green, orange, empty, orange, green, green.'],
+      ['The green frog on pad 2 leaps right over the orange frog', 'Pads 1 to 7: orange, empty, orange, green, orange, green, green.'],
+      ['The orange frog on pad 3 hops left', 'Pads 1 to 7: orange, orange, empty, green, orange, green, green.'],
+      ['The orange frog on pad 5 leaps left over the green frog', 'Pads 1 to 7: orange, orange, orange, green, empty, green, green.'],
+      ['The green frog on pad 4 hops right', 'Solved in 15 hops!'],
     ],
   },
   {
@@ -167,9 +167,9 @@ for (const plan of PLANS) {
 
 test('level 13: a hop that dooms the row is said, and Undo brings the list back', async ({ page }) => {
   await open(page, 13);
-  await press(moves(page).getByRole('button', { name: 'The green frog on pad 3 hops forward', exact: true }));
+  await press(moves(page).getByRole('button', { name: 'The green frog on pad 3 hops right', exact: true }));
   await expect(said(page)).toHaveText('Pads 1 to 7: green, green, empty, green, orange, orange, orange.');
-  await press(moves(page).getByRole('button', { name: 'The green frog on pad 2 hops forward', exact: true }));
+  await press(moves(page).getByRole('button', { name: 'The green frog on pad 2 hops right', exact: true }));
   // Where every frog was left; the reason ("no way to swap sides") is the loss card's own, and not said twice.
   await expect(said(page)).toHaveText('Pads 1 to 7: green, empty, green, green, orange, orange, orange.');
   const card = page.getByRole('dialog', { name: 'Oh no!' });
@@ -177,7 +177,7 @@ test('level 13: a hop that dooms the row is said, and Undo brings the list back'
   await expect(moves(page)).toHaveCount(0);
   await card.getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(said(page)).toHaveText('Pads 1 to 7: green, green, empty, green, orange, orange, orange.');
-  await expect(moves(page).getByRole('button')).toHaveText(['The green frog on pad 2 hops forward', 'The orange frog on pad 5 leaps over the green frog']);
+  await expect(moves(page).getByRole('button')).toHaveText(['The green frog on pad 2 hops right', 'The orange frog on pad 5 leaps left over the green frog']);
   expect(await pointers(page)).toBe(0);
 });
 

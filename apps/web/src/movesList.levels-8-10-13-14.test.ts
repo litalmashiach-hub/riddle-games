@@ -162,9 +162,9 @@ describe('the words, as written out by hand', () => {
   it('level 13: every pad by its number, and the hint\'s own words on the buttons', () => {
     const r = leapfrogLagoon.rules;
     expect(r.describeState!(r.initialState)).toBe('Pads 1 to 7: green, green, green, empty, orange, orange, orange.');
-    expect(words(leapfrogLagoon, r.initialState)).toEqual(['The green frog on pad 3 hops forward', 'The orange frog on pad 5 hops forward']);
+    expect(words(leapfrogLagoon, r.initialState)).toEqual(['The green frog on pad 3 hops right', 'The orange frog on pad 5 hops left']);
     const s = r.apply(r.initialState, { from: 2 });
-    expect(words(leapfrogLagoon, s)).toEqual(['The green frog on pad 2 hops forward', 'The orange frog on pad 5 leaps over the green frog']);
+    expect(words(leapfrogLagoon, s)).toEqual(['The green frog on pad 2 hops right', 'The orange frog on pad 5 leaps left over the green frog']);
   });
 
   it('level 14: each row left to right, and the taps left', () => {
