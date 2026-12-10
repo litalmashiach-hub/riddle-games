@@ -98,6 +98,7 @@ jobs:
       PLAN: ${{ toJSON(matrix) }}
       SIM: ${{ matrix.sim }}
       WINDOWING: ${{ matrix.windowing }}
+      IOS: ${{ matrix.ios }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
