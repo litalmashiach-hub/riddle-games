@@ -303,7 +303,7 @@ async function main() {
       await waitMap();
       await resizer.look('00-full-start');
       if (args.windowed) {
-        const how = await resizer.windowed(args.windowed === 'stage' ? 'Stage Manager' : 'Windowed Apps');
+        const how = await resizer.windowed(args.windowed === 'stage' ? 'Stage Manager' : args.windowed === 'full' ? 'Full Screen Apps' : 'Windowed Apps');
         await waitMap().catch(() => undefined);
         const rr = await resizer.rects();
         const cal = await resizer.calibrateWindow(rr.window ?? rr.app);

@@ -115,7 +115,7 @@ export class Resizer {
   }
 
   /** Turns on "Windowed Apps" in Settings > Multitasking & Gestures by touches, then comes back to the game. */
-  async windowed(mode: 'Windowed Apps' | 'Stage Manager' = 'Windowed Apps') {
+  async windowed(mode: 'Windowed Apps' | 'Stage Manager' | 'Full Screen Apps' = 'Windowed Apps') {
     const before = await sh('xcrun', ['simctl', 'spawn', this.udid, 'defaults', 'read', 'com.apple.springboard']);
     const d = this.b.driver;
     const said: string[] = [];
