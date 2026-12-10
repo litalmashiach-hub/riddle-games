@@ -25,6 +25,9 @@ import { HINT_GOLD } from './hintMark';
  *   all times (`solid`), and marks what Hint names by a band of Hint's gold round its disc, edged in dark, outside
  *   the disc the words are read against: the named labels stand out by the band, in grey too, not by fading the
  *   others.
+ * - A board whose numbers fill the middle of the screen down to where the hint's words sit (the bunnies' burrows)
+ *   asks those words to keep off every number, the ones they don't name too (`spare`): each label's card counts as a
+ *   piece the words keep off where a place allows it (apps/web/src/hintPlace.ts, `seatSpare`).
  */
 
 /** The name every label's mesh carries, so a browser test can find the labels without asking how they are drawn. */
@@ -130,6 +133,8 @@ export const LABEL_RENDER_ORDER = 1;
  * - `minPx`: the smallest a label may be on the screen, across its narrower way, in page pixels. A label lying
  *   on the ground far off is seen flattened as well as small; one that comes out smaller than this, far off or on
  *   a small screen, grows until its narrower way reaches it, about its own middle. Nearer labels keep `size`.
+ * - `spare`: the hint's words keep off every label's card, not only the ones they name, where a place allows it
+ *   (apps/web/src/hintNamed.ts): as a level's `HintSpare` asks for its pieces.
  */
 export function PlaceLabels({
   labels,
@@ -140,6 +145,7 @@ export function PlaceLabels({
   renderOrder = LABEL_RENDER_ORDER,
   minPx = 0,
   solid = false,
+  spare = false,
 }: {
   labels: PlaceLabel[];
   size: number;
@@ -149,6 +155,7 @@ export function PlaceLabels({
   renderOrder?: number;
   minPx?: number;
   solid?: boolean;
+  spare?: boolean;
 }) {
   const soft = useLabelTextures(solid ? [] : labels.map((l) => l.text), false);
   const onSolid = useLabelTextures((solid ? labels : labels.filter(strong)).map((l) => l.text), true);
@@ -193,7 +200,7 @@ export function PlaceLabels({
             key={`${l.text}@${l.position.join(',')}`}
             ref={(m) => void (meshes.current[i] = m)}
             name={PLACE_LABEL}
-            userData={{ text: l.text, strong: named, look, word: l.word }}
+            userData={{ text: l.text, strong: named, look, word: l.word, spare }}
             position={l.position}
             rotation={rotation}
             scale={size}
