@@ -247,6 +247,14 @@ export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, part
 
 // ---------------------------------------------------------------- moon-flower
 
+/**
+ * The closed (unlit) bud: a pale lilac with a soft glow of its own, so it reads at a glance against its green pad in
+ * colour and in grey (drawn at night, a contrast of over 3 to 1 with the pad), ringed by its dark leaf rosette.
+ * The lit bloom opens from it into bright white with a stronger glow, so lit and unlit still differ in shape, size and light.
+ */
+const BUD = '#e4dcff';
+const BUD_GLOW = 0.75;
+
 export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: number; index: number; lit: RefObject<boolean[]>; closed: boolean; party: boolean }) {
   const high = useSettings((s) => s.quality) === 'high';
   const root = useRef<THREE.Group>(null);
@@ -255,11 +263,10 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
   const pollen = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
   const open = useRef(0);
-  const petalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a7cc8', emissive: new THREE.Color('#b8a6ff'), emissiveIntensity: 0.15, roughness: 0.6, flatShading: true }), []);
-  const innerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a7cc8', emissive: new THREE.Color('#e9d5ff'), emissiveIntensity: 0.15, roughness: 0.6, flatShading: true }), []);
+  const petalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BUD, emissive: new THREE.Color('#b8a6ff'), emissiveIntensity: BUD_GLOW, roughness: 0.6, flatShading: true }), []);
+  const innerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BUD, emissive: new THREE.Color('#e9d5ff'), emissiveIntensity: BUD_GLOW, roughness: 0.6, flatShading: true }), []);
   const heartMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffe8a3', emissive: new THREE.Color('#ffd166'), emissiveIntensity: 0.4, roughness: 0.4, flatShading: true }), []);
-  // The closed bud, a little lighter than its green pad so it stands out in grey too.
-  const dim = useMemo(() => new THREE.Color('#8a7cc8'), []);
+  const dim = useMemo(() => new THREE.Color(BUD), []);
   const bright = useMemo(() => new THREE.Color('#f5f0ff'), []);
   const OUTER = 7;
   const INNER = 5;
@@ -276,9 +283,9 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
       p.children[0].rotation.x = 0.12 + o * 0.6 + Math.sin(t * 2.4 + i) * 0.03;
     });
     petalMat.color.copy(dim).lerp(bright, o);
-    petalMat.emissiveIntensity = 0.15 + o * 1.6;
+    petalMat.emissiveIntensity = THREE.MathUtils.lerp(BUD_GLOW, 1.75, o);
     innerMat.color.copy(dim).lerp(bright, o);
-    innerMat.emissiveIntensity = 0.15 + o * 2.4;
+    innerMat.emissiveIntensity = THREE.MathUtils.lerp(BUD_GLOW, 2.55, o);
     heartMat.emissiveIntensity = 0.4 + o * 3.2;
     if (light.current) light.current.intensity = o * 2.2;
     if (pollen.current) {
