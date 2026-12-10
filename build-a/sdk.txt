@@ -1,0 +1,519 @@
+################ SDK iphonesimulator: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk (26.5)
+== WKWebView.h: callAsyncJavaScript declarations (with 4 lines before for the API_AVAILABLE marks)
+271- Such changes will be visible to script executing in all WKContentWorlds.
+272- Evaluating your JavaScript string can leave behind other changes to global state visible to JavaScript. (e.g. `window.myVariable = 1;`)
+273- Those changes will only be visible to scripts executed in the same WKContentWorld.
+274- evaluateJavaScript: is a great way to set up global state for future JavaScript execution in a given world. (e.g. Importing libraries/utilities that future JavaScript execution will rely on)
+275: Once your global state is set up, consider using callAsyncJavaScript: for more flexible interaction with the JavaScript programming model.
+276-*/
+--
+345- @/textblock
+346-
+347- The above function text will create a promise that will fulfull with the value 42 after a one second delay, wait for it to resolve, then return the fulfillment value of 42.
+348-*/
+349:- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(nullable NSDictionary<NSString *, id> *)arguments inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT result, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+350-
+== WKWebView.h: evaluateJavaScript declarations
+249- @param completionHandler A block to invoke when script evaluation completes or fails.
+250- @discussion The completionHandler is passed the result of the script evaluation or an error.
+251: Calling this method is equivalent to calling `evaluateJavaScript:inFrame:inContentWorld:completionHandler:` with:
+252-   - A `frame` value of `nil` to represent the main frame
+253-   - A `contentWorld` value of `WKContentWorld.pageWorld`
+254-*/
+255:- (void)evaluateJavaScript:(NSString *)javaScriptString completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT, NSError * _Nullable error))completionHandler;
+256-
+--
+272- Evaluating your JavaScript string can leave behind other changes to global state visible to JavaScript. (e.g. `window.myVariable = 1;`)
+273- Those changes will only be visible to scripts executed in the same WKContentWorld.
+274: evaluateJavaScript: is a great way to set up global state for future JavaScript execution in a given world. (e.g. Importing libraries/utilities that future JavaScript execution will rely on)
+275- Once your global state is set up, consider using callAsyncJavaScript: for more flexible interaction with the JavaScript programming model.
+276-*/
+277:- (void)evaluateJavaScript:(NSString *)javaScriptString inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+278-
+== every NS_REFINED_FOR_SWIFT in WebKit's public headers
+WKWebExtensionController.h:197:- (void)didCloseTab:(id <WKWebExtensionTab>)closedTab windowIsClosing:(BOOL)windowIsClosing NS_REFINED_FOR_SWIFT;
+WKWebExtensionController.h:206:- (void)didActivateTab:(id<WKWebExtensionTab>)activatedTab previousActiveTab:(nullable id<WKWebExtensionTab>)previousTab NS_REFINED_FOR_SWIFT;
+WKWebExtensionController.h:233:- (void)didMoveTab:(id <WKWebExtensionTab>)movedTab fromIndex:(NSUInteger)index inWindow:(nullable id <WKWebExtensionWindow>)oldWindow NS_REFINED_FOR_SWIFT;
+WKWebView.h:277:- (void)evaluateJavaScript:(NSString *)javaScriptString inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:349:- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(nullable NSDictionary<NSString *, id> *)arguments inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT result, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:440:- (void)createPDFWithConfiguration:(nullable WKPDFConfiguration *)pdfConfiguration completionHandler:(WK_SWIFT_UI_ACTOR void (^)(NSData * _Nullable pdfDocumentData, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:448:- (void)createWebArchiveDataWithCompletionHandler:(WK_SWIFT_UI_ACTOR void (^)(NSData * _Nullable, NSError * _Nullable))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:510:- (void)findString:(NSString *)string withConfiguration:(nullable WKFindConfiguration *)configuration completionHandler:(WK_SWIFT_UI_ACTOR void (^)(WKFindResult *result))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebExtension.h:85:+ (void)extensionWithAppExtensionBundle:(NSBundle *)appExtensionBundle completionHandler:(void (^)(WKWebExtension * _Nullable extension, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT;
+WKWebExtension.h:94:+ (void)extensionWithResourceBaseURL:(NSURL *)resourceBaseURL completionHandler:(void (^)(WKWebExtension * _Nullable extension, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT;
+WKWebExtensionContext.h:732:- (void)didCloseTab:(id <WKWebExtensionTab>)closedTab windowIsClosing:(BOOL)windowIsClosing NS_REFINED_FOR_SWIFT;
+WKWebExtensionContext.h:741:- (void)didActivateTab:(id<WKWebExtensionTab>)activatedTab previousActiveTab:(nullable id<WKWebExtensionTab>)previousTab NS_REFINED_FOR_SWIFT;
+WKWebExtensionContext.h:768:- (void)didMoveTab:(id <WKWebExtensionTab>)movedTab fromIndex:(NSUInteger)index inWindow:(nullable id <WKWebExtensionWindow>)oldWindow NS_REFINED_FOR_SWIFT;
+WKWebsiteDataStore.h:135:@property (nullable, nonatomic, copy) NSArray<nw_proxy_config_t> *proxyConfigurations NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(14.0), ios(17.0));
+WKWebsiteDataStore.h:137:@property (nullable, nonatomic, copy) NSArray *proxyConfigurations NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(14.0), ios(17.0));
+WKPDFConfiguration.h:40:@property (nonatomic) CGRect rect NS_REFINED_FOR_SWIFT;
+== the definition of NS_REFINED_FOR_SWIFT
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h:237:#  define NS_REFINED_FOR_SWIFT_ASYNC(COMPLETION_BLOCK_INDEX) __attribute__((swift_async(swift_private, COMPLETION_BLOCK_INDEX)))
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h:241:#  define NS_REFINED_FOR_SWIFT_ASYNC(COMPLETION_BLOCK_INDEX)
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h:477:#define NS_REFINED_FOR_SWIFT CF_REFINED_FOR_SWIFT
+== WebKit's Swift overlay (swiftinterface): files, and its public members
+arm64-apple-ios-simulator.swiftdoc
+arm64-apple-ios-simulator.swiftinterface
+x86_64-apple-ios-simulator.swiftdoc
+x86_64-apple-ios-simulator.swiftinterface
+file: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/WebKit.framework/Modules/WebKit.swiftmodule/arm64-apple-ios-simulator.swiftinterface
+16:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+17:@available(watchOS, unavailable)
+18:@available(tvOS, unavailable)
+19:public struct URLScheme : Swift.Hashable, Swift.Sendable {
+20:  @_Concurrency.MainActor public init?(_ rawValue: Swift.String)
+22:  public static func == (a: WebKit.URLScheme, b: WebKit.URLScheme) -> Swift.Bool
+23:  public func hash(into hasher: inout Swift.Hasher)
+24:  public var hashValue: Swift.Int {
+28:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+29:@available(watchOS, unavailable)
+30:@available(tvOS, unavailable)
+31:public enum URLSchemeTaskResult : Swift.Sendable {
+35:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+36:@available(watchOS, unavailable)
+37:@available(tvOS, unavailable)
+42:@available(iOS 14.0, macOS 11.0, *)
+43:extension WebKit.WKPDFConfiguration {
+44:  @_Concurrency.MainActor @preconcurrency public var rect: CoreFoundation.CGRect? {
+49:@available(iOS 14.0, macOS 11.0, *)
+50:extension WebKit.WKWebView {
+51:  @preconcurrency @_Concurrency.MainActor public func callAsyncJavaScript(_ functionBody: Swift.String, arguments: [Swift.String : Any] = [:], in frame: WebKit.WKFrameInfo? = nil, in contentWorld: WebKit.WKContentWorld, completionHandler: (@_Concurrency.MainActor @Sendable (Swift.Result<Any, any Swift.Error>) -> Swift.Void)? = nil)
+52:  @preconcurrency @_Concurrency.MainActor public func createPDF(configuration: WebKit.WKPDFConfiguration = .init(), completionHandler: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Foundation.Data, any Swift.Error>) -> Swift.Void)
+53:  @preconcurrency @_Concurrency.MainActor public func createWebArchiveData(completionHandler: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Foundation.Data, any Swift.Error>) -> Swift.Void)
+54:  @preconcurrency @_Concurrency.MainActor public func evaluateJavaScript(_ javaScript: Swift.String, in frame: WebKit.WKFrameInfo? = nil, in contentWorld: WebKit.WKContentWorld, completionHandler: (@_Concurrency.MainActor @Sendable (Swift.Result<Any, any Swift.Error>) -> Swift.Void)? = nil)
+55:  @preconcurrency @_Concurrency.MainActor public func find(_ string: Swift.String, configuration: WebKit.WKFindConfiguration = .init(), completionHandler: @escaping @_Concurrency.MainActor @Sendable (WebKit.WKFindResult) -> Swift.Void)
+57:@available(iOS 15.0, macOS 12.0, *)
+58:extension WebKit.WKWebView {
+59:  @_Concurrency.MainActor @preconcurrency public func callAsyncJavaScript(_ functionBody: Swift.String, arguments: [Swift.String : Any] = [:], in frame: WebKit.WKFrameInfo? = nil, contentWorld: WebKit.WKContentWorld) async throws -> Any?
+60:  @_Concurrency.MainActor @preconcurrency public func pdf(configuration: WebKit.WKPDFConfiguration = .init()) async throws -> Foundation.Data
+61:  @_Concurrency.MainActor @preconcurrency public func evaluateJavaScript(_ javaScript: Swift.String, in frame: WebKit.WKFrameInfo? = nil, contentWorld: WebKit.WKContentWorld) async throws -> Any?
+62:  @_Concurrency.MainActor @preconcurrency public func find(_ string: Swift.String, configuration: WebKit.WKFindConfiguration = .init()) async throws -> WebKit.WKFindResult
+64:@available(iOS 18.4, macOS 15.4, visionOS 2.4, *)
+65:@available(watchOS, unavailable)
+66:@available(tvOS, unavailable)
+67:extension WebKit.WKWebExtension {
+68:  @_Concurrency.MainActor @preconcurrency convenience public init(appExtensionBundle: Foundation.Bundle) async throws
+69:  @_Concurrency.MainActor @preconcurrency convenience public init(resourceBaseURL: Foundation.URL) async throws
+71:@available(iOS 18.4, macOS 15.4, visionOS 2.4, *)
+72:@available(watchOS, unavailable)
+73:@available(tvOS, unavailable)
+74:extension WebKit.WKWebExtensionController {
+75:  @_Concurrency.MainActor @preconcurrency public func didCloseTab(_ closedTab: any WebKit.WKWebExtensionTab, windowIsClosing: Swift.Bool = false)
+76:  @_Concurrency.MainActor @preconcurrency public func didActivateTab(_ activatedTab: any WebKit.WKWebExtensionTab, previousActiveTab previousTab: (any WebKit.WKWebExtensionTab)? = nil)
+77:  @_Concurrency.MainActor @preconcurrency public func didMoveTab(_ movedTab: any WebKit.WKWebExtensionTab, from index: Swift.Int, in oldWindow: (any WebKit.WKWebExtensionWindow)? = nil)
+79:@available(iOS 18.4, macOS 15.4, visionOS 2.4, *)
+80:@available(watchOS, unavailable)
+81:@available(tvOS, unavailable)
+82:extension WebKit.WKWebExtensionContext {
+83:  @_Concurrency.MainActor @preconcurrency public func didCloseTab(_ closedTab: any WebKit.WKWebExtensionTab, windowIsClosing: Swift.Bool = false)
+84:  @_Concurrency.MainActor @preconcurrency public func didActivateTab(_ activatedTab: any WebKit.WKWebExtensionTab, previousActiveTab previousTab: (any WebKit.WKWebExtensionTab)? = nil)
+85:  @_Concurrency.MainActor @preconcurrency public func didMoveTab(_ movedTab: any WebKit.WKWebExtensionTab, from index: Swift.Int, in oldWindow: (any WebKit.WKWebExtensionWindow)? = nil)
+87:extension WebKit.WebPage {
+91:  @_Concurrency.MainActor public struct BackForwardList : Swift.Equatable, Swift.Sendable {
+92:    public struct Item : Swift.Equatable, Swift.Identifiable, Swift.Sendable {
+93:      public struct ID : Swift.Hashable, Swift.Sendable {
+94:        public static func == (a: WebKit.WebPage.BackForwardList.Item.ID, b: WebKit.WebPage.BackForwardList.Item.ID) -> Swift.Bool
+95:        public func hash(into hasher: inout Swift.Hasher)
+96:        public var hashValue: Swift.Int {
+104:      public static func == (a: WebKit.WebPage.BackForwardList.Item, b: WebKit.WebPage.BackForwardList.Item) -> Swift.Bool
+106:    @_Concurrency.MainActor public var backList: [WebKit.WebPage.BackForwardList.Item] {
+109:    @_Concurrency.MainActor public var currentItem: WebKit.WebPage.BackForwardList.Item? {
+112:    @_Concurrency.MainActor public var forwardList: [WebKit.WebPage.BackForwardList.Item] {
+118:    nonisolated public static func == (a: WebKit.WebPage.BackForwardList, b: WebKit.WebPage.BackForwardList) -> Swift.Bool
+121:extension WebKit.WebPage {
+125:  @_Concurrency.MainActor public struct Configuration {
+126:    @_Concurrency.MainActor public init()
+127:    @_Concurrency.MainActor public var websiteDataStore: WebKit.WKWebsiteDataStore
+128:    @_Concurrency.MainActor public var userContentController: WebKit.WKUserContentController
+129:    @_Concurrency.MainActor public var webExtensionController: WebKit.WKWebExtensionController?
+130:    @_Concurrency.MainActor public var defaultNavigationPreferences: WebKit.WebPage.NavigationPreferences
+131:    @_Concurrency.MainActor public var urlSchemeHandlers: [WebKit.URLScheme : any WebKit.URLSchemeHandler]
+132:    @_Concurrency.MainActor public var deviceSensorAuthorization: WebKit.WebPage.DeviceSensorAuthorization
+133:    @_Concurrency.MainActor public var applicationNameForUserAgent: Swift.String?
+134:    @_Concurrency.MainActor public var limitsNavigationsToAppBoundDomains: Swift.Bool
+135:    @_Concurrency.MainActor public var upgradeKnownHostsToHTTPS: Swift.Bool
+136:    @_Concurrency.MainActor public var suppressesIncrementalRendering: Swift.Bool
+137:    @_Concurrency.MainActor public var allowsAirPlayForMediaPlayback: Swift.Bool
+138:    @_Concurrency.MainActor public var loadsSubresources: Swift.Bool
+139:    @_Concurrency.MainActor public var allowsInlinePredictions: Swift.Bool
+140:    @_Concurrency.MainActor public var supportsAdaptiveImageGlyph: Swift.Bool
+142:    @_Concurrency.MainActor public var showsSystemScreenTimeBlockingView: Swift.Bool {
+146:    @_Concurrency.MainActor public var dataDetectorTypes: WebKit.WKDataDetectorTypes
+147:    @_Concurrency.MainActor public var ignoresViewportScaleLimits: Swift.Bool
+148:    @_Concurrency.MainActor public var mediaPlaybackBehavior: WebKit.WebPage.Configuration.MediaPlaybackBehavior
+151:extension WebKit.WebPage {
+155:  public struct DeviceSensorAuthorization {
+156:    public enum Permission : Swift.Hashable, Swift.Sendable {
+159:      public static func == (a: WebKit.WebPage.DeviceSensorAuthorization.Permission, b: WebKit.WebPage.DeviceSensorAuthorization.Permission) -> Swift.Bool
+160:      public func hash(into hasher: inout Swift.Hasher)
+161:      public var hashValue: Swift.Int {
+165:    public init(decisionHandler: @escaping (WebKit.WebPage.DeviceSensorAuthorization.Permission, WebKit.WebPage.FrameInfo, WebKit.WKSecurityOrigin) async -> WebKit.WKPermissionDecision)
+166:    public init(decision: WebKit.WKPermissionDecision)
+169:extension WebKit.WebPage.Configuration {
+174:  public enum MediaPlaybackBehavior : Swift.Sendable {
+178:    public static func == (a: WebKit.WebPage.Configuration.MediaPlaybackBehavior, b: WebKit.WebPage.Configuration.MediaPlaybackBehavior) -> Swift.Bool
+179:    public func hash(into hasher: inout Swift.Hasher)
+180:    public var hashValue: Swift.Int {
+185:extension WebKit.WebPage {
+189:  public enum JavaScriptConfirmResult : Swift.Hashable, Swift.Sendable {
+192:    public static func == (a: WebKit.WebPage.JavaScriptConfirmResult, b: WebKit.WebPage.JavaScriptConfirmResult) -> Swift.Bool
+193:    public func hash(into hasher: inout Swift.Hasher)
+194:    public var hashValue: Swift.Int {
+201:  public enum JavaScriptPromptResult : Swift.Hashable, Swift.Sendable {
+204:    public static func == (a: WebKit.WebPage.JavaScriptPromptResult, b: WebKit.WebPage.JavaScriptPromptResult) -> Swift.Bool
+205:    public func hash(into hasher: inout Swift.Hasher)
+206:    public var hashValue: Swift.Int {
+213:  public enum FileInputPromptResult : Swift.Hashable, Swift.Sendable {
+216:    public static func == (a: WebKit.WebPage.FileInputPromptResult, b: WebKit.WebPage.FileInputPromptResult) -> Swift.Bool
+217:    public func hash(into hasher: inout Swift.Hasher)
+218:    public var hashValue: Swift.Int {
+223:extension WebKit.WebPage {
+234:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+235:@available(watchOS, unavailable)
+236:@available(tvOS, unavailable)
+237:extension WebKit.WebPage.DialogPresenting {
+238:  @_Concurrency.MainActor public func handleJavaScriptAlert(message: Swift.String, initiatedBy frame: WebKit.WebPage.FrameInfo) async
+239:  @_Concurrency.MainActor public func handleJavaScriptConfirm(message: Swift.String, initiatedBy frame: WebKit.WebPage.FrameInfo) async -> WebKit.WebPage.JavaScriptConfirmResult
+240:  @_Concurrency.MainActor public func handleJavaScriptPrompt(message: Swift.String, defaultText: Swift.String?, initiatedBy frame: WebKit.WebPage.FrameInfo) async -> WebKit.WebPage.JavaScriptPromptResult
+241:  @_Concurrency.MainActor public func handleFileInputPrompt(parameters: WebKit.WKOpenPanelParameters, initiatedBy frame: WebKit.WebPage.FrameInfo) async -> WebKit.WebPage.FileInputPromptResult
+243:extension WebKit.WebPage {
+247:  @_Concurrency.MainActor public struct FrameInfo {
+248:    @_Concurrency.MainActor public var isMainFrame: Swift.Bool {
+251:    @_Concurrency.MainActor public var request: Foundation.URLRequest {
+254:    @_Concurrency.MainActor public var securityOrigin: WebKit.WKSecurityOrigin {
+259:extension WebKit.WebPage {
+263:  public enum NavigationEvent : Swift.Hashable, Swift.Sendable {
+268:    public static func == (a: WebKit.WebPage.NavigationEvent, b: WebKit.WebPage.NavigationEvent) -> Swift.Bool
+269:    public func hash(into hasher: inout Swift.Hasher)
+270:    public var hashValue: Swift.Int {
+277:  public enum NavigationError : Swift.Error {
+284:extension WebKit.WebPage {
+288:  @_Concurrency.MainActor public struct NavigationAction {
+289:    @_Concurrency.MainActor public var source: WebKit.WebPage.FrameInfo {
+292:    @_Concurrency.MainActor public var target: WebKit.WebPage.FrameInfo? {
+295:    @_Concurrency.MainActor public var navigationType: WebKit.WKNavigationType {
+298:    @_Concurrency.MainActor public var request: Foundation.URLRequest {
+301:    @_Concurrency.MainActor public var shouldPerformDownload: Swift.Bool {
+304:    @_Concurrency.MainActor public var buttonNumber: UIKit.UIEvent.ButtonMask {
+307:    @_Concurrency.MainActor public var isContentRuleListRedirect: Swift.Bool {
+314:  @_Concurrency.MainActor public struct NavigationResponse {
+315:    @_Concurrency.MainActor public var response: Foundation.URLResponse {
+318:    @_Concurrency.MainActor public var canShowMimeType: Swift.Bool {
+323:extension WebKit.WebPage {
+333:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+334:@available(watchOS, unavailable)
+335:@available(tvOS, unavailable)
+336:extension WebKit.WebPage.NavigationDeciding {
+337:  @_Concurrency.MainActor public func decidePolicy(for action: WebKit.WebPage.NavigationAction, preferences: inout WebKit.WebPage.NavigationPreferences) async -> WebKit.WKNavigationActionPolicy
+338:  @_Concurrency.MainActor public func decidePolicy(for response: WebKit.WebPage.NavigationResponse) async -> WebKit.WKNavigationResponsePolicy
+339:  @_Concurrency.MainActor public func decideAuthenticationChallengeDisposition(for challenge: Foundation.URLAuthenticationChallenge) async -> (Foundation.URLSession.AuthChallengeDisposition, Foundation.URLCredential?)
+341:extension WebKit.WebPage {
+345:  public struct NavigationPreferences : Swift.Sendable {
+346:    public enum ContentMode : Swift.Sendable {
+350:      public static func == (a: WebKit.WebPage.NavigationPreferences.ContentMode, b: WebKit.WebPage.NavigationPreferences.ContentMode) -> Swift.Bool
+351:      public func hash(into hasher: inout Swift.Hasher)
+352:      public var hashValue: Swift.Int {
+356:    public enum UpgradeToHTTPSPolicy : Swift.Sendable {
+361:      public static func == (a: WebKit.WebPage.NavigationPreferences.UpgradeToHTTPSPolicy, b: WebKit.WebPage.NavigationPreferences.UpgradeToHTTPSPolicy) -> Swift.Bool
+362:      public func hash(into hasher: inout Swift.Hasher)
+363:      public var hashValue: Swift.Int {
+370:    public enum SecurityRestrictionMode : Swift.Sendable {
+374:      public static func == (a: WebKit.WebPage.NavigationPreferences.SecurityRestrictionMode, b: WebKit.WebPage.NavigationPreferences.SecurityRestrictionMode) -> Swift.Bool
+375:      public func hash(into hasher: inout Swift.Hasher)
+376:      public var hashValue: Swift.Int {
+380:    public init()
+381:    public var preferredContentMode: WebKit.WebPage.NavigationPreferences.ContentMode
+382:    public var allowsContentJavaScript: Swift.Bool
+383:    public var preferredHTTPSNavigationPolicy: WebKit.WebPage.NavigationPreferences.UpgradeToHTTPSPolicy
+384:    public var isLockdownModeEnabled: Swift.Bool {
+391:    public var securityRestrictionMode: WebKit.WebPage.NavigationPreferences.SecurityRestrictionMode {
+397:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+398:@available(watchOS, unavailable)
+399:@available(tvOS, unavailable)
+400:extension WebKit.WebPage : CoreTransferable.Transferable {
+401:  nonisolated public struct ExportedContentConfiguration : Swift.Sendable {
+402:    public struct Region : Swift.Sendable {
+403:      public static func rect(_ rect: CoreFoundation.CGRect) -> WebKit.WebPage.ExportedContentConfiguration.Region
+404:      public static var contents: WebKit.WebPage.ExportedContentConfiguration.Region {
+408:    public static func pdf(region: WebKit.WebPage.ExportedContentConfiguration.Region = .contents, allowTransparentBackground: Swift.Bool = false) -> WebKit.WebPage.ExportedContentConfiguration
+409:    public static func image(region: WebKit.WebPage.ExportedContentConfiguration.Region = .contents, allowTransparentBackground: Swift.Bool = false, snapshotWidth: CoreFoundation.CGFloat? = nil, afterScreenUpdates: Swift.Bool = true) -> WebKit.WebPage.ExportedContentConfiguration
+411:  nonisolated public static var transferRepresentation: some CoreTransferable.TransferRepresentation {
+414:  nonisolated final public func exported(as representation: WebKit.WebPage.ExportedContentConfiguration) async throws -> Foundation.Data
+421:@available(watchOS, unavailable)
+422:@available(tvOS, unavailable)
+424:@_Concurrency.MainActor final public class WebPage {
+428:  public struct CSSMediaType : Swift.Hashable, Swift.RawRepresentable, Swift.Sendable {
+429:    public static let all: WebKit.WebPage.CSSMediaType
+430:    public static let screen: WebKit.WebPage.CSSMediaType
+431:    public static let print: WebKit.WebPage.CSSMediaType
+432:    public init(rawValue: Swift.String)
+442:  public enum FullscreenState : Swift.Hashable, Swift.Sendable {
+447:    public static func == (a: WebKit.WebPage.FullscreenState, b: WebKit.WebPage.FullscreenState) -> Swift.Bool
+448:    public func hash(into hasher: inout Swift.Hasher)
+449:    public var hashValue: Swift.Int {
+453:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration(), navigationDecider: some NavigationDeciding, dialogPresenter: some DialogPresenting)
+454:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration(), dialogPresenter: some DialogPresenting)
+455:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration(), navigationDecider: some NavigationDeciding)
+456:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration())
+457:  @_Concurrency.MainActor final public var backForwardList: WebKit.WebPage.BackForwardList {
+460:  @_Concurrency.MainActor final public var navigations: some _Concurrency.AsyncSequence<WebKit.WebPage.NavigationEvent, any Swift.Error> {
+== libswiftWebKit in the SDK (tbd)
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/usr/lib/swift/libswiftWebKit.tbd
+################ SDK iphoneos: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk (26.5)
+== WKWebView.h: callAsyncJavaScript declarations (with 4 lines before for the API_AVAILABLE marks)
+271- Such changes will be visible to script executing in all WKContentWorlds.
+272- Evaluating your JavaScript string can leave behind other changes to global state visible to JavaScript. (e.g. `window.myVariable = 1;`)
+273- Those changes will only be visible to scripts executed in the same WKContentWorld.
+274- evaluateJavaScript: is a great way to set up global state for future JavaScript execution in a given world. (e.g. Importing libraries/utilities that future JavaScript execution will rely on)
+275: Once your global state is set up, consider using callAsyncJavaScript: for more flexible interaction with the JavaScript programming model.
+276-*/
+--
+345- @/textblock
+346-
+347- The above function text will create a promise that will fulfull with the value 42 after a one second delay, wait for it to resolve, then return the fulfillment value of 42.
+348-*/
+349:- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(nullable NSDictionary<NSString *, id> *)arguments inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT result, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+350-
+== WKWebView.h: evaluateJavaScript declarations
+249- @param completionHandler A block to invoke when script evaluation completes or fails.
+250- @discussion The completionHandler is passed the result of the script evaluation or an error.
+251: Calling this method is equivalent to calling `evaluateJavaScript:inFrame:inContentWorld:completionHandler:` with:
+252-   - A `frame` value of `nil` to represent the main frame
+253-   - A `contentWorld` value of `WKContentWorld.pageWorld`
+254-*/
+255:- (void)evaluateJavaScript:(NSString *)javaScriptString completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT, NSError * _Nullable error))completionHandler;
+256-
+--
+272- Evaluating your JavaScript string can leave behind other changes to global state visible to JavaScript. (e.g. `window.myVariable = 1;`)
+273- Those changes will only be visible to scripts executed in the same WKContentWorld.
+274: evaluateJavaScript: is a great way to set up global state for future JavaScript execution in a given world. (e.g. Importing libraries/utilities that future JavaScript execution will rely on)
+275- Once your global state is set up, consider using callAsyncJavaScript: for more flexible interaction with the JavaScript programming model.
+276-*/
+277:- (void)evaluateJavaScript:(NSString *)javaScriptString inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+278-
+== every NS_REFINED_FOR_SWIFT in WebKit's public headers
+WKWebExtensionController.h:197:- (void)didCloseTab:(id <WKWebExtensionTab>)closedTab windowIsClosing:(BOOL)windowIsClosing NS_REFINED_FOR_SWIFT;
+WKWebExtensionController.h:206:- (void)didActivateTab:(id<WKWebExtensionTab>)activatedTab previousActiveTab:(nullable id<WKWebExtensionTab>)previousTab NS_REFINED_FOR_SWIFT;
+WKWebExtensionController.h:233:- (void)didMoveTab:(id <WKWebExtensionTab>)movedTab fromIndex:(NSUInteger)index inWindow:(nullable id <WKWebExtensionWindow>)oldWindow NS_REFINED_FOR_SWIFT;
+WKWebView.h:277:- (void)evaluateJavaScript:(NSString *)javaScriptString inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:349:- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(nullable NSDictionary<NSString *, id> *)arguments inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(WK_SWIFT_UI_ACTOR void (^ _Nullable)(id WK_NULLABLE_RESULT result, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:440:- (void)createPDFWithConfiguration:(nullable WKPDFConfiguration *)pdfConfiguration completionHandler:(WK_SWIFT_UI_ACTOR void (^)(NSData * _Nullable pdfDocumentData, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:448:- (void)createWebArchiveDataWithCompletionHandler:(WK_SWIFT_UI_ACTOR void (^)(NSData * _Nullable, NSError * _Nullable))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebView.h:510:- (void)findString:(NSString *)string withConfiguration:(nullable WKFindConfiguration *)configuration completionHandler:(WK_SWIFT_UI_ACTOR void (^)(WKFindResult *result))completionHandler NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(11.0), ios(14.0));
+WKWebExtension.h:85:+ (void)extensionWithAppExtensionBundle:(NSBundle *)appExtensionBundle completionHandler:(void (^)(WKWebExtension * _Nullable extension, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT;
+WKWebExtension.h:94:+ (void)extensionWithResourceBaseURL:(NSURL *)resourceBaseURL completionHandler:(void (^)(WKWebExtension * _Nullable extension, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT;
+WKWebExtensionContext.h:732:- (void)didCloseTab:(id <WKWebExtensionTab>)closedTab windowIsClosing:(BOOL)windowIsClosing NS_REFINED_FOR_SWIFT;
+WKWebExtensionContext.h:741:- (void)didActivateTab:(id<WKWebExtensionTab>)activatedTab previousActiveTab:(nullable id<WKWebExtensionTab>)previousTab NS_REFINED_FOR_SWIFT;
+WKWebExtensionContext.h:768:- (void)didMoveTab:(id <WKWebExtensionTab>)movedTab fromIndex:(NSUInteger)index inWindow:(nullable id <WKWebExtensionWindow>)oldWindow NS_REFINED_FOR_SWIFT;
+WKWebsiteDataStore.h:135:@property (nullable, nonatomic, copy) NSArray<nw_proxy_config_t> *proxyConfigurations NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(14.0), ios(17.0));
+WKWebsiteDataStore.h:137:@property (nullable, nonatomic, copy) NSArray *proxyConfigurations NS_REFINED_FOR_SWIFT API_AVAILABLE(macos(14.0), ios(17.0));
+WKPDFConfiguration.h:40:@property (nonatomic) CGRect rect NS_REFINED_FOR_SWIFT;
+== the definition of NS_REFINED_FOR_SWIFT
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h:237:#  define NS_REFINED_FOR_SWIFT_ASYNC(COMPLETION_BLOCK_INDEX) __attribute__((swift_async(swift_private, COMPLETION_BLOCK_INDEX)))
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h:241:#  define NS_REFINED_FOR_SWIFT_ASYNC(COMPLETION_BLOCK_INDEX)
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h:477:#define NS_REFINED_FOR_SWIFT CF_REFINED_FOR_SWIFT
+== WebKit's Swift overlay (swiftinterface): files, and its public members
+arm64e-apple-ios.swiftdoc
+arm64e-apple-ios.swiftinterface
+file: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/WebKit.framework/Modules/WebKit.swiftmodule/arm64e-apple-ios.swiftinterface
+16:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+17:@available(watchOS, unavailable)
+18:@available(tvOS, unavailable)
+19:public struct URLScheme : Swift.Hashable, Swift.Sendable {
+20:  @_Concurrency.MainActor public init?(_ rawValue: Swift.String)
+22:  public static func == (a: WebKit.URLScheme, b: WebKit.URLScheme) -> Swift.Bool
+23:  public func hash(into hasher: inout Swift.Hasher)
+24:  public var hashValue: Swift.Int {
+28:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+29:@available(watchOS, unavailable)
+30:@available(tvOS, unavailable)
+31:public enum URLSchemeTaskResult : Swift.Sendable {
+35:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+36:@available(watchOS, unavailable)
+37:@available(tvOS, unavailable)
+42:@available(iOS 14.0, macOS 11.0, *)
+43:extension WebKit.WKPDFConfiguration {
+44:  @_Concurrency.MainActor @preconcurrency public var rect: CoreFoundation.CGRect? {
+49:@available(iOS 14.0, macOS 11.0, *)
+50:extension WebKit.WKWebView {
+51:  @preconcurrency @_Concurrency.MainActor public func callAsyncJavaScript(_ functionBody: Swift.String, arguments: [Swift.String : Any] = [:], in frame: WebKit.WKFrameInfo? = nil, in contentWorld: WebKit.WKContentWorld, completionHandler: (@_Concurrency.MainActor @Sendable (Swift.Result<Any, any Swift.Error>) -> Swift.Void)? = nil)
+52:  @preconcurrency @_Concurrency.MainActor public func createPDF(configuration: WebKit.WKPDFConfiguration = .init(), completionHandler: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Foundation.Data, any Swift.Error>) -> Swift.Void)
+53:  @preconcurrency @_Concurrency.MainActor public func createWebArchiveData(completionHandler: @escaping @_Concurrency.MainActor @Sendable (Swift.Result<Foundation.Data, any Swift.Error>) -> Swift.Void)
+54:  @preconcurrency @_Concurrency.MainActor public func evaluateJavaScript(_ javaScript: Swift.String, in frame: WebKit.WKFrameInfo? = nil, in contentWorld: WebKit.WKContentWorld, completionHandler: (@_Concurrency.MainActor @Sendable (Swift.Result<Any, any Swift.Error>) -> Swift.Void)? = nil)
+55:  @preconcurrency @_Concurrency.MainActor public func find(_ string: Swift.String, configuration: WebKit.WKFindConfiguration = .init(), completionHandler: @escaping @_Concurrency.MainActor @Sendable (WebKit.WKFindResult) -> Swift.Void)
+57:@available(iOS 15.0, macOS 12.0, *)
+58:extension WebKit.WKWebView {
+59:  @_Concurrency.MainActor @preconcurrency public func callAsyncJavaScript(_ functionBody: Swift.String, arguments: [Swift.String : Any] = [:], in frame: WebKit.WKFrameInfo? = nil, contentWorld: WebKit.WKContentWorld) async throws -> Any?
+60:  @_Concurrency.MainActor @preconcurrency public func pdf(configuration: WebKit.WKPDFConfiguration = .init()) async throws -> Foundation.Data
+61:  @_Concurrency.MainActor @preconcurrency public func evaluateJavaScript(_ javaScript: Swift.String, in frame: WebKit.WKFrameInfo? = nil, contentWorld: WebKit.WKContentWorld) async throws -> Any?
+62:  @_Concurrency.MainActor @preconcurrency public func find(_ string: Swift.String, configuration: WebKit.WKFindConfiguration = .init()) async throws -> WebKit.WKFindResult
+64:@available(iOS 18.4, macOS 15.4, visionOS 2.4, *)
+65:@available(watchOS, unavailable)
+66:@available(tvOS, unavailable)
+67:extension WebKit.WKWebExtension {
+68:  @_Concurrency.MainActor @preconcurrency convenience public init(appExtensionBundle: Foundation.Bundle) async throws
+69:  @_Concurrency.MainActor @preconcurrency convenience public init(resourceBaseURL: Foundation.URL) async throws
+71:@available(iOS 18.4, macOS 15.4, visionOS 2.4, *)
+72:@available(watchOS, unavailable)
+73:@available(tvOS, unavailable)
+74:extension WebKit.WKWebExtensionController {
+75:  @_Concurrency.MainActor @preconcurrency public func didCloseTab(_ closedTab: any WebKit.WKWebExtensionTab, windowIsClosing: Swift.Bool = false)
+76:  @_Concurrency.MainActor @preconcurrency public func didActivateTab(_ activatedTab: any WebKit.WKWebExtensionTab, previousActiveTab previousTab: (any WebKit.WKWebExtensionTab)? = nil)
+77:  @_Concurrency.MainActor @preconcurrency public func didMoveTab(_ movedTab: any WebKit.WKWebExtensionTab, from index: Swift.Int, in oldWindow: (any WebKit.WKWebExtensionWindow)? = nil)
+79:@available(iOS 18.4, macOS 15.4, visionOS 2.4, *)
+80:@available(watchOS, unavailable)
+81:@available(tvOS, unavailable)
+82:extension WebKit.WKWebExtensionContext {
+83:  @_Concurrency.MainActor @preconcurrency public func didCloseTab(_ closedTab: any WebKit.WKWebExtensionTab, windowIsClosing: Swift.Bool = false)
+84:  @_Concurrency.MainActor @preconcurrency public func didActivateTab(_ activatedTab: any WebKit.WKWebExtensionTab, previousActiveTab previousTab: (any WebKit.WKWebExtensionTab)? = nil)
+85:  @_Concurrency.MainActor @preconcurrency public func didMoveTab(_ movedTab: any WebKit.WKWebExtensionTab, from index: Swift.Int, in oldWindow: (any WebKit.WKWebExtensionWindow)? = nil)
+87:extension WebKit.WebPage {
+91:  @_Concurrency.MainActor public struct BackForwardList : Swift.Equatable, Swift.Sendable {
+92:    public struct Item : Swift.Equatable, Swift.Identifiable, Swift.Sendable {
+93:      public struct ID : Swift.Hashable, Swift.Sendable {
+94:        public static func == (a: WebKit.WebPage.BackForwardList.Item.ID, b: WebKit.WebPage.BackForwardList.Item.ID) -> Swift.Bool
+95:        public func hash(into hasher: inout Swift.Hasher)
+96:        public var hashValue: Swift.Int {
+104:      public static func == (a: WebKit.WebPage.BackForwardList.Item, b: WebKit.WebPage.BackForwardList.Item) -> Swift.Bool
+106:    @_Concurrency.MainActor public var backList: [WebKit.WebPage.BackForwardList.Item] {
+109:    @_Concurrency.MainActor public var currentItem: WebKit.WebPage.BackForwardList.Item? {
+112:    @_Concurrency.MainActor public var forwardList: [WebKit.WebPage.BackForwardList.Item] {
+118:    nonisolated public static func == (a: WebKit.WebPage.BackForwardList, b: WebKit.WebPage.BackForwardList) -> Swift.Bool
+121:extension WebKit.WebPage {
+125:  @_Concurrency.MainActor public struct Configuration {
+126:    @_Concurrency.MainActor public init()
+127:    @_Concurrency.MainActor public var websiteDataStore: WebKit.WKWebsiteDataStore
+128:    @_Concurrency.MainActor public var userContentController: WebKit.WKUserContentController
+129:    @_Concurrency.MainActor public var webExtensionController: WebKit.WKWebExtensionController?
+130:    @_Concurrency.MainActor public var defaultNavigationPreferences: WebKit.WebPage.NavigationPreferences
+131:    @_Concurrency.MainActor public var urlSchemeHandlers: [WebKit.URLScheme : any WebKit.URLSchemeHandler]
+132:    @_Concurrency.MainActor public var deviceSensorAuthorization: WebKit.WebPage.DeviceSensorAuthorization
+133:    @_Concurrency.MainActor public var applicationNameForUserAgent: Swift.String?
+134:    @_Concurrency.MainActor public var limitsNavigationsToAppBoundDomains: Swift.Bool
+135:    @_Concurrency.MainActor public var upgradeKnownHostsToHTTPS: Swift.Bool
+136:    @_Concurrency.MainActor public var suppressesIncrementalRendering: Swift.Bool
+137:    @_Concurrency.MainActor public var allowsAirPlayForMediaPlayback: Swift.Bool
+138:    @_Concurrency.MainActor public var loadsSubresources: Swift.Bool
+139:    @_Concurrency.MainActor public var allowsInlinePredictions: Swift.Bool
+140:    @_Concurrency.MainActor public var supportsAdaptiveImageGlyph: Swift.Bool
+142:    @_Concurrency.MainActor public var showsSystemScreenTimeBlockingView: Swift.Bool {
+146:    @_Concurrency.MainActor public var dataDetectorTypes: WebKit.WKDataDetectorTypes
+147:    @_Concurrency.MainActor public var ignoresViewportScaleLimits: Swift.Bool
+148:    @_Concurrency.MainActor public var mediaPlaybackBehavior: WebKit.WebPage.Configuration.MediaPlaybackBehavior
+151:extension WebKit.WebPage {
+155:  public struct DeviceSensorAuthorization {
+156:    public enum Permission : Swift.Hashable, Swift.Sendable {
+159:      public static func == (a: WebKit.WebPage.DeviceSensorAuthorization.Permission, b: WebKit.WebPage.DeviceSensorAuthorization.Permission) -> Swift.Bool
+160:      public func hash(into hasher: inout Swift.Hasher)
+161:      public var hashValue: Swift.Int {
+165:    public init(decisionHandler: @escaping (WebKit.WebPage.DeviceSensorAuthorization.Permission, WebKit.WebPage.FrameInfo, WebKit.WKSecurityOrigin) async -> WebKit.WKPermissionDecision)
+166:    public init(decision: WebKit.WKPermissionDecision)
+169:extension WebKit.WebPage.Configuration {
+174:  public enum MediaPlaybackBehavior : Swift.Sendable {
+178:    public static func == (a: WebKit.WebPage.Configuration.MediaPlaybackBehavior, b: WebKit.WebPage.Configuration.MediaPlaybackBehavior) -> Swift.Bool
+179:    public func hash(into hasher: inout Swift.Hasher)
+180:    public var hashValue: Swift.Int {
+185:extension WebKit.WebPage {
+189:  public enum JavaScriptConfirmResult : Swift.Hashable, Swift.Sendable {
+192:    public static func == (a: WebKit.WebPage.JavaScriptConfirmResult, b: WebKit.WebPage.JavaScriptConfirmResult) -> Swift.Bool
+193:    public func hash(into hasher: inout Swift.Hasher)
+194:    public var hashValue: Swift.Int {
+201:  public enum JavaScriptPromptResult : Swift.Hashable, Swift.Sendable {
+204:    public static func == (a: WebKit.WebPage.JavaScriptPromptResult, b: WebKit.WebPage.JavaScriptPromptResult) -> Swift.Bool
+205:    public func hash(into hasher: inout Swift.Hasher)
+206:    public var hashValue: Swift.Int {
+213:  public enum FileInputPromptResult : Swift.Hashable, Swift.Sendable {
+216:    public static func == (a: WebKit.WebPage.FileInputPromptResult, b: WebKit.WebPage.FileInputPromptResult) -> Swift.Bool
+217:    public func hash(into hasher: inout Swift.Hasher)
+218:    public var hashValue: Swift.Int {
+223:extension WebKit.WebPage {
+234:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+235:@available(watchOS, unavailable)
+236:@available(tvOS, unavailable)
+237:extension WebKit.WebPage.DialogPresenting {
+238:  @_Concurrency.MainActor public func handleJavaScriptAlert(message: Swift.String, initiatedBy frame: WebKit.WebPage.FrameInfo) async
+239:  @_Concurrency.MainActor public func handleJavaScriptConfirm(message: Swift.String, initiatedBy frame: WebKit.WebPage.FrameInfo) async -> WebKit.WebPage.JavaScriptConfirmResult
+240:  @_Concurrency.MainActor public func handleJavaScriptPrompt(message: Swift.String, defaultText: Swift.String?, initiatedBy frame: WebKit.WebPage.FrameInfo) async -> WebKit.WebPage.JavaScriptPromptResult
+241:  @_Concurrency.MainActor public func handleFileInputPrompt(parameters: WebKit.WKOpenPanelParameters, initiatedBy frame: WebKit.WebPage.FrameInfo) async -> WebKit.WebPage.FileInputPromptResult
+243:extension WebKit.WebPage {
+247:  @_Concurrency.MainActor public struct FrameInfo {
+248:    @_Concurrency.MainActor public var isMainFrame: Swift.Bool {
+251:    @_Concurrency.MainActor public var request: Foundation.URLRequest {
+254:    @_Concurrency.MainActor public var securityOrigin: WebKit.WKSecurityOrigin {
+259:extension WebKit.WebPage {
+263:  public enum NavigationEvent : Swift.Hashable, Swift.Sendable {
+268:    public static func == (a: WebKit.WebPage.NavigationEvent, b: WebKit.WebPage.NavigationEvent) -> Swift.Bool
+269:    public func hash(into hasher: inout Swift.Hasher)
+270:    public var hashValue: Swift.Int {
+277:  public enum NavigationError : Swift.Error {
+284:extension WebKit.WebPage {
+288:  @_Concurrency.MainActor public struct NavigationAction {
+289:    @_Concurrency.MainActor public var source: WebKit.WebPage.FrameInfo {
+292:    @_Concurrency.MainActor public var target: WebKit.WebPage.FrameInfo? {
+295:    @_Concurrency.MainActor public var navigationType: WebKit.WKNavigationType {
+298:    @_Concurrency.MainActor public var request: Foundation.URLRequest {
+301:    @_Concurrency.MainActor public var shouldPerformDownload: Swift.Bool {
+304:    @_Concurrency.MainActor public var buttonNumber: UIKit.UIEvent.ButtonMask {
+307:    @_Concurrency.MainActor public var isContentRuleListRedirect: Swift.Bool {
+314:  @_Concurrency.MainActor public struct NavigationResponse {
+315:    @_Concurrency.MainActor public var response: Foundation.URLResponse {
+318:    @_Concurrency.MainActor public var canShowMimeType: Swift.Bool {
+323:extension WebKit.WebPage {
+333:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+334:@available(watchOS, unavailable)
+335:@available(tvOS, unavailable)
+336:extension WebKit.WebPage.NavigationDeciding {
+337:  @_Concurrency.MainActor public func decidePolicy(for action: WebKit.WebPage.NavigationAction, preferences: inout WebKit.WebPage.NavigationPreferences) async -> WebKit.WKNavigationActionPolicy
+338:  @_Concurrency.MainActor public func decidePolicy(for response: WebKit.WebPage.NavigationResponse) async -> WebKit.WKNavigationResponsePolicy
+339:  @_Concurrency.MainActor public func decideAuthenticationChallengeDisposition(for challenge: Foundation.URLAuthenticationChallenge) async -> (Foundation.URLSession.AuthChallengeDisposition, Foundation.URLCredential?)
+341:extension WebKit.WebPage {
+345:  public struct NavigationPreferences : Swift.Sendable {
+346:    public enum ContentMode : Swift.Sendable {
+350:      public static func == (a: WebKit.WebPage.NavigationPreferences.ContentMode, b: WebKit.WebPage.NavigationPreferences.ContentMode) -> Swift.Bool
+351:      public func hash(into hasher: inout Swift.Hasher)
+352:      public var hashValue: Swift.Int {
+356:    public enum UpgradeToHTTPSPolicy : Swift.Sendable {
+361:      public static func == (a: WebKit.WebPage.NavigationPreferences.UpgradeToHTTPSPolicy, b: WebKit.WebPage.NavigationPreferences.UpgradeToHTTPSPolicy) -> Swift.Bool
+362:      public func hash(into hasher: inout Swift.Hasher)
+363:      public var hashValue: Swift.Int {
+370:    public enum SecurityRestrictionMode : Swift.Sendable {
+374:      public static func == (a: WebKit.WebPage.NavigationPreferences.SecurityRestrictionMode, b: WebKit.WebPage.NavigationPreferences.SecurityRestrictionMode) -> Swift.Bool
+375:      public func hash(into hasher: inout Swift.Hasher)
+376:      public var hashValue: Swift.Int {
+380:    public init()
+381:    public var preferredContentMode: WebKit.WebPage.NavigationPreferences.ContentMode
+382:    public var allowsContentJavaScript: Swift.Bool
+383:    public var preferredHTTPSNavigationPolicy: WebKit.WebPage.NavigationPreferences.UpgradeToHTTPSPolicy
+384:    public var isLockdownModeEnabled: Swift.Bool {
+391:    public var securityRestrictionMode: WebKit.WebPage.NavigationPreferences.SecurityRestrictionMode {
+397:@available(iOS 26.0, macOS 26.0, visionOS 26.0, *)
+398:@available(watchOS, unavailable)
+399:@available(tvOS, unavailable)
+400:extension WebKit.WebPage : CoreTransferable.Transferable {
+401:  nonisolated public struct ExportedContentConfiguration : Swift.Sendable {
+402:    public struct Region : Swift.Sendable {
+403:      public static func rect(_ rect: CoreFoundation.CGRect) -> WebKit.WebPage.ExportedContentConfiguration.Region
+404:      public static var contents: WebKit.WebPage.ExportedContentConfiguration.Region {
+408:    public static func pdf(region: WebKit.WebPage.ExportedContentConfiguration.Region = .contents, allowTransparentBackground: Swift.Bool = false) -> WebKit.WebPage.ExportedContentConfiguration
+409:    public static func image(region: WebKit.WebPage.ExportedContentConfiguration.Region = .contents, allowTransparentBackground: Swift.Bool = false, snapshotWidth: CoreFoundation.CGFloat? = nil, afterScreenUpdates: Swift.Bool = true) -> WebKit.WebPage.ExportedContentConfiguration
+411:  nonisolated public static var transferRepresentation: some CoreTransferable.TransferRepresentation {
+414:  nonisolated final public func exported(as representation: WebKit.WebPage.ExportedContentConfiguration) async throws -> Foundation.Data
+421:@available(watchOS, unavailable)
+422:@available(tvOS, unavailable)
+424:@_Concurrency.MainActor final public class WebPage {
+428:  public struct CSSMediaType : Swift.Hashable, Swift.RawRepresentable, Swift.Sendable {
+429:    public static let all: WebKit.WebPage.CSSMediaType
+430:    public static let screen: WebKit.WebPage.CSSMediaType
+431:    public static let print: WebKit.WebPage.CSSMediaType
+432:    public init(rawValue: Swift.String)
+442:  public enum FullscreenState : Swift.Hashable, Swift.Sendable {
+447:    public static func == (a: WebKit.WebPage.FullscreenState, b: WebKit.WebPage.FullscreenState) -> Swift.Bool
+448:    public func hash(into hasher: inout Swift.Hasher)
+449:    public var hashValue: Swift.Int {
+453:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration(), navigationDecider: some NavigationDeciding, dialogPresenter: some DialogPresenting)
+454:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration(), dialogPresenter: some DialogPresenting)
+455:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration(), navigationDecider: some NavigationDeciding)
+456:  @_Concurrency.MainActor convenience public init(configuration: WebKit.WebPage.Configuration = Configuration())
+457:  @_Concurrency.MainActor final public var backForwardList: WebKit.WebPage.BackForwardList {
+460:  @_Concurrency.MainActor final public var navigations: some _Concurrency.AsyncSequence<WebKit.WebPage.NavigationEvent, any Swift.Error> {
+== libswiftWebKit in the SDK (tbd)
