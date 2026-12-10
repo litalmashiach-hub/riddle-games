@@ -1,13 +1,13 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, DizzyStars, FocusCam, Shake, sfx, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, DizzyStars, FocusCam, Shake, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HINT_LABEL_STYLE, HintRing, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { CANAL_HALF, Canal, QUAY_Y } from './Canal';
-import { Character, HEIGHT } from './People';
-import { DECK_Y, Raft } from './Raft';
+import { Character, HEIGHT, PARASOL } from './People';
+import { DECK_Y, Raft, RAFT_LENGTH } from './Raft';
 import { sign, slot, thiefGetaway, thiefSpot } from './layout';
 import { FAIL_PHASES, Mishap, gagSpot, type FailPhase } from './Mishaps';
 import { padRaycast } from './tapTargets';
@@ -119,6 +119,70 @@ function figureObstacles(figures: Partial<Record<Person, THREE.Object3D>>, rest:
   return out;
 }
 
+/** A box in the world, from its lowest corner to its highest, as `screenBox` takes it. */
+type WorldBox = [Vec3, Vec3];
+
+/** The screen box round a box in the world, in page pixels. */
+function screenBox([lo, hi]: WorldBox, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3) {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const x of [lo[0], hi[0]])
+    for (const y of [lo[1], hi[1]])
+      for (const z of [lo[2], hi[2]]) {
+        point.set(x, y, z).project(camera);
+        const sx = c.left + ((point.x + 1) / 2) * c.width;
+        const sy = c.top + ((1 - point.y) / 2) * c.height;
+        left = Math.min(left, sx);
+        right = Math.max(right, sx);
+        top = Math.min(top, sy);
+        bottom = Math.max(bottom, sy);
+      }
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+const parasolBox = new THREE.Box3();
+/**
+ * Things, not people, that the name labels keep off where they can (`soft`, see `spreadLabels`): Mom's parasol, whose
+ * canopy a label could cover on the iPads, and the raft, whose edge a label could cover on a small iPhone (and take a
+ * tap meant to cast off). Mom's own label may stand over her parasol, and the riders' over the raft they stand on.
+ * Each is taken where it comes to rest, as the people are (see `figureObstacles`).
+ */
+function thingObstacles(figures: Partial<Record<Person, THREE.Object3D>>, rest: (p: Person) => Vec3, raftAt: number, riders: Person[], camera: THREE.Camera, c: DOMRect, point: THREE.Vector3): LabelObstacle[] {
+  const out: LabelObstacle[] = [];
+  const mom = figures.mother;
+  const parasol = mom?.getObjectByName(PARASOL);
+  if (mom && parasol && mom.visible) {
+    // Where the parasol is drawn now, moved by as much as Mom still has to go to her place.
+    parasolBox.setFromObject(parasol);
+    const at = rest('mother');
+    const [dx, dy, dz] = [at[0] - mom.position.x, at[1] - mom.position.y, at[2] - mom.position.z];
+    const { min, max } = parasolBox;
+    out.push({ id: 'mother', soft: true, box: screenBox([[min.x + dx, min.y + dy, min.z + dz], [max.x + dx, max.y + dy, max.z + dz]], camera, c, point) });
+  }
+  // The raft where it is moored: its deck with the paddle wheels, its boiler and chimney, and its lamp post.
+  const half = RAFT_LENGTH / 2;
+  for (const [lo, hi] of RAFT_PARTS(half)) out.push({ id: riders, soft: true, box: screenBox([[raftAt + lo[0], lo[1], lo[2]], [raftAt + hi[0], hi[1], hi[2]]], camera, c, point) });
+  return out;
+}
+
+/** The raft's parts, as boxes round its middle at the waterline (see Raft.tsx): the deck and wheels, the boiler, the lamp. */
+const RAFT_PARTS = (half: number): WorldBox[] => [
+  [
+    [-half - 0.03, -0.15, -0.84],
+    [half + 0.03, DECK_Y + 0.03, 0.84],
+  ],
+  [
+    [-0.22, DECK_Y, -0.58],
+    [0.22, DECK_Y + 1.11, -0.14],
+  ],
+  [
+    [half - 0.19, DECK_Y, -0.62],
+    [half - 0.05, DECK_Y + 0.81, -0.48],
+  ],
+];
+
 /** How high above a person's head their name label's middle sits (see `Actor`). */
 const LABEL_LIFT = 0.18;
 
@@ -174,10 +238,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // Where each person comes to rest: on the raft if seated, else at their own place on their bank (as `Actor` moves them).
   const rest = useRef<(p: Person) => Vec3>((p) => slot(p, state[p]));
   rest.current = (p) => (loaded.includes(p) ? seat(state.raft, loaded.indexOf(p), state.raft) : slot(p, state[p]));
+  // Where the raft is moored, and who stands on it, for the labels to keep off it (see `thingObstacles`).
+  const moored = useRef({ at: raftX(state.raft), riders: [] as Person[] });
+  moored.current = { at: raftX(state.raft), riders: loaded };
   const spread = useLabelSpread(
     () => {
       const { camera, gl } = getThree();
-      return figureObstacles(figures.current, rest.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+      const c = gl.domElement.getBoundingClientRect();
+      return [
+        ...figureObstacles(figures.current, rest.current, camera, c, figurePoint),
+        ...thingObstacles(figures.current, rest.current, moored.current.at, moored.current.riders, camera, c, figurePoint),
+      ];
     },
     undefined,
     undefined,
@@ -185,6 +256,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       if (!playing.current) return {};
       const { camera, gl } = getThree();
       return labelSpots(figures.current, rest.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    },
+    // Where each label's middle is drawn now, above its person where they are on this frame (on the move or not).
+    () => {
+      if (!playing.current) return {};
+      const { camera, gl } = getThree();
+      return labelSpots(figures.current, (p) => figures.current[p]?.position.toArray() ?? rest.current(p), camera, gl.domElement.getBoundingClientRect(), figurePoint);
     },
   );
   // `forward` stays true from a new move until the next undo or restart, so the
@@ -240,7 +317,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const raftSegs: PathSegment[] = forward
     ? [{ to: [raftX(state.raft), 0, 0], durationMs: CROSS_MS - BOARD_MS, delayMs: BOARD_MS, height: 0, onStart: sfx.row }]
     : [{ to: [raftX(state.raft), 0, 0], durationMs: 400, height: 0 }];
-  usePath(raft, raftSegs, `${moveCount}|${resetCount}`, { face: false });
+  const raftKey = `${moveCount}|${resetCount}`;
+  usePath(raft, raftSegs, raftKey, { face: false, startedAt: useChangedAt(raftKey) });
 
   const toggle = (p: Person) => {
     if (busy || over) return;
@@ -437,7 +515,12 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey]);
 
-  usePath(ref, segs, animKey, { face: false });
+  // A rider's ride (on, across, and the hop home) keeps to the move's own clock, as the raft does: it ends when the
+  // move's busy time does, so the riders stand at their places when the labels come back, and theirs come back with
+  // the others'. Counted from each leg's first frame, as before, it ran late on a slow phone (in the test browser the
+  // riders were still hopping half a second after the other labels were back, and their labels came last).
+  const changedAt = useChangedAt(animKey);
+  usePath(ref, segs, animKey, { face: false, startedAt: rode ? changedAt : undefined });
 
   // While a rider hops home after a crossing, their label is switched off and not drawn (`data-off`): it would ride
   // over the labels already back, and a tap aimed at one of those would land on it and pick the rider (a tap inside
