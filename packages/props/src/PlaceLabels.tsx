@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { noHit } from './HintRing';
+import { HINT_GOLD } from './hintMark';
 
 /**
  * Small, quiet name tags painted on a board: the row and column numbers round a grid of lily pads, the number in
@@ -20,9 +21,10 @@ import { noHit } from './HintRing';
  *   is drawn on a solid disc, over the ring or the glow, so the ring frames the number and never runs through it. A
  *   scene whose glow is drawn late (the moonbeam) draws its labels later still (`renderOrder`), and a board whose far
  *   labels come out small on a small screen gives them a smallest size on the screen (`minPx`).
- * - A board on ground too light for the soft disc (the bunnies' grass) puts every label on a solid disc
- *   (`solid`), and then marks what Hint names by a disc of Hint's own gold with dark words (`gold`): not by
- *   fading the others, so every number reads at 4.5 to 1 or more and the named ones still stand out, in grey too.
+ * - A board whose ground is too light for the soft disc (the bunnies' grass) puts every label on the solid disc, at
+ *   all times (`solid`), and marks what Hint names by a band of Hint's gold round its disc, edged in dark, outside
+ *   the disc the words are read against: the named labels stand out by the band, in grey too, not by fading the
+ *   others.
  */
 
 /** The name every label's mesh carries, so a browser test can find the labels without asking how they are drawn. */
@@ -40,53 +42,43 @@ export interface PlaceLabel {
   word?: string;
 }
 
+/** The name of the gold band round a named label on a `solid` board: no label itself, so a test counting labels passes it by. */
+export const PLACE_LABEL_BAND = 'place-label-band';
+
+/**
+ * The band round a named label on a `solid` board, in the label's own size (its card is 1 across): Hint's gold
+ * from just outside the painted disc and its pale rim (which end at 0.485), then a dark edge that parts the gold
+ * from light ground. Wide enough to show on the smallest iPhone, where a label is about 20 points across.
+ */
+export const LABEL_BAND = { inner: 0.49, gold: 0.62, outer: 0.68, edge: 'rgb(18, 22, 32)' };
+
 /** Pixels of one label's picture. Small: a board has up to 36 labels, each a texture on the graphics card. */
 const PX = 96;
 
 /** The disc under the words: soft, or solid for a label of a place that Hint rings or a glow passes over. */
 export const LABEL_DISC = { soft: 'rgba(18, 22, 32, 0.7)', strong: 'rgb(18, 22, 32)' };
-/** The words' own colour: pale on the dark discs. */
-export const LABEL_INK = '#fbf1d8';
 
-/**
- * How one label is painted: on the soft disc, on the solid one, or (`gold`) on a disc of Hint's gold with the
- * dark of the solid disc for its words, for the places Hint names on a board whose labels are all solid.
- */
-export type LabelLook = 'soft' | 'solid' | 'gold';
-
-/** The gold disc's colours: Hint's own gold (HINT_GOLD in ./hintMark), its words as dark as the solid disc. */
-export const LABEL_GOLD = { disc: '#ffd166', ink: LABEL_DISC.strong, rim: 'rgba(18, 22, 32, 0.55)' };
-
-/** One label's picture: the words on a soft, solid or gold disc. Drawn again once the game's font has come. */
-function paint(canvas: HTMLCanvasElement, text: string, look: LabelLook = 'soft') {
+/** One label's picture: the words on a soft (or solid) dark disc. Drawn again once the game's font has come. */
+function paint(canvas: HTMLCanvasElement, text: string, strong = false) {
   const g = canvas.getContext('2d');
   if (!g) return;
   g.clearRect(0, 0, PX, PX);
   g.beginPath();
   g.arc(PX / 2, PX / 2, PX / 2 - 3, 0, Math.PI * 2);
-  g.fillStyle = look === 'gold' ? LABEL_GOLD.disc : look === 'solid' ? LABEL_DISC.strong : LABEL_DISC.soft;
+  g.fillStyle = strong ? LABEL_DISC.strong : LABEL_DISC.soft;
   g.fill();
-  if (look === 'gold') {
-    // A thin dark edge just outside the gold, so the disc stands clear of light grass; it lies outside the disc
-    // that the words are read against.
-    g.beginPath();
-    g.arc(PX / 2, PX / 2, PX / 2 - 1.75, 0, Math.PI * 2);
-    g.lineWidth = 2.5;
-    g.strokeStyle = LABEL_GOLD.rim;
-  } else {
-    g.lineWidth = 3;
-    g.strokeStyle = 'rgba(255, 248, 228, 0.35)';
-  }
+  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(255, 248, 228, 0.35)';
   g.stroke();
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = `700 ${text.length > 1 ? 50 : 60}px Fredoka, system-ui, sans-serif`;
-  g.fillStyle = look === 'gold' ? LABEL_GOLD.ink : LABEL_INK;
+  g.fillStyle = '#fbf1d8';
   g.fillText(text, PX / 2, PX / 2 + 3);
 }
 
-/** One picture per text, in one look. Made again only when the texts change. */
-function useLabelTextures(texts: string[], look: LabelLook) {
+/** One picture per text, on a soft disc or on a solid one. Made again only when the texts change. */
+function useLabelTextures(texts: string[], strong: boolean) {
   const key = [...new Set(texts)].join('\u0000');
   const textures = useMemo(() => {
     const out = new Map<string, { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture }>();
@@ -94,21 +86,21 @@ function useLabelTextures(texts: string[], look: LabelLook) {
       const canvas = document.createElement('canvas');
       canvas.width = PX;
       canvas.height = PX;
-      paint(canvas, text, look);
+      paint(canvas, text, strong);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 4;
       out.set(text, { canvas, texture });
     }
     return out;
-  }, [key, look]);
+  }, [key, strong]);
   useEffect(() => {
     let live = true;
     // The first paint may have used a stand-in font; paint again once Fredoka is ready.
     document.fonts?.ready.then(() => {
       if (!live) return;
       for (const [text, t] of textures) {
-        paint(t.canvas, text, look);
+        paint(t.canvas, text, strong);
         t.texture.needsUpdate = true;
       }
     });
@@ -116,7 +108,7 @@ function useLabelTextures(texts: string[], look: LabelLook) {
       live = false;
       for (const t of textures.values()) t.texture.dispose();
     };
-  }, [textures, look]);
+  }, [textures, strong]);
   return textures;
 }
 
@@ -133,8 +125,8 @@ export const LABEL_RENDER_ORDER = 1;
  *   disc, so the ring or the glow, where it reaches them, shows round the number and not through it.
  * - `renderOrder`: raise it over a glow that the scene draws late (the moonbeam's 3), so the glow can't wash a
  *   label out where it passes over it. Pieces in front of a label still hide it: the label still tests depth.
- * - `solid`: every label stands on the solid disc, for a board whose ground is too light for the soft one. The
- *   labels `strong` picks then stand on the gold disc instead, so what Hint names still stands out.
+ * - `solid`: every label stands on the solid disc, for a board whose ground is too light for the soft one, and the
+ *   labels `strong` picks get Hint's gold band round their disc (LABEL_BAND), so what Hint names still stands out.
  * - `minPx`: the smallest a label may be on the screen, across its narrower way, in page pixels. A label lying
  *   on the ground far off is seen flattened as well as small; one that comes out smaller than this, far off or on
  *   a small screen, grows until its narrower way reaches it, about its own middle. Nearer labels keep `size`.
@@ -158,12 +150,19 @@ export function PlaceLabels({
   minPx?: number;
   solid?: boolean;
 }) {
-  const plainLook: LabelLook = solid ? 'solid' : 'soft';
-  const strongLook: LabelLook = solid ? 'gold' : 'solid';
-  const plain = useLabelTextures(labels.map((l) => l.text), plainLook);
-  const named = useLabelTextures(labels.filter(strong).map((l) => l.text), strongLook);
+  const soft = useLabelTextures(solid ? [] : labels.map((l) => l.text), false);
+  const onSolid = useLabelTextures((solid ? labels : labels.filter(strong)).map((l) => l.text), true);
   const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const gold = useMemo(() => new THREE.RingGeometry(LABEL_BAND.inner, LABEL_BAND.gold, 48), []);
+  const edge = useMemo(() => new THREE.RingGeometry(LABEL_BAND.gold, LABEL_BAND.outer, 48), []);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      gold.dispose();
+      edge.dispose();
+    },
+    [geometry, gold, edge],
+  );
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const pts = useMemo(() => [0, 1, 2, 3].map(() => new THREE.Vector3()), []);
   useFrame(({ camera, size: screen }) => {
@@ -186,22 +185,37 @@ export function PlaceLabels({
   });
   return (
     <group>
-      {labels.map((l, i) => (
-        <mesh
-          key={`${l.text}@${l.position.join(',')}`}
-          ref={(m) => void (meshes.current[i] = m)}
-          name={PLACE_LABEL}
-          userData={{ text: l.text, strong: strong(l), look: strong(l) ? strongLook : plainLook, word: l.word }}
-          position={l.position}
-          rotation={rotation}
-          scale={size}
-          geometry={geometry}
-          raycast={noHit}
-          renderOrder={renderOrder}
-        >
-          <meshBasicMaterial map={(strong(l) ? named : plain).get(l.text)?.texture} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
-        </mesh>
-      ))}
+      {labels.map((l, i) => {
+        const named = strong(l);
+        const look = solid ? (named ? 'banded' : 'solid') : named ? 'solid' : 'soft';
+        return (
+          <mesh
+            key={`${l.text}@${l.position.join(',')}`}
+            ref={(m) => void (meshes.current[i] = m)}
+            name={PLACE_LABEL}
+            userData={{ text: l.text, strong: named, look, word: l.word }}
+            position={l.position}
+            rotation={rotation}
+            scale={size}
+            geometry={geometry}
+            raycast={noHit}
+            renderOrder={renderOrder}
+          >
+            <meshBasicMaterial map={(solid || named ? onSolid : soft).get(l.text)?.texture} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
+            {/* Drawn just before the label (the band lies outside its disc), after Hint's rings. */}
+            {look === 'banded' && (
+              <>
+                <mesh name={PLACE_LABEL_BAND} geometry={gold} raycast={noHit} renderOrder={renderOrder - 0.5}>
+                  <meshBasicMaterial color={HINT_GOLD} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
+                </mesh>
+                <mesh name={PLACE_LABEL_BAND} geometry={edge} raycast={noHit} renderOrder={renderOrder - 0.5}>
+                  <meshBasicMaterial color={LABEL_BAND.edge} transparent opacity={opacity} depthWrite={false} toneMapped={false} fog={false} />
+                </mesh>
+              </>
+            )}
+          </mesh>
+        );
+      })}
     </group>
   );
 }

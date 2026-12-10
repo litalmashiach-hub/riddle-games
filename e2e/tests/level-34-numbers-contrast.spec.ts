@@ -8,17 +8,19 @@ import { closeHint, expect, passRulesCard, playMove, seedProgress, test, waitFor
  * Level 34 (Bunny Hop): every burrow's number reads at 4.5 to 1 or more against what is drawn right behind it,
  * at every moment a player looks at it, in colour and in grey (iOS's Colour Filters, greyscale). On the light
  * grass the old soft disc read at under 3 to 1 at times (the readable numbers check of 4 December: 2.86 to 1),
- * so every number now stands on a solid disc, and the three that Hint names on a gold one (PlaceLabels `solid`).
+ * so every number now stands on a solid disc, and the three that Hint names get a band of Hint's gold round theirs
+ * (PlaceLabels `solid`).
  *
  * Measured the way the readable numbers check of 4 December measured it, from pictures of the real canvas: each
- * number's words (their middle colour) against the brightest tenth of the disc round them (the darkest tenth for
- * dark words on gold), so a ring or a glow showing through a disc near the words counts against it. The words'
+ * number's words (their middle colour) against the brightest tenth of the disc round them, so a ring or a glow
+ * showing through a disc near the words counts against it (the gold band lies outside the disc). The words'
  * pixels are found as e2e/contrast.ts finds the page's own: two pictures without moving, one as it is and one with
  * each number's words painted the opposite way; those that change most lie fully inside the words. The disc is
  * found from where the label's card falls on the page. In grey, each pixel is first greyed as CSS grayscale(1) does.
  *
- * Moments: the start; Hint taken (its rings, and the three named numbers on gold); a bunny picked (its green ring
- * and the soft landing rings); and the same three again halfway through, with bunnies gone to bed.
+ * Moments: the start; Hint taken (its rings, and the three named numbers banded in gold); a bunny picked after
+ * the hint's words are closed (its green ring and the soft landing rings, Hint's marks still on the board until
+ * the move); and the same three again halfway through, with bunnies gone to bed.
  */
 
 const BAR = 4.5;
@@ -190,8 +192,8 @@ function toCard(corners: number[][]) {
 
 /**
  * Each number's reading at one moment, the readable numbers check's way (4 December): the words' middle colour
- * against the brightest tenth of the disc round them (the darkest tenth, for dark words on gold), so a ring or a
- * glow that shows through the disc anywhere near the words counts. The words' pixels are found from two pictures
+ * against the brightest tenth of the disc round them (the darkest tenth, were the words darker than their disc),
+ * so a ring or a glow that shows through the disc anywhere near the words counts. The words' pixels are found from two pictures
  * (as they are, and with the words painted the opposite way); the disc from the card's corners on the page.
  */
 async function readNumbers(page: Page): Promise<Reading[]> {
@@ -261,14 +263,14 @@ test('every burrow number in level 34 reads at 4.5 to 1 or more, in colour and i
   await watchScene(page);
 
   const faults: string[] = [];
-  const check = async (moment: string, expectGold: number) => {
+  const check = async (moment: string, banded?: number) => {
     const readings = await readNumbers(page);
     expect(readings, `${moment} at ${size}: all 15 numbers are on the board`).toHaveLength(15);
     for (const r of readings) {
       if (r.pixels < 4 || r.colour < BAR || r.grey < BAR) faults.push(`${moment} at ${size}: burrow ${r.text} (${r.look} disc) reads ${r.colour} to 1 in colour, ${r.grey} in grey, over ${r.pixels} pixels`);
     }
-    const gold = readings.filter((r) => r.look === 'gold').map((r) => r.text);
-    if (gold.length !== expectGold) faults.push(`${moment} at ${size}: ${gold.length} numbers on gold (${gold.join(', ')}), not ${expectGold}`);
+    const gold = readings.filter((r) => r.look === 'banded').map((r) => r.text);
+    if (banded !== undefined && gold.length !== banded) faults.push(`${moment} at ${size}: ${gold.length} numbers banded in gold (${gold.join(', ')}), not ${banded}`);
   };
 
   const moves = level.moves as { from: number; over: number; to: number }[];
@@ -285,7 +287,7 @@ test('every burrow number in level 34 reads at 4.5 to 1 or more, in colour and i
     await closeHint(page);
     const [x, y] = await bunnyOnPage(page, moves[upTo].from);
     await page.touchscreen.tap(x, y);
-    await check(`${when}, a bunny picked`, 0);
+    await check(`${when}, a bunny picked`);
   }
   expect(faults).toEqual([]);
 });
