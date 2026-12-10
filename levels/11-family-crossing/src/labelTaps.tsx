@@ -158,19 +158,21 @@ export function useLabelTaps<K extends string>(
         pickNow.current(best);
       },
       scene(x, y) {
-        // On a label's drawing, switched on or off, the finger aims at that label: `tap` sorts out which.
+        // On a label's drawing, switched on or off, the finger aims at that label: `tap` sorts out which. A label
+        // mostly faded (`data-faded`: its person is on the move, passing another label) is no aim.
         for (const k of ids) {
           const el = labels.current[k];
-          if (!el || !el.isConnected || el.closest('[data-off]')) continue;
+          if (!el || !el.isConnected || el.closest('[data-off],[data-faded]')) continue;
           const b = el.closest('button');
           if (!b || getComputedStyle(b).visibility === 'hidden') continue;
           const r = el.getBoundingClientRect();
           if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return null;
         }
         // On a label's touch area (its unseen pad, as cut back each frame), the page's own hit test finds that
-        // label's button. Only where it finds the canvas is the touch the scene's.
+        // label's button. Only where it finds the canvas is the touch the scene's. A faded label is looked through.
         const canvas = getThree().gl.domElement;
-        return document.elementFromPoint(x, y) === canvas ? canvas : null;
+        const top = document.elementsFromPoint(x, y).find((e) => !e.closest('[data-faded]'));
+        return top === canvas ? canvas : null;
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -221,7 +223,7 @@ function offLabelAt<K extends string>(labels: Partial<Record<K, HTMLElement>>, i
   const under: K[] = [];
   for (const k of ids) {
     const el = labels[k];
-    if (!el || !el.isConnected || takesTaps(el) || el.closest('[data-off]')) continue;
+    if (!el || !el.isConnected || takesTaps(el) || el.closest('[data-off],[data-faded]')) continue;
     const b = el.closest('button');
     if (!b || getComputedStyle(b).visibility === 'hidden') continue;
     const r = el.getBoundingClientRect();
@@ -262,10 +264,13 @@ function paintsAbove(a: Element, b: Element): boolean {
   return !!(cb.compareDocumentPosition(ca) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
-/** A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. */
+/**
+ * A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. Nor does one
+ * that is mostly faded (`data-faded`, see useLabelSpread.tsx): the player doesn't see it as a place to tap.
+ */
 function takesTaps(label: HTMLElement): boolean {
   const b = label.closest('button');
-  return !!b && !b.disabled && getComputedStyle(b).pointerEvents !== 'none' && getComputedStyle(b).visibility !== 'hidden';
+  return !!b && !b.disabled && !label.closest('[data-faded]') && getComputedStyle(b).pointerEvents !== 'none' && getComputedStyle(b).visibility !== 'hidden';
 }
 
 /** Each finger whose touch was handed on to the scene, while it is down: how to stop waiting for its lift. */
