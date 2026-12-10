@@ -1,0 +1,145 @@
+name: QA iPad windows on iOS 26 at the first update's head (test only)
+
+# TEST ONLY, never for merging (task BrD4P). The first update (claude/first-update at 3bb90e1) carries the iPad
+# window-controls fix (#242). Its iOS 26 iPad run was lost twice on GitHub's hosted Macs. This builds the app as the
+# first update ships it, with Xcode 27.2 and the iOS 27 SDK, with the read-only test hooks, then plays it by real
+# touches (e2e/app, Appium with XCUITest) in simulators on the newest iOS 26 runtime: an iPad with "Windowed Apps"
+# turned on in Settings, its window dragged to several sizes, at the standard and the largest text size (set before
+# the app starts), and an iPhone. Results go to the branch <this branch>-out as they come (every 5 minutes), so a
+# lost runner still leaves them. Unsigned, no secrets, nothing published.
+
+on:
+  push:
+    branches: ['test/ipad-windows-ios26-BrD4P']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-ipad26-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  XCODE_VERSION: "27.2"
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    outputs:
+      has26: ${{ steps.rt.outputs.has26 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - name: Which commit
+        run: git log -4 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and runtimes on this runner
+        id: rt
+        run: |
+          e2e/app/xcode27-pick.sh; unset DEVELOPER_DIR
+          xcodebuild -version
+          xcrun simctl list runtimes
+          if xcrun simctl list runtimes | grep -q "^iOS 26\."; then echo "has26=true" >> "$GITHUB_OUTPUT"; else echo "has26=false" >> "$GITHUB_OUTPUT"; fi
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the test app for the simulator (Release, iOS 27 SDK)
+        run: |
+          set -o pipefail
+          unset DEVELOPER_DIR
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "warning:|error:|BUILD" | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist | grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS"
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "matrix=$(jq -c '.' e2e/app/ios26-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/ios26-plan.json
+
+  play:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # "auto": the Xcode 27 runner when it has an iOS 26 runtime (spreads the jobs over two kinds of Mac), else macos-26.
+    runs-on: ${{ matrix.runner == 'auto' && (needs.build.outputs.has26 == 'true' && 'xcode-27' || 'macos-26') || matrix.runner }}
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PLAN: ${{ toJSON(matrix) }}
+      SIM: ${{ matrix.sim }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - name: Xcode on this runner, and the simulator on iOS 26
+        run: |
+          sw_vers; sysctl -n hw.ncpu hw.memsize
+          ls -d /Applications/Xcode* || true
+          if [ -d /Applications/Xcode_27.2.app ]; then PX=/Applications/Xcode_27.2.app; else PX=$(ls -d /Applications/Xcode_26.6.app /Applications/Xcode_26*.app 2>/dev/null | grep -viE "beta|release_candidate|_rc" | sort -V | tail -n 1); fi
+          echo "PLAY_XCODE=$PX"
+          PLAY_XCODE="$PX" bash .github/brd4p/device26.sh
+          echo "DEVELOPER_DIR=$PX/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Text size before the app starts
+        if: ${{ matrix.text != '' && matrix.text != null }}
+        run: echo "TEXT_SIZE=${{ matrix.text }}" >> "$GITHUB_ENV"
+      - name: Play in the simulator
+        timeout-minutes: 185
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: |
+          e2e/app/ipad-job.sh summary || true
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          cat "out/$L/device.txt" || true
+          grep -hE "resize|windowed|calibration|top-bar|window controls" "out/$L/run-log.txt" | cut -c1-1200 || true
+      - name: Small pictures of the windows, in the log
+        if: always()
+        run: |
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          for f in out/$L/shots/resize-*.jpg out/$L/shots/settings-*.jpg; do
+            [ -f "$f" ] || continue
+            sips -Z 640 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/p.jpg" >/dev/null
+            echo "-----BEGIN PREVIEW $(basename "$f" .jpg)-----"
+            base64 -i "$RUNNER_TEMP/p.jpg" | fold -w 120
+            echo "-----END PREVIEW-----"
+          done
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
