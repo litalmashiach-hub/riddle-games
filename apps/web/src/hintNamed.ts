@@ -22,7 +22,8 @@ import type { PlaceName } from './placeNames';
  * A mark's pulse is left out: each mark counts at the largest it swells to, so its box holds still.
  *
  * With them, marked `spare`, the boxes a level gives round pieces its words don't name but asks them to keep off
- * all the same (a `HintSpare`: level 22's stack, level 29's board). Those are no part of what the hint names: the
+ * all the same (a `HintSpare`: level 22's stack, level 29's board), and the cards of a board's numbers the words
+ * don't name where its labels ask for that (PlaceLabels' `spare`: level 34's burrows). Those are no part of what the hint names: the
  * toast keeps off them where a place allows it (hintPlace.ts, `seatSpare`).
  */
 
@@ -46,6 +47,14 @@ const RIM = 16;
 
 /** A label's painted disc, from the middle of its card (PlaceLabels paints it 3 of 96 pixels in from the edge). */
 const DISC = 0.47;
+
+/** A label's whole card (1 across), corner to corner: what a board's numbers that the words keep off take up. */
+const CARD: [number, number, number][] = [
+  [-0.5, -0.5, 0],
+  [0.5, -0.5, 0],
+  [0.5, 0.5, 0],
+  [-0.5, 0.5, 0],
+];
 
 const local = new THREE.Matrix4();
 const world = new THREE.Matrix4();
@@ -110,8 +119,15 @@ export function namedBoxes(stage: StageView, names: PlaceName[]): NamedBox[] {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || (o.name !== HINT_MARK && o.name !== PLACE_LABEL) || !shown(o)) return;
     if (o.name === PLACE_LABEL) {
-      const { text, word } = o.userData as { text?: string; word?: string };
-      if (!names.some((n) => n.name === text && (!word || word === n.word))) return;
+      const { text, word, spare } = o.userData as { text?: string; word?: string; spare?: boolean };
+      if (!names.some((n) => n.name === text && (!word || word === n.word))) {
+        // A number the words don't name, on a board that asks them to keep off every number (PlaceLabels' `spare`):
+        // its whole card, a piece kept clear of where a place allows it.
+        if (!spare) return;
+        const box = pageBox(CARD, o.matrixWorld, camera, page);
+        if (box) out.push({ ...box, spare: true });
+        return;
+      }
       const rim = Array.from({ length: 12 }, (_, i): [number, number, number] => [Math.cos((i / 12) * Math.PI * 2) * DISC, Math.sin((i / 12) * Math.PI * 2) * DISC, 0]);
       const box = pageBox(rim, o.matrixWorld, camera, page);
       if (box) out.push(box);

@@ -103,6 +103,25 @@ describe('namedBoxes', () => {
     expect(namedBoxes(s, [])).toEqual([]);
   });
 
+  it('takes the whole card of every number the words don\'t name, as a spare piece, on a board that asks for it', () => {
+    const s = stage();
+    // Level 34's burrows: labels one unit across that say `spare` (PlaceLabels' `spare`), and one that doesn't.
+    const label = (x: number, y: number, text: string, spare?: boolean) => mark(x, y, { text, spare }, PLACE_LABEL);
+    const hidden = new THREE.Group();
+    hidden.visible = false;
+    hidden.add(label(-1, -1, '9', true));
+    s.scene.add(label(-3, 1, '1', true), label(3, -1, '2', true), label(0, 0, '3'), hidden);
+    s.scene.updateMatrixWorld(true);
+    const card = (x: number, y: number) => ({ left: 400 + x * 60 - 30, right: 400 + x * 60 + 30, top: 200 - y * 60 - 30, bottom: 200 - y * 60 + 30 });
+    const disc = (x: number, y: number) => ({ left: Math.round(400 + x * 60 - 28.2), right: Math.round(400 + x * 60 + 28.2), top: Math.round(200 - y * 60 - 28.2), bottom: Math.round(200 - y * 60 + 28.2) });
+    // Named, a number is a named thing by its disc, as on any board; not named, by its whole card, marked `spare`.
+    const boxes = namedBoxes(s, [{ word: 'burrow', name: '1' }]);
+    expect(boxes.map(round)).toEqual([disc(-3, 1), card(3, -1)]);
+    expect(boxes.map((b) => !!b.spare)).toEqual([false, true]);
+    // A label that doesn't say `spare` and isn't named counts for nothing, as before; nor does a hidden one.
+    expect(namedBoxes(s, []).map(round)).toEqual([card(-3, 1), card(3, -1)]);
+  });
+
   it('takes the box a level gives for a thing the words name that Hint draws no mark on', () => {
     const s = stage();
     // Level 8's flask to pour into: a box one unit wide and two high, standing at (2, 0), as HintNamed gives it.
