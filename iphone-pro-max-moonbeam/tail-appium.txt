@@ -1,183 +1,3 @@
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:11:459 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 2 ms - 3362
-2026-12-10 00:12:11:463 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle?.getState?.();if(s&&s.moves.length)s.restart();return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-10 00:12:11:464 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle?.getState?.();if(s&&s.moves.length)s.restart();return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:11:464 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:11:464 [ac776d0d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle?.getState?.();if(s&&s.moves.length)s.restart();return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-10 00:12:11:464 [ac776d0d][XCUITestDriver@fa62] Error received while executing atom: Missing parameter: appIdKey
-2026-12-10 00:12:11:464 [ac776d0d][XCUITestDriver@fa62] Encountered internal error running command: Error: Missing parameter: appIdKey
-    at checkParams (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/utils/object.js:45:15)
-    at new ScriptPromiseExecutor (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:231:21)
-    at RemoteDebugger.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:37:17)
-    at XCUITestDriver.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/web.js:205:33)
-    at AtomsBackend.executeScript (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/web-execution/atoms-backend.js:304:42)
-    at XCUITestDriver.execute (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/execute.js:17:48)
-    at runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:121:29)
-    at /Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:171:12
-    at AsyncLock._promiseTry (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:306:31)
-    at exec (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:170:9)
-    at AsyncLock.acquire (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:189:3)
-    at XCUITestDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:160:45)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:11:465 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 1 ms - 3362
-2026-12-10 00:12:11:467 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle?.getState?.();if(s&&s.moves.length)s.restart();return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-10 00:12:11:467 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle?.getState?.();if(s&&s.moves.length)s.restart();return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:11:467 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:11:467 [ac776d0d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle?.getState?.();if(s&&s.moves.length)s.restart();return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-10 00:12:11:467 [ac776d0d][XCUITestDriver@fa62] Error received while executing atom: Missing parameter: appIdKey
-2026-12-10 00:12:11:467 [ac776d0d][XCUITestDriver@fa62] Encountered internal error running command: Error: Missing parameter: appIdKey
-    at checkParams (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/utils/object.js:45:15)
-    at new ScriptPromiseExecutor (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:231:21)
-    at RemoteDebugger.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:37:17)
-    at XCUITestDriver.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/web.js:205:33)
-    at AtomsBackend.executeScript (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/web-execution/atoms-backend.js:304:42)
-    at XCUITestDriver.execute (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/execute.js:17:48)
-    at runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:121:29)
-    at /Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:171:12
-    at AsyncLock._promiseTry (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:306:31)
-    at exec (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:170:9)
-    at AsyncLock.acquire (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:189:3)
-    at XCUITestDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:160:45)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:11:468 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 1 ms - 3362
-2026-12-10 00:12:12:986 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (id=>{location.hash=`#/level/${id}`;return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":["moonbeam-maze"]}
-2026-12-10 00:12:12:987 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (id=>{location.hash=`#/level/${id}`;return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",["moonbeam-maze"],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:12:988 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:12:988 [ac776d0d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (id=>{location.hash=`#/level/${id}`;return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",["moonbeam-maze"]]; frames='
-2026-12-10 00:12:12:989 [ac776d0d][XCUITestDriver@fa62] Error received while executing atom: Missing parameter: appIdKey
-2026-12-10 00:12:12:989 [ac776d0d][XCUITestDriver@fa62] Encountered internal error running command: Error: Missing parameter: appIdKey
-    at checkParams (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/utils/object.js:45:15)
-    at new ScriptPromiseExecutor (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:231:21)
-    at RemoteDebugger.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:37:17)
-    at XCUITestDriver.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/web.js:205:33)
-    at AtomsBackend.executeScript (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/web-execution/atoms-backend.js:304:42)
-    at XCUITestDriver.execute (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/execute.js:17:48)
-    at runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:121:29)
-    at /Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:171:12
-    at AsyncLock._promiseTry (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:306:31)
-    at exec (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:170:9)
-    at AsyncLock.acquire (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:189:3)
-    at XCUITestDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:160:45)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:12:991 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 5 ms - 3362
-2026-12-10 00:12:12:992 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (id=>{location.hash=`#/level/${id}`;return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":["moonbeam-maze"]}
-2026-12-10 00:12:12:992 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (id=>{location.hash=`#/level/${id}`;return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",["moonbeam-maze"],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:12:993 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:12:993 [ac776d0d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (id=>{location.hash=`#/level/${id}`;return true})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",["moonbeam-maze"]]; frames='
-2026-12-10 00:12:12:993 [ac776d0d][XCUITestDriver@fa62] Error received while executing atom: Missing parameter: appIdKey
-2026-12-10 00:12:12:993 [ac776d0d][XCUITestDriver@fa62] Encountered internal error running command: Error: Missing parameter: appIdKey
-    at checkParams (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/utils/object.js:45:15)
-    at new ScriptPromiseExecutor (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:231:21)
-    at RemoteDebugger.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:37:17)
-    at XCUITestDriver.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/web.js:205:33)
-    at AtomsBackend.executeScript (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/web-execution/atoms-backend.js:304:42)
-    at XCUITestDriver.execute (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/execute.js:17:48)
-    at runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:121:29)
-    at /Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:171:12
-    at AsyncLock._promiseTry (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:306:31)
-    at exec (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:170:9)
-    at AsyncLock.acquire (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:189:3)
-    at XCUITestDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:160:45)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:12:994 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 1 ms - 3362
-2026-12-10 00:12:13:002 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__qa?.about?.()??null)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-10 00:12:13:003 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__qa?.about?.()??null)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:13:003 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:13:003 [ac776d0d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__qa?.about?.()??null)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-10 00:12:13:003 [ac776d0d][XCUITestDriver@fa62] Error received while executing atom: Missing parameter: appIdKey
-2026-12-10 00:12:13:003 [ac776d0d][XCUITestDriver@fa62] Encountered internal error running command: Error: Missing parameter: appIdKey
-    at checkParams (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/utils/object.js:45:15)
-    at new ScriptPromiseExecutor (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:231:21)
-    at RemoteDebugger.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:37:17)
-    at XCUITestDriver.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/web.js:205:33)
-    at AtomsBackend.executeScript (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/web-execution/atoms-backend.js:304:42)
-    at XCUITestDriver.execute (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/execute.js:17:48)
-    at runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:121:29)
-    at /Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:171:12
-    at AsyncLock._promiseTry (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:306:31)
-    at exec (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:170:9)
-    at AsyncLock.acquire (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:189:3)
-    at XCUITestDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:160:45)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:13:004 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 2 ms - 3362
-2026-12-10 00:12:13:008 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__qa?.about?.()??null)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
-2026-12-10 00:12:13:008 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__qa?.about?.()??null)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:13:008 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:13:008 [ac776d0d][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__qa?.about?.()??null)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
-2026-12-10 00:12:13:008 [ac776d0d][XCUITestDriver@fa62] Error received while executing atom: Missing parameter: appIdKey
-2026-12-10 00:12:13:008 [ac776d0d][XCUITestDriver@fa62] Encountered internal error running command: Error: Missing parameter: appIdKey
-    at checkParams (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/utils/object.js:45:15)
-    at new ScriptPromiseExecutor (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:231:21)
-    at RemoteDebugger.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-remote-debugger/build/lib/mixins/execute.js:37:17)
-    at XCUITestDriver.executeAtom (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/web.js:205:33)
-    at AtomsBackend.executeScript (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/web-execution/atoms-backend.js:304:42)
-    at XCUITestDriver.execute (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/execute.js:17:48)
-    at runCommandPromise (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:121:29)
-    at /Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:171:12
-    at AsyncLock._promiseTry (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:306:31)
-    at exec (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:170:9)
-    at AsyncLock.acquire (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/async-lock/lib/index.js:189:3)
-    at XCUITestDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:160:45)
-    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async XCUITestDriver.executeCommand (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:835:16)
-    at async defaultBehavior (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:580:20)
-    at async AppiumDriver.executeWrappedCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:683:22)
-    at async AppiumDriver.executeCommand (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/appium/build/lib/appium.js:591:21)
-    at async asyncHandler (/Users/runner/work/riddle-games/riddle-games/e2e/app/node_modules/@appium/base-driver/build/lib/protocol/protocol.js:393:25)
-2026-12-10 00:12:13:009 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 500 1 ms - 3362
-2026-12-10 00:12:13:011 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"mobile: terminateApp","args":[{"bundleId":"com.example.riddlegames"}]}
-2026-12-10 00:12:13:011 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["mobile: terminateApp",[{"bundleId":"com.example.riddlegames"}],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:13:011 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:13:012 [ac776d0d][XCUITestDriver@fa62] Proxying [POST /wda/apps/terminate] to [POST http://127.0.0.1:8100/session/26BF2633-650B-4DCD-A951-4DC644E9361A/wda/apps/terminate] with body: {"bundleId":"com.example.riddlegames"}
-2026-12-10 00:12:13:020 [ac776d0d][XCUITestDriver@fa62] Got response with status 200: {"value":false,"sessionId":"26BF2633-650B-4DCD-A951-4DC644E9361A"}
-2026-12-10 00:12:13:020 [ac776d0d][XCUITestDriver@fa62] Responding to client with driver.execute() result: false
-2026-12-10 00:12:13:020 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 200 9 ms - 15
-2026-12-10 00:12:20:176 [ac776d0d][HTTP] --> POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync {"script":"mobile: activateApp","args":[{"bundleId":"com.example.riddlegames"}]}
-2026-12-10 00:12:20:181 [ac776d0d][XCUITestDriver@fa62] Calling AppiumDriver.execute() with args: ["mobile: activateApp",[{"bundleId":"com.example.riddlegames"}],"ac776d0d-16cc-4a42-b4a9-70ab51c2fd44"]
-2026-12-10 00:12:20:182 [ac776d0d][XCUITestDriver@fa62] Executing command 'execute'
-2026-12-10 00:12:20:185 [ac776d0d][XCUITestDriver@fa62] Proxying [POST /wda/apps/activate] to [POST http://127.0.0.1:8100/session/26BF2633-650B-4DCD-A951-4DC644E9361A/wda/apps/activate] with body: {"bundleId":"com.example.riddlegames"}
-2026-12-10 00:12:24:913 [ac776d0d][XCUITestDriver@fa62] Got response with status 200: {"value":null,"sessionId":"26BF2633-650B-4DCD-A951-4DC644E9361A"}
-2026-12-10 00:12:24:922 [ac776d0d][XCUITestDriver@fa62] Responding to client with driver.execute() result: null
-2026-12-10 00:12:24:931 [ac776d0d][HTTP] <-- POST /session/ac776d0d-16cc-4a42-b4a9-70ab51c2fd44/execute/sync 200 4754 ms - 14
-2026-12-10 00:12:25:595 [ac776d0d][RemoteDebugger] Notified that new application 'PID:32162' has connected
-2026-12-10 00:12:26:207 [ac776d0d][RemoteDebugger] Pages changed for PID:32162: undefined -> [{"id":1,"title":"","url":"about:blank","isKey":false}]
-2026-12-10 00:12:26:207 [ac776d0d][XCUITestDriver@fa62] Remote debugger notified us of a new page listing: {"appIdKey":"32162","pageArray":[{"id":1,"title":"","url":"about:blank","isKey":false}]}
-2026-12-10 00:12:26:207 [ac776d0d][XCUITestDriver@fa62] No key id found. Choosing first id from page array
-2026-12-10 00:12:26:207 [ac776d0d][XCUITestDriver@fa62] Page change not referring to currently selected app, ignoring.
-2026-12-10 00:12:26:208 [ac776d0d][RemoteDebugger] Notified that an application has been updated
-2026-12-10 00:12:30:662 [ac776d0d][RemoteDebugger] Pages changed for PID:32162: [{"id":1,"title":"","url":"about:blank","isKey":false}] -> [{"id":1,"title":"","url":"capacitor://localhost","isKey":false}]
-2026-12-10 00:12:30:663 [ac776d0d][XCUITestDriver@fa62] Remote debugger notified us of a new page listing: {"appIdKey":"32162","pageArray":[{"id":1,"title":"","url":"capacitor://localhost","isKey":false}]}
-2026-12-10 00:12:30:663 [ac776d0d][XCUITestDriver@fa62] No key id found. Choosing first id from page array
 2026-12-10 00:12:30:663 [ac776d0d][XCUITestDriver@fa62] Page change not referring to currently selected app, ignoring.
 2026-12-10 00:12:30:663 [ac776d0d][RemoteDebugger] Pages changed for PID:32162: [{"id":1,"title":"","url":"capacitor://localhost","isKey":false}] -> [{"id":1,"title":"Riddlebrook","url":"capacitor://localhost","isKey":false}]
 2026-12-10 00:12:30:663 [ac776d0d][XCUITestDriver@fa62] Remote debugger notified us of a new page listing: {"appIdKey":"32162","pageArray":[{"id":1,"title":"Riddlebrook","url":"capacitor://localhost","isKey":false}]}
@@ -398,3 +218,183 @@
 2026-12-10 00:35:01:492 [ac776d0d][RemoteDebugger] Skipping app 'PID:4807' because it is not active
 2026-12-10 00:35:01:492 [ac776d0d][RemoteDebugger] Attempting app 'PID:32162'
 2026-12-10 00:35:01:507 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32162' (id: 2076): 'connectToApp'
+2026-12-10 00:35:43:768 [ac776d0d][RemoteDebugger] Received response from send (id: 2076): '["PID:4807",{}]'
+2026-12-10 00:35:43:770 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 42266ms
+2026-12-10 00:35:43:772 [ac776d0d][RemoteDebugger] The application PID:32162 is not connectable yet: Empty page dictionary received
+2026-12-10 00:35:44:276 [ac776d0d][RemoteDebugger] Current applications available:
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]     Application: "PID:4807"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         id: "PID:4807"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         name: "amsengagementd"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         isActive: false
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]     Application: "PID:32162"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         id: "PID:32162"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         name: "App"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         bundleId: "process-App"
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:35:44:277 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:35:44:278 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:35:44:278 [ac776d0d][RemoteDebugger]         pageArray:
+2026-12-10 00:35:44:278 [ac776d0d][RemoteDebugger]           - id: 1
+2026-12-10 00:35:44:278 [ac776d0d][RemoteDebugger]             title: "Riddlebrook"
+2026-12-10 00:35:44:278 [ac776d0d][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-10 00:35:44:278 [ac776d0d][RemoteDebugger]             isKey: false
+2026-12-10 00:35:44:279 [ac776d0d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-10 00:35:44:279 [ac776d0d][RemoteDebugger] Trying out the possible app ids: PID:4807, PID:32162 (try #8 of 20)
+2026-12-10 00:35:44:279 [ac776d0d][RemoteDebugger] Skipping app 'PID:4807' because it is not active
+2026-12-10 00:35:44:279 [ac776d0d][RemoteDebugger] Attempting app 'PID:32162'
+2026-12-10 00:35:44:279 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32162' (id: 2078): 'connectToApp'
+2026-12-10 00:37:58:405 [ac776d0d][RemoteDebugger] Notified that new application 'PID:32223' has connected
+2026-12-10 00:37:58:412 [ac776d0d][RemoteDebugger] The application PID:32162 is not connectable yet: New application has connected
+2026-12-10 00:37:58:415 [ac776d0d][RemoteDebugger] Received response from send (id: 2078): '["PID:32223",{}]'
+2026-12-10 00:37:58:416 [ac776d0d][RemoteDebugger] Notified that an application has been updated
+2026-12-10 00:37:58:416 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 134137ms
+2026-12-10 00:37:58:982 [ac776d0d][RemoteDebugger] Current applications available:
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]     Application: "PID:4807"
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         id: "PID:4807"
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         name: "amsengagementd"
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         isActive: false
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:37:58:995 [ac776d0d][RemoteDebugger]     Application: "PID:32162"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         id: "PID:32162"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         name: "App"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         bundleId: "process-App"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]         pageArray:
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]           - id: 1
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]             title: "Riddlebrook"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-10 00:37:58:996 [ac776d0d][RemoteDebugger]             isKey: false
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]     Application: "PID:32223"
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         id: "PID:32223"
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         name: "com.apple.WebKit.WebContent"
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         bundleId: "process-com.apple.WebKit.WebContent"
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:37:58:997 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:37:58:998 [ac776d0d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-10 00:37:58:998 [ac776d0d][RemoteDebugger] Trying out the possible app ids: PID:4807, PID:32162, PID:32223 (try #9 of 20)
+2026-12-10 00:37:58:998 [ac776d0d][RemoteDebugger] Skipping app 'PID:4807' because it is not active
+2026-12-10 00:37:58:998 [ac776d0d][RemoteDebugger] Attempting app 'PID:32162'
+2026-12-10 00:37:58:999 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32162' (id: 2080): 'connectToApp'
+2026-12-10 00:38:03:591 [ac776d0d][RemoteDebugger] Notified that new application 'PID:74538' has connected
+2026-12-10 00:38:03:598 [ac776d0d][RemoteDebugger] The application PID:32162 is not connectable yet: New application has connected
+2026-12-10 00:38:03:609 [ac776d0d][RemoteDebugger] Attempting app 'PID:32223'
+2026-12-10 00:38:03:626 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32223' (id: 2082): 'connectToApp'
+2026-12-10 00:38:15:994 [ac776d0d][RemoteDebugger] Received response from send (id: 2082): '["PID:74538",{}]'
+2026-12-10 00:38:15:996 [ac776d0d][RemoteDebugger] Received response from send (id: 2080): '["PID:74538",{}]'
+2026-12-10 00:38:15:996 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 12386ms
+2026-12-10 00:38:15:996 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 16998ms
+2026-12-10 00:38:16:000 [ac776d0d][RemoteDebugger] The application PID:32223 is not connectable yet: Empty page dictionary received
+2026-12-10 00:38:16:014 [ac776d0d][RemoteDebugger] Notified that an application has been updated
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger] Current applications available:
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]     Application: "PID:4807"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         id: "PID:4807"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         name: "amsengagementd"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         isActive: false
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]     Application: "PID:32162"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         id: "PID:32162"
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:38:16:551 [ac776d0d][RemoteDebugger]         name: "App"
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]         bundleId: "process-App"
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]         pageArray:
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]           - id: 1
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]             title: "Riddlebrook"
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-10 00:38:16:552 [ac776d0d][RemoteDebugger]             isKey: false
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]     Application: "PID:32223"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         id: "PID:32223"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         name: "com.apple.WebKit.WebContent"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         bundleId: "process-com.apple.WebKit.WebContent"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]     Application: "PID:74538"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         id: "PID:74538"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         name: "fitcored"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         bundleId: "com.apple.fitcored"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         isActive: false
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger] Trying out the possible app ids: PID:4807, PID:32162, PID:32223, PID:74538 (try #10 of 20)
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger] Skipping app 'PID:4807' because it is not active
+2026-12-10 00:38:16:553 [ac776d0d][RemoteDebugger] Attempting app 'PID:32162'
+2026-12-10 00:38:16:555 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32162' (id: 2084): 'connectToApp'
+2026-12-10 00:39:04:163 [ac776d0d][RemoteDebugger] Received response from send (id: 2084): '["PID:74538",{}]'
+2026-12-10 00:39:04:197 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 47642ms
+2026-12-10 00:39:04:201 [ac776d0d][RemoteDebugger] The application PID:32162 is not connectable yet: Empty page dictionary received
+2026-12-10 00:39:04:202 [ac776d0d][RemoteDebugger] Attempting app 'PID:32223'
+2026-12-10 00:39:04:236 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32223' (id: 2086): 'connectToApp'
+2026-12-10 00:39:04:723 [ac776d0d][RemoteDebugger] Received response from send (id: 2086): '["PID:74538",{}]'
+2026-12-10 00:39:04:725 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 494ms
+2026-12-10 00:39:04:726 [ac776d0d][RemoteDebugger] The application PID:32223 is not connectable yet: Empty page dictionary received
+2026-12-10 00:39:04:726 [ac776d0d][RemoteDebugger] Skipping app 'PID:74538' because it is not active
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger] Current applications available:
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]     Application: "PID:4807"
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         id: "PID:4807"
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         name: "amsengagementd"
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         isActive: false
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:39:05:232 [ac776d0d][RemoteDebugger]     Application: "PID:32162"
+2026-12-10 00:39:05:233 [ac776d0d][RemoteDebugger]         id: "PID:32162"
+2026-12-10 00:39:05:233 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         name: "App"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         bundleId: "process-App"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         pageArray:
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]           - id: 1
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]             title: "Riddlebrook"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]             url: "capacitor://localhost"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]             isKey: false
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]     Application: "PID:32223"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         id: "PID:32223"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         name: "com.apple.WebKit.WebContent"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         bundleId: "process-com.apple.WebKit.WebContent"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isActive: true
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]     Application: "PID:74538"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         id: "PID:74538"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isProxy: false
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         name: "fitcored"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         bundleId: "com.apple.fitcored"
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         hostId: undefined
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isActive: false
+2026-12-10 00:39:05:234 [ac776d0d][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-10 00:39:05:235 [ac776d0d][RemoteDebugger] Returning all apps because the list of matching bundle identifiers includes a wildcard
+2026-12-10 00:39:05:235 [ac776d0d][RemoteDebugger] Trying out the possible app ids: PID:4807, PID:32162, PID:32223, PID:74538 (try #11 of 20)
+2026-12-10 00:39:05:235 [ac776d0d][RemoteDebugger] Skipping app 'PID:4807' because it is not active
+2026-12-10 00:39:05:235 [ac776d0d][RemoteDebugger] Attempting app 'PID:32162'
+2026-12-10 00:39:05:235 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32162' (id: 2088): 'connectToApp'
+2026-12-10 00:39:15:837 [ac776d0d][RemoteDebugger] Received response from send (id: 2088): '["PID:74538",{}]'
+2026-12-10 00:39:15:844 [ac776d0d][RemoteDebugger] Sending to Web Inspector took 10608ms
+2026-12-10 00:39:15:846 [ac776d0d][RemoteDebugger] The application PID:32162 is not connectable yet: Empty page dictionary received
+2026-12-10 00:39:15:847 [ac776d0d][RemoteDebugger] Attempting app 'PID:32223'
+2026-12-10 00:39:15:852 [ac776d0d][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:32223' (id: 2090): 'connectToApp'
