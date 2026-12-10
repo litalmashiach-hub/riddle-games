@@ -70,6 +70,7 @@ jobs:
           find "$SDK/System/Library/Frameworks/UIKit.framework" -name "*.swiftinterface" | head -n 3
           grep -rhn -i "cornerAdaptation\|struct LayoutRegion\|func layoutGuide(for\|func edgeInsets(for\|AdaptivityAxis" "$SDK/System/Library/Frameworks/UIKit.framework" 2>/dev/null | cut -c1-300 | head -n 40 || true
           grep -rhn -i "cornerAdaptation\|UIViewLayoutRegion" "$SDK/System/Library/Frameworks/UIKit.framework/Headers" 2>/dev/null | cut -c1-300 | head -n 40 || true
+          grep -rhn "isFullScreen" "$SDK/System/Library/Frameworks/UIKit.framework" 2>/dev/null | cut -c1-300 | head -n 10 || true
       - name: Device archive for the App Store, unsigned (Release, iOS 27 SDK)
         run: |
           set -o pipefail

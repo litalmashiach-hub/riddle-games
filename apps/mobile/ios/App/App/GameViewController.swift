@@ -46,16 +46,16 @@ class GameViewController: CAPBridgeViewController {
     private func windowCheck() {
         guard let webView = webView else { return }
         let r = { (f: CGRect) in "\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))" }
-        var parts = ["calls \(tellCalls)", "sent \(tellSent)", "told \(toldPage.windowed) \(toldPage.left) \(toldPage.top)", "loading \(webView.isLoading)", "url \(webView.url != nil)"]
-        parts.append("hasWindow \(view.window != nil)")
-        if let window = view.window { parts.append("window \(r(window.bounds))"); parts.append("screen \(window.windowScene.map { r($0.screen.bounds) } ?? "none")") }
-        parts.append("view \(r(view.bounds))")
+        var parts = ["calls \(tellCalls)", "sent \(tellSent)", "told \(toldPage.windowed) \(toldPage.left) \(toldPage.top)", "loading \(webView.isLoading)"]
+        if let window = view.window, let scene = window.windowScene {
+            parts.append("window \(r(window.bounds))")
+            parts.append("screen \(r(scene.screen.bounds)) native \(r(scene.screen.nativeBounds)) scale \(scene.screen.nativeScale)")
+            parts.append("isFullScreen \(scene.isFullScreen)")
+        }
         parts.append("safe \(r(view.safeAreaLayoutGuide.layoutFrame))")
         if #available(iOS 26.0, *) {
             parts.append("beside \(r(view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)).layoutFrame))")
             parts.append("below \(r(view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).layoutFrame))")
-            let e = view.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal)); parts.append("insetsH \(Int(e.top)),\(Int(e.left)),\(Int(e.bottom)),\(Int(e.right))")
-            let v = view.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)); parts.append("insetsV \(Int(v.top)),\(Int(v.left)),\(Int(v.bottom)),\(Int(v.right))")
         }
         let room = windowRoom()
         parts.append("room \(room.windowed) \(room.left) \(room.top)")
@@ -126,7 +126,7 @@ class GameViewController: CAPBridgeViewController {
     //
     // With the iOS 27 SDK an iPad lets the player resize the game's window, whatever Info.plist asks. The window's own
     // controls (the three dots at its top left) then sit over the page, and WebKit leaves them out of the CSS
-    // safe-area insets. So the page is told here, on <html>: `data-windowed` while the window is smaller than the
+    // safe-area insets. So the page is told here, on <html>: `data-windowed` while the window doesn't fill the
     // screen, and where the controls end, as `--window-controls-left` (the x beside them) and `--window-controls-top`
     // (the y below them), in CSS pixels. Full screen, and on iPhone, the page is told nothing and stays as it was.
     // index.css and the `windowed:` styles use them. See docs/ios-app.md.
@@ -143,13 +143,10 @@ class GameViewController: CAPBridgeViewController {
     }
 
     private func windowRoom() -> WindowRoom {
-        guard let window = view.window, let screen = window.windowScene?.screen else { return .fullScreen }
-        let inWindow = window.bounds.size, onScreen = screen.bounds.size
-        guard inWindow.width > 0, inWindow.height > 0 else { return .fullScreen }
-        // Turned or not, a window that fills the screen has the screen's two sides.
-        let smaller = min(inWindow.width, inWindow.height) < min(onScreen.width, onScreen.height) - 1
-            || max(inWindow.width, inWindow.height) < max(onScreen.width, onScreen.height) - 1
-        guard smaller else { return .fullScreen }
+        // The scene says whether it fills the screen. Its screen's bounds can't tell: in a resized window they are
+        // the window's own size (seen with the iOS 27 SDK). Full screen, UIKit still reports room for the window's
+        // controls, but they aren't drawn there, so the page is left as it is.
+        guard let scene = view.window?.windowScene, !scene.isFullScreen else { return .fullScreen }
         var room = WindowRoom(windowed: true, left: 0, top: 0)
         if #available(iOS 26.0, *) {
             // UIKit's own measure of the controls: the safe area adapted to the window's corner, sideways and downwards.
