@@ -1,0 +1,270 @@
+name: QA of #241, the iOS 18.5 start fix (test only)
+
+# TEST ONLY, never for merging. Branch test/webkit-link-qa-DsoJg: claude/first-update at efe569f with draft #241 at
+# d1c9c0d merged in (TRIAL), and test tools on top (start checks from test/ios185-crash-SGbns, the app play harness
+# from test/app-play-first-update-XXNaJ). Unsigned builds, no secrets. Results go to the branch
+# test/webkit-link-qa-DsoJg-out, one folder per job.
+#  build-a (macos-26, Xcode 26.6): Apple's WebKit headers; builds BASE (efe569f, control), TRIAL, TRIAL with two log
+#    lines in the launch cover; link checks; starts on the newest iOS 26 simulator.
+#  build-b (macos-26, Xcode 26.6): TRIAL with the age check switched on, TRIAL with draft #242 merged too, and the
+#    play build (TRIAL plus the read-only test hooks); link checks; starts on iOS 26.
+#  ios18 (macos-15): every build started on iOS 18.5 and 18.6 (BASE expected to quit on 18.5).
+#  play-small (macos-15): levels 1-5 by real taps, iPhone SE on iOS 18.5. play-large (macos-26): the same, 17 Pro Max.
+
+on:
+  push:
+    branches: ['test/webkit-link-qa-DsoJg']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-webkit-link-DsoJg-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  PROJ: apps/mobile/ios/App/App.xcodeproj
+  BASE: efe569fdbda833fb3ee97f3a77ea7ad7019005f9
+  TRIAL: 573248d039b189f8465c3c67716af51cb4de101b
+  PR242: 762ede82670a7be62a30dc3979d79b974b71a3b3
+  OUT_BRANCH: test/webkit-link-qa-DsoJg-out
+  CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+
+jobs:
+  build-a:
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      QA_OUT: ${{ github.workspace }}/out/build-a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup
+        run: |
+          mkdir -p "$QA_OUT"; echo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" > "$QA_OUT/ATTEMPT.txt"
+          xcodebuild -version; sw_vers
+          cp .github/qa-dsojg/*.sh .github/qa-dsojg/ips.py "$RUNNER_TEMP/"; chmod +x "$RUNNER_TEMP"/*.sh .github/qa-dsojg/*.sh
+          git worktree add ../base "$BASE"
+          git worktree add ../trial "$TRIAL"
+          git worktree add ../triallog "$TRIAL"
+          bash .github/qa-dsojg/logpatch.sh ../triallog
+      - name: Apple's WebKit headers and Swift overlay
+        run: '"$RUNNER_TEMP/sdk.sh" 2>&1 | tee "$QA_OUT/sdk.txt"'
+      - name: Build BASE (control)
+        run: 'set -o pipefail; "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../base" base 2>&1 | tee -a "$QA_OUT/build.txt"'
+      - name: Build TRIAL
+        run: 'set -o pipefail; "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../trial" trial 2>&1 | tee -a "$QA_OUT/build.txt"'
+      - name: Build TRIAL with the log lines
+        run: 'set -o pipefail; "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../triallog" triallog 2>&1 | tee -a "$QA_OUT/build.txt"'
+      - name: Links
+        run: |
+          for L in base trial triallog; do .github/qa-dsojg/bin.sh "$L"; done 2>&1 | tee "$QA_OUT/links.txt"
+      - name: Start on the newest iOS 26 simulator
+        timeout-minutes: 25
+        run: |
+          RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[-1]["identifier"])')"
+          echo "runtime: $RT" | tee "$QA_OUT/start-26.txt"
+          UDID="$(xcrun simctl create qa-26 com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$RT" || xcrun simctl create qa-26 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "$RT")"
+          xcrun simctl bootstatus "$UDID" -b 2>&1 | tail -n 2
+          sleep 20
+          for L in trial triallog base; do
+            .github/qa-dsojg/run.sh "$L" "$RUNNER_TEMP/x-$L/App.app" "$UDID" "${RT##*.}"
+          done 2>&1 | grep -v -- '-----BEGIN PREVIEW' | tee -a "$QA_OUT/start-26.txt" | grep -E 'RESULT|running or ended'
+          xcrun simctl shutdown "$UDID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps-a
+          path: apps
+      - name: Results to the results branch
+        if: always()
+        run: e2e/app/publish-out.sh "$QA_OUT" build-a "run ${GITHUB_RUN_ID}" final
+
+  build-b:
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      QA_OUT: ${{ github.workspace }}/out/build-b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup
+        run: |
+          mkdir -p "$QA_OUT"; echo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" > "$QA_OUT/ATTEMPT.txt"
+          xcodebuild -version
+          cp .github/qa-dsojg/*.sh .github/qa-dsojg/ips.py "$RUNNER_TEMP/"; chmod +x "$RUNNER_TEMP"/*.sh .github/qa-dsojg/*.sh
+          git fetch origin claude/ipad-window-controls
+          git worktree add ../age "$TRIAL"
+          sed -i '' 's/^AGE_CHECK = NO$/AGE_CHECK = YES/' ../age/apps/mobile/ios/AgeCheck.xcconfig
+          grep -n '^AGE_CHECK = ' ../age/apps/mobile/ios/AgeCheck.xcconfig
+          git worktree add ../both "$TRIAL"
+          git -C ../both -c user.name=qa -c user.email=qa@example.invalid merge --no-edit "$PR242"
+          git -C ../both log --oneline -3
+      - name: Build TRIAL with the age check on
+        run: 'set -o pipefail; "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../age" age 2>&1 | tee -a "$QA_OUT/build.txt"'
+      - name: Build TRIAL with #242 merged too
+        run: 'set -o pipefail; "$RUNNER_TEMP/build.sh" "$GITHUB_WORKSPACE/../both" both 2>&1 | tee -a "$QA_OUT/build.txt"'
+      - name: Links
+        run: |
+          for L in age both; do .github/qa-dsojg/bin.sh "$L"; done 2>&1 | tee "$QA_OUT/links.txt"
+      - name: Play build (TRIAL plus the read-only test hooks)
+        run: |
+          set -o pipefail
+          git log -3 --format='%H %s' | tee "$QA_OUT/play-build.txt"
+          git diff --stat "$TRIAL" HEAD -- . ':!e2e' ':!.github' | tee -a "$QA_OUT/play-build.txt"
+          pnpm install --frozen-lockfile
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          xcodebuild -project "$PROJ" -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 5
+          echo "play build links libswiftWebKit: $(otool -L build/ios/Build/Products/Release-iphonesimulator/App.app/App | grep -c libswiftWebKit)" | tee -a "$QA_OUT/play-build.txt"
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+      - name: Start on the newest iOS 26 simulator
+        timeout-minutes: 25
+        run: |
+          RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x["platform"]=="iOS"]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[-1]["identifier"])')"
+          echo "runtime: $RT" | tee "$QA_OUT/start-26.txt"
+          UDID="$(xcrun simctl create qa-26 com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$RT" || xcrun simctl create qa-26 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "$RT")"
+          xcrun simctl bootstatus "$UDID" -b 2>&1 | tail -n 2
+          sleep 20
+          for L in age both; do
+            .github/qa-dsojg/run.sh "$L" "$RUNNER_TEMP/x-$L/App.app" "$UDID" "${RT##*.}"
+          done 2>&1 | grep -v -- '-----BEGIN PREVIEW' | tee -a "$QA_OUT/start-26.txt" | grep -E 'RESULT|running or ended'
+          xcrun simctl shutdown "$UDID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps-b
+          path: apps
+      - name: Results to the results branch
+        if: always()
+        run: e2e/app/publish-out.sh "$QA_OUT" build-b "run ${GITHUB_RUN_ID}" final
+
+  ios18:
+    needs: [build-a, build-b]
+    if: ${{ !cancelled() && needs.build-a.result == 'success' }}
+    runs-on: macos-15
+    timeout-minutes: 100
+    env:
+      QA_OUT: ${{ github.workspace }}/out/ios18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps-a
+          path: apps
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: apps-b
+          path: apps
+      - name: Mac and simulators
+        run: |
+          mkdir -p "$QA_OUT"; echo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" > "$QA_OUT/ATTEMPT.txt"
+          { sw_vers; xcode-select -p; xcrun simctl list runtimes | grep -E '^iOS'; } | tee "$QA_OUT/mac.txt"
+          for z in apps/*.zip; do ditto -x -k "$z" "apps/$(basename "$z" .zip)"; done
+          ls apps/*/
+          chmod +x .github/qa-dsojg/*.sh
+      - name: Start on iOS 18.5 and 18.6, fresh device, clean second boot
+        timeout-minutes: 80
+        run: |
+          set -u
+          boot() { xcrun simctl bootstatus "$1" -b 2>&1 | grep -E 'Status=|Finished|already|rror' | tail -n 2; }
+          for RT in iOS-18-5 iOS-18-6; do
+            UDID="$(xcrun simctl create "qa-$RT" com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "com.apple.CoreSimulator.SimRuntime.$RT")"
+            echo "######## $RT: new device $UDID"
+            xcrun simctl erase "$UDID"
+            echo "first boot:"; boot "$UDID"
+            sleep 30
+            xcrun simctl shutdown "$UDID"
+            echo "second boot:"; boot "$UDID"
+            sleep 30
+            for L in trial triallog age both base; do
+              [ -d "apps/$L/App.app" ] || { echo "RESULT $L $RT: no build"; continue; }
+              .github/qa-dsojg/run.sh "$L" "$PWD/apps/$L/App.app" "$UDID" "$RT"
+            done
+            xcrun simctl shutdown "$UDID"
+            xcrun simctl delete "$UDID"
+          done 2>&1 | grep -v -- '-----BEGIN PREVIEW' | tee "$QA_OUT/start-18.txt" | grep -E 'RESULT|running or ended|########'
+      - name: Results to the results branch
+        if: always()
+        run: e2e/app/publish-out.sh "$QA_OUT" ios18 "run ${GITHUB_RUN_ID}" final
+
+  play-small:
+    needs: [build-b]
+    if: ${{ !cancelled() && needs.build-b.result == 'success' }}
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: An iPhone SE on iOS 18.5
+        run: |
+          xcodebuild -version
+          xcrun simctl create "QA iPhone SE 18.5" "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" com.apple.CoreSimulator.SimRuntime.iOS-18-5
+          xcrun simctl list devices | grep "QA iPhone SE"
+          echo "PLAN=$(jq -c '.a' e2e/app/final-plan.json)" >> "$GITHUB_ENV"
+      - name: Play in the simulator
+        timeout-minutes: 130
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Results to the results branch
+        if: always()
+        run: e2e/app/ipad-job.sh publish
+
+  play-large:
+    needs: [build-b]
+    if: ${{ !cancelled() && needs.build-b.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Plan
+        run: echo "PLAN=$(jq -c '.b' e2e/app/final-plan.json)" >> "$GITHUB_ENV"
+      - name: Play in the simulator
+        timeout-minutes: 130
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Results to the results branch
+        if: always()
+        run: e2e/app/ipad-job.sh publish
