@@ -1,0 +1,80 @@
+name: Start time and size, launch vs first update (test only)
+
+# TEST ONLY, never for merging. Branch test/start-time-size-LQc6S (the first update's head plus perf/ and this file).
+# Builds the frozen launch version (27fabe0, pull request #204) and the first update (1f9a015, claude/first-update)
+# the same way on one hosted Mac, measures both apps' size, then times both on ONE iPhone simulator, turn about:
+# launch to level 1's card ready for a tap, on first open (fresh install), relaunch (after a quit) and a return from
+# the background. Two jobs on two Mac images: Xcode 27.2 (what the store upload will use) and Xcode 26.6.
+# Everything is printed to the log and the job summary; nothing is uploaded, signed or sent anywhere.
+
+on:
+  push:
+    branches: ['test/start-time-size-LQc6S']
+
+permissions:
+  contents: read
+
+env:
+  LAUNCH_SHA: 27fabe0f5d0b63e45477be4047ec53fd22ecbd66
+  UPDATE_SHA: 1f9a0152a822eeaf7925cf381cd6a8f78b5a76b6
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: xcode-27
+            xcode: "27.2"
+          - image: macos-26
+            xcode: "26.6"
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.LAUNCH_SHA }}
+          path: v/launch
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.UPDATE_SHA }}
+          path: v/update
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: v/update/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mac, Xcode and simulators
+        run: |
+          test -d "$DEVELOPER_DIR" || { ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+          bash --version | head -n 1
+      - name: Build the launch version
+        run: tools/perf/prepare.sh "$PWD/v/launch" launch "$OUT"
+      - name: Build the first update
+        run: tools/perf/prepare.sh "$PWD/v/update" update "$OUT"
+      - name: Sizes
+        run: |
+          for L in launch update; do tools/perf/size.sh $L "$OUT"; done | tee "$OUT/sizes.txt"
+          { echo '### Sizes (${{ matrix.image }}, Xcode ${{ matrix.xcode }})'; echo '```'; grep '^SIZE' "$OUT/sizes.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Time both versions on one iPhone simulator, turn about
+        timeout-minutes: 75
+        run: tools/perf/time.sh "iPhone 17" "$OUT" 8 20 | tee "$OUT/time.txt"
+      - name: Results
+        if: always()
+        run: |
+          echo "=== every run"; cat "$OUT/runs.jsonl" 2>/dev/null || true
+          echo "=== summary"; python3 tools/perf/summary.py "$OUT/runs.jsonl" 2>/dev/null | tee "$OUT/summary.txt" || true
+          { echo '### Start times (${{ matrix.image }}, Xcode ${{ matrix.xcode }})'; echo '```'; cat "$OUT/device.txt" "$OUT/summary.txt" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "=== a console log with no probe line, if any"
+          for f in "$OUT"/console-*.txt; do [ -f "$f" ] || continue; grep -q 'STARTPROBE tap' "$f" || { echo "--- $f"; tail -n 30 "$f"; break; }; done
+          echo "=== first console log"; f=$(ls "$OUT"/console-*.txt 2>/dev/null | head -n 1); [ -n "$f" ] && head -c 3000 "$f" || true
