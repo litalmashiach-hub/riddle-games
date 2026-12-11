@@ -1,6 +1,6 @@
 import type { CDPSession, Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
+import { closeHint, expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
  * Every control has a spoken name: what VoiceOver says for it on an iPhone. On each screen, every control the
@@ -414,3 +414,72 @@ test('the lose and win cards', async ({ page }) => {
   expect(await ringShown(page), 'no focus ring after a tap').toBe(false);
   expect(await scrolled(page), 'nothing scrolled').toBe(false);
 });
+
+/** How far the sideways map's row of cards is scrolled, or the tall map down. */
+const mapScroll = (page: Page) =>
+  page.evaluate(() => {
+    const row = document.querySelector('.no-scrollbar.overflow-x-auto');
+    const tall = document.querySelector('.overflow-y-auto.overflow-x-hidden');
+    return row ? row.scrollLeft : (tall?.scrollTop ?? 0);
+  });
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`after the hint's Close and after Back to levels, VoiceOver goes on from Hint and from the level left (Reduce Motion ${motion === 'reduce' ? 'on' : 'off'})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    const [one, two] = LEVELS;
+    await page.goto(appBuild() ? '' : '?quality=low');
+    const twoCard = page.getByRole('button', { name: new RegExp(`^Level ${two.number}: `) });
+    await expect(twoCard).toBeVisible();
+    // The map opens on level 2, the level the player is up to; that is where it stays scrolled throughout.
+    await page.waitForTimeout(600);
+    const scrollAtStart = await mapScroll(page);
+
+    // The hint's Close: the toast goes, and the focus is on Hint, with no ring after a tap. Twice, as the second
+    // time the focus is on Hint already and has to be given again for VoiceOver to move.
+    await twoCard.tap();
+    await passRulesCard(page, two.title);
+    await page.evaluate(() => document.addEventListener('focusin', () => ((window as any).__focusMoves = ((window as any).__focusMoves ?? 0) + 1), true));
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Hint', exact: true }).tap();
+      await expect(page.getByTestId('hint-toast')).toBeVisible();
+      await page.evaluate(() => ((window as any).__focusMoves = 0));
+      await closeHint(page);
+      expect(await focused(page), `after Close (${i + 1})`).toBe('Hint');
+      expect(await page.evaluate(() => (window as any).__focusMoves), 'the focus moved, so VoiceOver moves with it').toBeGreaterThan(0);
+      expect(await ringShown(page), 'no focus ring after a tap').toBe(false);
+    }
+
+    // Back to levels: the focus is on level 2's card, and the map is scrolled as it always opens.
+    await page.getByRole('button', { name: 'Back to levels' }).tap();
+    await expect(twoCard).toBeVisible();
+    await expect(twoCard).toBeFocused();
+    expect(await ringShown(page), 'no focus ring after a tap').toBe(false);
+    await page.waitForTimeout(600);
+    expect(await mapScroll(page), 'the map is not scrolled by the focus').toBe(scrollAtStart);
+
+    // A level that is not the one the map opens on: its own card gets the focus, and the map doesn't move to it.
+    const oneCard = page.getByRole('button', { name: new RegExp(`^Level ${one.number}: `) });
+    await oneCard.tap();
+    await passRulesCard(page, one.title);
+    const skip = page.getByRole('button', { name: 'Skip the guide' });
+    if (await skip.isVisible()) await skip.tap();
+    await page.getByRole('button', { name: 'Back to levels' }).tap();
+    await expect(oneCard).toBeFocused();
+    expect(await ringShown(page), 'no focus ring after a tap').toBe(false);
+    await page.waitForTimeout(600);
+    expect(await mapScroll(page), 'the map is not scrolled by the focus').toBe(scrollAtStart);
+
+    // About and settings, and back: the focus is on its button.
+    await page.getByRole('button', { name: 'About and settings' }).tap();
+    await page.getByRole('button', { name: 'Back to levels' }).tap();
+    await expect(page.getByRole('button', { name: 'About and settings' })).toBeFocused();
+
+    // By keys: Back to levels with Enter, and the card that gets the focus shows its ring.
+    await twoCard.tap();
+    await passRulesCard(page, two.title);
+    await page.getByRole('button', { name: 'Back to levels' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(twoCard).toBeFocused();
+    expect(await ringShown(page), 'a keyboard player sees the ring').toBe(true);
+  });
+}

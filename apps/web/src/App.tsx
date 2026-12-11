@@ -152,6 +152,15 @@ export function App() {
    */
   const resetProgress = useCallback(() => setProgress(resetSavedProgress()), []);
 
+  // The screen the player was last on, other than the map: a level's id, 'endless' or 'about'. Back on the map,
+  // VoiceOver goes on from that level's card (or Endless Jugs', or About's button), not from the top (LevelMap).
+  const lastLeft = useRef<string | null>(null);
+  useEffect(() => {
+    if (playing) lastLeft.current = playing;
+    else if (endless) lastLeft.current = 'endless';
+    else if (about) lastLeft.current = 'about';
+  }, [playing, endless, about]);
+
   const entry = LEVELS.find((l) => l.id === playing);
   // The music of the level's world, or the map's (also under About & settings).
   const scene = entry?.level ? entry.world : endless ? 'meadow' : 'map';
@@ -183,7 +192,7 @@ export function App() {
       <AnimatePresence>
         {onMap && (
           <Screen key="map" duration={0.4}>
-            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} />
+            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} backFrom={lastLeft.current} backAt={opened} />
           </Screen>
         )}
       </AnimatePresence>
