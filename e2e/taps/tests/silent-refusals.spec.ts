@@ -40,6 +40,18 @@ async function tapFigure(taps: Taps, place: Vec3, what: string, within = 1.2) {
   await taps.tapTarget(t!, what);
 }
 
+/**
+ * A finger on a button that is dimmed (aria-disabled) but still answers a tap with a note, as level 5's and level 9's
+ * Cross with nobody picked: Playwright's own tap waits for an enabled button and never comes, so the touch goes to
+ * the middle of the button as drawn, where a finger lands.
+ */
+const tapDimmed = (name: string) => async (taps: Taps) => {
+  const button = taps.page.getByRole('button', { name });
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  const box = (await button.boundingBox())!;
+  await taps.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+};
 const tapPillar = (p: number) => async (taps: Taps) => {
   const t = await taps.targetNear([[-2.7, 0, 2.7][p], 0, 0], { handler: 'onClick', within: 0.3 });
   expect(t, 'the pillar listens').toBeTruthy();
@@ -298,7 +310,7 @@ const CASES: Case[] = [
     level: 'bridge-and-torch',
     what: 'Cross with nobody picked',
     say: 'Pick who crosses first',
-    tap: (taps) => taps.page.getByRole('button', { name: 'Pick 1 or 2 explorers' }).tap(),
+    tap: tapDimmed('Pick 1 or 2 explorers'),
   },
   {
     level: 'bridge-five',
@@ -315,7 +327,7 @@ const CASES: Case[] = [
     level: 'bridge-five',
     what: 'Cross with nobody picked',
     say: 'Pick who crosses first',
-    tap: (taps) => taps.page.getByRole('button', { name: 'Pick 1 or 2 travellers' }).tap(),
+    tap: tapDimmed('Pick 1 or 2 travellers'),
   },
   {
     level: 'twelve-coins',
