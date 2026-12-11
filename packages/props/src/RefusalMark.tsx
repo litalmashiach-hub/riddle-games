@@ -34,6 +34,9 @@ import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type 
 /** How long the mark stays up, in milliseconds. */
 export const REFUSAL_MS = 1400;
 
+/** The least a button's touch takes on the page, in CSS pixels: the unseen pad round a small one (`touch-44`). */
+export const TOUCH_PAD = 44;
+
 /** The page elements the note steps aside from: every button, and anything marked `data-refusal-avoid`. */
 export const AVOID_SELECTOR = 'button, [role="button"], a[href], input, select, [data-refusal-avoid]';
 
@@ -147,6 +150,9 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
   /**
    * The page's buttons (the scene's own and the HUD's) and what the page marks `data-refusal-avoid` (the hint's
    * words, which are drawn above the note and would hide it), as boxes in the canvas's pixels, grown by the clearance.
+   * Each is at least `TOUCH_PAD` square about its middle: a small button carries an unseen pad that size (`touch-44`,
+   * apps/web/src/index.css), which takes the touch and is stacked over the note. The hint's ✕ is smaller than that,
+   * and its pad lay over the left edge of level 29's "Out of reach" note beside the hint on an 852 by 393 iPhone.
    */
   const buttonBoxes = (): Box[] => {
     const origin = region.getBoundingClientRect();
@@ -156,7 +162,11 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
       const r = b.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       if (getComputedStyle(b).visibility === 'hidden') continue;
-      const box = { l: r.left - origin.left, t: r.top - origin.top, r: r.right - origin.left, b: r.bottom - origin.top };
+      const x = (r.left + r.right) / 2 - origin.left;
+      const y = (r.top + r.bottom) / 2 - origin.top;
+      const w = Math.max(r.width, TOUCH_PAD) / 2;
+      const h = Math.max(r.height, TOUCH_PAD) / 2;
+      const box = { l: x - w, t: y - h, r: x + w, b: y + h };
       if (box.r <= 0 || box.b <= 0 || box.l >= size.width || box.t >= size.height) continue;
       out.push(grow(box, CLEAR));
     }
