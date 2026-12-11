@@ -247,7 +247,7 @@ for (const size of [SIZES[1], SIZES[3]]) {
     for (let n = 1; n <= 4; n++) {
       // The riddle's numbers, as its rules card says them.
       const said = (await page.evaluate(() => window.__riddle!.getState().level.instructions.join(' '))) as string;
-      const [small, big] = said.match(/You have an? (\d+) L jug and an? (\d+) L jug/)!.slice(1).map(Number);
+      const [small, big] = said.match(/You have an? (\d+) litre jug and an? (\d+) litre jug/)!.slice(1).map(Number);
       const goal = Number(said.match(/Get exactly (\d+) litres?/)![1]);
       if (n === 4) {
         expect([small, big], 'the fourth riddle of run 3').toEqual([10, 11]);

@@ -247,7 +247,8 @@ function WinHearts({ state }: { state: State }) {
         const [x, y, z] = slot(lady, state.at[lady]);
         return (
           <Bubble key={lady} position={[x, y + 1.4, z]} tone="red" spreadRef={holders[i]}>
-            ♥
+            {/* A picture only: VoiceOver would read "black heart suit" three times. */}
+            <span aria-hidden="true">♥</span>
           </Bubble>
         );
       })}

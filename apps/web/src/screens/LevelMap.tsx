@@ -1,7 +1,7 @@
 import type { Progress } from '@riddle/engine';
 import { WORLDS, sfx, useSettings } from '@riddle/fx';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type Ref } from 'react';
 import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
@@ -191,6 +191,9 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
   const look = WORLDS[entry.world];
   const grown = useTextGrown();
   const playable = !!entry.level && unlocked;
+  // The card's one-line pitch, under its title: VoiceOver says it after the card's name, as the button's hint
+  // ("Level 13: Leapfrog Lagoon, not solved yet", then "Three green frogs, …"), since the name replaces the words inside.
+  const pitchId = useId();
   // The lock sits on a dark disc: white on the card's pale corner would not show.
   const lock = <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>;
   const badge = entry.level ? (unlocked ? <Stars count={stars} size={18} /> : lock) : <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-bold">Coming soon</span>;
@@ -213,6 +216,7 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
       className={`group relative overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'} ${current && compact ? 'ring-[3px] ring-amber-200' : ''} ${playable ? 'cursor-pointer' : 'cursor-default'}`}
       style={{ background: look.uiGradient }}
       aria-label={levelCardName(entry, stars, unlocked)}
+      aria-describedby={entry.tagline ? pitchId : undefined}
       data-map-card={entry.id}
     >
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
@@ -227,7 +231,7 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
           </div>
           <div className={`relative mt-auto w-full before:-inset-x-3 before:-bottom-3 before:-top-6 ${CARD_SHADE}`}>
             <h3 className="text-outline font-display text-card-title font-semibold leading-tight">{entry.title}</h3>
-            <p className="mt-1 text-xs leading-snug text-white/90">{entry.tagline}</p>
+            <p id={pitchId} className="mt-1 text-xs leading-snug text-white/90">{entry.tagline}</p>
           </div>
         </div>
       ) : compact ? (
@@ -241,7 +245,7 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
             <h3 className="text-outline font-display text-card-title font-semibold leading-tight">{entry.title}</h3>
             {/* The whole teaser: cut to two lines, 14 of the 35 ended in "…" ("Five owls on twenty-five stumps, and not one ma…").
                 The longest takes five lines, and the medallion above gives up the room: the card's height is the screen's. */}
-            <p className="mt-1 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
+            <p id={pitchId} className="mt-1 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
           </div>
         </div>
       ) : (
@@ -254,7 +258,7 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
             </div>
             <div className={`relative mt-auto before:-inset-x-5 before:-bottom-5 before:-top-10 ${CARD_SHADE}`}>
               <h3 className="text-outline font-display text-xl font-semibold leading-tight">{entry.title}</h3>
-              <p className="mt-1 text-sm text-white/90">{entry.tagline}</p>
+              <p id={pitchId} className="mt-1 text-sm text-white/90">{entry.tagline}</p>
             </div>
           </div>
           {playable && (

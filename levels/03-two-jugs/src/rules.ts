@@ -23,6 +23,15 @@ export const otherJug = (j: JugId): JugId => (j === 'small' ? 'big' : 'small');
 export const NAMES: Record<JugId, string> = { small: 'the 3 L jug', big: 'the 5 L jug' };
 
 /**
+ * What a jug holds, as VoiceOver says it: "5 litre jug: 2 litres", "…: empty", "…: 5 litres, full". "Litre" in full,
+ * never "L", which VoiceOver reads as a letter. The state line says it after every move, and the jug's label in the scene too.
+ */
+export function jugSpoken(capacity: number, litres: number) {
+  const holds = litres === 0 ? 'empty' : `${litres} ${litres === 1 ? 'litre' : 'litres'}${litres === capacity ? ', full' : ''}`;
+  return `${capacity} litre jug: ${holds}`;
+}
+
+/**
  * The numbers of one two-jug riddle: what each jug holds, and the litres to measure. Level 3 is `LEVEL_3`;
  * the endless mode (apps/web/src/endless) makes others, and plays them in this level's scene.
  */
@@ -90,12 +99,7 @@ export function makeRules({ capacity, goal }: JugSpec): RiddleRules<State, Move>
 
     // Spoken after every move: what each jug holds.
     describeState(s) {
-      const holds = (j: JugId) => {
-        const n = s[j];
-        if (n === 0) return 'empty';
-        return `${n} ${n === 1 ? 'litre' : 'litres'}${n === capacity[j] ? ', full' : ''}`;
-      };
-      return `${capacity.small} litre jug: ${holds('small')}. ${capacity.big} litre jug: ${holds('big')}.`;
+      return `${jugSpoken(capacity.small, s.small)}. ${jugSpoken(capacity.big, s.big)}.`;
     },
   };
 }

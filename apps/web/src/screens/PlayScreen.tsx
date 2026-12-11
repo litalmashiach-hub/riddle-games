@@ -430,7 +430,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
         {hintText && (
           <motion.div initial={{ y: HINT_SLIDE, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: HINT_SLIDE, opacity: 0 }} className="pointer-events-none absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+2.75rem+1.5rem*var(--text-grow))] z-10 flex justify-center px-4 short:bottom-[max(0.75rem,env(safe-area-inset-bottom))] short:px-28 grown:short:pr-36" data-hint-lift="0">
             <div ref={hintPill} data-testid="hint-toast" data-refusal-avoid className="relative rounded-2xl bg-amber-300 py-2 hint-toast-pad font-display text-lg font-semibold text-amber-950 shadow-xl max-sm:text-base max-sm:leading-snug short:py-2 short:text-base">
-              💡 {hintText}
+              {/* The bulb is only a picture: VoiceOver reads the hint's words alone, not "light bulb" before each one. */}
+              <span aria-hidden="true">💡</span> {hintText}
               {/* Closes the hint. It sits in the toast's right padding, the padding only shifted from left to right (the
                   same 2.5rem in all, 2rem held sideways), so the toast is exactly as large as without it and finds the
                   same free place over the scene: a wider toast found none at the small iPhone's size with the largest

@@ -50,7 +50,8 @@ async function boxes(page: Page): Promise<Box[]> {
     const counter = document.querySelector('#root .tabular-nums')?.parentElement;
     if (counter) add(counter, 'move counter');
     for (const e of document.querySelectorAll('#root div')) {
-      if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.includes('💡'))) add(e, 'hint text');
+      // The hint toast itself (its bulb is in a span of its own, hidden from VoiceOver), or a note that starts with the bulb.
+      if (e.matches('[data-testid="hint-toast"]') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.includes('💡'))) add(e, 'hint text');
       // Level 3: what each jug holds, written over it ("0 / 5 L").
       if (/^\d+ \/ \d+ L$/.test(e.textContent!.trim()) && !e.querySelector('div')) add(e, `jug label "${e.textContent!.trim()}"`);
     }
