@@ -1,0 +1,134 @@
+name: VoiceOver focus probe (test only)
+
+# TEST ONLY, not for merging (task BpMqj, throwaway branch test/voiceover-focus-BpMqj). Builds the app unsigned for
+# the simulator (Release) at the commits named in focus-probe/refs.env, adds the focus probe on top, and plays the
+# hint's Close and Back to levels with real taps on a small iPhone, with Reduce Motion off and on. Nothing is signed
+# or uploaded anywhere; the results and small pictures are committed back to this test branch.
+
+on:
+  push:
+    branches: ['test/voiceover-focus-BpMqj']
+    paths-ignore: ['probe-out/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: focus-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+  DERIVED: build/ios
+
+jobs:
+  probe:
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+      - name: Which commit
+        id: which
+        run: |
+          source kit/focus-probe/refs.env
+          if [ "${{ matrix.label }}" = before ]; then REF="$BEFORE_REF"; else REF="$AFTER_REF"; fi
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "Commit for ${{ matrix.label }}: ${REF:-none, skipped}"
+      - uses: actions/checkout@v4
+        if: steps.which.outputs.ref != ''
+        with:
+          ref: ${{ steps.which.outputs.ref }}
+          path: app
+      - name: Put the probe in
+        if: steps.which.outputs.ref != ''
+        run: |
+          mkdir -p app/apps/web/src/probe app/apps/mobile/ios/FocusProbe
+          cp kit/focus-probe/web/*.ts app/apps/web/src/probe/
+          cp -R kit/focus-probe/ios/. app/apps/mobile/ios/FocusProbe/
+          # The probe's boot is imported second by main.tsx, after freeCancelledAnimations, which must stay first.
+          python3 - <<'PY'
+          p = 'app/apps/web/src/main.tsx'
+          lines = open(p).read().split('\n')
+          i = next(n for n, l in enumerate(lines) if 'freeCancelledAnimations' in l and l.startswith('import'))
+          lines.insert(i + 1, "import './probe/boot';")
+          open(p, 'w').write('\n'.join(lines))
+          PY
+          head -n 4 app/apps/web/src/main.tsx
+          cd app && git log -1 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+        if: steps.which.outputs.ref != ''
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        if: steps.which.outputs.ref != ''
+        with:
+          node-version: 22
+      - name: Install, build the UI test, the app content and the app
+        if: steps.which.outputs.ref != ''
+        working-directory: app
+        run: |
+          set -o pipefail
+          pnpm install --frozen-lockfile
+          which xcodegen || brew install xcodegen
+          (cd apps/mobile/ios/FocusProbe && xcodegen generate)
+          xcodebuild build-for-testing -project apps/mobile/ios/FocusProbe/FocusProbe.xcodeproj -scheme FocusProbe \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$GITHUB_WORKSPACE/app/build/focusprobe" 2>&1 | tail -n 30
+          pnpm ios:sync
+          if grep -l "probe active=" apps/web/dist-app/assets/*.js; then echo "probe is in the build"; else echo "PROBE NOT IN BUILD"; exit 1; fi
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 15
+      - name: Small iPhone
+        if: steps.which.outputs.ref != ''
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone" || true
+          SMALL=""
+          if xcrun simctl list devices available | grep -q "iPhone SE (3rd generation)"; then SMALL="iPhone SE (3rd generation)"
+          else
+            RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(sorted(r,key=lambda x:[int(p) for p in x["version"].split(".")])[-1]["identifier"])')"
+            if xcrun simctl create "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT"; then SMALL="iPhone SE (3rd generation)"
+            else
+              for n in "iPhone 16e" "iPhone 17" "iPhone 16"; do
+                if xcrun simctl list devices available | grep -q "$n ("; then SMALL="$n"; break; fi
+              done
+            fi
+          fi
+          echo "Small iPhone: $SMALL"
+          echo "SMALL=$SMALL" >> "$GITHUB_ENV"
+      - name: The probe, Reduce Motion off then on
+        if: steps.which.outputs.ref != ''
+        continue-on-error: true
+        timeout-minutes: 75
+        run: |
+          for rm in 0 1; do
+            GITHUB_WORKSPACE="$PWD/app" bash kit/focus-probe/run.sh "$SMALL" "${{ matrix.label }}-rm$rm" "$rm" || true
+          done
+      - name: Commit the results and pictures to this test branch
+        if: always() && steps.which.outputs.ref != ''
+        working-directory: kit
+        run: |
+          for d in ../app/out/*/; do
+            [ -d "$d" ] || continue
+            d="${d%/}"; L="$(basename "$d")"
+            rm -rf "probe-out/$L"; mkdir -p "probe-out/$L/shots"
+            cp "$d"/*.txt "$d"/*.tsv "probe-out/$L/" 2> /dev/null || true
+            for f in "$d"/shots/*.png; do
+              [ -f "$f" ] || continue
+              sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "probe-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
+            done
+            echo "${{ github.run_id }}" > "probe-out/$L/run-id"
+            echo "${{ steps.which.outputs.ref }}" > "probe-out/$L/commit"
+          done
+          git config user.name "focus-probe test"
+          git config user.email "focus-probe-test@users.noreply.github.com"
+          git add -A probe-out
+          git commit -m "TEST ONLY: focus probe results, run ${{ github.run_id }} (${{ matrix.label }})" || exit 0
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }} && break; sleep $((i * 7)); done

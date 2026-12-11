@@ -1,0 +1,30 @@
+# TEST ONLY (throwaway branch test/voiceover-focus-BpMqj). A tiny Xcode project (made by XcodeGen) with one UI test
+# that taps through the built app and reads the focus probe. It never touches App.xcodeproj.
+name: FocusProbe
+options:
+  bundleIdPrefix: test.riddlegames
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  FocusProbeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: test.riddlegames.focusprobe
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+schemes:
+  FocusProbe:
+    build:
+      targets:
+        FocusProbeUITests: [test]
+    test:
+      targets:
+        - FocusProbeUITests
