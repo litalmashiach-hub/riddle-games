@@ -1,43 +1,37 @@
-name: QA newcomer walk of first update 15caa95 as the app (test only)
+name: QA newcomer walk of first update 1f9a015 + #257 (d08fec2) as the app (test only)
 
-# TEST ONLY, never for merging. Branch test/newcomer-walk-WjoMN: claude/first-update at 15caa95 (after #250), with the
-# app-play test tools of test/app-play-merged-first-update-B5B8R on top (e2e/app, the read-only test hooks for the app
+# TEST ONLY, never for merging. Branch test/newcomer-walk-4wkZQ: claude/first-update at 1f9a015 with #257's head d08fec2
+# merged in (a fast-forward), with the app-play test tools of test/newcomer-walk-WjoMN on top (e2e/app, the read-only test hooks for the app
 # build). Built unsigned as the iOS app for the simulator on a hosted Mac, then the levels of e2e/app/final-plan.json
 # played to a win by real touches (Appium with XCUITest), each with its loss round, win card, "Play again" and a look
-# at the hint. Job c sets the simulator's text size to the largest before the app starts.
-# Results go to the branch test/newcomer-walk-WjoMN-out, one folder for each job. No signing, no secrets.
+# at the hint. Jobs e to h set the simulator's text size to the largest before the app starts.
+# Results go to the branch test/newcomer-walk-4wkZQ-out, one folder for each job. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/newcomer-walk-WjoMN']
+    branches: ['test/newcomer-walk-4wkZQ']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-newcomer-walk-WjoMN-${{ github.sha }}
+  group: qa-newcomer-walk-4wkZQ-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/newcomer-walk-WjoMN-out
+  OUT_BRANCH: test/newcomer-walk-4wkZQ-out
 
 jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      a: ${{ steps.read.outputs.a }}
-      b: ${{ steps.read.outputs.b }}
-      c: ${{ steps.read.outputs.c }}
-      d: ${{ steps.read.outputs.d }}
+      keys: ${{ steps.read.outputs.keys }}
     steps:
       - uses: actions/checkout@v4
       - id: read
         run: |
-          echo "a=$(jq -c '.a // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          echo "b=$(jq -c '.b // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          echo "c=$(jq -c '.c // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
-          echo "d=$(jq -c '.d // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          echo "keys=$(jq -c 'keys' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
           cat e2e/app/final-plan.json
 
   build:
@@ -78,111 +72,25 @@ jobs:
           name: app
           path: app.tgz
 
-  play-a:
+  play:
     needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.a != '' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: macos-26
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      # Staggered: other tasks may use the hosted Macs too.
+      max-parallel: 3
+      matrix:
+        key: ${{ fromJSON(needs.plan.outputs.keys) }}
     env:
-      PLAN: ${{ needs.plan.outputs.a }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 10
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: app
-      - name: Play in the simulator
-        timeout-minutes: 285
-        run: e2e/app/ipad-job.sh
-      - name: What happened
-        if: always()
-        run: e2e/app/ipad-job.sh summary || true
-      - name: Keep the results on the results branch, in this job's folder
-        if: always()
-        run: e2e/app/ipad-job.sh publish
-
-  play-b:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.b != '' }}
-    runs-on: macos-26
-    timeout-minutes: 300
-    env:
-      PLAN: ${{ needs.plan.outputs.b }}
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 10
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: app
-      - name: Play in the simulator
-        timeout-minutes: 285
-        run: e2e/app/ipad-job.sh
-      - name: What happened
-        if: always()
-        run: e2e/app/ipad-job.sh summary || true
-      - name: Keep the results on the results branch, in this job's folder
-        if: always()
-        run: e2e/app/ipad-job.sh publish
-
-  play-c:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.c != '' }}
-    runs-on: macos-26
-    timeout-minutes: 300
-    env:
-      PLAN: ${{ needs.plan.outputs.c }}
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 10
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: app
-      - name: Play in the simulator
-        timeout-minutes: 285
-        run: e2e/app/ipad-job.sh
-      - name: What happened
-        if: always()
-        run: e2e/app/ipad-job.sh summary || true
-      - name: Keep the results on the results branch, in this job's folder
-        if: always()
-        run: e2e/app/ipad-job.sh publish
-
-  play-d:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.d != '' }}
-    runs-on: macos-26
-    timeout-minutes: 300
-    env:
-      PLAN: ${{ needs.plan.outputs.d }}
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 10
+      - name: This job's plan
+        run: echo "PLAN=$(jq -c --arg k '${{ matrix.key }}' '.[$k]' e2e/app/final-plan.json)" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
