@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -381,6 +381,68 @@ describe('seatSpare and seatLeast', () => {
     const low = seatSpare(short, 32, 16, corners, pieces, highest, room, wide, CLEAR_GAP, 32, true)!;
     expect(low.clear).toBe(false);
     expect(low.at.lift).toBe(0);
+  });
+
+  it('on a board that fills an iPad, keeps off the small pieces and keeps its words whole, over the board\'s rim', () => {
+    // Level 15 at 1024 by 768, at the largest text, as measured: the ice, a little under 60 % of the screen, the two
+    // arrows the player taps to slide left or right, and Hint's ring round the up arrow, which the toast never covers.
+    // "Slide up, toward the back": one line of 524 pixels at 36.
+    const ipad = { left: 8, right: 1016 };
+    const ice = box(99, 119, 925, 682);
+    const arrows = [box(390, 567, 472, 652), box(552, 567, 634, 652)];
+    const ring = box(460, 488, 565, 570);
+    const hint = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? ipad).right - (lane ?? ipad).left;
+      const long = (470 * size) / 36;
+      const lines = Math.ceil(long / (width - 54));
+      const wideBy = lines > 1 ? width : long + 54;
+      const left = (lane ?? ipad).left + (width - wideBy) / 2;
+      const height = lines * size * 1.5 + 18;
+      return { own: box(left, 660 - height, left + wideBy, 660 + HINT_SLIDE), lines };
+    };
+    const found = seatSpare(hint, 36, 18, [ring], [ice, ...arrows], 112, ipad, ipad, CLEAR_GAP, 36, true)!;
+    expect(found.clear).toBe(false);
+    const at = placed(found.at);
+    // Clear of both arrows and the ring, at the bottom, its words at the size the player chose: over the ice's rim alone.
+    for (const a of [...arrows, ring]) expect(over(at, a)).toBe(false);
+    expect(found.at.lift).toBe(0);
+    expect(found.at.size).toBe(36);
+    expect(over(at, ice)).toBe(true);
+    // Counted in square pixels, the smallest words in the middle hid less, over both arrows: by share they hide more.
+    const middle = { size: 18, lane: null, own: hint(18, null).own, lift: 0, shift: 0 };
+    expect(arrows.some((a) => over(placed(middle), a))).toBe(true);
+    expect(coverOf(middle.own, middle, [ice, ...arrows])).toBeGreaterThan(coverOf(found.at.own, found.at, [ice, ...arrows]));
+  });
+
+  it('takes smaller words where no place is clear only if they hide a tenth of a piece less (`COVER_WORTH`)', () => {
+    // One piece over the whole screen under the top bar, and a short hint: smaller words hide less of it, never a
+    // tenth of it less.
+    const short = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? room).right - (lane ?? room).left;
+      const long = (300 * size) / 32;
+      const lines = Math.ceil(long / (width - 32));
+      const wideBy = lines > 1 ? width : long + 32;
+      const left = (lane ?? room).left + (width - wideBy) / 2;
+      return { own: box(left, 363 - lines * size * 1.5 - 16, left + wideBy, 363 + HINT_SLIDE), lines };
+    };
+    const ground = box(0, 64, 667, 380);
+    const found = seatSpare(short, 32, 16, [], [ground], highest, room, room, CLEAR_GAP, 32, true)!;
+    expect(found.clear).toBe(false);
+    expect(found.at.size).toBe(32);
+    // A small piece the full-size words hide more than half of: smaller words beside it are taken.
+    const low = box(300, 280, 360, 330);
+    const freed = seatSpare(short, 32, 16, [], [ground, low], highest, room, room, CLEAR_GAP, 32, true)!;
+    expect(freed.at.size).toBeLessThan(32);
+    expect(over(placed(freed.at), low)).toBe(false);
+    expect(COVER_WORTH).toBe(0.1);
+  });
+
+  it('counts the play screen\'s controls under the toast\'s own place as none of its neighbours (`underFoot`)', () => {
+    // On an iPad the controls stand in one row under the toast: its own place ends at 660, the glass panel starts at 666.
+    expect(underFoot(box(250, 666, 774, 752), 660)).toBe(true);
+    expect(underFoot(box(250, 660, 774, 752), 660)).toBe(true);
+    // Sideways on a phone they stand beside it, on its row.
+    expect(underFoot(box(12, 215, 72, 367), 363)).toBe(false);
   });
 
   it('keeps the largest words that have a place clear of the pieces, in a taller block beside them', () => {
