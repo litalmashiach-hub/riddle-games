@@ -35,7 +35,8 @@ async function finish(lin: LabelInName) {
 test('the title and level map, a locked level\'s note, and every page of About and settings', async ({ page }) => {
   const lin = new LabelInName(page);
   await page.goto(appBuild() ? '' : '?quality=low');
-  await expect(page.getByRole('heading', { name: 'Riddle Games' })).toBeVisible();
+  // The app build may show another name than the website's: the title is the page's one h1, whatever it says.
+  await expect(page.locator('h1')).toBeVisible();
   await check(lin, page, 'level map');
 
   // Every card of the map, each brought into view as a finger scrolls to it.
@@ -120,6 +121,11 @@ test("level 1: the rules card, the first-play guide, the play screen, the hint, 
     // A first move, so that Undo and Restart are on, and the scene's own button after a crossing.
     await playMove(page, one.moves[0], 1);
     await check(lin, page, 'play screen, after a move');
+    // Undo it, so that Redo is on too.
+    await page.getByRole('button', { name: 'Undo', exact: true }).tap();
+    await page.waitForFunction(() => window.__riddle!.getState().moves.length === 0 && !window.__riddle!.getState().busy);
+    await expect(page.getByRole('button', { name: 'Redo', exact: true })).toBeEnabled();
+    await check(lin, page, 'play screen, with Redo on');
 
     // The lose card.
     await page.evaluate(() => window.__riddle!.getState().restart());

@@ -186,6 +186,18 @@ The game's round glass buttons show icons only, so each one carries a name of it
 - The "This level can't be shown" card lies over everything, the rules card too. While it is up it has the
   focus, and what lies under it is `inert`: out of reach for VoiceOver and the keyboard, as it is for a finger.
 
+## Voice Control: the name holds the words on the screen
+
+A player who can't touch the screen uses Voice Control: they say "Tap" and the words they see, and iOS finds the
+control whose spoken name holds them (WCAG 2.5.3, Label in Name). So a control that shows words is named with
+those words, all of them and in the same order, and VoiceOver's extra detail comes after them: the Row button
+that shows "Row across ➜ with wolf" is "Row across, with wolf"; a button that shows "Undo" must never be named
+"Take back last move". Case, punctuation, arrows and emoji don't count, words of the name's own may stand between
+("Cast off, First son and Guard" for "Cast off ➜ Son + Guard"), and a unit's short form counts as its word, as
+the names say "minutes" in full ("Zip, 1 minute" for "Zip · 1 min"). Shown words that are not the label, like
+a switch's line of help or a level card's tagline, are the control's description (`aria-describedby`), read
+after its name. A control that shows only an icon has no words to hold, and is named as above.
+
 ## The tests
 
 - `apps/web/src/spoken.test.ts` (with `pnpm test`, so on every change): reads the source of the shell, the
@@ -202,6 +214,12 @@ The game's round glass buttons show icons only, so each one carries a name of it
   by keys, and fails if the focus is left on the page, if a ring shows after a tap, or if anything scrolled.
   And it brings up the "can't be shown" card over the rules card, and fails if the focus or the Tab key can
   get under it.
+- `e2e/tests/label-in-name.spec.ts` (both builds) and `e2e/taps/tests/label-in-name.spec.ts` (every level, won
+  by taps, at an iPhone's size held sideways): Voice Control's rule, from `e2e/labelInName.ts`. The first walks the
+  level map card by card, a locked level's note, every About page, the reset question, and level 1's rules card,
+  guide, play screen, hint, lose and win cards; the second checks the screen before every touch of every level,
+  after every move, with the hint up, and on the win card. Each fails on a control whose name lacks a word it
+  shows, and lists in its report the icon-only controls and the names that hold the words but don't start with them.
 - `e2e/tests/level-1-screen-reader.spec.ts`: wins level 1 with the moves list alone, each button found by its
   role and name and pressed by key, with no tap on the scene and no `?debug` hook, and checks the live
   region's words after every move against words written out by hand. It also loses and undoes, and checks
