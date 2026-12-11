@@ -103,14 +103,19 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
   );
 }
 
-/** An on/off switch in the game's own look: a gold pill when on. */
+/**
+ * An on/off switch in the game's own look: a gold pill when on. Its name is its label alone, the words a Voice
+ * Control player says ("Tap Music"); the line of help under it is its description, read after the name and state.
+ */
 function Switch({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: () => void }) {
+  const hintId = useId();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      aria-describedby={hintId}
       onClick={() => {
         onChange();
         // After the change, so that turning the sound on is heard and turning it off is not.
@@ -120,7 +125,7 @@ function Switch({ label, hint, on, onChange }: { label: string; hint: string; on
     >
       <span className="min-w-0">
         <span className="block font-display text-lg font-semibold leading-tight">{label}</span>
-        <span className="mt-0.5 block text-sm leading-snug text-sky-100/80">{hint}</span>
+        <span id={hintId} className="mt-0.5 block text-sm leading-snug text-sky-100/80">{hint}</span>
       </span>
       <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70'}`} aria-hidden>
         <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow-md transition-[left] duration-150 ${on ? 'left-7' : 'left-1'}`} />
