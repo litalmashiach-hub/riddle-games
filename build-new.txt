@@ -1,0 +1,178 @@
+== cf42596c22dff105535053d75d12de4328e353b9: files changed for the test (only these two may show):
+ apps/mobile/capacitor.config.ts | 1 +
+ apps/web/src/appShell.ts        | 1 +
+ 2 files changed, 2 insertions(+)
+diff --git a/apps/mobile/capacitor.config.ts b/apps/mobile/capacitor.config.ts
+index cdba2a8..7e31654 100644
+--- a/apps/mobile/capacitor.config.ts
++++ b/apps/mobile/capacitor.config.ts
+@@ -27,6 +27,7 @@ const config: CapacitorConfig = {
+     scrollEnabled: false,
+     contentInset: 'never',
+     allowsLinkPreview: false,
++    ...(process.env.CAP_TEST_INSPECTABLE === "1" ? { webContentsDebuggingEnabled: true } : {}), // TEST ONLY
+   },
+ };
+ 
+diff --git a/apps/web/src/appShell.ts b/apps/web/src/appShell.ts
+index 7d338b9..a4cb74b 100644
+--- a/apps/web/src/appShell.ts
++++ b/apps/web/src/appShell.ts
+@@ -9,5 +9,6 @@ export const APP_SHELL = import.meta.env.MODE === 'app';
+  * a shipped app must not carry an unlock-everything switch or expose its internals to scripts.
+  */
+ export function hasTestFlag(name: 'all' | 'debug') {
++  if (APP_SHELL && import.meta.env.VITE_APP_TEST_HOOKS === "1") return name === "debug"; // TEST ONLY
+   return !APP_SHELL && new URLSearchParams(location.search).has(name);
+ }
+== sha256 of the saving code:
+d8bcd58a85147e120ba3874fd44945b53ca83f18704be43e2329467d231ef2c1  packages/engine/src/backup.ts
+a84c9c693cab634b8ce11b33313505b4413c1c464ca0cb63cbf5cd042f4b2550  packages/engine/src/progress.ts
+13b7ceea9310f4830acb7af847eddae58d8d0b2e2c9837be1b141c64eb5d8a8f  packages/engine/src/levelSave.ts
+c5bc1ef25374e6d55010bef5dc5e1ecf8ef2a62ecc472229424153f51a379baa  packages/fx/src/settings.ts
+832d205256b72c8480d7f98238716a4e11f6ff71746f761e600fea15a5d647ad  apps/web/src/backup.ts
+452f6103bc6cf3b602e4f3b0d3ed63dadc2f80be1d36186c0d033c663c6963b2  apps/web/src/App.tsx
+16bf3fa5cbd8a3f4346538ac5db0cd0506c39ada68f56082de225ada61a0488e  apps/web/src/main.tsx
+Scope: all 41 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +275
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 275, reused 238, downloaded 0, added 0
+Progress: resolved 275, reused 274, downloaded 0, added 64
+Progress: resolved 275, reused 274, downloaded 0, added 172
+Progress: resolved 275, reused 274, downloaded 0, added 213
+Progress: resolved 275, reused 274, downloaded 0, added 254
+Progress: resolved 275, reused 274, downloaded 0, added 275, done
+
+devDependencies:
++ @playwright/test 1.63.0
++ @types/node 22.20.5
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ @types/three 0.187.0
++ typescript 5.9.3
++ vite 7.3.7
++ vitest 4.1.12
+
+Done in 7.1s using pnpm v10.28.0
+
+> riddle-games@ build:app /Users/runner/work/riddle-games/v-new
+> pnpm --filter @riddle/web build:app
+
+
+> @riddle/web@0.1.0 build:app /Users/runner/work/riddle-games/v-new/apps/web
+> vite build --mode app
+
+[36mvite v7.3.7 [32mbuilding client environment for app...[36m[39m
+[33m[plugin riddle-release-checks] Not ready for the store yet. A build with RELEASE=1 will fail until these are set:
+  - The contact email is still a placeholder: set CONTACT_EMAIL in apps/web/src/about/appInfo.ts.
+  - The publisher's name is still a placeholder: set PUBLISHER_NAME in apps/web/src/about/appInfo.ts.
+  - The privacy policy has no effective date: set POLICY_EFFECTIVE_DATE in apps/web/src/about/appInfo.ts.
+  - The name under the icon ("Riddle Games", APP_DISPLAY_NAME in apps/mobile/ios/AppIdentity.xcconfig) is not the name the game shows ("Riddlebrook", APP_NAME in apps/web/src/about/appInfo.ts): make them one.
+  - The bundle identifier ("com.example.riddlegames", APP_BUNDLE_ID in apps/mobile/ios/AppIdentity.xcconfig) is still the example one: set the owner's own.[39m
+transforming...
+[32m✓[39m 1362 modules transformed.
+Initially, there are
+69 chunks, of which
+32 are below minChunkSize.
+After merging chunks, there are
+48 chunks, of which
+11 are below minChunkSize.
+rendering chunks...
+[plugin riddle-release-checks] age check: not in this build
+[plugin riddle-release-checks] app build: holds the privacy policy, the contact line and the working name
+[plugin riddle-release-checks] open-source notices cover all 26 packages in the bundle
+computing gzip size...
+[2mdist-app/[22m[32mindex.html                                       [39m[1m[2m  1.75 kB[22m[1m[22m[2m │ gzip:   0.88 kB[22m
+[2mdist-app/[22m[2massets/[22m[32mfredoka-latin-700-normal-BOIZVyIN.woff2   [39m[1m[2m 15.90 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mnunito-latin-700-normal-Dort48En.woff2    [39m[1m[2m 16.23 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mfredoka-latin-500-normal-B0JifZgm.woff2   [39m[1m[2m 16.25 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mnunito-latin-500-normal-EugFkASW.woff2    [39m[1m[2m 16.43 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mfredoka-latin-600-normal-C4zohCW5.woff2   [39m[1m[2m 16.47 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mnunito-latin-800-normal-Dz8SOQK_.woff2    [39m[1m[2m 16.52 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mfredoka-latin-700-normal-C8FeHd3X.woff    [39m[1m[2m 19.81 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mnunito-latin-700-normal-OcDqTBcA.woff     [39m[1m[2m 19.99 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mfredoka-latin-500-normal-BL692wg7.woff    [39m[1m[2m 20.18 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mnunito-latin-800-normal-D-J0wlBY.woff     [39m[1m[2m 20.36 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mnunito-latin-500-normal-B5klmw3Q.woff     [39m[1m[2m 20.37 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[32mfredoka-latin-600-normal-CcrEjrB4.woff    [39m[1m[2m 20.38 kB[22m[1m[22m
+[2mdist-app/[22m[2massets/[22m[35mindex-CLLvgYwu.css                        [39m[1m[2m 61.28 kB[22m[1m[22m[2m │ gzip:  11.11 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-30-moonlit-tower-Dg3fsnel.js        [39m[1m[2m  1.06 kB[22m[1m[22m[2m │ gzip:   0.66 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-23-frog-parade-Bm_H7G7O.js          [39m[1m[2m  1.25 kB[22m[1m[22m[2m │ gzip:   0.75 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-24-frosty-maze-CTJejKuB.js          [39m[1m[2m  1.32 kB[22m[1m[22m[2m │ gzip:   0.79 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mesm-D8rjExco.js                           [39m[1m[2m  1.38 kB[22m[1m[22m[2m │ gzip:   0.74 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-25-firefly-rainbow-BGufbTND.js      [39m[1m[2m  1.42 kB[22m[1m[22m[2m │ gzip:   0.83 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-29-cricket-crossing-izlzxT9m.js     [39m[1m[2m  1.46 kB[22m[1m[22m[2m │ gzip:   0.85 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mesm-YBo36VhY.js                           [39m[1m[2m  1.55 kB[22m[1m[22m[2m │ gzip:   0.75 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-27-timber-tangle-1YW-ljpH.js        [39m[1m[2m  1.65 kB[22m[1m[22m[2m │ gzip:   0.89 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-26-moonbeam-maze-BWIv3GHr.js        [39m[1m[2m  1.68 kB[22m[1m[22m[2m │ gzip:   0.94 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-28-family-portrait-DSptEyl1.js      [39m[1m[2m  2.56 kB[22m[1m[22m[2m │ gzip:   1.46 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mEndlessJugs-D8f0jVIA.js                   [39m[1m[2m  2.69 kB[22m[1m[22m[2m │ gzip:   1.53 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-35-lantern-lock-Dx6IsVg7.js         [39m[1m[2m  5.66 kB[22m[1m[22m[2m │ gzip:   2.52 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mSparkles-8EJ3wtu2.js                      [39m[1m[2m  5.80 kB[22m[1m[22m[2m │ gzip:   2.30 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mNutkin-IiQuPNcR.js                        [39m[1m[2m  6.23 kB[22m[1m[22m[2m │ gzip:   2.14 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-31-last-acorn-Cj7gy7ga.js           [39m[1m[2m  6.34 kB[22m[1m[22m[2m │ gzip:   2.85 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-32-pumpkin-shuffle-DvasOO16.js      [39m[1m[2m  6.42 kB[22m[1m[22m[2m │ gzip:   2.90 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mRiverValley-Bvw3GZoo.js                   [39m[1m[2m  7.13 kB[22m[1m[22m[2m │ gzip:   2.80 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-33-watchful-owls-CUd4dTR1.js        [39m[1m[2m  7.44 kB[22m[1m[22m[2m │ gzip:   3.26 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-34-bunny-hop-BTtiUh2r.js            [39m[1m[2m  7.99 kB[22m[1m[22m[2m │ gzip:   3.75 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mtopBar-AuvypUgC.js                        [39m[1m[2m  8.17 kB[22m[1m[22m[2m │ gzip:   3.67 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mdist-BDbX7_b-.js                          [39m[1m[2m  8.39 kB[22m[1m[22m[2m │ gzip:   3.42 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-01-wolf-two-sheep-BJFdrgWF.js       [39m[1m[2m  9.05 kB[22m[1m[22m[2m │ gzip:   4.18 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mcartoon-Cg9ySq5a.js                       [39m[1m[2m  9.38 kB[22m[1m[22m[2m │ gzip:   4.19 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mBubble-CjtSOL7y.js                        [39m[1m[2m  9.87 kB[22m[1m[22m[2m │ gzip:   4.20 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-22-pancake-stack-D6xRKSOQ.js        [39m[1m[2m 15.38 kB[22m[1m[22m[2m │ gzip:   5.95 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-21-cricket-swap-D2lL-L51.js         [39m[1m[2m 16.07 kB[22m[1m[22m[2m │ gzip:   6.51 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-20-berry-bridges-C0BM9BTP.js        [39m[1m[2m 19.87 kB[22m[1m[22m[2m │ gzip:   7.43 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-02-wolf-goat-cabbage-CttLPFzy.js    [39m[1m[2m 20.39 kB[22m[1m[22m[2m │ gzip:   7.38 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-13-leapfrog-lagoon-2C6N5jM4.js      [39m[1m[2m 26.99 kB[22m[1m[22m[2m │ gzip:  10.10 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-10-four-pillar-tower-6WXW8NEa.js    [39m[1m[2m 28.59 kB[22m[1m[22m[2m │ gzip:   9.84 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-04-tower-of-hanoi-Y2kam5oW.js       [39m[1m[2m 29.40 kB[22m[1m[22m[2m │ gzip:   9.82 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-14-firefly-lanterns-Bkk0hqwT.js     [39m[1m[2m 30.29 kB[22m[1m[22m[2m │ gzip:  11.43 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-19-picture-tiles-BtJbQTjz.js        [39m[1m[2m 34.55 kB[22m[1m[22m[2m │ gzip:  12.46 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-08-three-jugs-DHlYjJsp.js           [39m[1m[2m 36.68 kB[22m[1m[22m[2m │ gzip:  12.48 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-03-two-jugs-DQzJ0VIY.js             [39m[1m[2m 39.67 kB[22m[1m[22m[2m │ gzip:  14.55 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-07-jealous-couples-gExXm-yn.js      [39m[1m[2m 39.97 kB[22m[1m[22m[2m │ gzip:  13.64 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-16-firefly-jars-eUFiIYlV.js         [39m[1m[2m 40.58 kB[22m[1m[22m[2m │ gzip:  14.72 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-15-slippery-pond-1wTpHKuv.js        [39m[1m[2m 43.93 kB[22m[1m[22m[2m │ gzip:  15.81 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-05-bridge-and-torch-BJIibSho.js     [39m[1m[2m 46.75 kB[22m[1m[22m[2m │ gzip:  17.06 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-18-log-jam-CF0MwtCo.js              [39m[1m[2m 46.94 kB[22m[1m[22m[2m │ gzip:  16.94 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-06-explorers-guardians-h0hcrTPp.js  [39m[1m[2m 48.02 kB[22m[1m[22m[2m │ gzip:  15.53 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-17-moonbeam-mirrors-DQB3DfuL.js     [39m[1m[2m 49.22 kB[22m[1m[22m[2m │ gzip:  18.00 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-12-twelve-coins-hVE960vz.js         [39m[1m[2m 50.48 kB[22m[1m[22m[2m │ gzip:  17.11 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-09-bridge-five-BHnBTVIy.js          [39m[1m[2m 52.94 kB[22m[1m[22m[2m │ gzip:  18.16 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mlevel-11-family-crossing-sVAPWohA.js      [39m[1m[2m 68.61 kB[22m[1m[22m[2m │ gzip:  23.06 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mPlayScreen-CkjT2dzn.js                    [39m[1m[2m324.49 kB[22m[1m[22m[2m │ gzip: 129.95 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mindex-CkLHFCVc.js                         [39m[1m[2m495.67 kB[22m[1m[22m[2m │ gzip: 162.45 kB[22m
+[2mdist-app/[22m[2massets/[22m[36mthree-BA5NsxFl.js                         [39m[1m[2m954.51 kB[22m[1m[22m[2m │ gzip: 257.62 kB[22m
+[32m✓ built in 18.19s[39m
+[plugin riddle-release-checks] index.html: title and loading label say the shown name
+✔ Copying web assets from dist-app to ios/App/App/public in 25.25ms
+✔ Creating capacitor.config.json in ios/App/App in 1.23ms
+✔ copy ios in 40.59ms
+✔ Updating iOS plugins in 5.58ms
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 2 Capacitor plugins for ios:
+       @capacitor/haptics@8.0.2
+       @capacitor/preferences@8.0.1
+✔ update ios in 29.75ms
+[info] Sync finished in 0.08s
+14:APP_BUNDLE_ID = com.example.riddlegames
+
+RegisterExecutionPolicyException /Users/runner/work/riddle-games/v-new/build/ios/Build/Products/Release-iphonesimulator/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/riddle-games/v-new/apps/mobile/ios/App
+    builtin-RegisterExecutionPolicyException /Users/runner/work/riddle-games/v-new/build/ios/Build/Products/Release-iphonesimulator/App.app
+
+Validate /Users/runner/work/riddle-games/v-new/build/ios/Build/Products/Release-iphonesimulator/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/riddle-games/v-new/apps/mobile/ios/App
+    builtin-validationUtility /Users/runner/work/riddle-games/v-new/build/ios/Build/Products/Release-iphonesimulator/App.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/riddle-games/v-new/build/ios/Build/Products/Release-iphonesimulator/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/riddle-games/v-new/apps/mobile/ios/App
+    /usr/bin/touch -c /Users/runner/work/riddle-games/v-new/build/ios/Build/Products/Release-iphonesimulator/App.app
+
+** BUILD SUCCEEDED **
+
+== /Users/runner/work/riddle-games/riddle-games/new.tgz  5878966 bytes
