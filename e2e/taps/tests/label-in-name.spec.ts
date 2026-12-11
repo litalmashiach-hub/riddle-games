@@ -5,8 +5,8 @@ import { READ_SCENE, Taps, waitCameraStill, waitIdle } from '../harness';
 import { PLAYERS } from '../players';
 
 /**
- * Voice Control on every level: each control that shows words has a spoken name that holds them (WCAG 2.5.3,
- * Label in Name; the rule is in e2e/labelInName.ts). Every level is won by taps, as levels-by-taps.spec.ts wins
+ * Voice Control on every level: each control that shows words has a spoken name that starts with them, as one
+ * unbroken run (WCAG 2.5.3, Label in Name; the rule and its two listed exceptions are in e2e/labelInName.ts). Every level is won by taps, as levels-by-taps.spec.ts wins
  * it, and the screen is checked at each step a player meets: the rules card, the play screen, the hint with its
  * Close, before every touch (so a scene's button is seen with a traveller picked, a pan loaded, a jug chosen),
  * after every move, and on the win card. The screens around the levels are in e2e/tests/label-in-name.spec.ts.
@@ -15,7 +15,7 @@ import { PLAYERS } from '../players';
  */
 for (const level of LEVELS) {
   const nn = String(level.number).padStart(2, '0');
-  test(`level ${nn} ${level.id}: every control's spoken name holds the words it shows`, async ({ page }, testInfo) => {
+  test(`level ${nn} ${level.id}: every control's spoken name starts with the words it shows`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'iphone-landscape', 'one size is enough: the names do not change with it');
     const player = PLAYERS[level.id];
     expect(player, `a real-tap player for ${level.id} (e2e/taps/players/index.ts)`).toBeTruthy();
@@ -77,6 +77,6 @@ for (const level of LEVELS) {
 
     await lin.report(testInfo);
     expect(lin.checked, 'some controls with words were checked').toBeGreaterThan(0);
-    expect(lin.gapLines(), 'controls whose spoken name lacks the words they show').toEqual([]);
+    expect(lin.gapLines(), 'controls whose spoken name does not start with the words they show').toEqual([]);
   });
 }

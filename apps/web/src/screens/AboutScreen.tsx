@@ -52,7 +52,8 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
   return (
     <div className="relative flex h-full flex-col overflow-hidden" style={{ background: BACKGROUND }}>
       <header className="relative flex shrink-0 items-center gap-3 pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] short:pb-1.5 windowed:pl-[max(1rem,env(safe-area-inset-left),var(--window-controls-left,0px))] short:pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Button tone="readout" onClick={onBack} aria-label="Back to levels" className="!rounded-full !px-3.5 !py-2">
+        {/* Named from the word it shows, then where it goes, so a Voice Control player can say "Tap Levels". */}
+        <Button tone="readout" onClick={onBack} aria-label="Levels, back to the map" className="!rounded-full !px-3.5 !py-2">
           <BackIcon />
           <span>Levels</span>
         </Button>

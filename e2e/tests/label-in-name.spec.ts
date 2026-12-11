@@ -4,8 +4,8 @@ import { LEVELS } from '../levels';
 import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
- * Voice Control: every control that shows words has a spoken name that holds them (WCAG 2.5.3, Label in Name),
- * so that "Tap Undo" finds Undo. This file walks the screens around the levels: the title and level map, every
+ * Voice Control: every control that shows words has a spoken name that starts with them, as one unbroken run
+ * (WCAG 2.5.3, Label in Name), so that "Tap Undo" finds Undo. This file walks the screens around the levels: the title and level map, every
  * page of About and settings, a locked level's note, and level 1's rules card, first-play guide, play screen,
  * hint, lose card and win card. Every level's own scene, its buttons in every state a player meets, and its win
  * card are walked by e2e/taps/tests/label-in-name.spec.ts. The rule itself is in e2e/labelInName.ts.
@@ -29,7 +29,7 @@ async function check(lin: LabelInName, page: Page, screen: string) {
 async function finish(lin: LabelInName) {
   await lin.report(test.info());
   expect(lin.checked, 'some controls with words were checked').toBeGreaterThan(0);
-  expect(lin.gapLines(), 'controls whose spoken name lacks the words they show').toEqual([]);
+  expect(lin.gapLines(), 'controls whose spoken name does not start with the words they show').toEqual([]);
 }
 
 test('the title and level map, a locked level\'s note, and every page of About and settings', async ({ page }) => {

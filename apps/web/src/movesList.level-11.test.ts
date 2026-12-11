@@ -20,8 +20,8 @@ type Move = { riders: Person[] };
 const level = familyCrossing;
 const r = level.rules as unknown as RiddleRules<State, Move>;
 const labels = (s: State) => moveChoices(r, s).map((c) => c.label);
-// The scene's own buttons ("Cast off, …", a name label "Dad", "First son", "Guard") and the bottom bar's.
-const SCENE_WORDS = /^(Cast|Dad|Mom|First|Second|Guard|Thief|Undo|Redo|Restart|Hint)\b/;
+// The scene's own buttons ("Cast off, …", a name label "Dad", "Son, the first", "Guard") and the bottom bar's.
+const SCENE_WORDS = /^(Cast|Dad|Mom|Son|Daughter|Guard|Thief|Undo|Redo|Restart|Hint)\b/;
 
 /** Every position the level can reach, and the ends one move past the playing ones. */
 function positions() {

@@ -727,12 +727,14 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <button
             onClick={go}
             // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
-            // With nobody picked it does nothing yet: VoiceOver hears it dimmed, and what to do first.
+            // It starts with the words shown, so a Voice Control player who says them finds it, and adds after them
+            // what the eye gets from the button's look. With nobody picked it does nothing yet: VoiceOver hears it
+            // dimmed, and what to do first.
             aria-disabled={picked.length ? undefined : true}
             aria-label={
               picked.length
-                ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}${tooLong ? ', more than the torch has left' : ''}`
-                : 'Cross, pick 1 or 2 explorers first'
+                ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}${tooLong ? ', too long: more than the torch has left' : ''}`
+                : 'Pick 1 or 2 explorers first, then cross'
             }
             style={{
               transform: 'translate(-50%, -50%)',

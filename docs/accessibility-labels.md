@@ -19,7 +19,7 @@ the features marked **Tick**.
 | Feature | iPhone | iPad | What would change a "Leave unticked" |
 | --- | --- | --- | --- |
 | VoiceOver | Leave unticked for now | Leave unticked for now | Tick once someone has won a level with VoiceOver on a real iPhone, and on a real iPad (all 35 levels win by spoken buttons in tests) |
-| Voice Control | Leave unticked | Leave unticked | Spoken names that hold each button's visible words (in progress), and a visible way to reach the moves list, as the 3D scene's figures can't be named or numbered |
+| Voice Control | Leave unticked | Leave unticked | Spoken names that start with each button's visible words (in progress), and a visible way to reach the moves list, as the 3D scene's figures can't be named or numbered |
 | Larger Text | Leave unticked | Leave unticked | The words drawn over the 3D scenes must grow too (name tags, readouts like level 5's torch clock, the scene's own buttons like level 1's "Row back") |
 | Dark Interface | Leave unticked | Leave unticked | The play screens are bright daytime scenes and there is no dark setting; a dark or night look for every level would be needed |
 | Differentiate Without Color Alone | **Tick** | **Tick** | – |

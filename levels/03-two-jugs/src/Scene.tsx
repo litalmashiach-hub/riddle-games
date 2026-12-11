@@ -248,11 +248,13 @@ function ActionMenu({ jug, state, hint, onAct, capacity: CAPACITY }: { jug: JugI
   const brief = useSyncExternalStore(watchTextGrow, () => textGrow() > WHOLE_WORDS_TO);
   const to = otherJug(jug);
   const arrow = to === 'big' ? '➜' : '⬅';
-  // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow".
+  // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow". It starts with
+  // the label's own words, so that a Voice Control player who says what they see finds it ("Tap Pour into 3 L"), and
+  // any detail comes after them: "the 3 litre jug", as VoiceOver reads "L" as a letter (see docs/voiceover.md).
   // `short` is the label at the accessibility text sizes.
   const items: { m: Move; label: string; short: string; say: string }[] = [
     { m: { kind: 'fill', jug }, label: '💧 Fill at pump', short: '💧 Fill', say: 'Fill at pump' },
-    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${arrow}`, short: `Pour ${arrow}`, say: `Pour into the ${CAPACITY[to]} litre jug` },
+    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${arrow}`, short: `Pour ${arrow}`, say: `Pour into ${CAPACITY[to]} L, the ${CAPACITY[to]} litre jug` },
     { m: { kind: 'empty', jug }, label: '🌊 Empty in river', short: '🌊 Empty', say: 'Empty in river' },
   ];
   const home = HOME[jug];

@@ -2,10 +2,17 @@ import type { CDPSession, Page, TestInfo } from '@playwright/test';
 
 /**
  * Label in Name (WCAG 2.5.3), the rule that Voice Control on an iPhone or iPad leans on: a player says "Tap" and
- * the words they see on a control, and iOS finds the control whose spoken name holds those words. So every
- * control that shows words must have a spoken name that contains them, in the same order. VoiceOver's extra
- * detail may follow them ("Cross, pick 1 or 2 travellers"), but a name that says something else ("Take back
- * last move" on a button that shows "Undo") leaves the control out of Voice Control's reach.
+ * the words they see on a control, and iOS finds the control whose spoken name starts with those words. So every
+ * control that shows words has a spoken name that starts with exactly those words, as one unbroken run. VoiceOver's
+ * extra detail may follow them ("Pour into 3 L, the 3 litre jug"), never stand between them or before them: a name
+ * that says something else ("Take back last move" on a button that shows "Undo"), puts a word between the shown
+ * ones ("Pour into the 3 litre jug" for "Pour into 3 L"), or puts them later ("Cross, pick 1 or 2 explorers" for
+ * "Pick 1 or 2 explorers") leaves the control out of Voice Control's reach.
+ *
+ * Why so strict: W3C's test for the rule (ACT rule 2ee8b8) fails a name whose shown words are not one unbroken run
+ * (its Failed Example 9: "Download specification" named "Download the specification"; also failure F96), and
+ * people who tested iOS Voice Control (Deque, TPGi) found that it answers only when the name starts with the
+ * shown words. WCAG's own note calls the words at the start the best practice. Apple does not document its match.
  *
  * What counts:
  * - A control is a button, link, switch, tab, checkbox or the like that is drawn on the screen now, is in the
@@ -15,9 +22,13 @@ import type { CDPSession, Page, TestInfo } from '@playwright/test';
  *   what matters is what the eye sees. Text that is not drawn (hidden, `display: none`, the 1-pixel `sr-only`
  *   box) is left out, and so is text the control names as its description (`aria-describedby`, such as a level
  *   card's tagline or a switch's line of help): that is read after the name, not as it.
- * - Letter case, punctuation, emoji and arrows are ignored: "Row across ➜" is the words "row across".
- * - The name holds every visible word, in the same order; its own words may stand between them ("Cast off, First
- *   son and Guard" for "Cast off ➜ Son + Guard"). A unit's short form counts as its word ("1 min" as "1 minute").
+ * - Letter case, punctuation, emoji, arrows and signs such as "+" are ignored: "Row across ➜" is the words "row
+ *   across", and "Son + Guard" is "son guard" (the names keep the "+", which VoiceOver reads as "plus").
+ * - The name starts with the visible words, all of them, in the same order, with no word of its own before or
+ *   between them. Whatever follows them is free.
+ * - Two exceptions, listed here and in each report, each with its reason (`SHORT_FORMS`, `LEADS`): a unit's short
+ *   form may be said as its word ("Zip, 1 minute" for "Zip · 1 min"), and a level card on the map may say "Level"
+ *   before the number it shows. Nothing else.
  * - A control with no visible words (an icon alone: Sound, Rules, Redo) is exempt, and listed.
  *
  * The name is Chromium's accessible name, the one WebKit hands to VoiceOver and Voice Control too.
@@ -31,6 +42,8 @@ export interface NameGap {
   /** The words drawn on the control. */
   words: string;
   tag: string;
+  /** Why it fails: a shown word missing or said otherwise, words of the name's own between the shown ones, or the shown words not first. */
+  why: string;
 }
 
 export interface IconOnly {
@@ -43,8 +56,8 @@ export interface IconOnly {
 export class LabelInName {
   readonly gaps: NameGap[] = [];
   readonly iconOnly = new Map<string, IconOnly>();
-  /** Names that hold the visible words but don't start with them: allowed, and listed, as Apple and WCAG prefer the words first. */
-  readonly notFirst = new Map<string, NameGap>();
+  /** Names that pass only by one of the listed exceptions (`SHORT_FORMS`, `LEADS`): listed in the report, with the exception. */
+  readonly excepted = new Map<string, { role: string; name: string; words: string; by: string }>();
   /** How many controls with words were checked, over all screens. */
   checked = 0;
   screens = 0;
@@ -64,7 +77,7 @@ export class LabelInName {
   /** Checks every control on the screen now. Gaps are kept, not thrown, so that one walk lists them all. */
   async check(screen: string): Promise<NameGap[]> {
     const page = this.page;
-    const found = await page.evaluate(collectControls, CONTROLS);
+    const found = await page.evaluate(collectControls, { selector: CONTROLS, leads: LEADS.map((l) => l.selector) });
     const cdp = await this.session();
     const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
     const gaps: NameGap[] = [];
@@ -84,11 +97,12 @@ export class LabelInName {
         continue;
       }
       this.checked++;
-      const at = indexOfWords(tokens(name), tokens(words));
-      if (at < 0) gaps.push({ screen, role, name, words, tag: c.tag });
-      else if (at > 0) {
+      const lead = c.lead >= 0 ? LEADS[c.lead] : undefined;
+      const verdict = matchLabel(tokens(name), tokens(words), lead?.words);
+      if (!verdict.ok) gaps.push({ screen, role, name, words, tag: c.tag, why: verdict.why });
+      else if (verdict.by.length) {
         const key = `${role}: ${name} / ${words}`;
-        if (!this.notFirst.has(key)) this.notFirst.set(key, { screen, role, name, words, tag: c.tag });
+        if (!this.excepted.has(key)) this.excepted.set(key, { role, name, words, by: verdict.by.join('; ') });
       }
     }
     await page.evaluate(() => document.querySelectorAll('[data-lin-probe]').forEach((e) => e.removeAttribute('data-lin-probe')));
@@ -100,7 +114,7 @@ export class LabelInName {
   gapLines(): string[] {
     const seen = new Map<string, string[]>();
     for (const g of this.gaps) {
-      const key = `${g.role} shows "${g.words}" but is named "${g.name}"`;
+      const key = `${g.role} shows "${g.words}" but is named "${g.name}": ${g.why}`;
       seen.set(key, [...(seen.get(key) ?? []), g.screen]);
     }
     return [...seen].map(([k, screens]) => `${k} (${screens[0]}${screens.length > 1 ? `, and ${screens.length - 1} more screens` : ''})`);
@@ -110,6 +124,9 @@ export class LabelInName {
   async report(testInfo: TestInfo) {
     const lines = [
       `${this.screens} screens, ${this.checked} checks of controls with words.`,
+      'Rule: the name starts with the shown words, as one unbroken run. Listed exceptions:',
+      `  units said in full: ${Object.entries(SHORT_FORMS).map(([k, v]) => `"${k}" as ${v.map((w) => `"${w}"`).join(' or ')}`).join(', ')}`,
+      ...LEADS.map((l) => `  ${l.selector}: ${l.why}`),
       '',
       `Gaps (${this.gapLines().length}):`,
       ...this.gapLines().map((l) => `  ${l}`),
@@ -117,8 +134,8 @@ export class LabelInName {
       `Icon only, no visible words, exempt (${this.iconOnly.size}):`,
       ...[...this.iconOnly.values()].map((c) => `  ${c.role} "${c.name}" (first seen: ${c.screen})`),
       '',
-      `Named with the words, not first (${this.notFirst.size}):`,
-      ...[...this.notFirst.values()].map((c) => `  ${c.role} shows "${c.words}", named "${c.name}"`),
+      `Pass by a listed exception (${this.excepted.size}):`,
+      ...[...this.excepted.values()].map((c) => `  ${c.role} shows "${c.words}", named "${c.name}" (${c.by})`),
     ];
     await testInfo.attach('label-in-name', { body: lines.join('\n'), contentType: 'text/plain' });
     for (const c of this.iconOnly.values()) testInfo.annotations.push({ type: 'icon only (exempt)', description: `${c.role} "${c.name}"` });
@@ -141,39 +158,68 @@ export function tokens(s: string): string[] {
 }
 
 /**
- * Short forms drawn on the screen, and the words a name may say in their place. VoiceOver can read "min" as
- * "minimum", so the names say "minutes" in full (levels 5 and 9); a player who says the short form is heard by the
- * words around it. Keep this list to units of measure.
+ * Exception 1, units of measure: short forms drawn on the screen, and the words a name may say in their place.
+ * VoiceOver can read "min" as "minimum", so the names say "minutes" in full (levels 5 and 9: "Cross, 10 minutes"
+ * for "Cross ➜ 10 min"). W3C's test leaves abbreviations out of its scope. A player who says "Tap Cross" is heard
+ * either way. Keep this list to units of measure.
  */
-const SHORT_FORMS: Record<string, string[]> = {
+export const SHORT_FORMS: Record<string, string[]> = {
   min: ['minute', 'minutes'],
   l: ['litre', 'litres'],
 };
 
 /**
- * Where the words `want` begin among `name`'s words, all of them there and in the same order; -1 if not. Words of
- * the name's own may stand between them ("Cast off, First son and Guard" holds "Cast off Son + Guard"): VoiceOver's
- * detail, the "and" for a "+". A word left out, or one said otherwise ("Undo" as "Take back"), is a gap.
+ * Exception 2, words a name may say before the shown ones, on the controls that the selector picks out, each with
+ * its reason. Only the words listed, only there, and the shown words must still follow as one unbroken run.
  */
-export function indexOfWords(name: string[], want: string[]): number {
-  const same = (n: string, w: string) => n === w || !!SHORT_FORMS[w]?.includes(n);
-  let first = -1;
+export const LEADS: { selector: string; words: string[]; why: string }[] = [
+  {
+    // "Level 7: Three Jealous Couples, 2 of 3 stars" on a card that shows "7" in a medallion over "Three Jealous
+    // Couples". Without "Level", VoiceOver would say a bare number. The wide card shows "LEVEL 7" and passes anyway.
+    selector: '[data-map-card]',
+    words: ['level'],
+    why: 'a map card may say "Level" before the number it shows, so that VoiceOver does not read a bare number',
+  },
+];
+
+/** True if the name's word `n` stands for the shown word `w`: the same word, or a listed unit's short form. */
+const same = (n: string, w: string) => n === w || !!SHORT_FORMS[w]?.includes(n);
+
+/**
+ * The rule: `name` starts with every word of `want`, in order, with nothing between (after `lead`'s words, if the
+ * control has a listed lead). `by` lists the exceptions it needed. `why` says, for a fault, which way it fails.
+ */
+export function matchLabel(name: string[], want: string[], lead?: string[]): { ok: true; by: string[] } | { ok: false; why: string } {
+  const run = (from: number) => want.every((w, i) => from + i < name.length && same(name[from + i], w));
+  const shortForms = (from: number) => want.some((w, i) => name[from + i] !== w);
+  if (run(0)) return { ok: true, by: shortForms(0) ? ['a unit said in full'] : [] };
+  if (lead && lead.every((w, i) => name[i] === w) && run(lead.length)) {
+    const by = [LEADS.find((l) => l.words === lead)?.why ?? `"${lead.join(' ')}" before the shown words`];
+    if (shortForms(lead.length)) by.push('a unit said in full');
+    return { ok: true, by };
+  }
+  for (let at = 1; at < name.length; at++) if (run(at)) return { ok: false, why: 'the shown words are not first' };
+  if (spread(name, want)) return { ok: false, why: 'words of the name\'s own stand between the shown words' };
+  return { ok: false, why: 'a shown word is missing, or said otherwise' };
+}
+
+/** True if every word of `want` is in `name`, in order, with other words between: the fault the old rule let through. */
+function spread(name: string[], want: string[]) {
   let at = 0;
   for (const w of want) {
     while (at < name.length && !same(name[at], w)) at++;
-    if (at === name.length) return -1;
-    if (first < 0) first = at;
+    if (at === name.length) return false;
     at++;
   }
-  return first;
+  return true;
 }
 
 /**
  * Runs in the page: marks each control drawn on the screen with `data-lin-probe`, and reads the words drawn
  * inside it. Kept free of outside names, as Playwright sends its source to the page.
  */
-function collectControls(selector: string): { i: number; words: string; tag: string }[] {
-  const out: { i: number; words: string; tag: string }[] = [];
+function collectControls({ selector, leads }: { selector: string; leads: string[] }): { i: number; words: string; tag: string; lead: number }[] {
+  const out: { i: number; words: string; tag: string; lead: number }[] = [];
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   /** True if this element, or one around it, keeps it from being seen. */
@@ -214,7 +260,7 @@ function collectControls(selector: string): { i: number; words: string; tag: str
     }
     if (el instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(el.type)) parts.push(el.value);
     el.setAttribute('data-lin-probe', String(i));
-    out.push({ i, words: parts.join(' '), tag: el.outerHTML.replace(/\sdata-lin-probe="\d+"/, '').slice(0, 160) });
+    out.push({ i, words: parts.join(' '), tag: el.outerHTML.replace(/\sdata-lin-probe="\d+"/, '').slice(0, 160), lead: leads.findIndex((l) => el.matches(l)) });
     i++;
   }
   return out;
