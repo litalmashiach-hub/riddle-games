@@ -31,7 +31,10 @@ The game's round glass buttons show icons only, so each one carries a name of it
   Undo was lost (`e2e/tests/moves-list-fits-screen.spec.ts`).
   It has no buttons while a card is up. Its words live in `apps/web/src/movesList.ts`, the list in
   `components/MovesList.tsx`. **The hint says its move in its button's words**, the button's whole name, in every
-  level and in Endless Jugs: a VoiceOver player hears the hint, then finds the button it means by ear. A hint in
+  level and in Endless Jugs: a VoiceOver player hears the hint, then finds the button it means by ear. Where a
+  button adds after a colon what its move would do (level 8's "Pour the 8 litre flask into the 5 litre flask: 5
+  litres", levels 17 and 26's "…: 3 of 5 flowers would be lit"), the hint is the part before the colon, so that it
+  keeps off the board at the largest text size on a small iPhone. A hint in
   other words ("Row the wolf across" beside "Take the wolf across", or level 16's "Move a blue bubble onto its own
   kind", which fitted up to six buttons) left the player guessing, and a wrong guess costs a move.
   `apps/web/src/hintIsButton.test.ts` holds every level to it, in every position it reads. Level 1 names its moves

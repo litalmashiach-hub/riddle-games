@@ -8,12 +8,18 @@ import { hasMovesList, moveChoices } from './movesList';
  * A VoiceOver player plays by the moves list's buttons, and hears a hint through a live region. The hint is only of
  * use if it is the name of the button it means: "Row the wolf across" beside a button "Take the wolf across", or
  * "Move a blue bubble onto its own kind" beside six buttons that each move a blue bubble, leaves the player guessing,
- * and a wrong guess costs a move. So the hint says its move in the button's own words, exactly.
+ * and a wrong guess costs a move. So the hint says its move in the button's own words: the button's whole name, or,
+ * where the button adds after a colon what the move would do ("Pour the 8 litre flask into the 5 litre flask: 5
+ * litres", level 17's "…: 3 of 5 flowers would be lit"), the part before the colon. Those two levels keep the extra
+ * words out of the hint so that it stays short enough to keep off the board at the largest text size.
  *
  * Held here, for every level and for Endless Jugs: every move the hint can give, in every position the player can
- * reach (up to a few thousand), is said in the words of exactly one button, the button that makes that move; and the hints the game gives on its shortest line, as the Hint button asks for them, are each one button's
- * whole name.
+ * reach (up to a few thousand), is said in the words of exactly one button, the button that makes that move; and
+ * the hints the game gives on its shortest line, as the Hint button asks for them, each name exactly one button.
  */
+
+/** True when a button of this name is the one these hint words name: its whole name, or all of it before ": ". */
+const names = (hint: string, label: string) => label === hint || label.startsWith(`${hint}: `);
 
 const BUILT = LEVELS.filter((entry) => entry.level);
 const LOADED = await Promise.all(BUILT.map((entry) => entry.level!.load()));
@@ -45,7 +51,7 @@ function hintFaults(rules: RiddleRules<unknown, unknown>): { faults: string[]; m
     const choices = moveChoices(rules, s);
     const fault = (m: unknown) => {
       const said = rules.describeMove(m, s);
-      const named = choices.filter((c) => c.label === said);
+      const named = choices.filter((c) => names(said, c.label));
       if (named.length !== 1) return `"${said}" names ${named.length} buttons, at ${rules.key(s)}`;
       if (rules.key(rules.apply(s, named[0].move)) !== rules.key(rules.apply(s, m))) return `"${said}" names a button that makes another move, at ${rules.key(s)}`;
       return null;
@@ -88,7 +94,7 @@ function hintsOnTheLine(rules: RiddleRules<unknown, unknown>): { hint: string; b
   return out;
 }
 
-describe('every hint is the name of exactly one moves-list button, the one that makes its move', () => {
+describe('every hint names exactly one moves-list button, the one that makes its move', () => {
   for (const level of [...LOADED, ...ENDLESS]) {
     const name = level.id.startsWith('endless') ? `Endless Jugs, riddle ${level.number}` : `${level.number} ${level.title}`;
     it(`${name}: every move the hint can give`, () => {
@@ -102,7 +108,7 @@ describe('every hint is the name of exactly one moves-list button, the one that 
     it(`${name}: the hints on the shortest line`, () => {
       const line = hintsOnTheLine(level.rules as RiddleRules<unknown, unknown>);
       expect(line.length).toBeGreaterThan(0);
-      for (const { hint, buttons } of line) expect(buttons.filter((b) => b === hint), `"${hint}" among ${buttons.join(' | ')}`).toHaveLength(1);
+      for (const { hint, buttons } of line) expect(buttons.filter((b) => names(hint, b)), `"${hint}" among ${buttons.join(' | ')}`).toHaveLength(1);
     }, 60_000);
   }
 });

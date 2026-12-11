@@ -24,7 +24,7 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  *   from back to front);
  * - it covers nothing else its words name that Hint draws no mark on: every box the level gives for such a thing
  *   (the objects named "hint-named"), and in level 8, read from the scene as drawn, the glass of both flasks its
- *   words name ("Pour 5 litres from the 8 litre flask into the 5 litre flask" rings the 8 litre flask only), and the number plate in front
+ *   words name ("Pour the 8 litre flask into the 5 litre flask" rings the 8 litre flask only), and the number plate in front
  *   of each of the three flasks ("0 / 5 L"): the words tell the flasks apart by their litres, and only the plates
  *   say which empty flask is which;
  * - it covers no button, of the scene or of the play screen's bars, and stays whole on the screen, under the top bar
@@ -94,8 +94,8 @@ function namesIn(text: string): { word: string; name: string }[] {
 }
 
 /**
- * The flasks that the words of a hint of level 8 name, by the litres each holds: "Pour 5 litres from the 8 litre
- * flask into the 5 litre flask" names the 8 and the 5. Hint rings one of them only.
+ * The flasks that the words of a hint of level 8 name, by the litres each holds: "Pour the 8 litre flask into the
+ * 5 litre flask" names the 8 and the 5. Hint rings one of them only.
  */
 const flasksIn = (text: string) => [...text.matchAll(/\bthe (\d+) litre flask\b/g)].map((m) => Number(m[1]));
 

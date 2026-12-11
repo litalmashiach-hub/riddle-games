@@ -100,7 +100,7 @@ need another layout then. At the standard size every one of them is as before.
   column over the ring, twice its radius high and at most 1.6 of the scene's units), and the board's painted numbers
   and letters that the words name ("row 1, column 5", "burrow 4 over 2 into 1", "D1"). And what the words name
   that Hint draws no mark on: a level says where such a thing is with a `HintNamed` (`packages/props`), a box that
-  draws nothing, shown while its hint is up. Level 8's "Pour 5 litres from the 8 litre flask into the 5 litre flask" rings the flask to
+  draws nothing, shown while its hint is up. Level 8's "Pour the 8 litre flask into the 5 litre flask" rings the flask to
   tap only, and the toast lay over the other one and its number plate in four of its seven hints: both flasks say
   where they stand now, with pedestal and glass, and so does the number plate of each of the three flasks, as the
   words tell the flasks apart by their litres and only the plates say which empty flask is which (on an iPad mini

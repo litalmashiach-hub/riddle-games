@@ -665,7 +665,7 @@ test("level 8 at the largest text size, the scene turned: the hint keeps off Hin
         if (!pill) return null;
         const t = pill.getBoundingClientRect();
         const text = pill.textContent ?? '';
-        const from = Number(/\bfrom the (\d+) litre flask\b/.exec(text)?.[1]);
+        const from = Number(/\bPour the (\d+) litre flask\b/.exec(text)?.[1]);
         const plates = [...document.querySelectorAll('span')]
           .map((sp) => ({ litres: Number(/^\/\s*(\d+)\s*L$/.exec((sp.textContent ?? '').trim())?.[1]), plate: sp.parentElement! }))
           .filter((pl) => pl.litres)

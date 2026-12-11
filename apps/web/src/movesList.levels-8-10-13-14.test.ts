@@ -146,11 +146,12 @@ describe.each(LEVELS.map((l) => [l.number, l] as const))('the moves list on leve
 describe('the words, as written out by hand', () => {
   const words = (level: { rules: unknown }, s: unknown) => moveChoices(level.rules as AnyRules, s).map((c) => c.label);
 
-  it('level 8: litres in full, the amount first', () => {
+  it('level 8: litres in full, the amount after the flasks, which are the hint\'s words', () => {
     const r = threeJugs.rules;
     expect(r.describeState!(r.initialState)).toBe('8 litre flask: 8 litres, full. 5 litre flask: empty. 3 litre flask: empty.');
-    expect(words(threeJugs, r.initialState)).toEqual(['Pour 5 litres from the 8 litre flask into the 5 litre flask', 'Pour 3 litres from the 8 litre flask into the 3 litre flask']);
+    expect(words(threeJugs, r.initialState)).toEqual(['Pour the 8 litre flask into the 5 litre flask: 5 litres', 'Pour the 8 litre flask into the 3 litre flask: 3 litres']);
     expect(r.describeState!([4, 1, 3])).toBe('8 litre flask: 4 litres. 5 litre flask: 1 litre. 3 litre flask: 3 litres, full.');
+    expect(r.describeMove({ from: 0, to: 1 }, r.initialState)).toBe('Pour the 8 litre flask into the 5 litre flask');
   });
 
   it('level 10: cogs by number, 1 the smallest, bottom first', () => {
