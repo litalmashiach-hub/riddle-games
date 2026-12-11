@@ -361,6 +361,28 @@ describe('seatSpare and seatLeast', () => {
     expect(cover(placed(inLanes))).toBeLessThanOrEqual(cover(at));
   });
 
+  it('for the board as measured (`low`), takes the least covering place at the bottom only, never lifted', () => {
+    // A board that fills the screen, as level 15's ice on an iPad, and Hint's ring at the bottom in the middle, which
+    // the toast never covers: the only place clear of the ring is lifted over it, into the board. `low` takes none
+    // there, so the caller places the toast as before, at the bottom.
+    const pieces = [box(12, 64, 655, 330)];
+    const ring = box(300, 320, 360, 367);
+    const short = (size: number, lane: Lane | null): Laid => {
+      const width = (lane ?? room).right - (lane ?? room).left;
+      const wideBy = (300 * size) / 32 + 32;
+      const left = (lane ?? room).left + (width - wideBy) / 2;
+      return { own: box(left, 363 - size * 1.5 - 16, left + wideBy, 363 + HINT_SLIDE), lines: 1 };
+    };
+    const lifted = seatSpare(short, 32, 16, [...corners, ring], pieces, highest, room, wide, CLEAR_GAP, 32)!;
+    expect(lifted.clear).toBe(false);
+    expect(lifted.at.lift).toBeGreaterThan(0);
+    expect(seatSpare(short, 32, 16, [...corners, ring], pieces, highest, room, wide, CLEAR_GAP, 32, true)).toBeNull();
+    // Where the bottom has a place clear of the ring, `low` takes it.
+    const low = seatSpare(short, 32, 16, corners, pieces, highest, room, wide, CLEAR_GAP, 32, true)!;
+    expect(low.clear).toBe(false);
+    expect(low.at.lift).toBe(0);
+  });
+
   it('keeps the largest words that have a place clear of the pieces, in a taller block beside them', () => {
     // A board that stops just above the toast's own place: one short line of small words fits under it, and a
     // block of words at full size fits beside it.
