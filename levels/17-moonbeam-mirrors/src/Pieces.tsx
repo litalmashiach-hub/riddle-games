@@ -5,6 +5,7 @@ import { toon, type PlaceLabel } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { COLS, ROWS, type Tilt } from './rules';
+import { useLayout } from './context';
 import { BEAM_Y, PAD_Y, cellPos, snoreOut, type V3 } from './layout';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -27,8 +28,16 @@ function padGeometry(radius: number) {
   return g;
 }
 
+/**
+ * The pad under a moon-flower is a deeper green than the four greens of the other pads, so a closed bud's pale fill
+ * reads at 3 to 1 or more against it also where lit neighbours and the beam's glow brighten it at full graphics (on
+ * the lightest green, level 26's bud at column 3, row 2 read 1.7 to 1 there near the end).
+ */
+const FLOWER_PAD = '#3d8a47';
+
 /** The 5x5 grid of lily pads (one draw call), plus scattered extra pads outside it. */
 export function LilyPads({ extra = [] }: { extra?: { x: number; z: number; s: number; a: number }[] }) {
+  const { flowers } = useLayout();
   const ref = useRef<THREE.InstancedMesh>(null);
   const veins = useRef<THREE.InstancedMesh>(null);
   const geo = useMemo(() => padGeometry(0.6), []);
@@ -51,9 +60,10 @@ export function LilyPads({ extra = [] }: { extra?: { x: number; z: number; s: nu
     const m = ref.current;
     if (!m) return;
     const greens = ['#4fa35a', '#5cb365', '#46994f', '#62b85c'];
-    cells.forEach((p, i) => m.setColorAt(i, new THREE.Color(greens[(p.c * 3 + p.r) % greens.length])));
+    const flowerAt = (c: number, r: number) => flowers.some((f) => f.c === c && f.r === r);
+    cells.forEach((p, i) => m.setColorAt(i, new THREE.Color(flowerAt(p.c, p.r) ? FLOWER_PAD : greens[(p.c * 3 + p.r) % greens.length])));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }, [cells]);
+  }, [cells, flowers]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -119,6 +129,10 @@ export interface CrystalProps {
 }
 
 export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, party }: CrystalProps) {
+  // How much brighter a lit crystal glows. Full graphics' stronger bloom spreads a lit crystal's glow over the pads
+  // round it, where it washed out a closed moon-flower bud beside it, so it glows half as much more there; a lit
+  // crystal still glows well over twice as bright as an unlit one, beside the beam it carries.
+  const litGlow = useSettings((s) => s.quality) === 'high' ? 0.75 : 1.5;
   const root = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
   const glowRing = useRef<THREE.Mesh>(null);
@@ -186,7 +200,7 @@ export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, part
     }
     const on = lit.current?.[index] ?? false;
     a.glow = THREE.MathUtils.damp(a.glow, on ? 1 : 0, 6, dt);
-    glass.emissiveIntensity = 0.45 + a.glow * 1.5 + Math.sin(t * 2 + index) * 0.08 + (hopT < 1 ? (1 - hopT) * 1.5 : 0);
+    glass.emissiveIntensity = 0.45 + a.glow * litGlow + Math.sin(t * 2 + index) * 0.08 + (hopT < 1 ? (1 - hopT) * 1.5 : 0);
     glass.emissive.setRGB(0.43 + a.glow * 0.25, 0.36 + a.glow * 0.35, 0.82 + a.glow * 0.18);
     ringMat.opacity = disabled ? 0.12 : 0.28 + Math.sin(t * 3 + index) * 0.1;
     if (glowRing.current) glowRing.current.rotation.z = t * 0.6;
@@ -263,6 +277,11 @@ const BUD_GLOW = 1.35;
  * a lit flower is drawn without it, as before.
  */
 const RIM = '#0d0a1a';
+/**
+ * How far a lit flower's light reaches (full graphics only): about its own pad, seen from the light 0.76 above it.
+ * It reached 2.6, two cells, and lit up the pads of closed buds beside it.
+ */
+const FLOWER_LIGHT_REACH = 1.0;
 const RIM_WIDTH = 0.04;
 const OUTER = 7;
 const INNER = 5;
@@ -404,7 +423,8 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
             ))}
           </group>
         </group>
-        {high && <pointLight ref={light} position={[0, 0.6, 0]} color="#c9b8ff" intensity={0} distance={2.6} decay={2} />}
+        {/* The lit bloom's own light reaches its own pad and no further: on a neighbour's pad it washed out a closed bud (full graphics only). */}
+        {high && <pointLight ref={light} position={[0, 0.6, 0]} color="#c9b8ff" intensity={0} distance={FLOWER_LIGHT_REACH} decay={2} />}
       </group>
     </group>
   );
