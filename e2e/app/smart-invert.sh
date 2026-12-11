@@ -1,5 +1,5 @@
 #!/bin/bash
-# TEST ONLY (branch test/smart-invert-JBSTL), never for merging. On one iPhone simulator: screenshots of the map,
+# TEST ONLY (branches test/smart-invert-JBSTL and test/smart-invert-fix-JBSTL), never for merging. On one iPhone simulator: screenshots of the map,
 # About and settings, and four 3D levels with Smart Invert off, then on (set in the simulator's accessibility
 # preferences, then a reboot), each with the ways to keep the 3D view true that the test build can switch on.
 set -u
@@ -29,7 +29,7 @@ screen() {
   local mode="$1" variant="$2" name="$3" hash="$4" wait="$5"
   xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
   rm -f "$(probe_file)"
-  xcrun simctl launch "$UDID" "$BUNDLE" -probeHash "$hash" -probeVariant "$variant" > /dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -probeHash "$hash" -probeVariant "$variant" -probeGo 1 > /dev/null
   sleep "$wait"
   shot "$mode-$name-$variant"
   echo "== $mode $name $variant" >> "$OUT/probe.txt"
@@ -46,10 +46,10 @@ settings_shot() {
 SCREENS=(
   "map|#/|25"
   "about|#/about|20"
-  "level01|#/level/wolf-two-sheep|40"
-  "level12|#/level/twelve-coins|40"
-  "level17|#/level/moonbeam-mirrors|40"
-  "level31|#/level/last-acorn|40"
+  "level01|#/level/wolf-two-sheep|45"
+  "level12|#/level/twelve-coins|45"
+  "level17|#/level/moonbeam-mirrors|45"
+  "level31|#/level/last-acorn|45"
 )
 round() {
   local mode="$1"; shift
@@ -63,7 +63,7 @@ xcrun simctl ui "$UDID" appearance > "$OUT/appearance.txt" 2>&1
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-before.txt" 2>&1
 settings_shot off
-round off none canvas
+round off none
 
 # Smart Invert on. First as the Settings app does it, through the system's accessibility library, from the test
 # build itself; then, if UIKit still says off, by touches in the Settings app (Appium).
@@ -90,7 +90,7 @@ fi
 xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-after.txt" 2>&1
 on_now && echo "SMART INVERT IS ON" || echo "SMART INVERT STILL OFF"
 settings_shot on
-if on_now; then round on none canvas canvasinv native; else echo "skipped the on round: Smart Invert never came on"; fi
+if on_now; then round on none nofix; else echo "skipped the on round: Smart Invert never came on"; fi
 
 echo "${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}" > "$OUT/ATTEMPT.txt"
 find ~/Library/Logs/DiagnosticReports -name 'App*' -newer "$OUT/device.txt" -exec cp {} "$OUT/" \; 2>/dev/null

@@ -188,6 +188,7 @@ class GameViewController: CAPBridgeViewController {
         var css = ""
         if variant == "canvas" { css = "@media (inverted-colors: inverted){canvas{filter:invert(1) hue-rotate(180deg)}}" }
         if variant == "canvasinv" { css = "@media (inverted-colors: inverted){canvas{filter:invert(1)}}" }
+        if variant == "nofix" { css = "canvas{filter:none !important}" }
         let setup = """
             (function(){
               var css = '\(css)';
@@ -198,7 +199,11 @@ class GameViewController: CAPBridgeViewController {
             })()
             """
         webView.evaluateJavaScript(setup, completionHandler: nil)
-        for delay in [1.0, 15.0] {
+        // Close a level's rules card ("Let's go!") once it shows, so that the scene shows without the card's dimming.
+        if args.bool(forKey: "probeGo") {
+            webView.evaluateJavaScript("(function(){var n=0;var t=setInterval(function(){var b=Array.prototype.slice.call(document.querySelectorAll('button')).find(function(x){return /Let.s go/.test(x.textContent||'')});if(b){b.click();window.__probeGo='pressed after '+n;clearInterval(t);}else if(++n>25){window.__probeGo='no button';clearInterval(t);}},1000);return 'polling';})()", completionHandler: nil)
+        }
+        for delay in [1.0, 25.0] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak webView] in
                 guard let webView = webView else { return }
                 let read = """
@@ -207,7 +212,7 @@ class GameViewController: CAPBridgeViewController {
                       dark: matchMedia('(prefers-color-scheme: dark)').matches,
                       hash: location.hash, canvases: document.querySelectorAll('canvas').length,
                       canvasFilter: (document.querySelector('canvas') ? getComputedStyle(document.querySelector('canvas')).filter : null),
-                      imgs: document.querySelectorAll('img').length, w: innerWidth, h: innerHeight})
+                      imgs: document.querySelectorAll('img').length, go: window.__probeGo || null, w: innerWidth, h: innerHeight})
                     """
                 webView.evaluateJavaScript(read) { result, error in
                     let line = "t=\(delay) variant=\(variant) uikitInvert=\(UIAccessibility.isInvertColorsEnabled) ignores=\(webView.accessibilityIgnoresInvertColors) page=\(result ?? "nil") error=\(error.map { String(describing: $0) } ?? "none")\n"

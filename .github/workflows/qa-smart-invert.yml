@@ -1,13 +1,13 @@
 name: QA Smart Invert screenshots (test only, JBSTL)
 
-# TEST ONLY, never for merging. Branch test/smart-invert-JBSTL: the first-update branch's head (1f9a015) plus a
+# TEST ONLY, never for merging. Branch test/smart-invert-fix-JBSTL: the fix (e5f773b, on first update 35c0ac5) plus a
 # test-only probe in GameViewController.swift and e2e/app/smart-invert.sh. Builds the app unsigned for the
 # simulator, then takes screenshots with Smart Invert off and on. Results (full-size pictures) go to the branch
-# test/smart-invert-JBSTL-out. No signing, no secrets.
+# test/smart-invert-fix-JBSTL-out. Variant "none" is the fix as built, "nofix" takes its filter off. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/smart-invert-JBSTL']
+    branches: ['test/smart-invert-fix-JBSTL']
 
 permissions:
   contents: write
@@ -57,4 +57,4 @@ jobs:
           git init -q -b results .
           git -c user.name="qa run" -c user.email="actions@users.noreply.github.com" add -A
           git -c user.name="qa run" -c user.email="actions@users.noreply.github.com" commit -q -m "TEST ONLY: Smart Invert shots, run ${{ github.run_id }}-${{ github.run_attempt }}"
-          git push -q -f "$PUSH_URL" HEAD:refs/heads/test/smart-invert-JBSTL-out
+          git push -q -f "$PUSH_URL" HEAD:refs/heads/test/smart-invert-fix-JBSTL-out
