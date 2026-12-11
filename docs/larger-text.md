@@ -185,10 +185,14 @@ need another layout then. At the standard size every one of them is as before.
   its place round the buttons alone: over the arrows and the otter in levels 15 and 24. Controls wholly under the
   toast's own place are no longer counted (`underFoot`, `hintPlace.ts`): the toast never sits lower than that place.
   Where no place clears a board that fills an iPad's screen (levels 15 and 24 at 1024 by 768), the toast stands beside
-  the arrows over the ice's rim, its words at their full size (up to 6 % of the board, all of it the ice). Elsewhere
-  no place clears the board in level 21 on a 667 by 375 phone (its long hints at the standard size under the patch,
-  the rim of a front toadstool's tap shape, under 1 %), and in the smallest resized iPad window, 486 by 375 (level 21's
-  front row, 8 %; level 29's rim, 1 %). The test's `LEAST` holds each of them to that.
+  the arrows over the ice's rim, its words at their full size (up to 6 % of the board, all of it the ice). The place
+  that covers the least of the board is taken only where it covers less of it than the place round the buttons
+  (`worseThan`): in the smallest resized iPad window the place clear of the gold mark on level 21's named cricket was
+  lifted beside the board over its back row, and hid more there than the place at the bottom. Elsewhere no place
+  clears the board in level 21 on a 667 by 375 phone (its long hints at the standard size under the patch, the rim of
+  a front toadstool's tap shape, 2 %), and in that window, 486 by 375, where the boards of levels 15, 21, 24 and 29
+  fill it (up to 6 %, 18 %, 6 % and 16 %; level 29 often stands beside its patch there now, clear of it). The test's
+  `LEAST` holds each of them to that.
   `e2e/tests/hint-off-board.spec.ts` checks it, on the three iPhones, on two iPads and in two resized iPad windows.
 - **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
   they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at

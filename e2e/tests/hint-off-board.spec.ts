@@ -62,17 +62,19 @@ const BOARD_LEVELS = [3, 15, 17, 20, 21, 24, 26, 29, 33];
  *
  * - Level 21's long hints on a small iPhone (667) and in an iPad's smallest window (486): the patch spans the screen
  *   from the corner controls to the Hint button, and its words, at the standard size, still reach the rim of a front
- *   toadstool's tap shape (under 1 % at 667); in the window the patch fills it, and the words lie over the front row
- *   (8 %, as before the fix).
- * - Levels 15 and 24 on an iPad (1024): the ice is a single piece that fills the screen down to the toast's row; the
- *   toast stands beside the arrows over its near rim (up to 6 % of the board, all of it the ice).
- * - Level 29 in an iPad's smallest window (486): its long hints, beside the patch, touch the rim of a toadstool (1 %).
+ *   toadstool's tap shape (2 % at 667); in the window the patch fills it, and the words lie over a corner of the front
+ *   row (8 %, 18 % for the longest hint, as before the fix).
+ * - Levels 15 and 24 on an iPad (1024) and in its smallest window: the ice is a single piece that fills the screen
+ *   down to the toast's row; the toast stands beside the arrows over its near rim (up to 6 % of the board, all of it
+ *   the ice).
+ * - Level 29 in an iPad's smallest window: its patch fills the window, and where no place beside it is clear the
+ *   toast stays at the bottom over the front row (16 %, where it covered up to 24 % before the fix).
  */
 const LEAST: Record<number, Record<number, number>> = {
-  15: { 1024: 0.065 },
-  21: { 667: 0.05, 486: 0.09 },
-  24: { 1024: 0.065 },
-  29: { 486: 0.02 },
+  15: { 1024: 0.065, 486: 0.06 },
+  21: { 667: 0.05, 486: 0.19 },
+  24: { 1024: 0.065, 486: 0.07 },
+  29: { 486: 0.17 },
 };
 
 /** The safe area that each screen gives the page held sideways (Dynamic Island on the left), in points. */

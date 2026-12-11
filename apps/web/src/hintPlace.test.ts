@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, worseThan, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -443,6 +443,22 @@ describe('seatSpare and seatLeast', () => {
     expect(underFoot(box(250, 660, 774, 752), 660)).toBe(true);
     // Sideways on a phone they stand beside it, on its row.
     expect(underFoot(box(12, 215, 72, 367), 363)).toBe(false);
+  });
+
+  it('keeps the place round the buttons where the least-covering place covers more of the pieces (`worseThan`)', () => {
+    // Level 21 in an iPad's smallest window (486 by 375), as the play screen saw it: the place at the bottom lay over a
+    // corner of the front row; the place clear of the named mark, lifted beside the board, over half of three at the back.
+    const pieces = [box(149, 102, 210, 162), box(215, 102, 271, 162), box(276, 102, 337, 162), box(137, 144, 206, 212), box(280, 131, 353, 212), box(116, 183, 202, 275), box(206, 183, 280, 275), box(284, 183, 370, 275)];
+    const before: Seat = { size: 16, lane: null, own: box(112, 259, 342, 383), lift: 0, shift: 0 };
+    const lifted: Seat = { size: 16, lane: { left: 289, right: 474 }, own: box(289, 237, 474, 383), lift: 100, shift: 0 };
+    expect(coverOf(before.own, before, pieces)).toBeCloseTo(0.47, 1);
+    expect(coverOf(lifted.own, lifted, pieces)).toBeCloseTo(1.96, 1);
+    expect(worseThan(lifted, before, pieces)).toBe(true);
+    // Beside the board, clear of every piece: taken.
+    const beside: Seat = { size: 16, lane: { left: 378, right: 474 }, own: box(378, 137, 474, 383), lift: 100, shift: 0 };
+    expect(worseThan(beside, before, pieces)).toBe(false);
+    // Of equals, the least-covering place is taken.
+    expect(worseThan(before, before, pieces)).toBe(false);
   });
 
   it('keeps the largest words that have a place clear of the pieces, in a taller block beside them', () => {

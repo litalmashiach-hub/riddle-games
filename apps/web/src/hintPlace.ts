@@ -373,6 +373,16 @@ const COVER_SAME = 0.001;
 export const COVER_WORTH = 0.1;
 
 /**
+ * True when `least`, the place that covers the least of `spares` of those clear of what the toast never covers
+ * (`seatLeast`), covers more of them than `before`, the place round the buttons alone: there the toast keeps that
+ * place, as it did before the pieces counted. In an iPad's smallest window (486 by 375) the place at the bottom lay
+ * over the very edge of the gold mark on the cricket the hint names, and the place clear of it was lifted beside the
+ * board over its back row: level 21's long hints hid half of three toadstools there, against a corner of the front row
+ * at the bottom.
+ */
+export const worseThan = (least: Seat, before: Seat, spares: Box[]) => coverOf(least.own, least, spares) > coverOf(before.own, before, spares) + COVER_SAME;
+
+/**
  * A place for the toast where a level asks it to keep off pieces its words don't name (`HintSpare`: the stack of
  * pancakes in level 22, each toadstool of the board in level 29). Those pieces fill the middle of the screen down to
  * its bottom edge, so the toast's own place lies over the bottom pancake and the front row of crickets. Only such a
@@ -826,9 +836,14 @@ export function useLiftClear(
               // A level's pieces first, where it gives them: a place clear of everything and of them too, else the one
               // that covers the least of them (`seatSpare`).
               const spared = spares.length ? seatSpare(lay, size, floor, [...minded, ...corners], spares, highest, room, wide, CLEAR_GAP, full, spares.some((b) => b.measured)) : null;
+              // Where none is clear of them, the place that covers the least of them is taken only where it covers less
+              // of them than the place round the buttons: else that place stays, as before they counted (`worseThan`).
+              const worse = !!spared && !spared.clear && worseThan(spared.at, placed, spares);
               // Clear of everything; else of everything named (a button is never covered to spare a readout, nor is
               // what the hint names); else, at the least, of Hint's own marks and numbers (`sparings`).
-              const found = spared
+              const found = worse
+                ? null
+                : spared
                 ? { at: spared.at, sparing: { given: true, readouts: true, spares: spared.clear ? ('clear' as const) : ('least' as const) } }
                 : firstSeat(sparings(names.length, own.length, readouts.length), (sp) => seatClear(lay, size, floor, sparedBy(sp), highest, room, CLEAR_GAP, full));
               seat = { avoid, at: found?.at ?? null, view, sought: performance.now(), sparing: found?.sparing ?? { given: true, readouts: true } };
