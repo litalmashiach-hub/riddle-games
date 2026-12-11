@@ -126,6 +126,17 @@ canvas {
   touch-action: none;
 }
 
+/* Smart Invert (iPhone and iPad: Settings > Accessibility > Display & Text Size) turns the whole page into a
+   negative, and WebKit puts back only pictures and video, by inverting them once more in its own style sheet.
+   The 3D scene is drawn into a canvas, so it is put back here the same way, with the same plain invert, and
+   keeps its true colours; menus, cards and text still follow the setting. It matches only while Smart Invert
+   is on (Classic Invert inverts everything and is left alone). See docs/ios-app.md and smartInvert.test.ts. */
+@media (inverted-colors: inverted) {
+  canvas {
+    filter: invert(100%);
+  }
+}
+
 /* Keep the HUD clear of the iPad status bar and rounded corners when installed. */
 .safe-top {
   padding-top: max(0.75rem, env(safe-area-inset-top));
