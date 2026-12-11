@@ -58,10 +58,22 @@ const BOARD_LEVELS = [3, 15, 17, 20, 21, 24, 26, 29, 33];
 
 /**
  * Where no place clears the whole board, at a screen's width: the most of it the toast may cover, as a share of the
- * board's own boxes. Level 21's long hints on a small iPhone: the patch spans the screen from the corner controls to
- * the Hint button, and its words, at the standard size, still reach the rim of a front toadstool's tap shape.
+ * board's own boxes. Each is a little over what the toast covers there along the whole win (11 December).
+ *
+ * - Level 21's long hints on a small iPhone (667) and in an iPad's smallest window (486): the patch spans the screen
+ *   from the corner controls to the Hint button, and its words, at the standard size, still reach the rim of a front
+ *   toadstool's tap shape (under 1 % at 667); in the window the patch fills it, and the words lie over the front row
+ *   (8 %, as before the fix).
+ * - Levels 15 and 24 on an iPad (1024): the ice is a single piece that fills the screen down to the toast's row; the
+ *   toast stands beside the arrows over its near rim (up to 6 % of the board, all of it the ice).
+ * - Level 29 in an iPad's smallest window (486): its long hints, beside the patch, touch the rim of a toadstool (1 %).
  */
-const LEAST: Record<number, Record<number, number>> = { 21: { 667: 0.05 } };
+const LEAST: Record<number, Record<number, number>> = {
+  15: { 1024: 0.065 },
+  21: { 667: 0.05, 486: 0.09 },
+  24: { 1024: 0.065 },
+  29: { 486: 0.02 },
+};
 
 /** The safe area that each screen gives the page held sideways (Dynamic Island on the left), in points. */
 const SAFE: Record<number, { left: number; right: number; bottom: number }> = {
