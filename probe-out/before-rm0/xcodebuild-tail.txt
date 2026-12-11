@@ -1,120 +1,120 @@
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/Frameworks
-
-Copy /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'FocusProbeUITests' from project 'FocusProbe')
-    cd /Users/runner/work/riddle-games/riddle-games/app/apps/mobile/ios/FocusProbe
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/Frameworks
-
-Copy /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/Frameworks/Testing.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'FocusProbeUITests' from project 'FocusProbe')
-    cd /Users/runner/work/riddle-games/riddle-games/app/apps/mobile/ios/FocusProbe
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/Frameworks
-
-CodeSign /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/PlugIns/FocusProbeUITests.xctest (in target 'FocusProbeUITests' from project 'FocusProbe')
-    cd /Users/runner/work/riddle-games/riddle-games/app/apps/mobile/ios/FocusProbe
-    
-    Signing Identity:     "Sign to Run Locally"
-    
-    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app/PlugIns/FocusProbeUITests.xctest
-
-CodeSign /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app (in target 'FocusProbeUITests' from project 'FocusProbe')
-    cd /Users/runner/work/riddle-games/riddle-games/app/apps/mobile/ios/FocusProbe
-    
-    Signing Identity:     "Sign to Run Locally"
-    
-    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app
-/Users/runner/work/riddle-games/riddle-games/app/build/focusprobe/Build/Products/Debug-iphonesimulator/FocusProbeUITests-Runner.app: replacing existing signature
-
-2026-12-11 12:27:13.420103+0000 FocusProbeUITests-Runner[8572:33798] [Default] Running tests...
-objc[8572]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106a78310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106aac398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
-    t =      nans Interface orientation changed to Portrait
-Test Suite 'All tests' started at 2026-12-11 12:27:24.591.
-Test Suite 'FocusProbeUITests.xctest' started at 2026-12-11 12:27:24.596.
-Test Suite 'FocusProbe' started at 2026-12-11 12:27:24.597.
-Test Case '-[FocusProbeUITests.FocusProbe testFocus]' started.
-    t =     0.00s Start Test at 2026-12-11 12:27:24.602
-    t =     1.48s Set Up
-    t =     1.49s Setting device orientation to Landscape Left
-    t =     1.52s     Device orientation changed to Landscape Left
-    t =     1.70s     Wait for com.apple.springboard to idle
-    t =     2.20s Open com.example.riddlegames
-    t =     2.20s     Launch com.example.riddlegames
-    t =     2.99s         Interface orientation changed to Landscape Right
-    t =     4.51s         Setting up automation session
-    t =     4.63s         Wait for com.example.riddlegames to idle
-    t =     7.60s Setting device orientation to Landscape Left
-    t =     7.63s     Wait for com.example.riddlegames to idle
-    t =     7.64s Waiting 240.0s for Any (First Match) to exist
-    t =     8.68s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =     8.68s         Checking existence of `Any (First Match)`
-    t =     8.75s         Capturing element debug description
-    t =     9.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =     9.73s         Checking existence of `Any (First Match)`
-    t =    10.05s         Capturing element debug description
-    t =    10.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    10.69s         Checking existence of `Any (First Match)`
-    t =    10.74s         Capturing element debug description
-    t =    11.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    11.67s         Checking existence of `Any (First Match)`
-    t =    11.70s         Capturing element debug description
-    t =    12.64s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    12.65s         Checking existence of `Any (First Match)`
-    t =    12.68s         Capturing element debug description
-    t =    13.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    13.73s         Checking existence of `Any (First Match)`
-    t =    13.84s         Capturing element debug description
-    t =    14.68s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    14.68s         Checking existence of `Any (First Match)`
-    t =    14.70s         Capturing element debug description
-    t =    15.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    15.66s         Checking existence of `Any (First Match)`
-PROBELOG probe found: true
-    t =    16.16s Checking existence of `Button (First Match)`
-    t =    17.16s Waiting 120.0s for Button (First Match) to exist
-    t =    18.21s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
-    t =    18.21s         Checking existence of `Button (First Match)`
-PROBELOG map: true
-    t =    21.56s Checking existence of `Any (First Match)`
-    t =    21.77s Find the Any (First Match)
-    t =    22.05s Find the Application 'com.example.riddlegames'
-PROBELOG before-rm0	map-start	probe active=page last=none ago=5618 moves=0 rm=0 hash=#/	Riddlebrook | (no label) | (no label) | (no label) | (no label) | (no label) | (no label) | banner | Riddlebrook | Riddlebrook | (no label) | 35 LEGENDARY PUZZLES | 3 of 105 stars | About and settings | Sound | Meadow River, region | WORLD 1 | Meadow River | Meadow River | (no label) | Level 1: Wolf and Two Sheep, 3 of 3 stars | (no label) | Level 2: Wolf, Goat and Cabbage, not solved yet | (no label) | Level 3: Two Jugs, locked | Ancient Temple, region | WORLD 2 | Ancient Temple | Ancient Temple | (no label) | Level 4: Tower of Hanoi, locked | (no label) | Level 5: Bridge and Torch, locked | (no label) | Level 6: Explorers and Guardians, locked | Sky Islands, region | WORLD 3 | Sky Islands | Sky Islands | (no label) | Level 7: Three Jealous Couples, locked | (no label) | Level 8: Three Jugs, locked | (no label) | Level 9: Bridge of Five, locked | Clockwork Citadel, region | WORLD 4 | Clockwork Citadel | Clockwork Citadel | (no label) | Level 10: Four-Pillar Tower, locked | (no label) | Level 11: Family Crossing, locked | (no label) | Level 12: The Twelve Coins, locked | Firefly Lagoon, region | WORLD 5 | Firefly Lagoon | Firefly Lagoon | (no label) | Level 13: Leapfrog Lagoon, locked | (no label) | Level 14: Firefly Lanterns, locked | (no label) | Level 15: Slippery Pond, locked | (no label) | Level 16: Firefly Jars, locked | (no label) | Level 17: Moonbeam Mirrors, locked | (no label) | Level 18: Log Jam, locked | (no label) | Level 19: Picture Tiles, locked | (no label) | Level 20: Berry Bridges, locked | (no label) | Level 21: Cricket Swap, locked | (no label) | Level 22: Pancake Stack, locked | (no label) | Level 23: Frog Parade, locked | (no label) | Level 24: Frosty Maze, locked | (no label) | Level 25: Firefly Rainbow, locked | (no label) | Level 26: Moonbeam Maze, locked | (no label) | Level 27: Timber Tangle, locked | (no label) | Level 28: Family Portrait, locked | (no label) | Level 29: Cricket Crossing, locked | (no label) | Level 30: Moonlit Tower, locked | Harvest Hollow, region | WORLD 6 | Harvest Hollow | Harvest Hollow | (no label) | Level 31: The Last Acorn, locked | (no label) | Level 32: Pumpkin Shuffle, locked | (no label) | Level 33: Five Watchful Owls, locked | (no label) | Level 34: Bunny Hop, locked | (no label) | Level 35: Lantern Lock, locked | Endless, region | EXTRA | Endless | Endless | (no label) | Endless Jugs: A new measuring riddle every time. | application status | probe active=page last=none ago=6285 moves=0 rm=0 hash=#/ [keys: hasFocus]
-PROBELOG map-start: probe active=page last=none ago=5618 moves=0 rm=0 hash=#/ | ax focus: Riddlebrook | (no label) | (no label) | (no label) | (no label) | (no label) | (no label) | banner | Riddlebrook | Riddlebrook | (no label) | 35 LEGENDARY PUZZLES | 3 of 105 stars | About and settings | Sound | Meadow River, region | WORLD 1 | Meadow River | Meadow River | (no label) | Level 1: Wolf and Two Sheep, 3 of 3 stars | (no label) | Level 2: Wolf, Goat and Cabbage, not solved yet | (no label) | Level 3: Two Jugs, locked | Ancient Temple, region | WORLD 2 | Ancient Temple | Ancient Temple | (no label) | Level 4: Tower of Hanoi, locked | (no label) | Level 5: Bridge and Torch, locked | (no label) | Level 6: Explorers and Guardians, locked | Sky Islands, region | WORLD 3 | Sky Islands | Sky Islands | (no label) | Level 7: Three Jealous Couples, locked | (no label) | Level 8: Three Jugs, locked | (no label) | Level 9: Bridge of Five, locked | Clockwork Citadel, region | WORLD 4 | Clockwork Citadel | Clockwork Citadel | (no label) | Level 10: Four-Pillar Tower, locked | (no label) | Level 11: Family Crossing, locked | (no label) | Level 12: The Twelve Coins, locked | Firefly Lagoon, region | WORLD 5 | Firefly Lagoon | Firefly Lagoon | (no label) | Level 13: Leapfrog Lagoon, locked | (no label) | Level 14: Firefly Lanterns, locked | (no label) | Level 15: Slippery Pond, locked | (no label) | Level 16: Firefly Jars, locked | (no label) | Level 17: Moonbeam Mirrors, locked | (no label) | Level 18: Log Jam, locked | (no label) | Level 19: Picture Tiles, locked | (no label) | Level 20: Berry Bridges, locked | (no label) | Level 21: Cricket Swap, locked | (no label) | Level 22: Pancake Stack, locked | (no label) | Level 23: Frog Parade, locked | (no label) | Level 24: Frosty Maze, locked | (no label) | Level 25: Firefly Rainbow, locked | (no label) | Level 26: Moonbeam Maze, locked | (no label) | Level 27: Timber Tangle, locked | (no label) | Level 28: Family Portrait, locked | (no label) | Level 29: Cricket Crossing, locked | (no label) | Level 30: Moonlit Tower, locked | Harvest Hollow, region | WORLD 6 | Harvest Hollow | Harvest Hollow | (no label) | Level 31: The Last Acorn, locked | (no label) | Level 32: Pumpkin Shuffle, locked | (no label) | Level 33: Five Watchful Owls, locked | (no label) | Level 34: Bunny Hop, locked | (no label) | Level 35: Lantern Lock, locked | Endless, region | EXTRA | Endless | Endless | (no label) | Endless Jugs: A new measuring riddle every time. | application status | probe active=page last=none ago=6285 moves=0 rm=0 hash=#/ [keys: hasFocus]
-    t =    23.84s Checking existence of `Button (First Match)`
-    t =    24.13s Waiting 60.0s for Button (First Match) to exist
-    t =    25.19s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
-    t =    25.19s         Checking existence of `Button (First Match)`
-    t =    25.36s Find the Button (First Match)
-    t =    25.61s Find the "Level 2: Wolf, Goat and Cabbage, not solved yet" Button
-    t =    25.95s Tap "Level 2: Wolf, Goat and Cabbage, not solved yet" Button
-    t =    25.95s     Wait for com.example.riddlegames to idle
-    t =    26.05s     Find the "Level 2: Wolf, Goat and Cabbage, not solved yet" Button
-    t =    26.26s     Check for interrupting elements affecting "Level 2: Wolf, Goat and Cabbage, not solved yet" Button
-    t =    26.49s     Synthesize event
-    t =    27.10s     Wait for com.example.riddlegames to idle
-    t =    27.22s Find the "Level 2: Wolf, Goat and Cabbage, not solved yet" Button
-    t =    62.53s     Find the "Level 2: Wolf, Goat and Cabbage, not solved yet" Button (retry 1)
-    t =    65.60s     Find the "Level 2: Wolf, Goat and Cabbage, not solved yet" Button (retry 2)
-    t =    65.70s     Collecting debug information to assist test failure triage
-    t =    65.70s         Requesting snapshot of accessibility hierarchy for app with pid 8604
-    t =    66.02s     Requesting snapshot of accessibility hierarchy for app with pid 8604
-    t =    66.11s     Requesting snapshot of accessibility hierarchy for app with pid 8604
-/Users/runner/work/riddle-games/riddle-games/app/apps/mobile/ios/FocusProbe/UITests/FocusProbe.swift:89: error: -[FocusProbeUITests.FocusProbe testFocus] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate 'label BEGINSWITH "Level 2:"'`, given input App element pid: 8604
-    t =    70.59s Tear Down
-Test Case '-[FocusProbeUITests.FocusProbe testFocus]' failed (82.007 seconds).
-Test Suite 'FocusProbe' failed at 2026-12-11 12:28:46.617.
-	 Executed 1 test, with 1 failure (0 unexpected) in 82.007 (82.020) seconds
-Test Suite 'FocusProbeUITests.xctest' failed at 2026-12-11 12:28:46.623.
-	 Executed 1 test, with 1 failure (0 unexpected) in 82.007 (82.026) seconds
-Test Suite 'All tests' failed at 2026-12-11 12:28:46.624.
-	 Executed 1 test, with 1 failure (0 unexpected) in 82.007 (82.033) seconds
-2026-12-11 12:31:10.662 xcodebuild[7183:28715] [MT] IDETestOperationsObserverDebug: 260.394 elapsed -- Testing started completed.
-2026-12-11 12:31:10.664 xcodebuild[7183:28715] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-2026-12-11 12:31:10.664 xcodebuild[7183:28715] [MT] IDETestOperationsObserverDebug: 260.394 sec, +260.394 sec -- end
+    t =   143.43s Find the "Level 1: Wolf and Two Sheep, 3 of 3 stars" Button
+    t =   143.54s Tap "Level 1: Wolf and Two Sheep, 3 of 3 stars" Button
+    t =   143.54s     Wait for com.example.riddlegames to idle
+    t =   143.55s     Find the "Level 1: Wolf and Two Sheep, 3 of 3 stars" Button
+    t =   143.69s     Check for interrupting elements affecting "Level 1: Wolf and Two Sheep, 3 of 3 stars" Button
+    t =   143.79s     Synthesize event
+    t =   144.18s     Wait for com.example.riddlegames to idle
+PROBELOG tapped Level 1: at (20.0, 88.0, 168.0, 273.0)
+    t =   144.46s Checking existence of `Button (First Match)`
+    t =   145.60s Waiting 240.0s for Button (First Match) to exist
+    t =   146.62s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   146.63s         Checking existence of `Button (First Match)`
+    t =   146.70s Checking existence of `Button (First Match)`
+    t =   146.73s Waiting 60.0s for Button (First Match) to exist
+    t =   147.81s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   147.81s         Checking existence of `Button (First Match)`
+    t =   147.92s Find the Button (First Match)
+    t =   148.06s Find the "Let's go!" Button
+    t =   148.31s Find the "Let's go!" Button
+    t =   148.46s Tap "Let's go!" Button
+    t =   148.46s     Wait for com.example.riddlegames to idle
+    t =   148.47s     Find the "Let's go!" Button
+    t =   148.61s     Check for interrupting elements affecting "Let's go!" Button
+    t =   148.71s     Synthesize event
+    t =   149.10s     Wait for com.example.riddlegames to idle
+PROBELOG tapped Let's go! at (401.0, 243.0, 237.0, 53.0)
+    t =   151.14s Checking existence of `Button (First Match)`
+    t =   151.39s Waiting 5.0s for Button (First Match) to exist
+    t =   152.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   152.40s         Checking existence of `Button (First Match)`
+    t =   152.56s Tap Button (First Match)
+    t =   152.56s     Wait for com.example.riddlegames to idle
+    t =   152.72s     Find the Button (First Match)
+    t =   152.90s     Check for interrupting elements affecting "Skip the guide" Button
+    t =   153.45s     Synthesize event
+    t =   154.30s     Wait for com.example.riddlegames to idle
+PROBELOG skipped the guide
+    t =   156.91s Checking existence of `"probe active=page last=button:"Rules" ago=39338 moves=3 rm=0 hash=#/" Image`
+    t =   157.07s Find the "probe active=page last=button:"Rules" ago=39338 moves=3 rm=0 hash=#/" Image
+    t =   157.12s Find the Application 'com.example.riddlegames'
+PROBELOG before-rm0	level1-playing	probe active=page last=button:"Rules" ago=7910 moves=6 rm=0 hash=#/level/wolf-two-sheep	hasFocus on 29 of 50 elements
+PROBELOG level1-playing: probe active=page last=button:"Rules" ago=7910 moves=6 rm=0 hash=#/level/wolf-two-sheep | ax focus: hasFocus on 29 of 50 elements
+    t =   157.25s Checking existence of `Button (First Match)`
+    t =   157.34s Waiting 60.0s for Button (First Match) to exist
+    t =   158.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   158.45s         Checking existence of `Button (First Match)`
+    t =   158.52s Find the Button (First Match)
+    t =   158.70s Find the "Back to levels" Button
+    t =   158.78s Find the "Back to levels" Button
+    t =   158.90s Tap "Back to levels" Button
+    t =   158.90s     Wait for com.example.riddlegames to idle
+    t =   158.91s     Find the "Back to levels" Button
+    t =   158.98s     Check for interrupting elements affecting "Back to levels" Button
+    t =   159.08s     Synthesize event
+    t =   159.57s     Wait for com.example.riddlegames to idle
+PROBELOG tapped Back to levels at (12.0, 12.0, 46.0, 42.0)
+    t =   162.16s Checking existence of `"probe active=page last=button:"Rules" ago=7910 moves=6 rm=0 hash=#/level/wolf-two-sheep" Image`
+    t =   162.80s Find the "probe active=page last=button:"Rules" ago=7910 moves=6 rm=0 hash=#/level/wolf-two-sheep" Image
+    t =   163.09s Find the Application 'com.example.riddlegames'
+PROBELOG before-rm0	after-back-level1	probe active=page last=button:"Rules" ago=13856 moves=6 rm=0 hash=#/	hasFocus on 117 of 138 elements
+PROBELOG after-back-level1: probe active=page last=button:"Rules" ago=13856 moves=6 rm=0 hash=#/ | ax focus: hasFocus on 117 of 138 elements
+    t =   164.59s Checking existence of `Button (First Match)`
+    t =   164.79s Waiting 60.0s for Button (First Match) to exist
+    t =   165.83s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   165.84s         Checking existence of `Button (First Match)`
+    t =   166.08s Find the Button (First Match)
+    t =   166.34s Find the "About and settings" Button
+    t =   166.57s Find the "About and settings" Button
+    t =   166.82s Tap "About and settings" Button
+    t =   166.82s     Wait for com.example.riddlegames to idle
+    t =   166.83s     Find the "About and settings" Button
+    t =   167.18s     Check for interrupting elements affecting "About and settings" Button
+    t =   167.31s     Synthesize event
+    t =   167.70s     Wait for com.example.riddlegames to idle
+PROBELOG tapped About and settings at (555.0, 10.0, 42.0, 42.0)
+    t =   170.27s Checking existence of `"probe active=page last=button:"Rules" ago=13856 moves=6 rm=0 hash=#/" Image`
+    t =   170.36s Find the "probe active=page last=button:"Rules" ago=13856 moves=6 rm=0 hash=#/" Image
+    t =   170.43s Find the Application 'com.example.riddlegames'
+PROBELOG before-rm0	about	probe active=page last=button:"Rules" ago=21272 moves=6 rm=0 hash=#/about	hasFocus on 25 of 46 elements
+PROBELOG about: probe active=page last=button:"Rules" ago=21272 moves=6 rm=0 hash=#/about | ax focus: hasFocus on 25 of 46 elements
+    t =   170.60s Checking existence of `Button (First Match)`
+    t =   170.65s Waiting 60.0s for Button (First Match) to exist
+    t =   171.71s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   171.72s         Checking existence of `Button (First Match)`
+    t =   171.81s Find the Button (First Match)
+    t =   171.89s Find the "Back to levels" Button
+    t =   171.94s Find the "Back to levels" Button
+    t =   172.00s Tap "Back to levels" Button
+    t =   172.00s     Wait for com.example.riddlegames to idle
+    t =   172.01s     Find the "Back to levels" Button
+    t =   172.04s     Check for interrupting elements affecting "Back to levels" Button
+    t =   172.11s     Synthesize event
+    t =   172.66s     Wait for com.example.riddlegames to idle
+PROBELOG tapped Back to levels at (16.0, 8.0, 105.0, 42.0)
+    t =   175.75s Checking existence of `"probe active=page last=button:"Rules" ago=21272 moves=6 rm=0 hash=#/about" Image`
+    t =   175.92s Find the "probe active=page last=button:"Rules" ago=21272 moves=6 rm=0 hash=#/about" Image
+    t =   176.09s Find the Application 'com.example.riddlegames'
+PROBELOG before-rm0	after-back-about	probe active=page last=button:"Rules" ago=26974 moves=6 rm=0 hash=#/	hasFocus on 117 of 138 elements
+PROBELOG after-back-about: probe active=page last=button:"Rules" ago=26974 moves=6 rm=0 hash=#/ | ax focus: hasFocus on 117 of 138 elements
+PROBELOG end
+    t =   176.71s Terminate com.example.riddlegames:21470
+    t =   178.53s     Interface orientation changed to Portrait
+    t =   178.90s Tear Down
+Test Case '-[FocusProbeUITests.FocusProbe testFocus]' passed (191.649 seconds).
+Test Suite 'FocusProbe' passed at 2026-12-11 13:04:30.335.
+	 Executed 1 test, with 0 failures (0 unexpected) in 191.649 (191.673) seconds
+Test Suite 'FocusProbeUITests.xctest' passed at 2026-12-11 13:04:30.337.
+	 Executed 1 test, with 0 failures (0 unexpected) in 191.649 (191.676) seconds
+Test Suite 'All tests' passed at 2026-12-11 13:04:30.338.
+	 Executed 1 test, with 0 failures (0 unexpected) in 191.649 (191.681) seconds
+2026-12-11 13:04:31.971 xcodebuild[17963:56732] [MT] IDETestOperationsObserverDebug: 305.922 elapsed -- Testing started completed.
+2026-12-11 13:04:31.972 xcodebuild[17963:56732] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-11 13:04:31.972 xcodebuild[17963:56732] [MT] IDETestOperationsObserverDebug: 305.922 sec, +305.922 sec -- end
 
 Test session results, code coverage, and logs:
 	/Users/runner/work/riddle-games/riddle-games/app/out/before-rm0/result.xcresult
 
-Failing tests:
-	FocusProbe.testFocus()
-
-** TEST FAILED **
+** TEST SUCCEEDED **
 
 Testing started
