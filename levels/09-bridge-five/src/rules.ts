@@ -67,17 +67,12 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => `${TRAVELLERS.map((t) => s.pos[t]).join('')}${s.lantern}${s.time}`,
 
-  describeMove(m, s) {
-    const dir = s.lantern === 'L' ? 'across' : 'back';
-    const who = m.walkers.map((w) => NAMES[w]).join(' and ');
-    return `Send ${who} ${dir} (${crossingMinutes(m.walkers)} min)`;
-  },
-
-  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
+  // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button says who walks, which way, and how long it takes: "Send Granny Elm and Tuk across, 12 minutes".
   // Not the scene's own names ("Zip, 1 minute" on a time label, "Cross, 3 minutes"), and "minutes" in full:
   // VoiceOver may read "min" as "minimum".
-  moveLabel(m, s) {
+  describeMove(m, s) {
     const min = crossingMinutes(m.walkers);
     return `Send ${joinNames(m.walkers.map((w) => NAMES[w]))} ${s.lantern === 'L' ? 'across' : 'back'}, ${minutes(min)}`;
   },

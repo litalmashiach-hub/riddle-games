@@ -15,8 +15,6 @@ export interface Move {
   to: Flask;
 }
 
-export const NAMES: Record<Flask, string> = { 0: 'the 8 L flask', 1: 'the 5 L flask', 2: 'the 3 L flask' };
-
 /** How many litres a pour would move. 0 means the pour is pointless (empty source or full target). */
 export function pourAmount(s: State, from: Flask, to: Flask): number {
   if (from === to) return 0;
@@ -48,14 +46,10 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => s.join(','),
 
+  // The hint's words, and the moves list's button names (apps/web/src/movesList.ts, which falls back to these): one
+  // name for one move, so a VoiceOver player who hears the hint finds its button by ear. "Litre" in full, as
+  // VoiceOver reads "L" as a letter, and the amount first, so a player hears what the pour does before which flasks.
   describeMove(m, s) {
-    const n = pourAmount(s, m.from, m.to);
-    return `Pour ${NAMES[m.from]} into ${NAMES[m.to]} (${n} L)`;
-  },
-
-  // The moves list's button names (apps/web/src/movesList.ts): "litre" in full, as VoiceOver reads the hint's "L"
-  // as a letter, and the amount first, so a player hears what the pour does before which flasks.
-  moveLabel(m, s) {
     const n = pourAmount(s, m.from, m.to);
     return `Pour ${litres(n)} from ${SPOKEN[m.from]} into ${SPOKEN[m.to]}`;
   },

@@ -64,15 +64,12 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => s.peg.join(''),
 
+  // The hint's words, and the moves list's button names (apps/web/src/movesList.ts, which falls back to these): one
+  // name for one move, so a VoiceOver player who hears the hint finds its button by ear. Cogs by number, 1 the
+  // smallest, as level 4 names its discs and as the line after each move counts them; the rules card says so. A size
+  // is what the rules turn on, and the colours mean nothing to a player who can't see them, or can't tell red from
+  // green. No "from …": only a pillar's top cog can move, so the cog says where it comes from.
   describeMove(m, s) {
-    const c = topCog(s, m.from);
-    return `Move the ${SIZE_NAMES[c] ?? 'top'} cog from the ${PILLAR_NAMES[m.from]} pillar to the ${PILLAR_NAMES[m.to]}`;
-  },
-
-  // The moves list's button names (apps/web/src/movesList.ts). Cogs by number, 1 the smallest, as level 4 names
-  // its discs: a size is what the rules turn on, and the colours mean nothing to a player who can't see them.
-  // No "from …": only a pillar's top cog can move, so the cog says where it comes from.
-  moveLabel(m, s) {
     return `Move cog ${topCog(s, m.from) + 1} to the ${PILLAR_NAMES[m.to]} pillar`;
   },
 
@@ -87,9 +84,3 @@ export const rules: RiddleRules<State, Move> = {
     }).join(' ');
   },
 };
-
-/**
- * Hint's names for the cogs, smallest first: a size word on every cog, so that the hint names it for a player who
- * can't tell red, orange, yellow and green apart. The sizes step up in this order on the tower (Scene.tsx, `radius`).
- */
-export const SIZE_NAMES = ['tiny red', 'small orange', 'medium yellow', 'big green', 'bigger blue', 'biggest purple'];

@@ -53,7 +53,7 @@ describe('Explorers and Guardians', () => {
     expect(canSail(after, ['g0'])).toBe(true);
   });
 
-  it('hints describe the group', () => {
-    expect(rules.describeMove({ riders: ['e0', 'g0'] }, rules.initialState)).toBe('Sail an explorer and a guardian across');
+  it('hints describe the group, in the words of its button', () => {
+    expect(rules.describeMove({ riders: ['e0', 'g0'] }, rules.initialState)).toBe('Take an explorer and a guardian across');
   });
 });

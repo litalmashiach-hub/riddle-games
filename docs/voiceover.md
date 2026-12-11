@@ -30,10 +30,17 @@ The game's round glass buttons show icons only, so each one carries a name of it
   past the bottom of an iPhone held sideways, the focus scrolled the whole play screen up, and the next touch on
   Undo was lost (`e2e/tests/moves-list-fits-screen.spec.ts`).
   It has no buttons while a card is up. Its words live in `apps/web/src/movesList.ts`, the list in
-  `components/MovesList.tsx`. Level 1 names its buttons "Take the wolf across", not the hint's "Row the wolf
-  across", as its scene already has a "Row across" button; level 2 does the same, and level 6 says "Take two
-  guardians across", not "Sail …", beside its "Sail across" button. Level 3 says "litre", not "L", which
-  VoiceOver reads as a letter, and level 4 drops the hint's "from the left pillar": only a top disc can move.
+  `components/MovesList.tsx`. **The hint says its move in its button's words**, the button's whole name, in every
+  level and in Endless Jugs: a VoiceOver player hears the hint, then finds the button it means by ear. A hint in
+  other words ("Row the wolf across" beside "Take the wolf across", or level 16's "Move a blue bubble onto its own
+  kind", which fitted up to six buttons) left the player guessing, and a wrong guess costs a move.
+  `apps/web/src/hintIsButton.test.ts` holds every level to it, in every position it reads. Level 1 names its moves
+  "Take the wolf across", not "Row the wolf across", as its scene already has a "Row across" button; level 2 does
+  the same, and level 6 says "Take two guardians across", not "Sail …", beside its "Sail across" button. Level 3
+  says "litre", not "L", which VoiceOver reads as a letter, and level 4 drops "from the left pillar": only a top
+  disc can move. Levels 4 and 30 name a disc between the smallest and the biggest by its number, and level 10 its
+  cogs ("Move cog 1 to the second pillar"), as their lines count them; the discs and cogs carry no numbers, so the
+  rules cards say how they count, and Hint's ring shows a sighted player which one it is.
   Level 5 is the gate to the rest, as levels open in order. Its line says who stands on each side, where the
   torch is, and the torch clock as the scene shows it ("Near side: Pip. Temple side: the torch, Juno, Bram and
   Grandpa Mo. Torch time: 13 of 17 minutes."); its buttons say who walks, which way and for how long ("Send Bram
@@ -52,8 +59,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   balloon is, a couple together named as one ("Near island: the balloon, the Teal couple, the Plum couple
   and Mr Coral. Far island: Mrs Coral."). Mr and Mrs Coral are the rules card's "Corals", a gent and his lady,
   so the line and the card are all a player needs: the patterns and the hats only show the
-  same thing to the eye. A button names who flies: "Send the Coral couple over", "Send Mrs Plum back", not the
-  hint's "Fly … over", beside the scene's own "Fly over" button. Up to 21 buttons at the start (one or two of
+  same thing to the eye. A button, and the hint in its words, names who flies: "Send the Coral couple over", "Send Mrs
+  Plum back", not "Fly … over", beside the scene's own "Fly over" button. Up to 21 buttons at the start (one or two of
   six birds), so they come in three groups, each under a heading VoiceOver's rotor jumps by: "One bird flies", "A
   couple flies" and "Two of different couples fly" (the rules' `moveGroups`), in the rules' order within each.
   `apps/web/src/movesList.level-7.test.ts` checks in every position that a
@@ -120,12 +127,13 @@ The game's round glass buttons show icons only, so each one carries a name of it
   empty. … 12 moves left."). After a move, an undo or a redo it says only the two jars that changed and the moves
   left ("Top first. Jar 1: a gold star. Jar 5: a blue bubble. 11 moves left.", the rules' `describeChange`); a
   restart says every jar again, and the "Map" list has every jar, read when the player wishes. The kinds are the rules card's: gold stars, pink hearts, green diamonds and blue bubbles, so
-  the line and the card are all a player needs. A button names the firefly that flies and both jars ("Move the
-  blue bubble from jar 1 to empty jar 5", "Move the pink heart from jar 2 onto jar 6"), never whether the move
-  helps, and never the hint's "Move a … onto its own kind". Empty jars are alike, so a move into either of two is
+  the line and the card are all a player needs. A button, and the hint in the same words, names the firefly that
+  flies and both jars ("Move the blue bubble from jar 1 to empty jar 5", "Move the pink heart from jar 2 onto jar
+  6"), never whether the move helps; both jars' numbers stand on solid discs while the hint is up. Empty jars are alike, so a move into either of two is
   one button, into the first; and a lone firefly into an empty jar, which a tap can make but which changes nothing
-  but the count, has none. The words come from `jarWords(patience)` beside the rules, not from the shared
-  `makeRules`, so a level that reuses the jars gets the list only once its own words are looked at. Level 25,
+  but the count, has none. The line's words come from `jarWords(patience)` beside the rules, not from the shared
+  `makeRules`, so a level that reuses the jars gets the list only once its own words are looked at; the buttons'
+  are the hint's, from `makeRules`. Level 25,
   Firefly Rainbow, is level 16's scene and rules with seven jars and a fifth kind, the purple triangles its rules
   card names, and has had that look: the same words, counted down from its own 36 moves. Its whole line, with
   seven jars, is up to 81 words, so it is said only at the start and after a restart; after a move, at most 30. `apps/web/src/movesList.levels-16-25.test.ts` checks on both levels, in every position,

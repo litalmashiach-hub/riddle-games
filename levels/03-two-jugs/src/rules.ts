@@ -20,8 +20,6 @@ export type Move =
 
 export const otherJug = (j: JugId): JugId => (j === 'small' ? 'big' : 'small');
 
-export const NAMES: Record<JugId, string> = { small: 'the 3 L jug', big: 'the 5 L jug' };
-
 /**
  * The numbers of one two-jug riddle: what each jug holds, and the litres to measure. Level 3 is `LEVEL_3`;
  * the endless mode (apps/web/src/endless) makes others, and plays them in this level's scene.
@@ -42,7 +40,6 @@ export function canDo(s: State, m: Move, capacity: Record<JugId, number> = CAPAC
 
 /** The rules of a two-jug riddle with these numbers. Level 3's own rules are `makeRules(LEVEL_3)`. */
 export function makeRules({ capacity, goal }: JugSpec): RiddleRules<State, Move> {
-  const names: Record<JugId, string> = { small: `the ${capacity.small} L jug`, big: `the ${capacity.big} L jug` };
   return {
     initialState: { small: 0, big: 0 },
 
@@ -73,15 +70,11 @@ export function makeRules({ capacity, goal }: JugSpec): RiddleRules<State, Move>
 
     key: (s) => `${s.small},${s.big}`,
 
+    // The hint's words, and the moves list's button names (which fall back to these): one name for one move, so a
+    // VoiceOver player who hears the hint finds its button by ear. "Litre", not "L", which VoiceOver reads as a
+    // letter; and none starts like the scene's own buttons over a held jug ("Fill at pump", "Pour into the 5 litre
+    // jug", "Empty in river").
     describeMove(m) {
-      if (m.kind === 'fill') return `Fill ${names[m.jug]} at the pump`;
-      if (m.kind === 'empty') return `Empty ${names[m.jug]} into the river`;
-      return `Pour ${names[m.jug]} into ${names[otherJug(m.jug)]}`;
-    },
-
-    // The moves list's button names. "Litre", not "L", which VoiceOver reads as a letter; and none starts like the
-    // scene's own buttons over a held jug ("Fill at pump", "Pour into the 5 litre jug", "Empty in river").
-    moveLabel(m) {
       const name = (j: JugId) => `the ${capacity[j]} litre jug`;
       if (m.kind === 'fill') return `Fill ${name(m.jug)}`;
       if (m.kind === 'empty') return `Empty ${name(m.jug)}`;

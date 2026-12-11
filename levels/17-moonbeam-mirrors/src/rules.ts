@@ -170,7 +170,17 @@ export function makeRules(layout: Layout): RiddleRules<State, Move> {
       return { kind: 'playing' };
     },
     key: (s) => s.tilts.join('') + '|' + s.turns,
-    describeMove: ({ mirror }) => `Turn the crystal on row ${layout.mirrors[mirror].r + 1}, column ${layout.mirrors[mirror].c + 1}`,
+    // The hint's words, and the moves list's button names (which fall back to these): one name for one move, so a
+    // VoiceOver player who hears the hint finds its button by ear. It names the crystal and the lean it would get,
+    // and, for a crystal in the beam, what the turn would do, as the dots in the scene show a sighted player.
+    describeMove({ mirror }, s) {
+      const m = layout.mirrors[mirror];
+      const name = `Turn the crystal on ${at(m)} to ${other(s.tilts[mirror])}`;
+      if (!trace(s, layout).bounced.includes(mirror)) return name;
+      const after = trace(turned(s, mirror), layout);
+      if (after.end === 'toad') return `${name}: the beam would hit the toad`;
+      return `${name}: ${flowersLit(after.lit.length, layout.flowers.length)} would be lit`;
+    },
   };
 }
 
@@ -213,11 +223,10 @@ function beamEnd(t: Trace, layout: Layout): string {
  * the beam's state alone: the shortest win turns five crystals the beam doesn't reach yet. So the list carries
  * the pond's map in words (`describeMap`): each row's flowers, crystals, rock and toad, which way each crystal
  * leans and what a lean does to the beam, and the beam's way now. The line spoken after each turn is short: the
- * flowers lit, where the beam ends, the turns left. A button names its crystal and the lean it would get, and,
- * for a crystal in the beam, what the turn would do, as the dots in the scene show a sighted player.
+ * flowers lit, where the beam ends, the turns left. A button says the hint's words (makeRules, `describeMove`).
  * Kept apart from makeRules so a level that reuses these rules (26) gets the list only once its own words have been looked at.
  */
-export function spokenWords(layout: Layout): Pick<RiddleRules<State, Move>, 'describeState' | 'moveLabel' | 'describeMap'> {
+export function spokenWords(layout: Layout): Pick<RiddleRules<State, Move>, 'describeState' | 'describeMap'> {
   const total = layout.flowers.length;
   return {
     // A loss says only where the beam was left: the loss card says why. With no turns left, no count.
@@ -227,14 +236,6 @@ export function spokenWords(layout: Layout): Pick<RiddleRules<State, Move>, 'des
       const left = layout.maxTurns - s.turns;
       if (t.end === 'toad' || left <= 0) return line;
       return `${line} ${left === 1 ? '1 turn' : `${left} turns`} left.`;
-    },
-    moveLabel({ mirror }, s) {
-      const m = layout.mirrors[mirror];
-      const name = `Turn the crystal on ${at(m)} to ${other(s.tilts[mirror])}`;
-      if (!trace(s, layout).bounced.includes(mirror)) return name;
-      const after = trace(turned(s, mirror), layout);
-      if (after.end === 'toad') return `${name}: the beam would hit the toad`;
-      return `${name}: ${flowersLit(after.lit.length, total)} would be lit`;
     },
     describeMap(s) {
       const t = trace(s, layout);

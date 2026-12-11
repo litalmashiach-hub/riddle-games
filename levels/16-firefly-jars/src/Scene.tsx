@@ -125,6 +125,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   // Hint: ring the jar to lift from, then the jar to drop on.
   let hintJar: number | null = null;
   if (hint && !busy && !over) hintJar = selected === hint.from ? hint.to : hint.from;
+  // The jars Hint's words name: both, the one to lift from and the one to drop on ("Move the blue bubble from jar 1 to
+  // empty jar 5"). Each stands on its solid disc while the hint is up, the ringed one and the other, as a board does
+  // with every place its hint names (e2e/tests/place-labels.spec.ts).
+  const hintNamed = hint && !busy && !over ? [hint.from, hint.to].map((j) => String(j + 1)) : [];
 
   const jp = (j: number, dy = 0): Vec3 => [JAR_POS[j][0], JAR_POS[j][1] + dy, JAR_POS[j][2]];
 
@@ -133,9 +137,9 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
       <group>
         <Lagoon />
         <Raft />
-        {/* The jars' numbers that the moves list names them by. The jar that Hint rings has its number on a solid disc,
-            over the ring. They stand in front of the jars, so they are drawn after the jars' glass and glow. */}
-        <PlaceLabels labels={jarLabels(JAR_POS)} size={0.44} rotation={JAR_LABEL_TILT} strong={(l) => hintJar !== null && l.text === String(hintJar + 1)} renderOrder={JAR_LABEL_RENDER_ORDER} />
+        {/* The jars' numbers that the moves list and Hint name them by. The jars that Hint names have their numbers on
+            a solid disc, over the ring. They stand in front of the jars, so they are drawn after the jars' glass and glow. */}
+        <PlaceLabels labels={jarLabels(JAR_POS)} size={0.44} rotation={JAR_LABEL_TILT} strong={(l) => hintNamed.includes(l.text)} renderOrder={JAR_LABEL_RENDER_ORDER} />
         <JarRow jars={state.jars} selected={selected} targets={targets} disabled={locked} won={celebrate} onJar={tapJar} />
         <Fireflies
           jars={state.jars}
