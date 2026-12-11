@@ -140,21 +140,12 @@ export const rules: RiddleRules<State, Move> = {
     return `${s.raft}${s.father}${s.mother}${s.guard}${s.thief}${n('sonA', 'sonB')}${n('daughterA', 'daughterB')}`;
   },
 
-  describeMove(m, s) {
-    const dir = s.raft === 'L' ? 'across' : 'back';
-    const names = m.riders.map((p) => NAMES[roleOf(p)]);
-    // Name the one who steers first.
-    const sorted = [...m.riders].sort((a, b) => Number(canSteer(b)) - Number(canSteer(a))).map((p) => NAMES[roleOf(p)]);
-    const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-    if (names.length === 1) return `${cap(names[0])} crosses ${dir} alone`;
-    return `${cap(sorted[0])} takes ${sorted[1]} ${dir}`;
-  },
-
-  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
+  // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button says who rides, the one who steers first, and which way: "Send Dad and a son across", "Send the
   // guard back". Not the scene's own names ("Cast off, …", a name label "First son"): the two sons are one button,
   // as the rules count sons, not which one.
-  moveLabel(m, s) {
+  describeMove(m, s) {
     const riders = [...m.riders].sort((a, b) => Number(canSteer(b)) - Number(canSteer(a)) || PEOPLE.indexOf(a) - PEOPLE.indexOf(b));
     return `Send ${andList(riders.map((p) => NAMES[roleOf(p)]))} ${s.raft === 'L' ? 'across' : 'back'}`;
   },

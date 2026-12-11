@@ -263,8 +263,8 @@ describe('the moves list (level 11)', () => {
     expect(r.status(state).kind).toBe('won');
   });
 
-  it("keeps the hint's words as they were", () => {
-    expect(r.describeMove({ riders: ['guard', 'thief'] }, r.initialState)).toBe('The guard takes the thief across');
-    expect(r.describeMove({ riders: ['father'] }, r.initialState)).toBe('Dad crosses across alone');
+  it("says the hint in its button's words", () => {
+    expect(r.describeMove({ riders: ['guard', 'thief'] }, r.initialState)).toBe('Send the guard and the thief across');
+    expect(r.describeMove({ riders: ['father'] }, r.initialState)).toBe('Send Dad across');
   });
 });
