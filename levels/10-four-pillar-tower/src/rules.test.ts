@@ -1,7 +1,7 @@
 import { solve } from '@riddle/engine';
 import { describe, expect, it } from 'vitest';
 import level from './index';
-import { COGS, SIZE_NAMES, canMove, levelOf, rules, topCog } from './rules';
+import { canMove, levelOf, rules, topCog } from './rules';
 
 describe('Four-Pillar Tower', () => {
   it('is solvable in the advertised number of moves', () => {
@@ -32,10 +32,10 @@ describe('Four-Pillar Tower', () => {
     expect(rules.status({ peg: [3, 3, 3, 3, 3, 2] }).kind).toBe('playing');
   });
 
-  // Red, orange, yellow and green look alike to a player who can't tell red from green: every cog's name has a size word.
-  it("names every cog by its size in Hint's words, smallest first", () => {
-    expect(SIZE_NAMES).toHaveLength(COGS);
-    expect(SIZE_NAMES.map((n) => n.split(' ')[0])).toEqual(['tiny', 'small', 'medium', 'big', 'bigger', 'biggest']);
-    expect(rules.describeMove({ from: 0, to: 3 }, { peg: [1, 2, 0, 0, 0, 0] })).toBe('Move the medium yellow cog from the first pillar to the fourth');
+  // Red, orange, yellow and green look alike to a player who can't tell red from green, and mean nothing to one who
+  // can't see them: the hint names a cog by its number, 1 the smallest, as its button and the rules card do.
+  it("names every cog by its number in Hint's words, as its button does", () => {
+    expect(rules.describeMove({ from: 0, to: 3 }, { peg: [1, 2, 0, 0, 0, 0] })).toBe('Move cog 3 to the fourth pillar');
+    expect(rules.moveLabel).toBeUndefined();
   });
 });

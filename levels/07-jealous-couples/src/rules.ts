@@ -99,15 +99,11 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => `${s.balloon}${BIRDS.map((b) => s.at[b]).join('')}${s.basketFault ? '!' : ''}`,
 
+  // The hint's words, and the moves list's button names (which fall back to these): one name for one move, so a
+  // VoiceOver player who hears the hint finds its button by ear. Not "Fly … over": the scene has its own "Fly over"
+  // button, and two buttons that sound alike would leave a VoiceOver player guessing which one they are on (as in
+  // levels 1 and 6).
   describeMove(m, s) {
-    const dir = s.balloon === 'L' ? 'over' : 'back';
-    const who = m.riders.map(nameOf);
-    return `Fly ${who.join(' and ')} ${dir}`;
-  },
-
-  // The moves list's button names. Not the hint's "Fly … over": the scene has its own "Fly over" button, and two
-  // buttons that sound alike would leave a VoiceOver player guessing which one they are on (as in levels 1 and 6).
-  moveLabel(m, s) {
     return `Send ${groupWords(m.riders)} ${s.balloon === 'L' ? 'over' : 'back'}`;
   },
 

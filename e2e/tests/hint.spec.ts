@@ -107,10 +107,10 @@ test('level 1: a restart forgets the hints, so the fresh run earns three stars',
   await playMove(page, one.moves[0], 1);
   // An ordinary hint leaves with its position too: Restart takes it away.
   await hintButton(page).tap();
-  await expect(page.getByText(/^💡 Row /)).toBeVisible();
+  await expect(page.getByText(/^💡 (?:Take|Bring|Cross) /)).toBeVisible();
   expect((await session(page)).hintsUsed).toBe(1);
   await page.getByRole('button', { name: 'Restart' }).tap();
-  await expect(page.getByText(/^💡 Row /)).toHaveCount(0);
+  await expect(page.getByText(/^💡 (?:Take|Bring|Cross) /)).toHaveCount(0);
   expect(await session(page)).toMatchObject({ moves: 0, hintsUsed: 0 });
 
   for (const [i, move] of one.moves.entries()) await playMove(page, move, i + 1);

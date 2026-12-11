@@ -143,9 +143,9 @@ describe('Endless Jugs: a riddle as a level', () => {
     expect(aJug(80)).toBe('an 80 litre jug');
     expect(level.world).toBe('meadow');
     expect(level.moveDurationMs).toBe(twoJugs.moveDurationMs);
-    // Level 3 itself: the same words and the same six moves as before.
+    // Level 3 itself: the same words and the same six moves as before. Its hint says its button's words, litres in full.
     expect(twoJugs.rules.describeState!(twoJugs.rules.initialState)).toBe('3 litre jug: empty. 5 litre jug: empty.');
-    expect(twoJugs.rules.describeMove({ kind: 'pour', jug: 'small' }, twoJugs.rules.initialState)).toBe('Pour the 3 L jug into the 5 L jug');
+    expect(twoJugs.rules.describeMove({ kind: 'pour', jug: 'small' }, twoJugs.rules.initialState)).toBe('Pour the 3 litre jug into the 5 litre jug');
     expect(solve(twoJugs.rules)!.moves.length).toBe(6);
   });
 

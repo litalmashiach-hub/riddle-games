@@ -134,7 +134,11 @@ test('a level: its rules card, the play screen and the scene', async ({ page }) 
   // The words on the screen are the words spoken, once.
   const hint = (await spoken.innerText()).trim();
   expect(hint.length, 'the hint has words').toBeGreaterThan(5);
-  await expect(page.getByText(hint, { exact: true })).toHaveCount(1);
+  await expect(spoken.getByText(hint, { exact: true })).toHaveCount(1);
+  // And they are the name of one button of the moves list, the one that makes the hint's move, so a VoiceOver player
+  // who hears the hint finds its button by ear (apps/web/src/hintIsButton.test.ts holds every level to it).
+  const words = hint.replace(/^\W*/, '');
+  await expect(page.getByTestId('moves-list').getByRole('button', { name: words, exact: true })).toHaveCount(1);
 });
 
 /**
