@@ -266,5 +266,12 @@ class GameViewController: CAPBridgeViewController {
     // come out unfinished. On an iPad held upright, iPadOS shows the game sideways and smaller, with dark
     // bars above and below; a resized window keeps the sideways shape. Info.plist says the same, and
     // apps/mobile/src/shellSettings.test.ts keeps the two in step. See docs/ios-app.md.
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
+    // TEST ONLY: launched with `-RiddleIpadTurns all`, an iPad may turn every way, to see what iPadOS 26 needs
+    // before it gives the game real windows.
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        if traitCollection.userInterfaceIdiom == .pad, UserDefaults.standard.string(forKey: "RiddleIpadTurns") == "all" {
+            return .all
+        }
+        return .landscape
+    }
 }
