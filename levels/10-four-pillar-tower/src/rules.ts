@@ -88,4 +88,8 @@ export const rules: RiddleRules<State, Move> = {
   },
 };
 
-export const SIZE_NAMES = ['tiny red', 'small orange', 'yellow', 'green', 'blue', 'big purple'];
+/**
+ * Hint's names for the cogs, smallest first: a size word on every cog, so that the hint names it for a player who
+ * can't tell red, orange, yellow and green apart. The sizes step up in this order on the tower (Scene.tsx, `radius`).
+ */
+export const SIZE_NAMES = ['tiny red', 'small orange', 'medium yellow', 'big green', 'bigger blue', 'biggest purple'];

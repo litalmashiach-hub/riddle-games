@@ -1,7 +1,7 @@
 import { solve } from '@riddle/engine';
 import { describe, expect, it } from 'vitest';
 import level from './index';
-import { canMove, levelOf, rules, topCog } from './rules';
+import { COGS, SIZE_NAMES, canMove, levelOf, rules, topCog } from './rules';
 
 describe('Four-Pillar Tower', () => {
   it('is solvable in the advertised number of moves', () => {
@@ -30,5 +30,12 @@ describe('Four-Pillar Tower', () => {
   it('wins only when every cog is on the fourth pillar', () => {
     expect(rules.status({ peg: [3, 3, 3, 3, 3, 3] }).kind).toBe('won');
     expect(rules.status({ peg: [3, 3, 3, 3, 3, 2] }).kind).toBe('playing');
+  });
+
+  // Red, orange, yellow and green look alike to a player who can't tell red from green: every cog's name has a size word.
+  it("names every cog by its size in Hint's words, smallest first", () => {
+    expect(SIZE_NAMES).toHaveLength(COGS);
+    expect(SIZE_NAMES.map((n) => n.split(' ')[0])).toEqual(['tiny', 'small', 'medium', 'big', 'bigger', 'biggest']);
+    expect(rules.describeMove({ from: 0, to: 3 }, { peg: [1, 2, 0, 0, 0, 0] })).toBe('Move the medium yellow cog from the first pillar to the fourth');
   });
 });

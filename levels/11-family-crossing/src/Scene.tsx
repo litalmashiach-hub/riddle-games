@@ -39,6 +39,8 @@ const LABEL: Record<Person, string> = {
   guard: 'Guard',
   thief: 'Thief',
 };
+/** The Cast off button's word while the crew aboard breaks a rule and the raft can't go. */
+const CANT_GO = 'can’t go';
 /** What VoiceOver says for a name label: the two sons and the two daughters each need a name of their own. */
 const SPOKEN: Record<Person, string> = {
   father: 'Dad',
@@ -418,7 +420,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             <button
               onClick={castOff}
               // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : loaded.map((p) => LABEL[p]).join(' and ')}`}
+              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' and ')}`}`}
               style={{
                 pointerEvents: 'auto',
                 fontFamily: 'Fredoka, system-ui, sans-serif',
@@ -438,7 +440,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             >
               {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
               <div style={{ opacity: 0.75, fontSize: 12, fontWeight: 600 }}>
-                {loaded.length === 0 ? 'tap people to board' : loaded.map((p) => LABEL[p]).join(' + ')}
+                {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
+                    tell blue from yellow, pink and gold look the same. A press still gives the reason. */}
+                {loaded.length === 0 ? 'tap people to board' : `${pending ? `✕ ${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`}
               </div>
             </button>
           </Html>
