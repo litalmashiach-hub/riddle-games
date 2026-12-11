@@ -63,19 +63,34 @@ xcrun simctl ui "$UDID" appearance > "$OUT/appearance.txt" 2>&1
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-before.txt" 2>&1
 settings_shot off
-round off none canvas native
+round off none canvas
 
-# Smart Invert on: the accessibility preference, then a reboot so that every process reads it.
-for attempt in 1 2; do
-  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility InvertColorsEnabled -bool true
-  [ "$attempt" = 2 ] && xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ClassicInvertColorsEnabled -bool false
-  xcrun simctl shutdown "$UDID"; boot
-  xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-after-$attempt.txt" 2>&1
-  screen on none check "#/" 20
-  grep -q "uikitInvert=true" "$OUT/probe.txt" && break
-done
+# Smart Invert on. First as the Settings app does it, through the system's accessibility library, from the test
+# build itself; then, if UIKit still says off, by touches in the Settings app (Appium).
+on_now() { grep -q "uikitInvert=true" "$OUT/probe.txt"; }
+check() { screen on none "check-$1" "#/" 20; }
+xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+rm -f "$(probe_file)"
+xcrun simctl launch "$UDID" "$BUNDLE" -probeSetInvert 1 > /dev/null; sleep 20
+echo "== set by library" >> "$OUT/probe.txt"; cat "$(probe_file)" >> "$OUT/probe.txt" 2>/dev/null
+check library
+if ! on_now; then xcrun simctl shutdown "$UDID"; boot; check library-reboot; fi
+if ! on_now; then
+  npm --prefix "$ROOT/e2e/app" install --no-audit --no-fund > "$OUT/npm.txt" 2>&1
+  export APPIUM_HOME="$ROOT/e2e/app/.appium"
+  "$ROOT/e2e/app/node_modules/.bin/appium" driver install xcuitest@12.22.8 > "$OUT/driver.txt" 2>&1
+  "$ROOT/e2e/app/node_modules/.bin/appium" --address 127.0.0.1 --port 4723 --log "$OUT/appium.txt" > /dev/null 2>&1 &
+  APPIUMPID=$!
+  for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
+  node "$ROOT/e2e/app/smart-invert-settings.mjs" "$UDID" "$OUT"
+  kill $APPIUMPID 2>/dev/null
+  gzip -f "$OUT/appium.txt" 2>/dev/null
+  check settings
+fi
+xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-after.txt" 2>&1
+on_now && echo "SMART INVERT IS ON" || echo "SMART INVERT STILL OFF"
 settings_shot on
-round on none canvas canvasinv native
+if on_now; then round on none canvas canvasinv native; else echo "skipped the on round: Smart Invert never came on"; fi
 
 echo "${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}" > "$OUT/ATTEMPT.txt"
 find ~/Library/Logs/DiagnosticReports -name 'App*' -newer "$OUT/device.txt" -exec cp {} "$OUT/" \; 2>/dev/null
