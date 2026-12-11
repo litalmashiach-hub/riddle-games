@@ -137,6 +137,16 @@ Apple refuses apps that feel like a wrapped website. What the game does about it
 - **Larger Text.** The words of the map, the cards, the top bar and the About screen follow the device's text
   size setting, up to twice their size, with no native code: see [larger-text.md](larger-text.md). Words drawn
   in a 3D scene keep their sizes.
+- **Smart Invert.** With Settings, Accessibility, Display & Text Size, Smart Invert on, iOS shows the web view as
+  a negative, and WebKit turns back only pictures and video (its own style sheet inverts `img`, `picture` and
+  `video` once more under `@media (inverted-colors: inverted)`). The 3D scene is a `<canvas>`, which WebKit
+  leaves inverted, so the scene would come out as a negative: purple grass, blue acorns. `index.css` inverts the
+  canvas once more under the same query, so the scene keeps its true colours while the map, the cards, the top
+  bar and their words follow the setting and turn light. Classic Invert is a different setting: WebKit does not
+  match the query for it, and everything, the scene too, is inverted, as in every app. Seen in the iOS 26
+  simulator: UIKit and the page both report Smart Invert, and the canvas carries the filter; the simulator's
+  screenshots show what the app draws, before the system's inversion, so the colours a player sees are the
+  negative of those screenshots. `apps/web/src/smartInvert.test.ts` keeps the rule in place.
 
 A new screen or level needs to do nothing for the tick or the gestures. A new screen's words grow by themselves
 if they use Tailwind's text sizes or the ones in `index.css`, not a pixel size like `text-[11px]`. For the safe areas, pad anything that
