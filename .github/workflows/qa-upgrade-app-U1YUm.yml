@@ -1,0 +1,71 @@
+name: QA update in place, 1.0 to the first update, as the iPhone app (test only, U1YUm)
+
+# TEST ONLY, never for merging. Builds the launch app (1.0, 27fabe0) and the first update (this branch's base, the head
+# of claude/first-update) for the simulator, unsigned, each with two test-only switches that touch no saving code
+# (e2e/upgrade-app/build.sh). Installs 1.0 in an iPhone simulator, plays on it, installs the update over it with the
+# same bundle id, and reads what survived (e2e/upgrade-app/job.sh). Results go to test/upgrade-app-U1YUm-out.
+# No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/upgrade-app-U1YUm']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-upgrade-app-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OLD_SHA: 27fabe0f5d0b63e45477be4047ec53fd22ecbd66
+  OUT_BRANCH: test/upgrade-app-U1YUm-out
+
+jobs:
+  upgrade:
+    runs-on: macos-26
+    timeout-minutes: 170
+    env:
+      SIM: iPhone 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Which commits
+        run: git log -3 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Xcode and Mac
+        run: xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; xcrun simctl list runtimes
+      - name: Checkouts of the two versions
+        run: |
+          set -eux
+          git fetch --depth 1 origin "$OLD_SHA"
+          git worktree add ../v-old "$OLD_SHA"
+          NEW_SHA=$(git rev-parse HEAD^1)
+          git worktree add ../v-new "$NEW_SHA"
+          echo "old $OLD_SHA, new $NEW_SHA (this branch's base)" | tee versions.txt
+      - name: Build 1.0
+        run: set -o pipefail; e2e/upgrade-app/build.sh ../v-old "$PWD/old.tgz" 2>&1 | tee build-old.txt
+      - name: Build the first update
+        run: set -o pipefail; e2e/upgrade-app/build.sh ../v-new "$PWD/new.tgz" 2>&1 | tee build-new.txt
+      - name: Play on 1.0, update in place, read what survived
+        timeout-minutes: 100
+        run: e2e/upgrade-app/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/*.json 2> /dev/null | grep -v '^ *"at"' | cut -c1-600 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          set -x
+          mkdir -p out; cp versions.txt build-old.txt build-new.txt out/ 2> /dev/null || true
+          echo "Run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}, commit ${GITHUB_SHA}" > out/RUN.txt
+          cd out
+          git init -q -b "$OUT_BRANCH"
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A; git commit -qm "Results of run ${GITHUB_RUN_ID}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$OUT_BRANCH"
