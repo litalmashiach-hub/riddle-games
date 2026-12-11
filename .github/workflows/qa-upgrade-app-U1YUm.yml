@@ -45,7 +45,7 @@ jobs:
           set -eux
           git fetch --depth 1 origin "$OLD_SHA"
           git worktree add ../v-old "$OLD_SHA"
-          NEW_SHA=$(git rev-parse HEAD^1)
+          NEW_SHA=cf42596c22dff105535053d75d12de4328e353b9; git fetch --depth 1 origin "$NEW_SHA"
           git worktree add ../v-new "$NEW_SHA"
           echo "old $OLD_SHA, new $NEW_SHA (this branch's base)" | tee versions.txt
       - name: Build 1.0

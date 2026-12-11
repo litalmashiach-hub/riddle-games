@@ -28,6 +28,8 @@ const b = await remote({
   connectionRetryTimeout: 1_800_000,
   capabilities: JSON.parse(process.env.CAPS),
 });
+// An async script (the read of the app's copy) may take a while; the default limit is close to nothing.
+await b.setTimeout({ script: 60_000 });
 
 async function toWebview() {
   for (let i = 0; i < 90; i++) {
