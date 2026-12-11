@@ -163,6 +163,7 @@ light and dark modes, so one look is checked.
 - Inside the levels, eleven labels in nine levels read under their bar on 27 November; all eleven were lifted to
   5.3 to 1 or more and checked again (launch version). Level 34's numbers (`level-34-numbers-contrast.spec.ts`) and
   the moon-flower buds of levels 17 and 26 (`moonflower-bud-edges.spec.ts`, #247, #262) have tests of their own.
+  Levels 31 to 35's play screens, measured on this head, pass (see "Runs on this head").
 - Apple's audit on 9 December found no contrast fault on 11 screens of the iPhone app (it may check web content less
   thoroughly than native screens).
 - **iPad:** at full graphics, the iPad's default, one unlit bud in level 26 (row 2, column 3) reads 2.35 to 1
@@ -203,9 +204,19 @@ On `claude/first-update` at `0830b6c` (11 December 2026), in this container (Chr
 
 - `pnpm typecheck` and `pnpm test`: pass, 1,739 tests in 124 files (1 skipped).
 - `pnpm build` and `pnpm build:app`: pass.
-- The browser suites for these labels (VoiceOver names and focus, screen-reader wins of levels 1 to 6 and 31 to 35,
-  Larger Text, Reduce Motion, words beside color, contrast), at the iPhone sizes and the app build: running; their
-  result is added here when it ends.
+- The browser suites behind these answers, against both builds at the iPhone sizes (852 by 393, 667 by 375, and the
+  app build at 852 by 393), in 57 minutes: **314 passed, 0 failed**; 99 were skipped by the files' own rules (a
+  file that runs once per build, or sets its own sizes). The files: `voiceover.spec.ts`,
+  `level-1-screen-reader.spec.ts`, `screen-reader-levels.spec.ts` (levels 2, 3, 4, 6),
+  `levels-31-35-screen-reader.spec.ts`, `larger-text.spec.ts`, `level-11-cast-off-larger-text.spec.ts`,
+  `levels-31-35-larger-text.spec.ts`, `reduced-motion.spec.ts` (every level), `color-words.spec.ts`,
+  `contrast.spec.ts` (four sizes, iPad included) and `level-34-numbers-contrast.spec.ts`.
+- The play screens of the five newest levels (31 to 35), which came after the November contrast measurements: a
+  one-off probe kept from the 27 November measurement (not in the suite) measured the top bar, the move counter, every button, the hint's words and
+  the win card at the start, halfway with a hint up, and at the win, at 852 by 393 with phone graphics: **all 15
+  screens pass**, the lowest text reads 8.4 to 1 (bar 4.5), the lowest icon 7.5 to 1 (bar 3). Only
+  the disabled Redo button reads under its bar, which WCAG leaves out. The probe does not read the letters and numbers painted on the boards (level 33's A to E and
+  1 to 5); by eye they are white on dark discs.
 
 ## Findings for the team
 
