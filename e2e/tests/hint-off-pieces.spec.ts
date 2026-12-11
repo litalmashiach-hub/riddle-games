@@ -20,8 +20,9 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * and the largest, and checks each time, once the toast has come to rest:
  *
  * - it covers no piece: read from the scene as drawn, each pancake's own tap shape in level 22 (the two cylinders a
- *   pancake is picked by), and each toadstool's tap shape in level 29 (a cylinder round the toadstool, as tall as the
- *   cricket on it), named or not;
+ *   pancake is picked by) and Chef Pom beside the stack (his body, face and hat; the hint's words lay over his face
+ *   once they kept off the stack), and each toadstool's tap shape in level 29 (a cylinder round the toadstool, as
+ *   tall as the cricket on it), named or not, bar the one place listed in `NO_ROOM`, where it keeps off his face;
  * - it covers no button, of the scene or of the play screen's bars, and stays whole on the screen, under the top bar
  *   and inside the safe area;
  * - its words are no smaller than the standard size, and its ✕ still closes it with a tap.
@@ -52,6 +53,16 @@ const IPADS = [
   { width: 1024, height: 768 },
   { width: 1366, height: 1024 },
 ];
+
+/**
+ * Where no place on the screen clears every piece, at the standard size of words or larger: on a small iPhone at the
+ * largest text size, level 22's hint before its second move ("Flip the top 3 pancakes"). Hint's ring round the third
+ * pancake reaches past the stack on both sides, up near the top bar; the lane right of the stack under it, over the
+ * Hint button, is too short for the words, and left of the stack stands Chef Pom, beside the Undo panel. There the
+ * toast covers the least of the pieces (`seatLeast`): the foot of the bottom pancake. It must still keep off Chef
+ * Pom's face and hat. Any other hint, here or elsewhere, must cover no piece.
+ */
+const NO_ROOM: { level: number; width: number; text: string; move: number }[] = [{ level: 22, width: 667, text: 'largest', move: 2 }];
 
 /** The standard size of the hint's words on a phone held sideways, in CSS pixels; on an iPad, the larger one. */
 const STANDARD_PX = 16;
@@ -96,6 +107,10 @@ interface Look {
   faults: string[];
   /** How many pieces were looked at. */
   pieces: number;
+  /** Whether level 22's Chef Pom was found in the scene. */
+  chef: boolean;
+  /** Whether it lies over Chef Pom's face or hat. */
+  onFace: boolean;
   /** The middle of its ✕. */
   close: { x: number; y: number } | null;
 }
@@ -164,6 +179,34 @@ async function hintAgainstPieces(page: Page): Promise<Look | null> {
     }
     const covers: string[] = [];
     for (const b of pieces.values()) if (over(toast, b)) covers.push(`a piece at ${where(b)}`);
+    // Level 22's Chef Pom beside the stack: his body, face and hat as drawn, found by his hat (a drum 0.26 across at
+    // its top, 0.24 at its foot, 0.34 high). His spatula arm, held out over the gap to the stack, is left out.
+    // His face and hat alone, too: what stands at his mouth's height (0.6 up his body) and above.
+    let chef = null as B | null;
+    let face = null as B | null;
+    scene.traverse((o: any) => {
+      const g = o.geometry?.parameters;
+      if (!chef && o.isMesh && o.geometry.type === 'CylinderGeometry' && g.radiusTop === 0.26 && g.radiusBottom === 0.24 && g.height === 0.34 && shown(o)) {
+        const body = o.parent;
+        const pts: [number, number][] = [];
+        const high: [number, number][] = [];
+        body.traverse((m: any) => {
+          if (!m.isMesh) return;
+          for (let n = m.parent; n && n !== body; n = n.parent) if (n.children.some((c: any) => c.geometry?.type === 'CapsuleGeometry')) return;
+          if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+          const { min, max } = m.geometry.boundingBox;
+          const corners: [number, number][] = [];
+          for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) corners.push(toPage(m, x, y, z));
+          pts.push(...corners);
+          if (m.position.y >= 0.55) high.push(...corners);
+        });
+        const boxOf = (q: [number, number][]): B => ({ left: Math.min(...q.map((p) => p[0])), right: Math.max(...q.map((p) => p[0])), top: Math.min(...q.map((p) => p[1])), bottom: Math.max(...q.map((p) => p[1])) });
+        chef = boxOf(pts);
+        face = boxOf(high);
+      }
+    });
+    if (chef && over(toast, chef)) covers.push(`Chef Pom at ${where(chef)}`);
+    const onFace = !!face && over(toast, face);
     const faults: string[] = [];
     for (const b of document.querySelectorAll('button')) {
       if (b.closest('[data-testid="hint-toast"]')) continue;
@@ -190,6 +233,8 @@ async function hintAgainstPieces(page: Page): Promise<Look | null> {
       covers,
       faults,
       pieces: pieces.size,
+      chef: !!chef,
+      onFace,
       close: x ? { x: x.left + x.width / 2, y: x.top + x.height / 2 } : null,
     };
   }, safeOf(page));
@@ -239,8 +284,14 @@ async function playOffPieces(page: Page, level: Level, body: number, text: strin
     if (!look) throw new Error(`the hint before move ${step + 1} went away before it came to rest, or never held still`);
     hints++;
     expect(look.pieces, `before move ${step + 1}: the level's pieces were found in the scene`).toBeGreaterThanOrEqual(level.number === 22 ? 6 : 12);
+    if (level.number === 22) expect(look.chef, `before move ${step + 1}: Chef Pom was found in the scene`).toBe(true);
     const when = `before move ${step + 1}, "${look.text}", ${whereIs(look)}`;
-    for (const c of look.covers) found.push(`${when}: covers ${c}`);
+    const cramped = NO_ROOM.some((n) => n.level === level.number && n.width === page.viewportSize()!.width && n.text === text && n.move === step + 1);
+    if (cramped) {
+      // No place clears every piece here: it covers the least of them, and never Chef Pom's face.
+      if (look.onFace) found.push(`${when}: covers Chef Pom's face, where no place is clear of every piece`);
+      if (look.covers.length) test.info().annotations.push({ type: 'no room', description: `${when}: covers ${look.covers.join('; ')}` });
+    } else for (const c of look.covers) found.push(`${when}: covers ${c}`);
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
     if ((look.covers.length || look.faults.length) && !pictured) {

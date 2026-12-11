@@ -132,7 +132,8 @@ need another layout then. At the standard size every one of them is as before.
   pancake, in level 29 over the front row of crickets, and at the largest text size on a small iPhone over the whole
   lower half of the board. Keeping it off everything it doesn't name in every level would move hints in all of them,
   so only these two levels ask for it, each with a `HintSpare` (`packages/props`) round its pieces: the whole stack
-  in level 22, each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
+  in level 22, and Chef Pom beside it (with the stack alone, the place the words found left of it lay over his face),
+  each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
   screen is taken from its round top and foot, so it reaches no further out than the pieces do (a box's corners
   would); level 22's is as narrow at its foot as a pancake is underneath. A level that gives none places its hint as
   before. Where the place found so far covers a piece, `seatSpare` (`hintPlace.ts`) looks for one clear of them too:
