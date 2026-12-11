@@ -60,6 +60,15 @@ const READ_TAGS = (spoken: Record<string, string>) => {
     }
     return out;
   };
+  /** Where each explorer's tag is anchored now: drei's <Html> place for it, before the level moves the tag aside. */
+  (window as any).__anchors = () =>
+    Object.entries(spoken).map(([who, n]) => {
+      let el = document.querySelector<HTMLElement>(`button[aria-label="${n}"]`);
+      // Not the centring box inside it, whose translate3d is in per cent.
+      while (el && !/^translate3d\([-\d.e]+px/.test(el.style.transform)) el = el.parentElement;
+      const m = el && /^translate3d\(([-\d.e]+)px,\s*([-\d.e]+)px/.exec(el.style.transform);
+      return `${who}:${m ? `${(+m[1]).toFixed(1)},${(+m[2]).toFixed(1)}` : '-'}`;
+    });
 };
 
 for (const size of SIZES)
@@ -102,6 +111,20 @@ for (const size of SIZES)
 
 /** How long the tags are watched while nobody moves. */
 const STILL_MS = 10_000;
+/**
+ * Before the watch, the camera's fly-in, or the walkers' step off the bridge, ends: the explorers count as at rest once
+ * none of them has moved on the screen for this long and this many frames on end. Each is read where its tag's <Html>
+ * puts the tag's anchor (drei's own translate3d, before the level moves the tag aside), so the explorers alone are
+ * waited for, never the tags: a tag that keeps wobbling after the explorers stop is caught by the watch, however long
+ * it wobbles. The game takes taps again before the walkers are off the bridge, and their step off lasts a set time:
+ * drawn in software at 1376 by 1032 with the largest text on a loaded machine (2 to 3 frames a second), the walkers came
+ * to rest up to 3.4 s after that, and a tag beside the last walker made room for it 1 to 3 frames later, so a fixed 2.5 s
+ * wait sometimes watched the end of the step off. The frames on end cover that making room.
+ */
+const SETTLE_MS = 1500;
+const SETTLE_FRAMES = 6;
+/** The longest wait for the explorers to come to rest. Past it the watch starts anyway. */
+const SETTLE_MAX_MS = 20_000;
 const STILL_SIZES = [
   { width: 667, height: 375, name: 'iPhone SE' },
   { width: 1376, height: 1032, name: 'iPad Pro 13-inch', largest: true },
@@ -112,8 +135,36 @@ for (const size of STILL_SIZES)
     await open(page, size, size.largest);
     await page.evaluate(READ_TAGS, SPOKEN);
     const still = async (where: string) => {
-      // The camera's fly-in, or the walkers' step off the bridge, and the tags' slide to their places.
-      await page.waitForTimeout(2500);
+      const settle = await page.evaluate(
+        async ([quietMs, quietFrames, maxMs]) => {
+          const w = window as any;
+          const key = () => w.__anchors().join(';');
+          const start = performance.now();
+          let last = key();
+          let quietSince = start;
+          let quiet = 0;
+          const found = w.__anchors().filter((a: string) => !a.endsWith(':-')).length;
+          return new Promise<{ settled: boolean; ms: number; found: number }>((done) => {
+            const frame = () => {
+              const now = performance.now();
+              const anchors = key();
+              if (anchors !== last) {
+                last = anchors;
+                quietSince = now;
+                quiet = 0;
+              } else quiet++;
+              if (quiet >= quietFrames && now - quietSince >= quietMs) done({ settled: true, ms: Math.round(now - start), found });
+              else if (now - start >= maxMs) done({ settled: false, ms: Math.round(now - start), found });
+              else requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+          });
+        },
+        [SETTLE_MS, SETTLE_FRAMES, SETTLE_MAX_MS] as const,
+      );
+      // Each explorer's anchor was found, so the wait above did wait for them.
+      expect(settle.found, `${where}: explorers' tag anchors found`).toBe(4);
+      console.log(`level 5 at ${size.width} by ${size.height}${size.largest ? ', largest text' : ''}, ${where}: explorers ${settle.settled ? 'at rest' : 'still moving'} after ${settle.ms} ms`);
       const moves = await page.evaluate(async (ms) => {
         const w = window as any;
         const key = () => w.__tags().map((t: any) => `${t.who}:${t.l.toFixed(1)},${t.t.toFixed(1)}`).join(';');

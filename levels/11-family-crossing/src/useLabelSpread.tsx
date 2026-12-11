@@ -119,11 +119,17 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
     const live = shown.map((t) => t.e);
     const boxes = shown.map((t) => t.box);
 
-    // With no label shown there is nothing to place yet: the room for the others is worked out when the first is back.
-    if (live.length === 0) {
+    // With no label known yet (none has been shown) there is nothing to place.
+    if (items.length === 0) {
       memo.key = '';
       return;
     }
+    // While every label is away (during a crossing) their places are still worked out, at the spots where their
+    // people will stand once it is over: the labels come back one by one, each put at its place the moment it is in
+    // the page (see `ref`), and more than one can come back before the next frame (on a slow phone, or a busy test
+    // browser). Worked out only once the first was back, as before, those that came with it stood at their places of
+    // before the crossing, one over another, until the next frame (the Guard's over the First daughter's by 26 x 14
+    // pixels), and a tap there could pick the wrong person.
     const ids = items.map((t) => t.id);
     const owner = (id: string) => ids.indexOf(id);
     const blocks = (obstacles?.() ?? []).map((o) => ({

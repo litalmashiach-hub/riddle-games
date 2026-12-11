@@ -49,6 +49,10 @@ need another layout then. At the standard size every one of them is as before.
   words (the title and the numbered rules, the left column on a phone held sideways) do the same, as do the
   words of the win and loss cards where they scroll. That holds at the standard size too: on a small iPhone
   the rules of two levels (13 and 23) are a line too long for the card.
+  Where that column can't show two whole lines beside "Let's go!" (the smallest resized iPad windows, with the
+  iOS 27 SDK, at the largest text sizes), the controls and the line on stars go below the numbered rules instead,
+  in the left column, and "Let's go!" stands alone in its own (`apps/web/src/rulesPlace.ts`). It is measured, not
+  tied to a size; every iPhone and every full-screen iPad shows three lines or more there, so nothing moves on them.
 - **Play screen, top bar:** the graphics switch (the word HD and a small switch) keeps the height and the line of
   the round buttons beside it (42), and one width (78); its word grows inside it, and the small switch keeps its size.
 - **Win and loss cards:** their buttons are pinned below the words, which scroll if they must; the win card
@@ -128,7 +132,8 @@ need another layout then. At the standard size every one of them is as before.
   pancake, in level 29 over the front row of crickets, and at the largest text size on a small iPhone over the whole
   lower half of the board. Keeping it off everything it doesn't name in every level would move hints in all of them,
   so only these two levels ask for it, each with a `HintSpare` (`packages/props`) round its pieces: the whole stack
-  in level 22, each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
+  in level 22, and Chef Pom beside it (with the stack alone, the place the words found left of it lay over his face),
+  each toadstool with its cricket in level 29. A `HintSpare` is an upright drum, and its place on the
   screen is taken from its round top and foot, so it reaches no further out than the pieces do (a box's corners
   would); level 22's is as narrow at its foot as a pancake is underneath. A level that gives none places its hint as
   before. Where the place found so far covers a piece, `seatSpare` (`hintPlace.ts`) looks for one clear of them too:
