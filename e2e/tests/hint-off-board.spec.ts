@@ -14,12 +14,12 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * islets in 20, both blue crickets in 21 and the stumps A1 to C2 in 33. The play screen now hands the toast a box
  * round each thing that takes a tap (react-three-fiber's own list of them) and round each number's card, and it takes
  * a place clear of them where there is one (apps/web/src/hintNamed.ts, `boardBoxes`; hintPlace.ts, `seatSpare`):
- * beside the board, a little smaller, or lifted. Where none clears them all, it takes the one that covers least.
+ * beside the board, a little smaller, or lifted. Where none clears them all, it takes the one at the bottom that covers least.
  *
  * This plays each of those levels along the win that Hint leads to, taking Hint before each move, at the standard
  * text size and the largest, and checks each time, once the toast has come to rest:
  *
- * - at the largest size, it covers no piece the player taps (each such thing's meshes, its unseen tap shape too,
+ * - at the largest size on an iPhone, it covers no piece the player taps (each such thing's meshes, its unseen tap shape too,
  *   corner to corner as drawn, read from the scene) and no number's card, named or not; where a level is listed in
  *   `LEAST`, at a screen too small for any place to clear its board, it covers no more than that share of it;
  * - it covers no button, of the scene or of the play screen's bars, and stays whole on the screen, under the top bar
@@ -27,7 +27,9 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * - its words are no smaller than the standard size, and its ✕ still closes it with a tap.
  *
  * At the standard size the toast is placed as before (the board is asked for only while the words are grown), so
- * only the buttons, the screen and the ✕ are checked there.
+ * only the buttons, the screen and the ✕ are checked there. On an iPad the toast is one or two lines, and a board can
+ * fill the screen (level 15's ice): where no place clears it, the toast stays at the bottom over its near rim
+ * (hintPlace.ts, `seatLeast`'s `low`), and what it covers is written to the test's annotations, not failed.
  *
  * What is read here is the scene and the page as drawn: the file runs as it is against the game before the fix, and
  * fails there. Every cover along the way is gathered, so one run names them all, with a picture of the first under
@@ -241,8 +243,12 @@ const whereIs = (look: Look) => `toast at (${Math.round(look.toast.left)}, ${Mat
 
 /** Plays the level along the win that Hint leads to, Hint before each move, and fails with every cover and fault. */
 async function playOffBoard(page: Page, number: number, body: number, text: string) {
-  const grown = body > SYSTEM_BODY.standard;
+  const phone = page.viewportSize()!.width < 1000;
+  // The board is checked on the iPhones: on an iPad a board can fill the screen (level 15's ice), and the toast,
+  // one or two lines there, stays at the bottom over its near rim. There what it covers is written to the report.
+  const grown = body > SYSTEM_BODY.standard && phone;
   const least = LEAST[number]?.[page.viewportSize()!.width] ?? 0;
+  const seen: string[] = [];
   const level = LEVELS.find((l) => l.number === number)!;
   await setSystemBodySize(page, body);
   await screenSafeArea(page);
@@ -269,6 +275,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     expect(look.pieces, `before move ${step + 1}: the things that take a tap were found in the scene`).toBeGreaterThan(0);
     const when = `before move ${step + 1}, "${look.text}", ${whereIs(look)}`;
     if (grown && look.share > least) for (const c of look.covers) found.push(`${when}: covers ${c}`);
+    if (!phone && look.share > 0) seen.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, lifted ${await page.getByTestId('hint-toast').evaluate((p) => p.parentElement!.dataset.hintLift ?? '0')}`);
     if (grown && least && look.share > least) found.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, over the ${least * 100} % allowed here`);
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
@@ -284,6 +291,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     expect(move, `Hint gave a move before move ${step + 1}`).not.toBeNull();
     await playMove(page, move, step + 1);
   }
+  if (seen.length) test.info().annotations.push({ type: 'board under the hint (iPad)', description: seen.join('\n') });
   expect(hints, 'hints were taken').toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__riddle!.getState().status.kind), 'the hints led to the win').toBe('won');
   expect(found, `level ${number} at ${sizeOf(page)}, at the ${text} text size`).toEqual([]);

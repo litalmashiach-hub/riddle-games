@@ -1,7 +1,7 @@
 import { HINT_MARK, HINT_NAMED, HINT_SPARE, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { boardBoxes, GROUND_SHARE, namedBoxes, STAND_MOST, type StageView } from './hintNamed';
+import { boardBoxes, GROUND_SHARE, namedBoxes, STAND_MOST, takesTap, type StageView } from './hintNamed';
 
 /** A stage 800 by 400 on the page, seen straight from the front, 10 away: one unit of the scene is 60 pixels there. */
 function stage(): StageView & { scene: THREE.Scene } {
@@ -250,5 +250,39 @@ describe('boardBoxes', () => {
     s.scene.add(own);
     s.scene.updateMatrixWorld(true);
     expect(namedBoxes(view, [], true).filter((b) => b.spare)).toHaveLength(1);
+  });
+
+  it('holds still while a ring in a piece spins: once seen to turn, it counts as the ball round it', () => {
+    const s = stage();
+    const p = piece(0, 0, 1);
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial());
+    p.add(ring);
+    s.scene.add(p);
+    const view = { ...s, taps: () => [p] };
+    const at = (turn: number) => {
+      ring.rotation.z = turn;
+      s.scene.updateMatrixWorld(true);
+      return boardBoxes(view).map(round);
+    };
+    at(0);
+    const turned = [0.3, 0.8, 1.2, 2].map(at);
+    expect(new Set(turned.map((b) => JSON.stringify(b))).size).toBe(1);
+  });
+
+  it('counts a piece inside another once, leaves out one that only answers a hover, and one that reaches far off', () => {
+    const s = stage();
+    const outer = piece(-2, 0, 1);
+    const inner = piece(0, 0, 1);
+    outer.add(inner);
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(40, 1), new THREE.MeshBasicMaterial());
+    river.position.set(0, -2, 0);
+    s.scene.add(outer, river);
+    s.scene.updateMatrixWorld(true);
+    expect(boardBoxes({ ...s, taps: () => [outer, inner, river] })).toHaveLength(1);
+    const hover = piece(2, 0);
+    (hover as unknown as { __r3f: unknown }).__r3f = { handlers: { onPointerOver: () => {} } };
+    const tap = piece(2, 0);
+    (tap as unknown as { __r3f: unknown }).__r3f = { handlers: { onPointerOver: () => {}, onClick: () => {} } };
+    expect([takesTap(hover), takesTap(tap)]).toEqual([false, true]);
   });
 });

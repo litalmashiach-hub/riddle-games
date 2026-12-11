@@ -279,6 +279,8 @@ export function seatClear(
 export interface NamedBox extends Box {
   given?: boolean;
   spare?: boolean;
+  /** A spare box of the board as measured (hintNamed.ts, `boardBoxes`), not one the level gives. */
+  measured?: boolean;
 }
 
 /**
@@ -365,6 +367,9 @@ const coverOf = (own: Box, p: { lift: number; shift: number }, spares: Box[]) =>
  *    over them), or between two of those (a corner control and the pieces, at the bottom). Larger words
  *    beside the pieces read better than small ones under them: the player chose that size.
  * 2. Where none is clear of the pieces: the place, clear of all of `hard`, that covers the least of them (`seatLeast`).
+ *    `low`, for the board as measured (hintNamed.ts, `boardBoxes`): only at the bottom, where the toast belongs.
+ *    Lifted, the place that covers the least of a board that fills an iPad's screen lay over its middle (level 15's
+ *    ice at 1024 by 768), where the play is; at the bottom it covers the board's near rim at most.
  *
  * Each layout is measured once (a measure lays the page out anew): the same size in the same lane is not measured
  * twice. Null where no place is clear even of `hard`: the caller then places the toast as it did before.
@@ -380,6 +385,7 @@ export function seatSpare(
   wide: Lane,
   gap = CLEAR_GAP,
   full = size,
+  low = false,
 ): { at: Seat; clear: boolean } | null {
   const all = [...hard, ...spares];
   // The pieces as one block: a lane that runs over it is clear of them nowhere at the bottom, where they reach.
@@ -413,7 +419,7 @@ export function seatSpare(
     if (clear) return { at: clear, clear: true };
     if (s <= floor) break;
   }
-  const least = seatLeast(lay, size, floor, hard, spares, highest, lanes, gap);
+  const least = seatLeast(lay, size, floor, hard, spares, highest, lanes, gap, low);
   return least ? { at: least, clear: false } : null;
 }
 
@@ -421,7 +427,7 @@ export function seatSpare(
  * Of the places `seatSpare` looks at, clear of all of `hard` and whole under `highest`, the one that covers the least
  * of `spares`: in its whole room or in one of `lanes` (at most `SPARE_LINES` lines there), at the bottom or lifted
  * over `hard`, at any size from `size` down to `floor`. Of equals, the one found first: the larger words, then the
- * whole room, then the bottom. Null where none is clear of `hard`.
+ * whole room, then the bottom. `low`: at the bottom only. Null where none is clear of `hard`.
  */
 export function seatLeast(
   measure: (size: number, lane: Lane | null) => Laid,
@@ -432,6 +438,7 @@ export function seatLeast(
   highest: number,
   lanes: (size: number) => Lane[],
   gap = CLEAR_GAP,
+  low = false,
 ): Seat | null {
   const apart = hard.map((b) => ({ left: b.left - gap, top: b.top, right: b.right + gap, bottom: b.bottom }));
   let best: { seat: Seat; cover: number } | null = null;
@@ -439,7 +446,7 @@ export function seatLeast(
     for (const lane of [null, ...lanes(s)]) {
       const laid = measure(s, lane);
       if (lane && laid.lines > SPARE_LINES) continue;
-      for (const lift of new Set([0, liftClear(laid.own, hard, highest, gap)])) {
+      for (const lift of new Set(low ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
         const p = { lift, shift: 0 };
         if (laid.own.top - lift < highest || !clearOf(laid.own, p, lane ? apart : hard)) continue;
         const cover = coverOf(laid.own, p, spares);
@@ -776,7 +783,7 @@ export function useLiftClear(
             if (!keep) {
               // A level's pieces first, where it gives them: a place clear of everything and of them too, else the one
               // that covers the least of them (`seatSpare`).
-              const spared = spares.length ? seatSpare(lay, size, floor, [...minded, ...corners], spares, highest, room, wide, CLEAR_GAP, full) : null;
+              const spared = spares.length ? seatSpare(lay, size, floor, [...minded, ...corners], spares, highest, room, wide, CLEAR_GAP, full, spares.some((b) => b.measured)) : null;
               // Clear of everything; else of everything named (a button is never covered to spare a readout, nor is
               // what the hint names); else, at the least, of Hint's own marks and numbers (`sparings`).
               const found = spared
