@@ -17,6 +17,15 @@ import { PEOPLE, raftProblem, roleOf, trouble, type Move, type Person, type Role
 
 /** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
 const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
+/**
+ * How far the middle of the Cast off button moves down for each step of growth of its words (--text-grow, 1 at the
+ * standard size): half of what its two lines (17 and 12 points, line height 1.15) grow, while its padding and border
+ * keep their size. So grown it keeps its top edge where it stands at the standard size and grows down into the empty
+ * canal, between the undo buttons and Hint. Grown about its middle, as before, it reached up over the raft and hid
+ * the people aboard (on a 667 by 375 iPhone at the largest size, the daughters' heads were all that showed). At the
+ * standard size it moves by exactly nothing.
+ */
+const CAST_OFF_SINKS = (1.15 * (17 + 12)) / 2;
 
 const CROSS_MS = 2300;
 const HOP_MS = 520;
@@ -419,13 +428,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <Html calculatePosition={pinAboveButtons} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
             <button
               onClick={castOff}
-              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' and ')}`}`}
+              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus". It names the
+              // riders as their name labels do to VoiceOver ("First daughter", "Second son"), so two of a kind aboard
+              // are told apart; the button's own words keep the short names written on the labels.
+              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => SPOKEN[p]).join(' and ')}`}`}
               style={{
                 pointerEvents: 'auto',
                 fontFamily: 'Fredoka, system-ui, sans-serif',
                 fontWeight: 700,
-                fontSize: 17,
+                // Grows with the player's text size setting, as the shell's buttons and level 3's jug buttons do
+                // (--text-grow on <html>, apps/web/src/textSize.ts; 1 at the standard size and on the website).
+                fontSize: 'calc(17px * var(--text-grow, 1))',
                 padding: '8px 16px',
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
@@ -436,10 +449,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 cursor: 'pointer',
                 textAlign: 'center',
                 lineHeight: 1.15,
+                // Its top edge where it stands at the standard size, whatever its words' size.
+                transform: `translateY(calc(${CAST_OFF_SINKS}px * (var(--text-grow, 1) - 1)))`,
               }}
             >
               {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
-              <div style={{ opacity: 0.75, fontSize: 12, fontWeight: 600 }}>
+              <div style={{ opacity: 0.75, fontSize: 'calc(12px * var(--text-grow, 1))', fontWeight: 600 }}>
                 {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
                     tell blue from yellow, pink and gold look the same. A press still gives the reason. */}
                 {loaded.length === 0 ? 'tap people to board' : `${pending ? `✕ ${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`}
