@@ -307,13 +307,18 @@ async function levelButtons(page: Page) {
 }
 
 /** The other levels with a button of their own in the scene, and how that button's name starts. */
+/**
+ * Each level's own button, by the start of its spoken name. Levels 5 and 9 hold their Cross button dimmed until
+ * a walker is picked; VoiceOver names it "Cross, pick 1 or 2 explorers first" (level 5) or "… travellers first"
+ * (level 9), whatever words it shows, so it is found by that name.
+ */
 const OWN_BUTTON: [id: string, name: RegExp][] = [
   ['wolf-two-sheep', /^Row /],
   ['wolf-goat-cabbage', /^Row /],
-  ['bridge-and-torch', /^Pick /],
+  ['bridge-and-torch', /^Cross, pick 1 or 2 explorers/],
   ['explorers-guardians', /^Sail /],
   ['jealous-couples', /^Fly /],
-  ['bridge-five', /^Tap /],
+  ['bridge-five', /^Cross, pick 1 or 2 travellers/],
   ['family-crossing', /^Cast off/],
 ];
 
