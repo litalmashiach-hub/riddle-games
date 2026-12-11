@@ -300,6 +300,56 @@ test('when the rules card closes, the focus goes to a button, with no ring or sc
   expect(await focused(page)).toBe('Rules');
 });
 
+/** Counts the focus's moves from now on: VoiceOver follows a focus that moves, and hears nothing from one that stays. */
+const countFocusMoves = (page: Page) =>
+  page.evaluate(() => {
+    (window as any).__focusMoves = 0;
+    if (!(window as any).__countingFocus) document.addEventListener('focusin', () => ((window as any).__focusMoves += 1), true);
+    (window as any).__countingFocus = true;
+  });
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`after Skip on level 1's guide, VoiceOver goes on from Rules, just before the moves (Reduce Motion ${motion === 'reduce' ? 'on' : 'off'})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    const one = LEVELS[0];
+    await page.goto(`${appBuild() ? '' : '?quality=low'}#/level/${one.id}`);
+    await passRulesCard(page, one.title);
+    const skip = page.getByRole('button', { name: 'Skip the guide' });
+    await expect(skip).toBeVisible();
+
+    // A tap on Skip: the guide goes, and the focus is on Rules, moved there, with no ring and no scroll.
+    await countFocusMoves(page);
+    await skip.tap();
+    await expect(page.getByTestId('first-play-guide')).toBeHidden();
+    expect(await focused(page), 'after Skip').toBe('Rules');
+    expect(await page.evaluate(() => (window as any).__focusMoves), 'the focus moved, so VoiceOver moves with it').toBeGreaterThan(0);
+    expect(await ringShown(page), 'no focus ring after a tap').toBe(false);
+    expect(await scrolled(page), 'nothing scrolled').toBe(false);
+    // The moves list stays out of sight for a player who taps.
+    await expect(page.getByTestId('moves-list')).toHaveClass(/sr-only/);
+    expect(await page.evaluate(() => document.querySelector('[data-testid="moves-list"]')!.matches(':focus-within')), 'the moves list is not opened').toBe(false);
+  });
+}
+
+test('after Skip on level 1\'s guide by keys, the focus is on Rules with its ring, and the next is a move', async ({ page }) => {
+  const one = LEVELS[0];
+  await page.goto(`${appBuild() ? '' : '?quality=low'}#/level/${one.id}`);
+  await passRulesCard(page, one.title);
+  const skip = page.getByRole('button', { name: 'Skip the guide' });
+  await expect(skip).toBeVisible();
+  await skip.focus();
+  await countFocusMoves(page);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('first-play-guide')).toBeHidden();
+  expect(await focused(page), 'after Skip').toBe('Rules');
+  expect(await page.evaluate(() => (window as any).__focusMoves), 'the focus moved').toBeGreaterThan(0);
+  expect(await ringShown(page), 'a keyboard player sees the ring').toBe(true);
+  // The next stop after Rules is the first move, as VoiceOver's next swipe is.
+  await page.keyboard.press('Tab');
+  const next = await page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'));
+  expect(next, 'the next stop after Rules is in the moves list').toBe(true);
+});
+
 test('the card for a scene that can\'t be shown takes the focus, and all under it is out of reach', async ({ page, faults }) => {
   const cdp = await cdpFor(page);
   const one = LEVELS[0];

@@ -174,6 +174,15 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   useEffect(() => {
     if (level.guide && guideLearned(level.guide, s.moves, s.history)) setGuideOn(false);
   }, [level.guide, s.moves, s.history]);
+  // Skip takes the guide away, and the focus with it. VoiceOver goes on from Rules, the last button of the top bar:
+  // the next swipe is the moves list (MovesList), where a VoiceOver player makes the first move. Not a move button
+  // itself: a focus inside that list shows it on the screen, and a player who tapped Skip would see it open. Back to
+  // levels if Rules can't take the focus. A tap shows no ring (focusReturn.ts).
+  const skipGuide = () => {
+    setGuideOn(false);
+    const to = firstFocusable(playRoot.current, [RULES_BUTTON, 'button[aria-label="Back to levels"]']);
+    if (to) placeFocus(to);
+  };
 
   // End-of-level sounds and saving.
   useEffect(() => {
@@ -345,7 +354,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
 
       {/* First-play guide: rings the first thing to tap. It takes no taps itself, bar its Skip button. */}
       <AnimatePresence>
-        {guideStep && <GuideOverlay key="guide" step={guideStep} ring={guideRing} onSkip={() => setGuideOn(false)} />}
+        {guideStep && <GuideOverlay key="guide" step={guideStep} ring={guideRing} onSkip={skipGuide} />}
       </AnimatePresence>
 
       {/* Top bar. Sideways on a phone the counter moves beside the home button, so the top middle stays free for a level's own labels.
