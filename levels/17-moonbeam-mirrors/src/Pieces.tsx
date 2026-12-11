@@ -254,7 +254,7 @@ export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, part
  * the rim, so lit and unlit still differ in shape, size, outline and light.
  */
 const BUD = '#e4dcff';
-const BUD_GLOW = 1.15;
+const BUD_GLOW = 1.35;
 
 /**
  * Next to a lit flower, the lit bloom and the beam wash light over the closed bud's pad (bloom), so a pale bud alone
