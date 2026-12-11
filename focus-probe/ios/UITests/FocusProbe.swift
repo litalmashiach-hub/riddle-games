@@ -20,33 +20,25 @@ final class FocusProbe: XCTestCase {
   func clean(_ s: String) -> String { s.replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " / ") }
 
   /**
-   * Every element XCUITest's snapshot marks as focused, by label: any attribute whose name holds "focus" and is true.
-   * Read from the snapshot's dictionary, so it builds whether or not this SDK offers hasFocus on iOS.
+   * How many elements XCUITest's snapshot marks as focused (hasFocus), of how many. On the first run it marked nearly
+   * every element of the web view, so it can't say where the focus is; it is kept as a count, to show that.
    */
   func axFocused(_ app: XCUIApplication) -> String {
     guard let snap = try? app.snapshot() else { return "snapshot-failed" }
-    var out: [String] = []
-    var keys = Set<String>()
+    var focused = 0
+    var all = 0
     func walk(_ d: [XCUIElement.AttributeName: Any]) {
-      var label = ""
-      var focused = false
-      for (k, v) in d {
-        let name = k.rawValue
-        if name == "label", let s = v as? String { label = s }
-        if name.lowercased().contains("focus") {
-          keys.insert(name)
-          if let b = v as? Bool, b { focused = true }
-          if let n = v as? NSNumber, n.boolValue { focused = true }
-        }
+      all += 1
+      for (k, v) in d where k.rawValue.lowercased().contains("focus") {
+        if let n = v as? NSNumber, n.boolValue { focused += 1 }
+        else if let b = v as? Bool, b { focused += 1 }
       }
-      if focused { out.append(label.isEmpty ? "(no label)" : label) }
       for (_, v) in d {
         if let list = v as? [[XCUIElement.AttributeName: Any]] { list.forEach(walk) }
       }
     }
     walk(snap.dictionaryRepresentation)
-    let found = out.isEmpty ? "none" : out.joined(separator: " | ")
-    return "\(found) [keys: \(keys.sorted().joined(separator: ","))]"
+    return "hasFocus on \(focused) of \(all) elements"
   }
 
   func element(_ app: XCUIApplication, _ label: String, prefix: Bool = false) -> XCUIElement {
@@ -84,9 +76,11 @@ final class FocusProbe: XCTestCase {
       guard e.waitForExistence(timeout: wait) else { log("not found: \(label)"); return false }
       var tries = 0
       while !e.isHittable && tries < 10 { Thread.sleep(forTimeInterval: 1); tries += 1 }
-      if !e.isHittable { log("not hittable: \(label) \(e.frame)") }
+      // The frame is read before the tap: what is tapped may go away with it, and a query on it then ends the test.
+      let f = e.frame
+      if !e.isHittable { log("not hittable: \(label) \(f)") }
       e.tap()
-      log("tapped \(label) at \(e.frame)")
+      log("tapped \(label) at \(f)")
       return true
     }
 
