@@ -13,6 +13,7 @@ import { GearIcon } from './AboutScreen';
 import { SHOWN_NAME } from '../about/shown';
 import { levelCardName, starTotal } from '../spoken';
 import { useTextGrown } from '../textSize';
+import { firstFocusable, placeFocus } from '../focusReturn';
 
 /** A built level is open when every built level before it is solved. `?all` opens everything (website only). */
 function isUnlocked(entry: LevelEntry, progress: Progress) {
@@ -44,15 +45,32 @@ const CARD_SHADE = 'before:pointer-events-none before:absolute before:-z-10 befo
 
 const MAP_BACKGROUND = 'radial-gradient(1200px 700px at 20% -10%, #3b82c4 0%, #1b3b5f 45%, #0f2236 100%)';
 
-export function LevelMap(props: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
-  return useShortScreen() ? <SidewaysMap {...props} /> : <TallMap {...props} />;
+/** The map's About button. */
+const ABOUT_BUTTON = 'button[aria-label="About and settings"]';
+
+/**
+ * `backFrom`: the screen the player comes back from, if any: a level's id, 'endless' or 'about'. VoiceOver goes on
+ * from that level's card, Endless Jugs' card or About's button, not from the top of the map. It is the focus only:
+ * the map scrolls as before, and a tap shows no ring (focusReturn.ts). `backAt` counts the screens opened: the map
+ * that comes back is a new one, or, after a quick tap back, the one still fading out, brought back.
+ */
+export function LevelMap({ backFrom, backAt, ...props }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void; backFrom?: string | null; backAt?: number }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!backFrom) return;
+    const to = firstFocusable(root.current, [backFrom === 'about' ? ABOUT_BUTTON : `[data-map-card="${CSS.escape(backFrom)}"]`]);
+    if (to) placeFocus(to);
+    // Once each time the map comes back: a later turn of the phone keeps the focus where the player has moved it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backAt]);
+  return useShortScreen() ? <SidewaysMap {...props} root={root} /> : <TallMap {...props} root={root} />;
 }
 
 /**
  * Phone held sideways: a level select that fills the screen. A slim header, then one row of level
  * cards that swipes sideways, grouped by world, opening on the level the player is up to.
  */
-function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
+function SidewaysMap({ progress, onPlay, onAbout, onEndless, root }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void; root: Ref<HTMLDivElement> }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
   // The level the player is up to: the first open one without a star. With every level solved there is none:
@@ -64,7 +82,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
     currentCard.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, []);
   return (
-    <div className="relative flex h-full flex-col overflow-hidden" style={{ background: MAP_BACKGROUND }}>
+    <div ref={root} className="relative flex h-full flex-col overflow-hidden" style={{ background: MAP_BACKGROUND }}>
       <Backdrop />
       {/* In a resized iPad window (the `windowed:` styles, index.css) the title starts right of the window's own controls,
           and gets smaller when the window is too narrow for it beside the star count (5.8 is about its width in letters' sizes).
@@ -117,12 +135,12 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progr
   );
 }
 
-function TallMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
+function TallMap({ progress, onPlay, onAbout, onEndless, root }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void; root: Ref<HTMLDivElement> }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
   const locked = useLockedNote(progress);
   return (
-    <div className="relative h-full overflow-y-auto overflow-x-hidden" style={{ background: MAP_BACKGROUND }}>
+    <div ref={root} className="relative h-full overflow-y-auto overflow-x-hidden" style={{ background: MAP_BACKGROUND }}>
       <Backdrop />
       <div className="relative mx-auto max-w-5xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(6rem,env(safe-area-inset-bottom))] pt-[max(4.25rem,calc(env(safe-area-inset-top)+3.25rem))] sm:pt-16">
         <div className="absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] flex gap-2">
@@ -199,6 +217,7 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
       style={{ background: look.uiGradient }}
       aria-label={levelCardName(entry, stars, unlocked)}
       aria-describedby={entry.tagline ? pitchId : undefined}
+      data-map-card={entry.id}
     >
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
       {/* A card that can't be played yet is dimmed and greyed by a veil over its colours. Its words stay white, so they stay readable. */}
@@ -282,6 +301,7 @@ function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolea
       style={{ background: look.uiGradient }}
       aria-label={`${ENDLESS_TITLE}: ${ENDLESS_TAGLINE}`}
       data-testid="endless-card"
+      data-map-card="endless"
     >
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
       {compact && grown ? (
