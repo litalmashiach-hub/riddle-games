@@ -10,7 +10,7 @@ const level: RiddleLevel<State, Move> = {
   tagline: 'Measure exactly 4 litres with a 3 and a 5.',
   instructions: [
     'Get exactly 4 litres of water into one jug.',
-    'You have a 3 L jug and a 5 L jug, with no marks in between.',
+    'You have a 3 litre jug and a 5 litre jug, with no marks in between.',
     'Fill a jug at the pump, empty it into the river, or pour one into the other until it is full or empty.',
   ],
   controls: [

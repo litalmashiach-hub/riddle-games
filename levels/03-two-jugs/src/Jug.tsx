@@ -23,7 +23,7 @@ import {
 } from './layout';
 import { sloshSound } from './audio';
 import { Overlay } from './Overlay';
-import { LEVEL_3, otherJug, type JugId, type JugSpec, type State } from './rules';
+import { LEVEL_3, jugSpoken, otherJug, type JugId, type JugSpec, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
 const jugPad = { small: tapPadRaycast({ axis: DIMS.small.h + 0.4 }), big: tapPadRaycast({ axis: DIMS.big.h + 0.4 }) };
@@ -366,7 +366,11 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
     if (label.current) {
       const shown = Math.round(c.litres);
       const text = `${shown} / ${cap} L`;
-      if (label.current.textContent !== text) label.current.textContent = text;
+      if (label.current.textContent !== text) {
+        label.current.textContent = text;
+        // Read by VoiceOver in place of "0 / 5 L", whose "L" it says as a letter.
+        label.current.setAttribute('aria-label', jugSpoken(cap, shown));
+      }
       // Gold only once the water has settled at the goal, not while it flows past it.
       const settledAtGoal = shown === GOAL && Math.abs(c.litres - GOAL) < 1e-3;
       label.current.parentElement!.style.background = settledAtGoal ? 'linear-gradient(#fff3b0,#ffd166)' : 'rgba(255,255,255,.92)';
@@ -423,7 +427,7 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
             transition: 'background .3s',
           }}
         >
-          <span ref={label} />
+          <span ref={label} role="img" />
         </div>
       </Overlay>
     </group>

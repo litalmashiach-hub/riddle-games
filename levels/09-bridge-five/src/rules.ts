@@ -10,6 +10,8 @@ export const NAMES: Record<Traveller, string> = { zip: 'Zip', mira: 'Mira', bo: 
 
 /** How long the lantern lasts, in minutes. */
 export const LANTERN_MINUTES = 30;
+/** What a screen reader says for the lantern clock: the words the moves list ends its line with, without the full stop (as level 5's torch). */
+export const lanternTimeSpoken = (minutes: number) => `Lantern time: ${minutes} of ${LANTERN_MINUTES} minutes`;
 /** At most this many people on the bridge at once. */
 export const BRIDGE_CAPACITY = 2;
 
@@ -91,7 +93,7 @@ export const rules: RiddleRules<State, Move> = {
       return who.length === 0 ? 'nobody' : joinNames(who);
     };
     const where = `Near island: ${island('L')}. Far island: ${island('R')}.`;
-    return s.time > LANTERN_MINUTES ? where : `${where} Lantern time: ${s.time} of ${LANTERN_MINUTES} minutes.`;
+    return s.time > LANTERN_MINUTES ? where : `${where} ${lanternTimeSpoken(s.time)}.`;
   },
 
   // Each traveller's pace, as their time label shows it to the eye, for the player to read when they wish: the

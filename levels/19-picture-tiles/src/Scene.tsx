@@ -196,13 +196,13 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       {phase === 'splash' && <ComicWord position={[splashAt[0], 1.4, splashAt[2]]} text="SPLOOSH!" color="#7dd3fc" />}
       {phase === 'after' && (
         <>
-          <Bubble position={[splashAt[0] + 0.3, 1.0, splashAt[2]]}>Zzz… 💤</Bubble>
+          <Bubble position={[splashAt[0] + 0.3, 1.0, splashAt[2]]}>Zzz… <span aria-hidden="true">💤</span></Bubble>
           <DizzyStars position={[SHELLY.splash[0], WATER_Y + 0.75, SHELLY.splash[2]]} radius={0.38} />
         </>
       )}
       <Burst trigger={splash} position={splashAt} colors={['#e0f7ff', '#9be3ff', '#5cc8f0', '#ffffff']} count={90} power={0.55} size={0.8} />
       <Burst trigger={party} position={[0, 1.4, 0]} />
-      {wonNow && <Bubble position={[SHELLY.home[0], SHELLY.home[1] + 1.6, SHELLY.home[2]]} tone="gold">That's me! 🐢</Bubble>}
+      {wonNow && <Bubble position={[SHELLY.home[0], SHELLY.home[1] + 1.6, SHELLY.home[2]]} tone="gold">That's me! <span aria-hidden="true">🐢</span></Bubble>}
     </Shake>
   );
 }
@@ -523,7 +523,8 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
           textAlign: 'center',
         }}
       >
-        <div>🐢 Shelly's patience: {left}</div>
+        {/* The turtle is a picture only: VoiceOver reads the words alone. */}
+        <div><span aria-hidden="true">🐢</span> Shelly's patience: {left}</div>
         <div style={{ marginTop: 4, width: 120, height: 7, borderRadius: 99, background: '#e5e7eb', overflow: 'hidden' }}>
           <div style={{ width: `${frac * 100}%`, height: '100%', background: color, transition: 'width .3s, background .3s' }} />
         </div>

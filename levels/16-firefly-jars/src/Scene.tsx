@@ -187,7 +187,7 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
 
         {celebrate && (
           <Overlay position={[0, 0.2, 1.75]}>
-            <Pill tone="gold">All sorted! ✨</Pill>
+            <Pill tone="gold">All sorted! <span aria-hidden="true">✨</span></Pill>
           </Overlay>
         )}
         <Burst trigger={burst} position={[0, 2.6, 0.2]} />
@@ -206,17 +206,21 @@ function JarDonePop({ at, color }: { at: Vec3; color: Color }) {
   const [x, y, z] = at;
   return (
     <Overlay position={[x, y + 2.75, z]}>
-      <Pill tone="gold">{EMOJI[color]} Full jar of {SHAPES[color]}s!</Pill>
+      <Pill tone="gold"><span aria-hidden="true">{EMOJI[color]}</span> Full jar of {SHAPES[color]}s!</Pill>
     </Overlay>
   );
 }
 
 function PatienceMeter({ left, of }: { left: number; of: number }) {
   const k = Math.max(0, left) / of;
+  const n = Math.max(0, left);
   const face = k > 0.66 ? '😊' : k > 0.4 ? '😐' : k > 0.2 ? '😠' : '😡';
   const color = k > 0.66 ? '#6ee7a8' : k > 0.4 ? '#ffd166' : k > 0.2 ? '#ff9f5a' : '#ff5c7a';
+  // To VoiceOver one picture with a name, "Firefly patience: 30": not the face's name ("smiling face") first.
   return (
     <div
+      role="img"
+      aria-label={`Firefly patience: ${n}`}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -240,7 +244,7 @@ function PatienceMeter({ left, of }: { left: number; of: number }) {
       <span style={{ width: 92, height: 10, borderRadius: 99, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: `${k * 100}%`, background: color, borderRadius: 99, transition: 'width .4s, background .4s', boxShadow: `0 0 10px ${color}` }} />
       </span>
-      <span style={{ minWidth: 20, textAlign: 'right' }}>{Math.max(0, left)}</span>
+      <span style={{ minWidth: 20, textAlign: 'right' }}>{n}</span>
     </div>
   );
 }

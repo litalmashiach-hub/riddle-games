@@ -93,6 +93,11 @@ export interface GuideStep {
   radius: number;
   /** A few words, e.g. "Tap the wolf". */
   say: string;
+  /**
+   * What VoiceOver says in place of `say`, where `say` asks for a touch that a VoiceOver player makes another way:
+   * "Take the wolf across", the moves list's button, for "Tap the wolf". Left out, VoiceOver reads `say`.
+   */
+  spoken?: string;
 }
 
 /**
