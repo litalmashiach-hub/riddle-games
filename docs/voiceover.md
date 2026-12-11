@@ -77,7 +77,9 @@ The game's round glass buttons show icons only, so each one carries a name of it
   the two daughters counted ("a son", "both sons"), as the rules count them; its buttons say who rides, the one
   who steers first, and which way ("Send the guard and the thief across", "Send Mom back"), never the scene's own
   names ("Cast off, …", a name label "First son"). The rules card says who may steer and who may not be left with
-  whom, so the line and the buttons carry the rest. `apps/web/src/movesList.level-11.test.ts` checks in every
+  whom, so the line and the buttons carry the rest. In the scene, the raft's own button names the riders as their
+  name labels do ("Cast off, can’t go: First daughter and Second daughter"), so two of a kind aboard are told apart;
+  its written words keep the short names the labels show ("Daughter + Daughter"). `apps/web/src/movesList.level-11.test.ts` checks in every
   position that a listener who knows only the rules card rebuilds both banks from the line, foresees what each
   button does (a loss too), and wins from the words alone in 17 crossings; `e2e/tests/level-11-screen-reader.spec.ts`
   wins it in the browser by the buttons, and loses it and undoes.
