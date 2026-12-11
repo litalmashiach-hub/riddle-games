@@ -17,6 +17,19 @@ import { PEOPLE, raftProblem, roleOf, trouble, type Move, type Person, type Role
 
 /** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
 const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
+/** Half the Cast off button's height at the standard text size: 8 points of padding and 2 of border above and below, and two lines of 17 and 12 points at line height 1.15. */
+const CAST_OFF_HALF = (2 * 8 + 2 * 2 + 1.15 * (17 + 12)) / 2;
+/**
+ * The Cast off button's top edge, mid-screen: where it stands at the standard text size, its middle on `pinAboveButtons`.
+ * Its words grow with the player's text size setting, and it is pinned by this edge, so it grows down into the empty
+ * canal, between the undo buttons and Hint. Grown about its middle, it reached up over the raft and hid the people aboard
+ * (on a 667 by 375 iPhone at the largest size only the daughters' heads showed above it).
+ */
+const pinCastOffTop = (el: unknown, cam: unknown, size: { width: number; height: number }) => {
+  const [x, y] = pinAboveButtons(el, cam, size);
+  // On a whole point: a part of one left the browser's own in-view ratio a hair under 1 for a button well inside the window.
+  return [x, Math.round(y - CAST_OFF_HALF)];
+};
 
 const CROSS_MS = 2300;
 const HOP_MS = 520;
@@ -416,17 +429,23 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </Clickable>
         {/* Only the button itself takes taps: the box drei wraps round it is larger, and lay over the raft on a small phone. */}
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
+          <Html calculatePosition={pinCastOffTop} zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
             <button
               onClick={castOff}
-              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' and ')}`}`}
+              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus". It names the
+              // riders as their name labels do to VoiceOver ("First daughter", "Second son"), so two of a kind aboard
+              // are told apart; the button's own words keep the short names written on the labels.
+              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => SPOKEN[p]).join(' and ')}`}`}
               style={{
                 pointerEvents: 'auto',
                 fontFamily: 'Fredoka, system-ui, sans-serif',
                 fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                // Grows with the player's text size setting, as the shell's buttons and level 3's jug buttons do
+                // (--text-grow on <html>, apps/web/src/textSize.ts; 1 at the standard size and on the website).
+                fontSize: 'calc(17px * var(--text-grow, 1))',
+                // Grown, a little less room above and below the words (8 points at the standard size, 4 at the
+                // largest), so the button ends above the hint's words at the bottom of a 667 by 375 iPhone.
+                padding: 'calc(8px - 4px * (var(--text-grow, 1) - 1)) 16px',
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded.length === 0 ? 'linear-gradient(#ffffff,#e7dccb)' : pending ? 'linear-gradient(#ffd1d1,#f59e9e)' : 'linear-gradient(#ffe08a,#f4b03e)',
@@ -435,11 +454,14 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 textAlign: 'center',
-                lineHeight: 1.15,
+                // 1.15 at the standard size, 1.05 at the largest, for the same reason.
+                lineHeight: 'calc(1.15 - 0.1 * (var(--text-grow, 1) - 1))',
+                // Centred on the screen's middle; its top edge is pinned (`pinCastOffTop`).
+                transform: 'translateX(-50%)',
               }}
             >
               {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
-              <div style={{ opacity: 0.75, fontSize: 12, fontWeight: 600 }}>
+              <div style={{ opacity: 0.75, fontSize: 'calc(12px * var(--text-grow, 1))', fontWeight: 600 }}>
                 {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
                     tell blue from yellow, pink and gold look the same. A press still gives the reason. */}
                 {loaded.length === 0 ? 'tap people to board' : `${pending ? `✕ ${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`}
