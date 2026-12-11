@@ -13,8 +13,8 @@ vi.mock('react', async (original) => ({
 vi.mock('@react-three/fiber', () => ({ useFrame: () => {} }));
 
 import { HintHalo } from './HintHalo';
-import { edgedBandGeometry, HintRing } from './HintRing';
-import { HINT_EDGE, HINT_GOLD, HINT_LABEL_STYLE, RING_OPACITY, haloBands, hintLabelReach, ringBands } from './hintMark';
+import { dashedBandGeometry, edgedBandGeometry, HintRing } from './HintRing';
+import { HINT_EDGE, HINT_GOLD, HINT_LABEL_STYLE, PICK_DASH_MIN, RING_OPACITY, haloBands, hintLabelReach, pickDashes, ringBands } from './hintMark';
 
 interface El {
   type: unknown;
@@ -99,6 +99,113 @@ describe("the hint ring's band", () => {
     const seen = reach(edgedBandGeometry(0.43, 0.56, 0.035, HINT_GOLD, 4, Math.PI / 4));
     // Corners lie further out than the sides by 1 / cos(45 degrees).
     expect(seen.get(HINT_EDGE)!.to).toBeCloseTo(0.56 + 0.035 * Math.SQRT2, 5);
+  });
+});
+
+/**
+ * What a ring's geometry draws at a point of its flat plane: the colour of the piece there, or null for nothing.
+ * A ray straight down through the point, as the camera would see it from above.
+ */
+function colourAt(geometry: THREE.BufferGeometry, x: number, y: number): string | null {
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  mesh.updateMatrixWorld();
+  const hits: THREE.Intersection[] = [];
+  THREE.Mesh.prototype.raycast.call(mesh, new THREE.Raycaster(new THREE.Vector3(x, y, 5), new THREE.Vector3(0, 0, -1)), hits);
+  if (!hits.length) return null;
+  const col = geometry.getAttribute('color');
+  const i = hits[0].face!.a;
+  return '#' + new THREE.Color(col.getX(i), col.getY(i), col.getZ(i)).getHexString();
+}
+
+/** Walk once round the middle of a ring's band, in small steps: what each step shows, run together. */
+function roundTheMiddle(ring: El, radius: number, steps = 720) {
+  const b = ringBands(radius);
+  const mid = (b.inner + b.outer) / 2;
+  const geometry = ring.props.geometry as THREE.BufferGeometry;
+  const runs: { colour: string | null; length: number }[] = [];
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2 + 1e-4;
+    const colour = colourAt(geometry, Math.cos(a) * mid, Math.sin(a) * mid);
+    const last = runs[runs.length - 1];
+    if (last && last.colour === colour) last.length += (Math.PI * 2 * mid) / steps;
+    else runs.push({ colour, length: (Math.PI * 2 * mid) / steps });
+  }
+  // The walk starts in the middle of a run: join its two ends.
+  if (runs.length > 1 && runs[0].colour === runs[runs.length - 1].colour) runs[0].length += runs.pop()!.length;
+  return runs;
+}
+
+describe("a picked ring and Hint's ring differ by shape, not by colour alone", () => {
+  // The rings the levels draw for a pick: green round a jug, a seat or a bunny's burrow (levels 1 to 3, 5 to 11, 34).
+  const PICKS = [
+    { level: 'boat seat (1, 2, 6, 7, 9, 11)', radius: 0.45, color: '#7ee0b0' },
+    { level: 'raft seat (11)', radius: 0.36, color: '#7ee0b0' },
+    { level: 'jug (3)', radius: 0.62, color: '#7ee0b0' },
+    { level: 'bank (5)', radius: 0.7, color: '#7ee0b0' },
+    { level: 'flask (8)', radius: 0.82, color: '#7ee0b0' },
+    { level: 'pillar (10)', radius: 1.25, color: '#7ee0b0' },
+    { level: 'burrow (34)', radius: 0.48, color: '#7ee08a' },
+  ];
+
+  it("Hint's gold ring is whole: its colour runs all the way round", () => {
+    for (const radius of [0.52, 0.55, 0.6, 0.95, 1.4]) {
+      const ring = meshesOf(HintRing({ position: [0, 0, 0], radius }))[0];
+      expect(ring.props.userData).toMatchObject({ hintOwn: true, dashed: false });
+      expect(roundTheMiddle(ring, radius), `radius ${radius}`).toEqual([{ colour: HINT_GOLD, length: expect.any(Number) }]);
+    }
+  });
+
+  it('a ring Hint wears in another colour (level 12) is whole too', () => {
+    const ring = meshesOf(HintRing({ position: [0, 0, 0], radius: 0.4, color: '#7ec8ff', hint: true }))[0];
+    expect(ring.props.userData).toMatchObject({ hintOwn: true, dashed: false });
+    expect(roundTheMiddle(ring, 0.4)).toHaveLength(1);
+  });
+
+  it('a picked ring is broken into pieces with open gaps, each piece dark-edged at both ends', () => {
+    for (const { level, radius, color } of PICKS) {
+      const ring = meshesOf(HintRing({ position: [0, 0, 0], radius, color }))[0];
+      expect(ring.props.userData, level).toMatchObject({ hintOwn: false, dashed: true });
+      const runs = roundTheMiddle(ring, radius);
+      const pieces = runs.filter((r) => r.colour === color);
+      const gaps = runs.filter((r) => r.colour === null);
+      expect(pieces.length, level).toBe(pickDashes(radius).count);
+      expect(pieces.length, level).toBeGreaterThanOrEqual(PICK_DASH_MIN);
+      expect(gaps.length, level).toBe(pieces.length);
+      // Colour, dark end, open gap, dark end, colour, ... and nothing else.
+      for (let i = 0; i < runs.length; i++) {
+        const here = runs[i].colour;
+        const next = runs[(i + 1) % runs.length].colour;
+        if (here === color || here === null) expect(next, `${level}: after ${here}`).toBe(HINT_EDGE);
+      }
+      const b = ringBands(radius);
+      const width = b.outer - b.inner;
+      // A gap is open most of a band's width, and a piece is longer than its gap: it reads as dashes, not as dots.
+      for (const g of gaps) expect(g.length, `${level}: gap`).toBeGreaterThanOrEqual(width * 0.7);
+      for (const p of pieces) expect(p.length, `${level}: piece`).toBeGreaterThan(Math.max(...gaps.map((g) => g.length)));
+    }
+  });
+
+  it("the picked ring's band is as wide as Hint's, with the same dark edge inside and outside", () => {
+    for (const { level, radius, color } of PICKS) {
+      const b = ringBands(radius);
+      const d = pickDashes(radius);
+      const seen = reach(dashedBandGeometry(b.inner, b.outer, b.edge, color, d.count, d.gap));
+      expect([...seen.keys()].sort(), level).toEqual([HINT_EDGE, color].sort());
+      expect(seen.get(color)!.from, level).toBeCloseTo(b.inner, 5);
+      expect(seen.get(color)!.to, level).toBeCloseTo(b.outer, 5);
+      expect(seen.get(HINT_EDGE)!.from, level).toBeCloseTo(b.inner - b.edge, 5);
+      expect(seen.get(HINT_EDGE)!.to, level).toBeCloseTo(b.outer + b.edge, 5);
+    }
+  });
+
+  it('a picked ring has a piece straight in front of what it is round', () => {
+    for (const { level, radius, color } of PICKS) {
+      const ring = meshesOf(HintRing({ position: [0, 0, 0], radius, color }))[0];
+      const b = ringBands(radius);
+      const mid = (b.inner + b.outer) / 2;
+      // The ring is laid flat (turned -90 degrees about x): its -y is the side towards the camera.
+      expect(colourAt(ring.props.geometry, 0, -mid), level).toBe(color);
+    }
   });
 });
 
