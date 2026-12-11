@@ -59,4 +59,12 @@ describe('Leapfrog Lagoon', () => {
   it('wins when the teams have swapped', () => {
     expect(rules.status(GOAL).kind).toBe('won');
   });
+
+  // Green and orange look alike to a player who can't tell red from green: the words name each team's badge too.
+  it('names each frog by its badge as well as its colour, in hints and on the rules card', () => {
+    expect(rules.describeMove({ from: 2 }, START)).toBe('The flowered green frog on pad 3 hops right');
+    expect(rules.describeMove({ from: 4 }, 'GG.GOOO')).toBe('The crowned orange frog on pad 5 leaps left over the flowered green frog');
+    expect(rules.describeMove({ from: 2 }, 'GGGO.OO')).toBe('The flowered green frog on pad 3 leaps right over the crowned orange frog');
+    expect(level.instructions[0]).toBe('Three green frogs with flowers and three orange frogs with crowns want to swap sides of the lagoon.');
+  });
 });

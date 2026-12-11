@@ -224,8 +224,9 @@ for (const size of GROWN) {
 
     test('the rules, win and loss cards fit, and their buttons stay in view', async ({ page }) => {
       test.skip(appBuild(), 'website build with ?debug');
-      // The longest rules (level 7), and a level with two columns of words (level 12).
-      for (const id of ['jealous-couples', 'twelve-coins']) {
+      // The longest rules (level 7), a level with two columns of words (level 12), and level 13, whose frogs are named
+      // by their badges as well as their colours.
+      for (const id of ['jealous-couples', 'twelve-coins', 'leapfrog-lagoon']) {
         const level = LEVELS.find((l) => l.dir.endsWith(id))!;
         await page.goto(`?all&debug&quality=low#/level/${level.id}`);
         await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();
