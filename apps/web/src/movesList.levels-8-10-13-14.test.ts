@@ -108,7 +108,9 @@ describe.each(LEVELS.map((l) => [l.number, l] as const))('the moves list on leve
         expect(l).not.toMatch(OTHER_BUTTONS);
         // No letters read out one by one ("8 L"), no signs read aloud ("up arrow"), no brackets.
         expect(l).not.toMatch(/\d L\b|[()⬆⬇⬅➡←→↑↓]/);
-        expect(l.length, l).toBeLessThanOrEqual(60);
+        // Levels 13 and 23 name each frog by its badge as well as its colour ("the crowned orange frog"), for a player
+        // who can't tell green from orange: a leap is up to 73 letters, still short of level 21's and 29's 86.
+        expect(l.length, l).toBeLessThanOrEqual(number === 13 || number === 23 ? 75 : 60);
       }
     }
   });
@@ -162,9 +164,9 @@ describe('the words, as written out by hand', () => {
   it('level 13: every pad by its number, and the hint\'s own words on the buttons', () => {
     const r = leapfrogLagoon.rules;
     expect(r.describeState!(r.initialState)).toBe('Pads 1 to 7: green, green, green, empty, orange, orange, orange.');
-    expect(words(leapfrogLagoon, r.initialState)).toEqual(['The green frog on pad 3 hops right', 'The orange frog on pad 5 hops left']);
+    expect(words(leapfrogLagoon, r.initialState)).toEqual(['The flowered green frog on pad 3 hops right', 'The crowned orange frog on pad 5 hops left']);
     const s = r.apply(r.initialState, { from: 2 });
-    expect(words(leapfrogLagoon, s)).toEqual(['The green frog on pad 2 hops right', 'The orange frog on pad 5 leaps left over the green frog']);
+    expect(words(leapfrogLagoon, s)).toEqual(['The flowered green frog on pad 2 hops right', 'The crowned orange frog on pad 5 leaps left over the flowered green frog']);
   });
 
   it('level 14: each row left to right, and the taps left', () => {
