@@ -171,6 +171,60 @@ class GameViewController: CAPBridgeViewController {
         launchCover = nil
         loadingWatch = nil
         UIView.animate(withDuration: 0.3, animations: { cover.alpha = 0 }, completion: { _ in cover.removeFromSuperview() })
+
+        probeForSmartInvertTest()
+    }
+
+    // MARK: TEST ONLY (branch test/smart-invert-JBSTL), never for merging.
+    // Launch arguments: -probeHash '#/level/x' opens that screen; -probeVariant none|canvas|canvasinv|native tries a
+    // way to keep the 3D view true under Smart Invert. Writes what UIKit and the page say to Documents/probe.txt.
+    private func probeForSmartInvertTest() {
+        guard let webView = webView else { return }
+        let args = UserDefaults.standard
+        let hash = args.string(forKey: "probeHash") ?? ""
+        let variant = args.string(forKey: "probeVariant") ?? "none"
+        if variant == "native" { webView.accessibilityIgnoresInvertColors = true }
+        var css = ""
+        if variant == "canvas" { css = "@media (inverted-colors: inverted){canvas{filter:invert(1) hue-rotate(180deg)}}" }
+        if variant == "canvasinv" { css = "@media (inverted-colors: inverted){canvas{filter:invert(1)}}" }
+        let setup = """
+            (function(){
+              var css = '\(css)';
+              if (css) { var s = document.createElement('style'); s.id = 'probe-style'; s.textContent = css; document.head.appendChild(s); }
+              var h = '\(hash)';
+              if (h && location.hash !== h) location.hash = h;
+              return 'set';
+            })()
+            """
+        webView.evaluateJavaScript(setup, completionHandler: nil)
+        for delay in [1.0, 15.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak webView] in
+                guard let webView = webView else { return }
+                let read = """
+                    JSON.stringify({inverted: matchMedia('(inverted-colors: inverted)').matches,
+                      invertedNone: matchMedia('(inverted-colors: none)').matches,
+                      dark: matchMedia('(prefers-color-scheme: dark)').matches,
+                      hash: location.hash, canvases: document.querySelectorAll('canvas').length,
+                      canvasFilter: (document.querySelector('canvas') ? getComputedStyle(document.querySelector('canvas')).filter : null),
+                      imgs: document.querySelectorAll('img').length, w: innerWidth, h: innerHeight})
+                    """
+                webView.evaluateJavaScript(read) { result, error in
+                    let line = "t=\(delay) variant=\(variant) uikitInvert=\(UIAccessibility.isInvertColorsEnabled) ignores=\(webView.accessibilityIgnoresInvertColors) page=\(result ?? "nil") error=\(error.map { String(describing: $0) } ?? "none")\n"
+                    NSLog("SMARTINVERT %@", line)
+                    self?.appendProbe(line)
+                }
+            }
+        }
+    }
+
+    private func appendProbe(_ line: String) {
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let file = dir.appendingPathComponent("probe.txt")
+        if let h = try? FileHandle(forWritingTo: file) {
+            h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close()
+        } else {
+            try? line.data(using: .utf8)!.write(to: file)
+        }
     }
 
     // Full-screen game: no status bar. The page keeps clear of the notch and the home bar
