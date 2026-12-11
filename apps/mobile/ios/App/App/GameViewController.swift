@@ -184,6 +184,7 @@ class GameViewController: CAPBridgeViewController {
         let hash = args.string(forKey: "probeHash") ?? ""
         let variant = args.string(forKey: "probeVariant") ?? "none"
         if variant == "native" { webView.accessibilityIgnoresInvertColors = true }
+        if args.bool(forKey: "probeSetInvert") { setSmartInvertForTest() }
         var css = ""
         if variant == "canvas" { css = "@media (inverted-colors: inverted){canvas{filter:invert(1) hue-rotate(180deg)}}" }
         if variant == "canvasinv" { css = "@media (inverted-colors: inverted){canvas{filter:invert(1)}}" }
@@ -215,6 +216,22 @@ class GameViewController: CAPBridgeViewController {
                 }
             }
         }
+    }
+
+    /// TEST ONLY: turns Smart Invert on as the Settings app does, through the system's accessibility library.
+    private func setSmartInvertForTest() {
+        typealias Setter = @convention(c) (Bool) -> Void
+        typealias Getter = @convention(c) () -> Bool
+        var said = "setSmartInvert:"
+        guard let lib = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else {
+            appendProbe("\(said) dlopen failed \(String(cString: dlerror()))\n"); return
+        }
+        if let get = dlsym(lib, "_AXSInvertColorsEnabled") { said += " before=\(unsafeBitCast(get, to: Getter.self)())" }
+        if let set = dlsym(lib, "_AXSInvertColorsSetEnabled") {
+            unsafeBitCast(set, to: Setter.self)(true); said += " set"
+        } else { said += " no _AXSInvertColorsSetEnabled" }
+        if let get = dlsym(lib, "_AXSInvertColorsEnabled") { said += " after=\(unsafeBitCast(get, to: Getter.self)())" }
+        appendProbe(said + "\n")
     }
 
     private func appendProbe(_ line: String) {
