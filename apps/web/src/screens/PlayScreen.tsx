@@ -18,7 +18,7 @@ import { SceneGuard, sceneWaitMs } from '../components/SceneGuard';
 import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, UndoIcon } from '../components/Icons';
 import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
-import { returnFocus } from '../focusReturn';
+import { firstFocusable, placeFocus, returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
 import { fitFor } from '../cameraFit';
 import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLeave';
@@ -153,6 +153,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   const hintPlaces = useMemo(() => hintPlaceNames(hintText ?? ''), [hintText]);
   hintNamed.current = () => (stage.current ? namedBoxes(stage.current, hintPlaces) : []);
   useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar, hintNamed);
+  // The hint's Close takes the toast away, and the focus with it. VoiceOver goes on from Hint, where the player
+  // asked for it, not from the top of the screen; Rules if Hint can't be used now. A tap shows no ring (focusReturn.ts).
+  const closeHint = () => {
+    setHintText(null);
+    const to = firstFocusable(playRoot.current, [HINT_BUTTON, RULES_BUTTON]);
+    if (to) placeFocus(to);
+  };
   const { quality, sound, toggleSound } = useSettings();
   const look = WORLDS[level.world];
   const stars = s.status.kind === 'won' ? starsFor(moveCount, level.bestMoves, s.hintsUsed) : 0;
@@ -420,7 +427,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
                   `hint-toast-pad`, `hint-close`). Its pad for a finger is 44 points all the same (`touch-44`). Its cross is drawn
                   by CSS, so the toast's words are its whole text, for VoiceOver's live reading too. Only this button
                   takes a touch: the rest of the toast lets touches through to the scene. */}
-              <motion.button type="button" aria-label="Close" onClick={() => setHintText(null)} exit={{ pointerEvents: 'none' }} className="touch-44 hint-close pointer-events-auto absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-full bg-amber-950/15 leading-none text-amber-950 after:content-['✕']" />
+              <motion.button type="button" aria-label="Close" onClick={closeHint} exit={{ pointerEvents: 'none' }} className="touch-44 hint-close pointer-events-auto absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-full bg-amber-950/15 leading-none text-amber-950 after:content-['✕']" />
             </div>
           </motion.div>
         )}
@@ -552,6 +559,8 @@ function MoreMark({ testid, shown, howTo }: { testid: string; shown: boolean; ho
 
 /** The play screen's Rules button: where the focus goes from a closing card when nothing better is there. */
 const RULES_BUTTON = 'button[aria-label="Rules"]';
+/** The play screen's Hint buttons (one of them shows, by the screen's shape): where the focus goes from the hint's Close. */
+const HINT_BUTTON = 'button[aria-label="Hint"]';
 
 /**
  * A card over the scene. It never grows past the screen: the body scrolls inside the card when it must,
