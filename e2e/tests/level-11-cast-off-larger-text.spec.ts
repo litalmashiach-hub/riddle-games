@@ -7,7 +7,8 @@ import { expect, passRulesCard, seedProgress, test } from './fixtures';
  * Level 11's Cast off button (levels/11-family-crossing/src/Scene.tsx) follows the player's text size setting
  * (docs/larger-text.md): its words, "Cast off ➜" and the crew under it, "✕ can’t go" included, grow with the words,
  * as level 3's jug buttons do. Grown, it keeps its top edge where it stands at the standard size and grows down into
- * the empty canal, so it never reaches up over the raft and the people aboard. At every size and iPhone held
+ * the empty canal, so it never reaches up over the raft and the people aboard. (That the hint's words at the bottom
+ * then cover no part of it is checked by larger-text.spec.ts, for every level that pins a button there.) At every size and iPhone held
  * sideways, the smallest (667 by 375) too, the longest crew ("✕ can’t go: Daughter + Daughter") is one line, the
  * button is whole on the screen, its words are whole, and it lies over no other button: not Hint, not the undo
  * buttons, not a name label.
@@ -24,7 +25,7 @@ const SIZES = [
   { name: 'the largest size', body: SYSTEM_BODY.ax5, grow: '2' },
 ];
 
-/** Where the button's top edge stands at the standard size: the middle the scene pins it to, less half its height. */
+/** Where the button's top edge stands: the middle the scene pinned it to at the standard size, less half its height then. */
 const standardTop = (height: number) => height - 62 - height * 0.13 - (2 * 8 + 2 * 2 + 1.15 * (17 + 12)) / 2;
 
 /** Presses a name label as VoiceOver would: focus on it, then Enter. */

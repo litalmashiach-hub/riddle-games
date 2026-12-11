@@ -167,10 +167,12 @@ need another layout then. At the standard size every one of them is as before.
 - **Hint, sideways on a phone:** the toast keeps clear of the grown Hint button in the right corner.
 - **Level 11's Cast off button** (`levels/11-family-crossing/src/Scene.tsx`): its words ("Cast off ➜" and the crew
   under it, "✕ can’t go" included) grow with the words, though it is laid over the 3D scene, as it is the level's
-  control and the only place the crew is written out. It keeps its top edge where it stands at the standard size and
-  grows down into the empty canal, between the undo buttons and Hint: grown about its middle, it reached up over the
-  raft and hid the people aboard. At the largest size on a 667 by 375 iPhone the longest crew ("✕ can’t go: Daughter +
-  Daughter") still fits on one line, 8 points clear of Hint. `e2e/tests/level-11-cast-off-larger-text.spec.ts` checks it.
+  control and the only place the crew is written out. It is pinned by its top edge, where it stands at the standard
+  size, and grows down into the empty canal, between the undo buttons and Hint: grown about its middle, it reached up
+  over the raft and hid the people aboard. Grown, it has a little less room above and below its words (padding 8
+  points at the standard size, 4 at the largest; line height 1.15 down to 1.05), so that on a 667 by 375 iPhone at the
+  largest size it still ends above the hint's words at the bottom of the screen. There the longest crew ("✕ can’t go:
+  Daughter + Daughter") still fits on one line, 8 points clear of Hint. `e2e/tests/level-11-cast-off-larger-text.spec.ts` checks it.
 
 ## What does not grow
 
