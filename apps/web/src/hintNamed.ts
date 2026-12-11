@@ -159,8 +159,10 @@ export function namedBoxes(stage: StageView, names: PlaceName[], board = false):
     const box = pageBox(points, world, camera, page);
     if (box) out.push(box);
   });
-  // The board as measured (`boardBoxes`), where it is asked for and the level gives no pieces of its own.
-  if (board && !out.some((b) => b.spare)) out.push(...boardBoxes(stage));
+  // The board as measured (`boardBoxes`), where it is asked for: beside the pieces a level gives itself, if any. Those
+  // stood in for what the player taps and fell short of it: level 22's pancakes take taps a little past their drum,
+  // and on an iPad the words stood over those edges.
+  if (board) out.push(...boardBoxes(stage));
   return out;
 }
 
@@ -212,7 +214,8 @@ const IDENTITY = new THREE.Matrix4();
  * At the largest text sizes on an iPhone the toast at the bottom lay over the board's front: the jug in level 3, the
  * ice hole in levels 15 and 24, the front crystals and their column numbers in 17 and 26, the islets in 20, both blue
  * crickets in 21, the stumps in 33. A level that says itself where its pieces are (a `HintSpare`, or labels that say
- * `spare`: levels 18, 22, 27, 29 and 34) keeps its own say: `namedBoxes` asks for these only where it found none.
+ * `spare`: levels 18, 22, 27, 29 and 34) has its board measured all the same, its own boxes counted with it: they fell
+ * short of what the player taps (level 22's pancakes on an iPad, level 34's burrows).
  *
  * So that the boxes hold still while nothing moves (the toast keeps its place while they do, hintPlace.ts `seatHolds`):
  * a mesh that has been seen to turn or swell counts as the ball round it, which a turn doesn't change; a thing inside

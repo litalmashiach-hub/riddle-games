@@ -389,9 +389,10 @@ export const COVER_WORTH = 0.1;
  *    over them), or between two of those (a corner control and the pieces, at the bottom). Larger words
  *    beside the pieces read better than small ones under them: the player chose that size.
  * 2. Where none is clear of the pieces: the place, clear of all of `hard`, that covers the least of them (`seatLeast`).
- *    `low`, for the board as measured (hintNamed.ts, `boardBoxes`): only at the bottom, where the toast belongs.
- *    Lifted, the place that covers the least of a board that fills an iPad's screen lay over its middle (level 15's
- *    ice at 1024 by 768), where the play is; at the bottom it covers the board's near rim at most. Here the lanes
+ *    `low`, for the board as measured (hintNamed.ts, `boardBoxes`): in its whole room only at the bottom, where the
+ *    toast belongs; lifted only in a lane. Lifted in its whole room, the place that covers the least of a board that
+ *    fills an iPad's screen lay over its middle (level 15's ice at 1024 by 768), where the play is; at the bottom it
+ *    covers the board's near rim at most. Here the lanes
  *    beside each piece count too, not only those beside the pieces as one block, and a cover is the share of each
  *    piece hidden (`coverOf`): on an iPad the toast stands beside the arrows over the ice's rim, its words whole.
  *
@@ -453,8 +454,10 @@ export function seatSpare(
  * Of the places `seatSpare` looks at, clear of all of `hard` and whole under `highest`, the one that covers the least
  * of `spares`: in its whole room or in one of `lanes` (at most `SPARE_LINES` lines there), at the bottom or lifted
  * over `hard`, at any size from `size` down to `floor`. A cover is the share of each piece the toast hides, added up
- * (`coverOf`). Of equals, the one found first: the larger words, then the whole room, then the bottom. `low`: at the
- * bottom only. Null where none is clear of `hard`.
+ * (`coverOf`). Of equals, the one found first: the larger words, then the whole room, then the bottom. `low`: in its
+ * whole room at the bottom only, so that it is never lifted across the middle of the board; in a lane it may be
+ * lifted (level 29's long hints in an iPad's smallest window, beside the board over the Hint button). Null where none
+ * is clear of `hard`.
  */
 export function seatLeast(
   measure: (size: number, lane: Lane | null) => Laid,
@@ -473,7 +476,7 @@ export function seatLeast(
     for (const lane of [null, ...lanes(s)]) {
       const laid = measure(s, lane);
       if (lane && laid.lines > SPARE_LINES) continue;
-      for (const lift of new Set(low ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
+      for (const lift of new Set(low && !lane ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
         const p = { lift, shift: 0 };
         if (laid.own.top - lift < highest || !clearOf(laid.own, p, lane ? apart : hard)) continue;
         const cover = coverOf(laid.own, p, spares);
