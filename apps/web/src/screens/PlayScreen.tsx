@@ -22,7 +22,7 @@ import { returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
 import { fitFor } from '../cameraFit';
 import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLeave';
-import { useTextGrown } from '../textSize';
+import { currentTextGrowth, useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { useHowToPlace } from '../rulesPlace';
 import { HINT_SLIDE, useLiftClear, type NamedBox } from '../hintPlace';
@@ -151,7 +151,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   const stage = useRef<StageView | null>(null);
   const hintNamed = useRef<(() => NamedBox[]) | null>(null);
   const hintPlaces = useMemo(() => hintPlaceNames(hintText ?? ''), [hintText]);
-  hintNamed.current = () => (stage.current ? namedBoxes(stage.current, hintPlaces) : []);
+  // Grown, the toast also keeps off the board as measured, where a place allows it (hintNamed.ts, `boardBoxes`): at
+  // the standard size it is one line at the bottom, and is placed as before.
+  hintNamed.current = () => (stage.current ? namedBoxes(stage.current, hintPlaces, currentTextGrowth() > 1) : []);
   useLiftClear(!!hintText, hintAsks, hintPill, playRoot, topBar, bottomBar, hintNamed);
   const { quality, sound, toggleSound } = useSettings();
   const look = WORLDS[level.world];
@@ -664,14 +666,15 @@ function HintEyes({ into }: { into: React.RefObject<StageView | null> }) {
   const scene = useThree((st) => st.scene);
   const camera = useThree((st) => st.camera);
   const gl = useThree((st) => st.gl);
+  const get = useThree((st) => st.get);
   useEffect(() => {
-    const view = { scene, camera, canvas: gl.domElement };
+    const view = { scene, camera, canvas: gl.domElement, taps: () => get().internal.interaction };
     into.current = view;
     // Only its own: a canvas built anew after a fault may have set its view before this one is cleared away.
     return () => {
       if (into.current === view) into.current = null;
     };
-  }, [into, scene, camera, gl]);
+  }, [into, scene, camera, gl, get]);
   return null;
 }
 

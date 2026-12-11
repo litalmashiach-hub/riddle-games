@@ -714,8 +714,9 @@ export function useLiftClear(
         // mark that bobs with its piece can't make the toast hop from place to place. While things move (the
         // player turns the scene under the toast), it looks for a new place at most every `SEEK_EVERY`.
         const boxes = named?.current?.() ?? [];
-        // The pieces a level asks the words to keep off, though they don't name them (`HintSpare`: levels 22 and 29).
-        // Where a level gives none, as all the others, everything below is as it was before they counted.
+        // The pieces a level asks the words to keep off, though they don't name them (`HintSpare`: levels 22 and 29),
+        // or, grown, the board as measured (hintNamed.ts, `boardBoxes`). Where there are none (every level at the
+        // standard size but those), everything below is as it was before they counted.
         const spares = boxes.filter((n) => n.spare);
         const names = spares.length ? boxes.filter((n) => !n.spare) : boxes;
         // Hint's own marks and the numbers its words name, without the boxes levels give for other named things.
