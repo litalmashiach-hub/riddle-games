@@ -101,13 +101,13 @@ export const rules: RiddleRules<State, Move> = {
     return s.boat === 'L' ? `Take ${describeGroup(m.riders)} across` : `Bring ${describeGroup(m.riders)} back`;
   },
 
-  // Spoken after every move: how many of each are on each bank, and where the boat is.
+  // Spoken after every move: how many of each are on each bank, and where the barge is ("barge", as the rules card and the scene say).
   describeState(s) {
     const WORDS = ['', 'one', 'two', 'three'];
     const bank = (side: Side) => {
       const { explorers: e, guardians: g } = countOn(s, side);
       const who = [
-        s.boat === side ? 'the boat' : null,
+        s.boat === side ? 'the barge' : null,
         e ? `${WORDS[e]} ${e === 1 ? 'explorer' : 'explorers'}` : null,
         g ? `${WORDS[g]} ${g === 1 ? 'guardian' : 'guardians'}` : null,
       ].filter(Boolean) as string[];

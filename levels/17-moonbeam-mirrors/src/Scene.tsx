@@ -274,10 +274,14 @@ function TurnsBadge({ left }: { left: number }) {
   }, []);
   if (!ready) return null;
   const low = left <= 2;
+  const words = left > 0 ? `${left} ${left === 1 ? 'turn' : 'turns'} until moonset` : 'The moon has set';
   return (
     <Html position={[0, 0.25, cellZ(-1.05)]} zIndexRange={[4, 0]} style={{ pointerEvents: 'none', transform: 'translate(-50%, calc(-100% - 4px))' }}>
+      {/* Named for VoiceOver by its words alone: not "crescent moon" before them. */}
       <div
         data-testid="moonset-badge"
+        role="img"
+        aria-label={words}
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
@@ -292,7 +296,7 @@ function TurnsBadge({ left }: { left: number }) {
           transition: 'background .3s',
         }}
       >
-        {left > 0 ? `🌙 ${left} ${left === 1 ? 'turn' : 'turns'} until moonset` : '🌙 The moon has set'}
+        {`🌙 ${words}`}
       </div>
     </Html>
   );

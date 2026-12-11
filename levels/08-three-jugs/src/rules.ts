@@ -62,9 +62,17 @@ export const rules: RiddleRules<State, Move> = {
 
   // Spoken after every pour: what each flask holds. "8 litre flask: 3 litres. 5 litre flask: 5 litres, full. 3 litre flask: empty."
   describeState(s) {
-    return FLASKS.map((f) => `${CAPACITY[f]} litre flask: ${s[f] === 0 ? 'empty' : s[f] === CAPACITY[f] ? `${litres(s[f])}, full` : litres(s[f])}.`).join(' ');
+    return FLASKS.map((f) => `${flaskSpoken(f, s[f])}.`).join(' ');
   },
 };
+
+/**
+ * What one flask holds, as VoiceOver says it: "8 litre flask: 3 litres", "…: empty", "…: 5 litres, full". The state
+ * line says it after every pour, and the flask's plaque in the scene too, in place of its "3 / 8 L".
+ */
+export function flaskSpoken(f: Flask, n: number) {
+  return `${CAPACITY[f]} litre flask: ${n === 0 ? 'empty' : n === CAPACITY[f] ? `${litres(n)}, full` : litres(n)}`;
+}
 
 const SPOKEN: Record<Flask, string> = { 0: 'the 8 litre flask', 1: 'the 5 litre flask', 2: 'the 3 litre flask' };
 const litres = (n: number) => (n === 1 ? '1 litre' : `${n} litres`);

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefO
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
 import { BURP_MS, EMPTY_MS, GagFx, gagHoldsTaps, gagSound, type GagEvent, type GagKind } from './Gags';
-import { CAPACITY, FLASKS, GOAL, pourAmount, rules, type Flask, type Move, type State } from './rules';
+import { CAPACITY, FLASKS, GOAL, flaskSpoken, pourAmount, rules, type Flask, type Move, type State } from './rules';
 import { SkyLab } from './SkyLab';
 
 // ---- Timeline of one pour (ms from the tap) ----
@@ -410,6 +410,8 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
     if (!pill.current || !num.current || !cap.current) return;
     const goal = n === GOAL && f !== 2;
     num.current.textContent = String(n);
+    // Read by VoiceOver in place of "3 / 8 L", whose "L" it says as a letter.
+    pill.current.setAttribute('aria-label', flaskSpoken(f, n));
     pill.current.style.background = goal ? 'linear-gradient(#fff3c4,#ffc94a)' : 'linear-gradient(#ffffff,#e0e7ff)';
     pill.current.style.color = goal ? '#7c2d12' : '#312e81';
     // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more.
@@ -430,6 +432,7 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
       <Html transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
         <div
           ref={pill}
+          role="img"
           style={{
             width: 244,
             height: 80,

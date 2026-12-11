@@ -286,7 +286,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <>
           <ComicWord position={[here[0], 1.6, here[2]]} text="SPLASH!" color="#7fdcff" ink="#0b2e4a" size={40} />
           <Bubble position={[here[0] + 0.55, 0.85, here[2]]} tone="white">
-            Brrr! 🥶
+            Brrr! <span aria-hidden="true">🥶</span>
           </Bubble>
         </>
       )}

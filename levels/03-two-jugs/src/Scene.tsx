@@ -18,10 +18,10 @@ export { MOVE_MS };
 /** A short, friendly reason a move would do nothing. */
 function whyNot(s: State, m: Move, CAPACITY: Record<JugId, number>): string {
   const cap = CAPACITY[m.jug];
-  if (m.kind === 'fill') return `It's already full! ${cap} of ${cap} L 🌊`;
+  if (m.kind === 'fill') return `It's already full! ${cap} of ${cap} litres 🌊`;
   if (m.kind === 'empty') return "It's already empty! 🏜️";
   if (s[m.jug] === 0) return 'Nothing to pour! 🫗';
-  return `The ${CAPACITY[otherJug(m.jug)]} L jug is full! 🙅`;
+  return `The ${CAPACITY[otherJug(m.jug)]} litre jug is full! 🙅`;
 }
 
 const sameMove = (a: Move | null, b: Move | null) => !!a && !!b && a.kind === b.kind && a.jug === b.jug;
@@ -189,7 +189,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {celebrate && winner && (
         <>
           <Overlay position={[HOME[winner][0], HOME[winner][1] + DIMS[winner].h + 0.85, HOME[winner][2]]}>
-            <Pill tone="gold">{GOAL} L! 🎉</Pill>
+            {/* Spoken as "4 litres!": VoiceOver reads "L" as a letter, and the emoji by its name. */}
+            <Pill tone="gold"><span role="img" aria-label={`${GOAL} ${GOAL === 1 ? 'litre' : 'litres'}!`}>{GOAL} L! 🎉</span></Pill>
           </Overlay>
           <HintRing position={[HOME[winner][0], HOME[winner][1] + 0.03, HOME[winner][2]]} radius={DIMS[winner].r + 0.3} color="#ffd166" />
           <Sparkles count={40} scale={[1.2, 1.4, 1.2]} position={[HOME[winner][0], HOME[winner][1] + 0.6, HOME[winner][2]]} size={6} speed={0.8} color="#ffd166" />

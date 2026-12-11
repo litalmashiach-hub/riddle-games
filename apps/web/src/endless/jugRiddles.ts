@@ -134,10 +134,10 @@ export function riddleRun(seed: number): { seed: number; at(index: number): JugR
 }
 
 /**
- * "a 4 L jug", "an 8 L jug": the word before the number goes by how the number is said. Of the sizes a riddle can
+ * "a 4 litre jug", "an 8 litre jug": the word "litre" in full, as VoiceOver reads "L" as a letter; the word before the number goes by how the number is said. Of the sizes a riddle can
  * have, eight and eleven begin with a vowel sound (and so would eighteen, and the eighties).
  */
-export const aJug = (litres: number) => `${/^(8|11|18)/.test(String(litres)) ? 'an' : 'a'} ${litres} L jug`;
+export const aJug = (litres: number) => `${/^(8|11|18)/.test(String(litres)) ? 'an' : 'a'} ${litres} litre jug`;
 
 export const ENDLESS_ID = 'endless-jugs';
 export { ENDLESS_TAGLINE, ENDLESS_TITLE };

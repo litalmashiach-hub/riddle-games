@@ -330,7 +330,10 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
               <Dottie mood={won && !busy ? 'happy' : phase === 'huff' ? 'huff' : 'idle'} grump={over ? 0 : grump} scale={1.35} />
               {!over && left <= 12 && left > 0 && (
                 <Html position={[0, 1.45, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-                  <div style={pill(left <= 5)}>{left <= 5 ? `😤 ${left} slide${left > 1 ? 's' : ''} left!` : `Dottie is getting grumpy… ${left} left`}</div>
+                  <div style={pill(left <= 5)}>
+                    {/* The huffing face is a picture only: VoiceOver reads the words alone. */}
+                    {left <= 5 ? <><span aria-hidden="true">😤</span> {`${left} slide${left > 1 ? 's' : ''} left!`}</> : `Dottie is getting grumpy… ${left} left`}
+                  </div>
                   <style>{`@keyframes lj-throb{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}`}</style>
                 </Html>
               )}

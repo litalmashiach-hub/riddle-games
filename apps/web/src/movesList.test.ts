@@ -172,7 +172,7 @@ describe('the moves list, in words written out by hand', () => {
 
   it('level 6: explorers and guardians', () => {
     const r = explorers.rules;
-    expect(r.describeState!(r.initialState)).toBe('Near bank: the boat, three explorers and three guardians. Far bank: nobody.');
+    expect(r.describeState!(r.initialState)).toBe('Near bank: the barge, three explorers and three guardians. Far bank: nobody.');
     expect(moveChoices(r, r.initialState).map((c) => c.label)).toEqual([
       'Take two explorers across',
       'Take an explorer and a guardian across',
@@ -181,11 +181,11 @@ describe('the moves list, in words written out by hand', () => {
       'Take one guardian across',
     ]);
     expect(playByLabels(r, ['Take two guardians across', 'Bring one guardian back'], 'crossings')).toEqual([
-      'Near bank: three explorers and one guardian. Far bank: the boat and two guardians.',
-      'Near bank: the boat, three explorers and two guardians. Far bank: one guardian.',
+      'Near bank: three explorers and one guardian. Far bank: the barge and two guardians.',
+      'Near bank: the barge, three explorers and two guardians. Far bank: one guardian.',
     ]);
     expect(playByLabels(r, ['Take two explorers across'], 'crossings')).toEqual([
-      'Near bank: one explorer and three guardians. Far bank: the boat and two explorers.',
+      'Near bank: one explorer and three guardians. Far bank: the barge and two explorers.',
     ]);
   });
 });

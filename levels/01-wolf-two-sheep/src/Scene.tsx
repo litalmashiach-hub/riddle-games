@@ -72,7 +72,8 @@ const wolfHome = slot('wolf', 'L');
 const inBoat = seat('L', 'L');
 /** Where the guide rings, and what it says, at the opening position (see GUIDE). */
 export const GUIDE_STEPS = {
-  wolf: { at: [wolfHome[0], wolfHome[1] + 0.6, wolfHome[2]], radius: 0.72, say: 'Tap the wolf' },
+  // A VoiceOver player can't tap the wolf: they hear the moves list's button that makes this move.
+  wolf: { at: [wolfHome[0], wolfHome[1] + 0.6, wolfHome[2]], radius: 0.72, say: 'Tap the wolf', spoken: 'Take the wolf across' },
   boat: { at: [boatX('L'), 0.35, 0], radius: 1.25, say: 'Tap the boat' },
   sheepOut: { at: [inBoat[0], inBoat[1] + 0.55, inBoat[2]], radius: 0.6, say: 'Take it out' },
 } satisfies Record<string, GuideStep>;
