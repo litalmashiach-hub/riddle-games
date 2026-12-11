@@ -11,18 +11,10 @@ import { Duck } from './Duck';
 import { oopsSound } from './audio';
 import { DIMS, FILL_BASE, HOME, MOVE_MS, PIER_LIP_X, PIER_Y, PIER_Z, PUMP_POS, type Anim } from './layout';
 import { canDo, JUGS, LEVEL_3, otherJug, type JugId, type JugSpec, type Move, type State } from './rules';
+import { PICK_UP_FIRST, whyNot, type Refusal } from './refusals';
 import { Butterflies, Cobbles, GoalSign, Pump, RiverTarget, Well } from './Yard';
 
 export { MOVE_MS };
-
-/** A short, friendly reason a move would do nothing. */
-function whyNot(s: State, m: Move, CAPACITY: Record<JugId, number>): string {
-  const cap = CAPACITY[m.jug];
-  if (m.kind === 'fill') return `It's already full! ${cap} of ${cap} litres 🌊`;
-  if (m.kind === 'empty') return "It's already empty! 🏜️";
-  if (s[m.jug] === 0) return 'Nothing to pour! 🫗';
-  return `The ${CAPACITY[otherJug(m.jug)]} litre jug is full! 🙅`;
-}
 
 const sameMove = (a: Move | null, b: Move | null) => !!a && !!b && a.kind === b.kind && a.jug === b.jug;
 
@@ -35,16 +27,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   /** The last move whose animation has played out, by its id in `anim` (see `settled` below). */
   const [settledId, setSettledId] = useState(0);
   /** A refused tap: which jug shakes "no", and the funny reason shown over it. */
-  const [oops, setOops] = useState<{ n: number; jug: JugId | null; at: number; text: string; where: Vec3 } | null>(null);
+  const [oops, setOops] = useState<{ n: number; jug: JugId | null; at: number; note: Refusal; where: Vec3 } | null>(null);
   useEffect(() => {
     if (!oops) return;
     const t = setTimeout(() => setOops(null), 1500);
     return () => clearTimeout(t);
   }, [oops]);
-  const refuse = (jug: JugId | null, text: string, where?: Vec3) => {
+  const refuse = (jug: JugId | null, note: Refusal, where?: Vec3) => {
     oopsSound();
     const w: Vec3 = where ?? (jug ? [HOME[jug][0], HOME[jug][1] + DIMS[jug].h + 0.75, HOME[jug][2]] : [0, 0, 0]);
-    setOops((o) => ({ n: (o?.n ?? 0) + 1, jug, at: performance.now(), text, where: w }));
+    setOops((o) => ({ n: (o?.n ?? 0) + 1, jug, at: performance.now(), note, where: w }));
   };
   const won = status.kind === 'won';
   const over = status.kind !== 'playing';
@@ -118,8 +110,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     }
     play(m);
   };
-  const atPump = () => (selected ? act({ kind: 'fill', jug: selected }) : refuse(null, 'Pick up a jug first! 🫙', [PUMP_POS[0], PUMP_POS[1] + 1.75, PUMP_POS[2]]));
-  const atRiver = () => (selected ? act({ kind: 'empty', jug: selected }) : refuse(null, 'Pick up a jug first! 🫙', [PIER_LIP_X + 0.3, PIER_Y + 1.1, PIER_Z]));
+  const atPump = () => (selected ? act({ kind: 'fill', jug: selected }) : refuse(null, PICK_UP_FIRST, [PUMP_POS[0], PUMP_POS[1] + 1.75, PUMP_POS[2]]));
+  const atRiver = () => (selected ? act({ kind: 'empty', jug: selected }) : refuse(null, PICK_UP_FIRST, [PIER_LIP_X + 0.3, PIER_Y + 1.1, PIER_Z]));
 
   // Hint: first point at the jug to pick up, then at where it goes.
   let hintAt: { p: Vec3; r: number } | null = null;
@@ -145,7 +137,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Duck anim={anim} capacity={CAPACITY} />
       {oops && (
         <Overlay key={oops.n} position={oops.where} zIndex={7}>
-          <Pill>{oops.text}</Pill>
+          {/* VoiceOver reads the words alone: the emoji is for the eye. */}
+          <Pill>
+            {oops.note.say} <span aria-hidden="true">{oops.note.emoji}</span>
+          </Pill>
         </Overlay>
       )}
 

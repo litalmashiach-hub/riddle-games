@@ -315,7 +315,7 @@ const CASES: Case[] = [
     level: 'bridge-five',
     what: 'Cross with nobody picked',
     say: 'Pick who crosses first',
-    tap: (taps) => taps.page.getByRole('button', { name: 'Tap 1 or 2 travellers' }).tap(),
+    tap: (taps) => taps.page.getByRole('button', { name: 'Pick 1 or 2 travellers' }).tap(),
   },
   {
     level: 'twelve-coins',
