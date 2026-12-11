@@ -1,5 +1,5 @@
 /**
- * TEST ONLY (throwaway branch test/voiceover-focus-BpMqj), never for merging.
+ * TEST ONLY (throwaway branch test/skip-guide-focus-FMkQw), never for merging.
  * Imported by main.tsx in the app build, before the game reads its saved data. It saves three stars on level 1
  * only, so the map opens on level 2 (the level the player is up to) and level 1's first-play guide is left unseen.
  * Then it puts up the focus probe: one unpainted element that names, in its accessibility label, where the web

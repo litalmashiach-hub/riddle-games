@@ -1,5 +1,5 @@
 /**
- * TEST ONLY (throwaway branch test/voiceover-focus-BpMqj), never for merging.
+ * TEST ONLY (throwaway branch test/skip-guide-focus-FMkQw), never for merging.
  * The focus probe. VoiceOver can't run in the simulator, so the UI test can't hear where its cursor goes. What it
  * can read is what the page itself does with the focus: WebKit hands a focus that the page moves to VoiceOver,
  * which then reads on from there. This element reports, as its accessibility label:

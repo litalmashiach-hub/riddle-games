@@ -122,7 +122,7 @@ final class FocusProbe: XCTestCase {
     Thread.sleep(forTimeInterval: 2)
     let skip = element(app, "Skip the guide")
     if skip.waitForExistence(timeout: 5) { skip.tap(); log("skipped the guide") }
-    step("level1-playing")
+    step("level1-playing", shot: true)
     _ = tap("Back to levels")
     step("after-back-level1", shot: true)
 
