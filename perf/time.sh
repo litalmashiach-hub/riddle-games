@@ -16,7 +16,8 @@ echo "launch: $(bid_of launch), update: $(bid_of update)"
 UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
-def ver(rt): return [int(x) for x in rt.split('iOS-')[-1].split('-')] if 'iOS-' in rt else [0]
+import re
+def ver(rt): m = re.search(r'iOS-(\d+)-(\d+)', rt); return [int(m.group(1)), int(m.group(2)), -len(rt)] if m else [0]
 for rt in sorted(d, key=ver, reverse=True):
   for x in d[rt]:
     if x['name']=='$NAME': print(x['udid']); sys.exit()")

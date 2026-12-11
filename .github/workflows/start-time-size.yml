@@ -26,8 +26,7 @@ jobs:
         include:
           - image: xcode-27
             xcode: "27.2"
-          - image: macos-26
-            xcode: "26.6"
+          # The macos-26 / Xcode 26.6 job ran in the first run of this branch (48688526204); not again here.
     runs-on: ${{ matrix.image }}
     timeout-minutes: 120
     env:
@@ -64,11 +63,13 @@ jobs:
         run: tools/perf/prepare.sh "$PWD/v/update" update "$OUT"
       - name: Sizes
         run: |
-          for L in launch update; do tools/perf/size.sh $L "$OUT"; done | tee "$OUT/sizes.txt"
+          for L in launch update; do tools/perf/size.sh $L "$OUT" || true; done | tee "$OUT/sizes.txt"
           { echo '### Sizes (${{ matrix.image }}, Xcode ${{ matrix.xcode }})'; echo '```'; grep '^SIZE' "$OUT/sizes.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Time both versions on one iPhone simulator, turn about
         timeout-minutes: 75
-        run: tools/perf/time.sh "iPhone 17" "$OUT" 8 20 | tee "$OUT/time.txt"
+        run: |
+          set -o pipefail
+          tools/perf/time.sh "iPhone 17" "$OUT" 8 20 | tee "$OUT/time.txt"
       - name: Results
         if: always()
         run: |

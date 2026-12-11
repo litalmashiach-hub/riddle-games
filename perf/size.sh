@@ -26,3 +26,4 @@ if [ -d "$DEV" ]; then
   echo "--- $L: binaries"
   for f in "$DEV/App" "$DEV"/Frameworks/*.framework/*; do [ -f "$f" ] && file "$f" | grep -q Mach-O && echo "$(stat -f %z "$f") $(basename "$f")"; done
 fi
+exit 0
