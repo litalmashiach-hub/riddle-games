@@ -457,7 +457,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     <button
       onClick={cross}
       // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
-      // With nobody picked it does nothing yet: VoiceOver hears it dimmed, and what to do first (not "tap").
+      // With nobody picked it does nothing yet: VoiceOver hears it dimmed, and what to do first (not "tap"), in the
+      // words it shows ("Pick 1 or 2 travellers", as level 5's), so a player who sees them can say them to Voice Control.
       aria-disabled={picked.length === 0 ? true : undefined}
       aria-label={
         picked.length === 0
@@ -484,7 +485,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {full ? (
         <span style={{ fontSize: 14 }}>Only 2 fit on the bridge!</span>
       ) : picked.length === 0 ? (
-        <span style={{ fontSize: 14 }}>Tap 1 or 2 travellers</span>
+        <span style={{ fontSize: 14 }}>Pick 1 or 2 travellers</span>
       ) : (
         <>
           {goingRight ? 'Cross ➜' : '⬅ Cross back'}
