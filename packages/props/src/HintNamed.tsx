@@ -19,8 +19,8 @@ export function HintNamed({ size, position, rotation }: { size: [number, number,
  * same: the whole stack of pancakes in level 22, the board of crickets in level 29. There the pieces fill the middle
  * of the screen down to its bottom edge, where the words sit, and they lay over the bottom pancake and the front row
  * of crickets. The words keep off such a box where a place allows it, and else cover the least of it
- * (apps/web/src/hintPlace.ts, `seatSpare`). Only a level that gives one changes: the others place their words as
- * before.
+ * (apps/web/src/hintPlace.ts, `seatSpare`). While the words are grown, a level that gives none has its board
+ * measured in its place (apps/web/src/hintNamed.ts, `boardBoxes`); at the standard size it places its words as before.
  */
 export const HINT_SPARE = 'hint-spare';
 
