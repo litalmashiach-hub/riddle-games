@@ -12,7 +12,7 @@ const level: RiddleLevel<State, Move> = {
   world: 'lagoon',
   tagline: 'Four green frogs, four orange frogs, and still only one empty pad.',
   instructions: [
-    'Four green frogs and four orange frogs want to swap sides of the lagoon.',
+    'Four green frogs with flowers and four orange frogs with crowns want to swap sides of the lagoon.',
     'Frogs only go forward, the way they are looking. They never turn back.',
     'A frog can hop onto the empty lily pad right in front of it.',
     'Or it can leap over one frog that is looking at it, if the pad just behind that frog is empty. Frogs never leap over their own team.',

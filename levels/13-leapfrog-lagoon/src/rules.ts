@@ -44,7 +44,11 @@ export function noseToNose(s: State): number[] {
   return out;
 }
 
-const NAME: Record<'G' | 'O', string> = { G: 'green', O: 'orange' };
+/**
+ * Hint's names for the frogs: the badge with the colour. The green and orange frogs look alike to a player who
+ * can't tell red from green, but the green ones wear a flower and the orange ones a crown (Frog.tsx), as the rules card says.
+ */
+const NAME: Record<'G' | 'O', string> = { G: 'flowered green', O: 'crowned orange' };
 /** Which way each team faces, and so goes. */
 const WAY: Record<'G' | 'O', string> = { G: 'right', O: 'left' };
 
