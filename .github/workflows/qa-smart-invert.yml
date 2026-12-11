@@ -1,0 +1,60 @@
+name: QA Smart Invert screenshots (test only, JBSTL)
+
+# TEST ONLY, never for merging. Branch test/smart-invert-JBSTL: the first-update branch's head (1f9a015) plus a
+# test-only probe in GameViewController.swift and e2e/app/smart-invert.sh. Builds the app unsigned for the
+# simulator, then takes screenshots with Smart Invert off and on. Results (full-size pictures) go to the branch
+# test/smart-invert-JBSTL-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/smart-invert-JBSTL']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-smart-invert-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - run: git log -4 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and simulators
+        run: xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i iphone | head -n 20
+      - name: Build the app for the simulator (Release, unsigned)
+        run: |
+          set -o pipefail
+          pnpm build:app
+          pnpm --filter @riddle/mobile exec cap sync ios
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "error:|BUILD" | tail -n 30
+      - name: Screenshots, Smart Invert off and on
+        timeout-minutes: 80
+        run: e2e/app/smart-invert.sh
+      - name: What the page and UIKit said
+        if: always()
+        run: cat out/smart-invert/probe.txt out/smart-invert/ax-*.txt out/smart-invert/appearance.txt || true
+      - name: Keep the results on the results branch
+        if: always()
+        env:
+          PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          [ -d out/smart-invert ] || exit 0
+          cd out/smart-invert
+          git init -q -b results .
+          git -c user.name="qa run" -c user.email="actions@users.noreply.github.com" add -A
+          git -c user.name="qa run" -c user.email="actions@users.noreply.github.com" commit -q -m "TEST ONLY: Smart Invert shots, run ${{ github.run_id }}-${{ github.run_attempt }}"
+          git push -q -f "$PUSH_URL" HEAD:refs/heads/test/smart-invert-JBSTL-out

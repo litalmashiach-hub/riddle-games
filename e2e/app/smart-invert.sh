@@ -1,0 +1,82 @@
+#!/bin/bash
+# TEST ONLY (branch test/smart-invert-JBSTL), never for merging. On one iPhone simulator: screenshots of the map,
+# About and settings, and four 3D levels with Smart Invert off, then on (set in the simulator's accessibility
+# preferences, then a reboot), each with the ways to keep the 3D view true that the test build can switch on.
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="$ROOT/out/smart-invert"; mkdir -p "$OUT/shots"
+APP="$ROOT/build/ios/Build/Products/Release-iphonesimulator/App.app"
+BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xcconfig" | tr -d ' ')
+WANT="${SIM:-iPhone 17 Pro}"
+UDID=$(xcrun simctl list devices available -j | python3 -c "
+import json,sys
+d=json.load(sys.stdin)['devices']
+best=''
+for rt in sorted(d, reverse=True):
+  for x in d[rt]:
+    if x['name']=='$WANT': print(x['udid']); sys.exit()
+    if not best and x['name'].startswith('iPhone') and 'iOS' in rt: best=x['udid']
+print(best)")
+[ -z "$UDID" ] && { echo "no iPhone simulator"; exit 1; }
+xcrun simctl list devices | grep "$UDID" | tee "$OUT/device.txt"
+
+boot() { xcrun simctl boot "$UDID" 2>/dev/null || true; xcrun simctl bootstatus "$UDID" -b > /dev/null; sleep 10; }
+shot() { xcrun simctl io "$UDID" screenshot --type=png "$OUT/shots/$1.png" > /dev/null 2>&1 || echo "screenshot $1 failed"; }
+probe_file() { echo "$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/probe.txt"; }
+
+# One screen: start the app afresh on it, wait for the scene, screenshot, keep what the page said.
+screen() {
+  local mode="$1" variant="$2" name="$3" hash="$4" wait="$5"
+  xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1
+  rm -f "$(probe_file)"
+  xcrun simctl launch "$UDID" "$BUNDLE" -probeHash "$hash" -probeVariant "$variant" > /dev/null
+  sleep "$wait"
+  shot "$mode-$name-$variant"
+  echo "== $mode $name $variant" >> "$OUT/probe.txt"
+  cat "$(probe_file)" >> "$OUT/probe.txt" 2>/dev/null || echo "(no probe file)" >> "$OUT/probe.txt"
+  tail -n 2 "$OUT/probe.txt"
+}
+
+settings_shot() {
+  xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1
+  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null; sleep 6; shot "$1-settings-app"
+  xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1
+}
+
+SCREENS=(
+  "map|#/|25"
+  "about|#/about|20"
+  "level01|#/level/wolf-two-sheep|40"
+  "level12|#/level/twelve-coins|40"
+  "level17|#/level/moonbeam-mirrors|40"
+  "level31|#/level/last-acorn|40"
+)
+round() {
+  local mode="$1"; shift
+  for v in "$@"; do
+    for s in "${SCREENS[@]}"; do IFS='|' read -r n h w <<< "$s"; screen "$mode" "$v" "$n" "$h" "$w"; done
+  done
+}
+
+boot
+xcrun simctl ui "$UDID" appearance > "$OUT/appearance.txt" 2>&1
+xcrun simctl install "$UDID" "$APP"
+xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-before.txt" 2>&1
+settings_shot off
+round off none canvas native
+
+# Smart Invert on: the accessibility preference, then a reboot so that every process reads it.
+for attempt in 1 2; do
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility InvertColorsEnabled -bool true
+  [ "$attempt" = 2 ] && xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ClassicInvertColorsEnabled -bool false
+  xcrun simctl shutdown "$UDID"; boot
+  xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility > "$OUT/ax-after-$attempt.txt" 2>&1
+  screen on none check "#/" 20
+  grep -q "uikitInvert=true" "$OUT/probe.txt" && break
+done
+settings_shot on
+round on none canvas canvasinv native
+
+echo "${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}" > "$OUT/ATTEMPT.txt"
+find ~/Library/Logs/DiagnosticReports -name 'App*' -newer "$OUT/device.txt" -exec cp {} "$OUT/" \; 2>/dev/null
+ls "$OUT/shots" | wc -l
