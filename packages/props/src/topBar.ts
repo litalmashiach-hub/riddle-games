@@ -77,7 +77,9 @@ const BAR_PANEL = '.glass';
  * clear of the labels themselves) are left out, and so is everything inside the scene's own layer, `canvas`'s parent.
  */
 export function hudBoxes(canvas: HTMLCanvasElement) {
-  const scene = canvas.parentElement;
+  // The scene's own layer: the canvas and what drei's <Html> puts beside it (the labels, which are buttons, and the
+  // scene's go button), in react-three-fiber's outer box. None of that is the shell's.
+  const scene = canvas.parentElement?.parentElement ?? canvas.parentElement;
   const out: { x: number; y: number; w: number; h: number }[] = [];
   const seen = new Set<Element>();
   for (const found of document.querySelectorAll<HTMLElement>(`${HUD_PANEL}, button`)) {
