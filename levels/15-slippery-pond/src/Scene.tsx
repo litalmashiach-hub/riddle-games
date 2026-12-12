@@ -248,8 +248,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   return (
     <Shake trigger={shake} intensity={0.1}>
       <Pond ice={{ onPointerDown: iceDown, onPointerUp: iceUp, onClick: iceClick }} water={water} drifts={drifts} eaten={ate} />
-      {/* The row and column numbers that the moves list counts by. */}
-      <PlaceLabels labels={GRID_LABELS} size={0.62} rotation={[-Math.PI / 2 + 0.45, 0, 0]} />
+      {/* The row and column numbers that the moves list counts by, each on a solid disc (`solid`): on the pale ice a
+          soft one read at under 2.5 to 1. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} rotation={[-Math.PI / 2 + 0.45, 0, 0]} solid />
       <Particles ref={particles} />
       <RefusalMark refusal={refusal.refusal} />
 
