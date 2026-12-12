@@ -84,16 +84,25 @@ export const NUTKIN = { position: [4.3, 0, -1.6] as Vec3, turn: -1.0, scale: 1.1
  * Nutkin, for the hint's words to keep off too, wherever they go. He is no piece and takes no tap, so the board as
  * the play screen measures it has no place for him, and a `HintSpare` round him would join the stumps' block and shut
  * every lane beside the field on his side (hintPlace.ts, `seatSpare`). So he is given as a thing the words keep off
- * (`HintNamed`), as the waiting owls are. A box round him in his own space, turned and scaled as he is: 0.4 to each side (his body 0.34, his arms 0.37),
- * from 0.68 behind (his tail's curl, 0.64) to 0.4 in front (his feet, 0.37), from his feet to 1.6 high (the tail's
- * tip 1.46, his ears 1.36), with room for his sway and a nod.
+ * (`HintNamed`), as the waiting owls are. A box round him in his own space, turned and scaled as he is, round all he
+ * reaches as drawn while he idles and shakes his head at a refused move: every corner of every shape of him, read from
+ * the scene with his body and tail turned to each end of their `userData.reach` (12 December). In his own units:
+ *
+ * - 0.46 to each side: his arms and cheeks (0.34) as the shake turns him, and his tail swung out with it;
+ * - 0.92 behind: his tail's curl, tilted back 0.25 and swaying 0.08 more (the box gave 0.68 before, which left
+ *   nearly half of the curl outside it);
+ * - 0.42 in front: his feet and nose, the shake and nod included;
+ * - from 0.02 under the ground (his feet, as he nods) to 1.45 high (the tail's tip; his ears 1.36).
+ *
+ * Each side has a few hundredths over that. The top keeps its room for a hop. The play-through test holds the box to
+ * this: every corner of him, at each end of his reach, must lie in it (e2e/tests/hint-off-board.spec.ts, `BOXED`).
  */
-const NUTKIN_BOX = { side: 0.4, back: 0.68, front: 0.4, top: 1.6 };
+const NUTKIN_BOX = { side: 0.5, back: 0.96, front: 0.45, foot: -0.05, top: 1.6 };
 export const NUTKIN_NAMED: { position: Vec3; rotation: Vec3; size: [number, number, number] } = (() => {
   const mid = ((NUTKIN_BOX.front - NUTKIN_BOX.back) / 2) * NUTKIN.scale;
   return {
-    position: [NUTKIN.position[0] + Math.sin(NUTKIN.turn) * mid, (NUTKIN_BOX.top * NUTKIN.scale) / 2, NUTKIN.position[2] + Math.cos(NUTKIN.turn) * mid],
+    position: [NUTKIN.position[0] + Math.sin(NUTKIN.turn) * mid, ((NUTKIN_BOX.foot + NUTKIN_BOX.top) / 2) * NUTKIN.scale, NUTKIN.position[2] + Math.cos(NUTKIN.turn) * mid],
     rotation: [0, NUTKIN.turn, 0],
-    size: [2 * NUTKIN_BOX.side * NUTKIN.scale, NUTKIN_BOX.top * NUTKIN.scale, (NUTKIN_BOX.front + NUTKIN_BOX.back) * NUTKIN.scale],
+    size: [2 * NUTKIN_BOX.side * NUTKIN.scale, (NUTKIN_BOX.top - NUTKIN_BOX.foot) * NUTKIN.scale, (NUTKIN_BOX.front + NUTKIN_BOX.back) * NUTKIN.scale],
   };
 })();
