@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, Shake, easeInOut, sfx, useSettings, tapPadRaycast, type Vec3 } from '@riddle/fx';
-import { Bubble, HINT_LABEL_STYLE, HintRing, RefusalMark, useRefusal } from '@riddle/props';
+import { Burst, Clickable, ComicWord, Shake, easeInOut, COMPACT_FROM, grownPx, sfx, textGrowth, useSettings, useTextGrowth, tapPadRaycast, type Vec3 } from '@riddle/fx';
+import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HINT_LABEL_STYLE, HintRing, hudReader, pinAboveButtons, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -15,6 +15,14 @@ import { LABEL_WRAP, LabelStem, useLabelSpread, type LabelObstacle, type LabelSp
 import { LabelButton, useLabelTaps, type LabelTaps } from './labelTaps';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
+/** Half the height of the row of the Cross button and the lantern clock at the standard text size: the clock's, 59 points. */
+const ROW_HALF = 59 / 2;
+/** The row's bottom edge, mid-screen: where it stands at the standard size, its middle just above the game's own buttons. */
+const pinRowBottom = (el: unknown, cam: unknown, size: { width: number; height: number }) => {
+  const [x, y] = pinAboveButtons(el, cam, size);
+  return [x, Math.round(y + ROW_HALF)];
+};
+
 const folkPad = tapPadRaycast();
 
 const WALK_ON_MS = 420;
@@ -253,9 +261,19 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const getThree = useThree((s) => s.get);
   const actors = useRef<Partial<Record<Traveller, THREE.Object3D>>>({});
   const figurePoint = useMemo(() => new THREE.Vector3(), []);
+  const canvasEl = useThree((st) => st.gl.domElement);
+  const hud = useMemo(() => hudReader(canvasEl), [canvasEl]);
   const spread = useLabelSpread(() => {
     const { camera, gl } = getThree();
-    return figureObstacles(actors.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    const out = figureObstacles(actors.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    // And off the shell's bars and buttons, the Cross button and the lantern clock: grown with the player's text
+    // size, the labels of the five on a bank reached under the undo buttons and the clock on a small iPhone held sideways.
+    for (const box of hud()) out.push({ box });
+    for (const el of textGrowth() > 1 ? document.querySelectorAll('[data-cross-row] > div, [data-testid="lantern-clock"]') : []) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && getComputedStyle(el).visibility !== 'hidden') out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+    }
+    return out;
   });
   // So do the two walkers' shouts when the lights go out mid-bridge: side by side in their lanes, each over its own
   // walker's head, a fixed height kept them apart on a phone but not on an iPad, where "Eek! Lights out!" lay on
@@ -468,28 +486,27 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           : `${goingRight ? 'Cross' : 'Cross back'}, ${pickMinutes} ${pickMinutes === 1 ? 'minute' : 'minutes'}${state.time + pickMinutes > LANTERN_MINUTES ? ', more than the lantern has left' : ''}`
       }
       style={{
-        fontFamily: 'Fredoka, system-ui, sans-serif',
-        fontWeight: 700,
-        fontSize: 17,
-        padding: '8px 16px',
+        // Its words grow with the player's text size setting (docs/larger-text.md), as the crossing levels' go buttons do.
+        ...GO_BUTTON_WORDS,
+        // Placed by the row it stands in with the lantern clock, not by itself.
+        transform: undefined,
         borderRadius: 999,
         border: '2px solid rgba(255,255,255,.85)',
         background: picked.length ? 'linear-gradient(#ffe08a,#f4b03e)' : 'linear-gradient(#ffffff,#e0e7ff)',
         color: '#1f2937',
         boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
-        whiteSpace: 'nowrap',
         cursor: picked.length ? 'pointer' : 'default',
         opacity: picked.length ? 1 : 0.92,
       }}
     >
       {full ? (
-        <span style={{ fontSize: 14 }}>Only 2 fit on the bridge!</span>
+        <span style={{ ...GO_BUTTON_MAIN, fontSize: grownPx(14) }}>Only 2 fit on the bridge!</span>
       ) : picked.length === 0 ? (
-        <span style={{ fontSize: 14 }}>Pick 1 or 2 travellers</span>
+        <span style={{ ...GO_BUTTON_MAIN, fontSize: grownPx(14) }}>Pick 1 or 2 travellers</span>
       ) : (
         <>
-          {goingRight ? 'Cross ➜' : '⬅ Cross back'}
-          <span style={{ opacity: 0.75, fontSize: 13, marginLeft: 6 }}>
+          <span style={GO_BUTTON_MAIN}>{goingRight ? 'Cross ➜' : '⬅ Cross back'}</span>
+          <span style={goButtonMore(0.75)}>
             {pickMinutes} min{state.time + pickMinutes > LANTERN_MINUTES ? ' ⚠ too long' : ''}
           </span>
         </>
@@ -668,7 +685,8 @@ function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey,
           style={{
             fontFamily: 'Fredoka, system-ui, sans-serif',
             fontWeight: 700,
-            fontSize: 13,
+            // Grows with the player's text size setting (docs/larger-text.md): the minutes are what the level is solved by.
+            fontSize: grownPx(13),
             lineHeight: 1,
             padding: '4px 8px',
             borderRadius: 999,
@@ -737,53 +755,81 @@ function BottomBar({
     if (box.current) box.current.style.transform = m >= LANTERN_MINUTES ? 'scale(1.08)' : 'scale(1)';
   });
   const heal = useHtmlHeal();
+  const canvas = useThree((s) => s.gl.domElement);
+  // Grown with the player's text size, the button and the clock no longer stand side by side between the undo buttons
+  // and Hint on a phone held sideways, and one above the other they covered the bridge the travellers walk. The clock
+  // then stands under the top bar, mid-screen, as level 5's torch clock does, and the travellers' labels keep off it.
+  const apart = useTextGrowth() > COMPACT_FROM;
+  const clockPlace = useMemo(() => {
+    const barBottom = topBarReader(canvas);
+    return (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, Math.round(barBottom() + TOP_BAR_GAP)];
+  }, [canvas]);
+  // To a screen reader the clock is one picture with a spoken name, "Lantern time: 0 of 30 minutes", like level 5's
+  // torch clock: not "candle, 0 / 30 min".
+  const clock = (
+    <div
+      ref={box}
+      role="img"
+      aria-label={lanternTimeSpoken(0)}
+      data-testid="lantern-clock"
+      style={{
+        fontFamily: 'Fredoka, system-ui, sans-serif',
+        color: '#1f2937',
+        background: 'rgba(255,255,255,.88)',
+        borderRadius: 18,
+        padding: '6px 14px 8px',
+        boxShadow: '0 6px 18px rgba(30,27,75,.3)',
+        minWidth: 150,
+        // Its own width: grown, its words are wider than the room drei's wrapper gives it.
+        width: 'max-content',
+        textAlign: 'center',
+        transition: 'transform .3s',
+      }}
+    >
+      <div style={{ fontWeight: 700, fontSize: grownPx(15), whiteSpace: 'nowrap' }}>
+        🕯️ <span ref={num} style={{ fontSize: grownPx(22) }} />
+        <span style={{ opacity: 0.8 }}> / {LANTERN_MINUTES} min</span>
+      </div>
+      <div style={{ height: 8, borderRadius: 99, background: 'rgba(30,27,75,.15)', overflow: 'hidden', marginTop: 4 }}>
+        <div ref={bar} style={{ height: '100%', width: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#ffb547,#fff1a8)' }} />
+      </div>
+    </div>
+  );
   return (
+    <>
     <Html
       key={heal.key}
-      calculatePosition={(_el, _cam, size) => [size.width / 2, size.height - 62 - size.height * 0.13]}
+      calculatePosition={pinRowBottom}
       zIndexRange={[5, 0]}
       style={{ pointerEvents: 'none' }}
     >
       <div
         ref={heal.watch('bar', true)}
+        data-cross-row=""
         style={{
-          transform: 'translate(-50%, -50%)',
+          // Pinned by its bottom edge (`pinRowBottom`): grown, it reaches up over the chasm, never down onto the hint.
+          transform: 'translate(-50%, -100%)',
           display: 'flex',
           flexDirection: buttonFirst ? 'row' : 'row-reverse',
           alignItems: 'center',
           gap: 10,
+          width: 'max-content',
         }}
       >
         {/* Hidden, not removed, while travellers walk, so the timer doesn't jump sideways. */}
         <div style={{ pointerEvents: showButton ? 'auto' : 'none', visibility: showButton ? 'visible' : 'hidden' }}>{button}</div>
-      {/* To a screen reader the clock is one picture with a spoken name, "Lantern time: 0 of 30 minutes", like
-          level 5's torch clock: not "candle, 0 / 30 min". */}
-      <div
-        ref={box}
-        role="img"
-        aria-label={lanternTimeSpoken(0)}
-        data-testid="lantern-clock"
-        style={{
-          fontFamily: 'Fredoka, system-ui, sans-serif',
-          color: '#1f2937',
-          background: 'rgba(255,255,255,.88)',
-          borderRadius: 18,
-          padding: '6px 14px 8px',
-          boxShadow: '0 6px 18px rgba(30,27,75,.3)',
-          minWidth: 150,
-          textAlign: 'center',
-          transition: 'transform .3s',
-        }}
-      >
-        <div style={{ fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
-          🕯️ <span ref={num} style={{ fontSize: 22 }} />
-          <span style={{ opacity: 0.8 }}> / {LANTERN_MINUTES} min</span>
-        </div>
-        <div style={{ height: 8, borderRadius: 99, background: 'rgba(30,27,75,.15)', overflow: 'hidden', marginTop: 4 }}>
-          <div ref={bar} style={{ height: '100%', width: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#ffb547,#fff1a8)' }} />
-        </div>
-      </div>
+        {!apart && clock}
       </div>
     </Html>
+    {apart && (
+      <Html key={`clock-${heal.key}`} calculatePosition={clockPlace} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts), and the website's
+            turn-your-phone tip steps down below it (data-under-bar, apps/web/src/tipPlace.ts). */}
+        <div ref={heal.watch('clock', true)} data-hint-avoid="" data-under-bar="" style={{ transform: 'translateX(-50%)', width: 'max-content' }}>
+          {clock}
+        </div>
+      </Html>
+    )}
+    </>
   );
 }

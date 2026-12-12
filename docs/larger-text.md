@@ -191,12 +191,44 @@ need another layout then. At the standard size every one of them is as before.
   points at the standard size, 4 at the largest; line height 1.15 down to 1.05), so that on a 667 by 375 iPhone at the
   largest size it still ends above the hint's words at the bottom of the screen. There the longest crew ("✕ can’t go:
   Daughter + Daughter") still fits on one line, 8 points clear of Hint. `e2e/tests/level-11-cast-off-larger-text.spec.ts` checks it.
+- **Words over the scene** (drei's `Html` in the levels): every word a level writes over its 3D scene grows with the
+  words, as the shell's do: the name tags, the readouts, the amounts and the scene's own buttons. A word that stands at
+  24 points or more (the comic words, like "AH-CHOO!") grows by half, as a title does. Sizes are written with `grownPx(n)`
+  (`packages/fx/src/textGrow.ts`), which gives `calc(n px * var(--text-grow, 1))`: at the standard size every one of
+  them is as before, to the pixel. Grown, these change too:
+  - **The scene's go buttons** ("Row across ➜" in levels 1 and 2, "Sail" in 6, "Fly over" in 7, "Cross" in 5 and 9,
+    with the crew under them): one style for all (`GO_BUTTON_WORDS`, `packages/props/src/goButton.ts`). The button is
+    pinned by its bottom edge where it stood, and grows up; its words wrap onto a second line rather than run off a
+    small screen (it is never wider than the screen less 80 points each side, for the undo buttons and Hint), and its
+    padding and line height shrink a little as they grow, as level 11's Cast off does.
+  - **Keeping off the shell's bars:** a word that stands near a corner (level 8's "Pour into…", level 10's GOAL, level
+    17's turns badge, level 18's and 19's patience readouts) is moved, grown, the least it takes to keep it off the top
+    bar, the undo buttons and Hint, and inside the screen (`useHudClear`, `packages/props/src/topBar.ts`). Name tags
+    that spread apart (levels 5, 9 and 11) count those bars, and the go button, among what they keep off. In level 5,
+    where four grown tags on a bank find no place clear of everything on a small iPhone, a tag keeps off the bars and
+    the Cross button before the other explorers' figures, so every button still takes a touch at its middle.
+  - **Level 19's and 28's patience:** at the accessibility sizes "🐢 Shelly's patience: 58" was wider than the room
+    between the undo buttons and the tiles, and lay over the tiles: it then takes two short lines, "Patience" over the
+    number.
+  - **Level 5's torch clock:** at the accessibility sizes its heading ("🔥 Torch time") gives way to a flame before the
+    minutes, so the clock stays narrow enough to leave the name tags room on a small iPhone.
+  - **Level 9's lantern clock:** at the accessibility sizes it leaves the row beside the Cross button and stands just
+    under the top bar, in the middle; the row alone was wider than a small iPhone.
+  - **Level 8's flask plaques:** they stand in the scene, so the whole plaque is drawn larger (its words twice as
+    large, the plaque narrower against them), raised a little so it still sits above its flask, and Hint keeps off it
+    at its grown size.
+  - **Level 12's scales:** at the accessibility sizes the panels take the two sides of the screen, so the coins keep the
+    middle: on the left one column with the scales' line, the weighing ledger and the key to the coins' marks, which
+    scrolls (fading at an edge that hides words) between the undo buttons and Hint; on the right the Weigh and Name the
+    fake buttons, one above the other. The count on Weigh ("3 left") is left to its VoiceOver name and the ledger,
+    and on a short screen "Tap coins to load the pans." is left out until the pans are loaded.
 
 ## What does not grow
 
-- Words drawn in a 3D scene: the levels' name tags, labels, ledgers and buttons over the scene (drei's `Html`).
-  They are sized in pixels to fit the scene's own drawing and would cover it if they grew. Level 3's jug buttons and
-  level 11's Cast off button are the exceptions (above); what each jug holds, written over it, keeps its size.
+- Numbers and letters painted on a board in the scene (`PlaceLabels`): they are part of the scene's drawing, sized to
+  their place on it, and keep a smallest size on the screen of their own. VoiceOver reads each from its piece's name.
+- Level 19's plaque under the picture, painted on the frame in the scene; and marks with no words, like level 17's
+  "!" over a toad about to turn, and a sleeper's "z".
 - The level number in a map card's medallion, and the big numbers drawn behind the wide map's cards and the
   loading curtain: pictures more than words, and VoiceOver reads each card's number from its name.
 - The emoji in the win and loss titles grow with the title (half), like the title.
@@ -241,6 +273,12 @@ need another layout then. At the standard size every one of them is as before.
   back with the same hint still up. A second group taps the piece each
   level's first hint rings, and looks again where Hint's mark then moves on (from the jug to the pump). `apps/web/src/hintPlace.test.ts`
   and `hintNamed.test.ts` hold the sums.
+- `e2e/tests/scene-words-larger-text.spec.ts` plays every level at the standard and the largest text size, at the
+  three iPhone sizes with their safe areas and at two iPad sizes (1024 by 768, 1366 by 1024), and looks at its start
+  and after its first two winning moves: every word over the scene that shows at both sizes is drawn twice as large at
+  the largest (a word of 24 points or more half again as large), read as drawn, scaling included; and, grown, no two of
+  them lie over each other, none runs under the top bar, the undo buttons or Hint, off the screen or into the safe
+  area, and a touch at the middle of each scene button meets it.
 - `e2e/tests/touch-layout.spec.ts` checks that the graphics switch has the height and the line of its neighbours
   and its own width at four text sizes, with its word and small switch whole inside it.
 - `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the

@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { Clickable, ambientDt, reducedMotion, tapPadRaycast, type Vec3 } from '@riddle/fx';
+import { Clickable, ambientDt, reducedMotion, tapPadRaycast, type Vec3, grownPx } from '@riddle/fx';
 import { toon } from '@riddle/props';
 import { useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
@@ -417,7 +417,8 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
           style={{
             fontFamily: 'Fredoka, system-ui, sans-serif',
             fontWeight: 700,
-            fontSize: 15,
+            // Grows with the player's text size setting (docs/larger-text.md): how full a jug is, the level's whole puzzle.
+            fontSize: grownPx(15),
             padding: '3px 10px',
             borderRadius: 999,
             color: '#1f2937',

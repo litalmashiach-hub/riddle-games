@@ -1,8 +1,8 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html, useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Burst, Clickable, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintNamed, HintRing, toon } from '@riddle/props';
+import { Burst, Clickable, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { Bubble, HintNamed, HintRing, toon, useHudClear } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Citadel } from './Citadel';
@@ -269,6 +269,8 @@ function Pillar({
   onHover(on: boolean): void;
 }) {
   const goal = index === GOAL;
+  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
+  const goalClear = useHudClear<HTMLDivElement>();
   // drei <Html> placed on the very first render can stay empty, so mount the label a moment later.
   const [labelReady, setLabelReady] = useState(false);
   useEffect(() => {
@@ -325,12 +327,14 @@ function Pillar({
                 <meshBasicMaterial color="#ffd166" toneMapped={false} />
               </mesh>
               {labelReady && (
-                <Html position={[0, ROD_TOP + 0.75, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+                <Html position={[0, ROD_TOP + 0.75, 0]} calculatePosition={goalClear.place} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
                   <div
+                    ref={goalClear.ref}
                     style={{
                       fontFamily: 'Fredoka, system-ui, sans-serif',
                       fontWeight: 700,
-                      fontSize: 13,
+                      // Grows with the player's text size setting (docs/larger-text.md).
+                      fontSize: grownPx(13),
                       letterSpacing: 1.5,
                       padding: '3px 10px',
                       borderRadius: 999,

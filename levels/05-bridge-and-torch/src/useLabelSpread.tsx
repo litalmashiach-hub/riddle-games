@@ -21,6 +21,8 @@ interface Entry {
 export interface LabelObstacle {
   id?: string;
   box: LabelBox;
+  /** A button or bar: kept clear of before the figures (see `Obstacle.hard`). */
+  hard?: boolean;
 }
 
 export interface LabelSpread {
@@ -81,7 +83,7 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
       key += `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)};`;
     }
 
-    const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id) }));
+    const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id), hard: o.hard }));
     for (const { box } of blocks) key += `|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
 
     // Only work the places out again when something moved by a pixel or more.

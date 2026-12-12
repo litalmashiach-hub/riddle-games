@@ -10,3 +10,4 @@ export * from './hintMark';
 export * from './RefusalMark';
 export * from './PlaceLabels';
 export * from './topBar';
+export * from './goButton';

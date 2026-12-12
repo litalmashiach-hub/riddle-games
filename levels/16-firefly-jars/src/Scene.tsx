@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePhases, type Vec3 } from '@riddle/fx';
+import { Burst, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePhases, type Vec3, grownPx } from '@riddle/fx';
 import { HintRing, PlaceLabels } from '@riddle/props';
 import { useEffect, useRef, useState } from 'react';
 import { Fireflies, type Phase } from './Fireflies';
@@ -237,13 +237,14 @@ function PatienceMeter({ left, of }: { left: number; of: number }) {
         fontFamily: 'Fredoka, system-ui, sans-serif',
         fontWeight: 700,
         color: '#fff',
-        fontSize: 15,
+        // Grows with the player's text size setting (docs/larger-text.md): the moves left are what loses the level.
+        fontSize: grownPx(15),
         whiteSpace: 'nowrap',
         animation: k <= 0.2 ? 'ff-wobble .5s ease-in-out infinite' : undefined,
       }}
     >
       <style>{`@keyframes ff-wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}`}</style>
-      <span style={{ fontSize: 22 }}>{face}</span>
+      <span style={{ fontSize: grownPx(22) }}>{face}</span>
       <span>Firefly patience</span>
       <span style={{ width: 92, height: 10, borderRadius: 99, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: `${k * 100}%`, background: color, borderRadius: 99, transition: 'width .4s, background .4s', boxShadow: `0 0 10px ${color}` }} />
