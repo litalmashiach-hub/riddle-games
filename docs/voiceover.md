@@ -228,9 +228,10 @@ only an icon has no words to hold, and is named as above.
   level map card by card, a locked level's note, every About page, the reset question, and level 1's rules card,
   guide, play screen, hint, lose and win cards; the second checks the screen before every touch of every level,
   after every move, with the hint up, and on the win card. Each fails on a control whose name doesn't start with
-  the words it shows as one unbroken run (and says which way: a word missing, words between, or not first), and
+  the words it shows as one unbroken run (and says which way: a word missing, the words in another order, words between, or not first), and
   lists in its report the icon-only controls and the names that pass only by one of the two listed exceptions.
-  `e2e/tests/label-in-name-rule.spec.ts` holds the rule itself to W3C's passed and failed examples.
+  `e2e/tests/label-in-name-rule.spec.ts` holds the rule itself to W3C's passed and failed examples, and holds
+  that a name with the shown words swapped fails as "said in another order", not as words between or missing.
 - `e2e/tests/level-1-screen-reader.spec.ts`: wins level 1 with the moves list alone, each button found by its
   role and name and pressed by key, with no tap on the scene and no `?debug` hook, and checks the live
   region's words after every move against words written out by hand. It also loses and undoes, and checks

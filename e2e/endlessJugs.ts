@@ -167,23 +167,25 @@ function isGold(color: string): boolean {
 }
 
 /** How a button over a held jug is drawn, as the player sees it. */
-export type JugButtonLook = { name: string; live: boolean; gold: boolean; background: string; ring: string; pulse: string };
+export type JugButtonLook = { name: string; live: boolean; gold: boolean; background: string; ring: string; pulse: string; moving: boolean };
 
 /**
  * How each button over the held jug is drawn. `gold`: its background is gold, every colour of its gradient (or its
  * plain colour when it has no gradient). `ring` is its border's colour, and `pulse` its animation's name ("none" if
- * it has none).
+ * it has none). `moving`: an animation runs on the button itself now, by CSS or by script, whatever its name (with
+ * Reduce Motion on, the page's rule runs each CSS animation once, at once, so none runs on).
  */
 export async function jugButtonLooks(page: Page): Promise<JugButtonLook[]> {
   const raw = await jugButtons(page).evaluateAll((bs) =>
     bs.map((b) => {
       const st = getComputedStyle(b);
-      return { name: b.getAttribute('aria-label') ?? '', live: b.getAttribute('aria-disabled') !== 'true', image: st.backgroundImage, color: st.backgroundColor, ring: st.borderTopColor, pulse: st.animationName };
+      const moving = b.getAnimations().some((a) => a.playState === 'running');
+      return { name: b.getAttribute('aria-label') ?? '', live: b.getAttribute('aria-disabled') !== 'true', image: st.backgroundImage, color: st.backgroundColor, ring: st.borderTopColor, pulse: st.animationName, moving };
     }),
   );
-  return raw.map(({ name, live, image, color, ring, pulse }) => {
+  return raw.map(({ name, live, image, color, ring, pulse, moving }) => {
     const stops = image === 'none' ? [] : (image.match(/rgba?\([^)]*\)/g) ?? []);
     const gold = stops.length ? stops.every(isGold) : isGold(color);
-    return { name, live, gold, background: image === 'none' ? color : image, ring, pulse };
+    return { name, live, gold, background: image === 'none' ? color : image, ring, pulse, moving };
   });
 }
