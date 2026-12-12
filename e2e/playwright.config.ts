@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 /** The app build is served beside the website build, for the About screen's tests. */
 const APP_PORT = Number(process.env.E2E_APP_PORT ?? PORT + 1);
-const ABOUT_ONLY = /(about|voiceover|contrast|touch-layout|rotate-tip|larger-text)\.spec\.ts$/;
+const ABOUT_ONLY = /(about|voiceover|contrast|touch-layout|rotate-tip|larger-text|label-in-name)\.spec\.ts$/;
 /**
  * Specs that ABOUT_ONLY matches by their name's end, but that play a level through the website build's debug hook
  * (`?debug`), which the app build leaves out: there they could only time out.
@@ -46,7 +46,7 @@ export default defineConfig({
   projects: [
     { name: 'iphone-landscape', use: { viewport: { width: 852, height: 393 } } },
     { name: 'iphone-small-landscape', use: { viewport: { width: 667, height: 375 } } },
-    // The app build (apps/web/dist-app): only the About screen and the turn-your-phone tip differ from the website, so only their tests run here, with the spoken-name checks and the touch areas of its four tabs.
+    // The app build (apps/web/dist-app): only the About screen and the turn-your-phone tip differ from the website, so only their tests run here, with the spoken-name checks (VoiceOver and Voice Control) and the touch areas of its four tabs.
     { name: 'app-iphone-landscape', testMatch: ABOUT_ONLY, testIgnore: NOT_IN_APP, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 852, height: 393 } } },
     { name: 'app-iphone-small-landscape', testMatch: ABOUT_ONLY, testIgnore: NOT_IN_APP, use: { baseURL: `http://127.0.0.1:${APP_PORT}/`, viewport: { width: 667, height: 375 } } },
     // An iPad held sideways, its smallest window. Only level 5's newcomer checks run here: its hint, labels and "Pick" button sit apart otherwise than on a phone.

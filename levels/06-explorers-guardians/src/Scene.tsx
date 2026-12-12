@@ -199,8 +199,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
             <button
               onClick={sail}
-              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-              aria-label={`${state.boat === 'L' ? 'Sail across' : 'Sail back'}, ${groupLabel(loaded).replace(' + ', ' and ')}`}
+              // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
+              // and nothing between them, the "+" too (read "plus"), so a Voice Control player can say what they see.
+              aria-label={`${state.boat === 'L' ? 'Sail across' : 'Sail back'}, ${groupLabel(loaded)}`}
               style={{
                 ...GO_BUTTON_WORDS,
                 borderRadius: 999,

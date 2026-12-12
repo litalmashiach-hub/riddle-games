@@ -72,9 +72,9 @@ for (const size of SIZES) {
     expect(await crew.evaluate((d) => parseFloat(getComputedStyle(d).fontSize)), `the crew's words ${where}`).toBeCloseTo(12 * grow, 0);
 
     // The longest crew: the two daughters, who can't go.
-    await board(page, 'First daughter');
-    await board(page, 'Second daughter');
-    await expect(castOff).toHaveAccessibleName('Cast off, can’t go: First daughter and Second daughter');
+    await board(page, 'Daughter, the first');
+    await board(page, 'Daughter, the second');
+    await expect(castOff).toHaveAccessibleName('Cast off, can’t go: Daughter + Daughter');
     await expect(crew).toHaveText('✕ can’t go: Daughter + Daughter');
     // The labels spread and settle once the riders stand on the raft.
     await page.waitForTimeout(1500);

@@ -139,8 +139,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
           <button
             onClick={fly}
-            // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-            aria-label={`${state.balloon === 'L' ? 'Fly over' : 'Fly back'}, ${loaded.length ? loaded.map(nameOf).join(' and ') : 'tap birds to board'}`}
+            // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
+            // and nothing between them, the "+" too (read "plus"), so a Voice Control player can say what they see.
+            aria-label={`${state.balloon === 'L' ? 'Fly over' : 'Fly back'}, ${label}`}
             style={{
               ...GO_BUTTON_WORDS,
               borderRadius: 999,

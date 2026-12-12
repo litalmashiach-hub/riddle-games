@@ -50,7 +50,7 @@ interface Case {
   spoken(id: string): string;
   riders(move: any): string[];
 }
-const L11_SPOKEN: Record<string, string> = { father: 'Dad', mother: 'Mom', sonA: 'First son', sonB: 'Second son', daughterA: 'First daughter', daughterB: 'Second daughter', guard: 'Guard', thief: 'Thief' };
+const L11_SPOKEN: Record<string, string> = { father: 'Dad', mother: 'Mom', sonA: 'Son, the first', sonB: 'Son, the second', daughterA: 'Daughter, the first', daughterB: 'Daughter, the second', guard: 'Guard', thief: 'Thief' };
 const CASES: Case[] = [
   {
     number: 9,

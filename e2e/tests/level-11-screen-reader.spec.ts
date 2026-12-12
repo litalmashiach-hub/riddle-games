@@ -73,7 +73,7 @@ async function open(page: Page) {
 test('level 11 won with the moves list alone, in 17 crossings, and the state said after every crossing is true', async ({ page }) => {
   await open(page);
   // The scene keeps its own controls for a sighted player: the name labels and the raft's button are still there.
-  await expect(page.getByRole('button', { name: 'First son', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Son, the first', exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: /^Cast off, / })).toHaveCount(1);
 
   // Worked out by hand from the riddle: the guard ferries the thief so he is never left with the family.

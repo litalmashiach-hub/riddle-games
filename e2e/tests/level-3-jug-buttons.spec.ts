@@ -43,7 +43,7 @@ interface Box {
   words: string;
 }
 
-const isJugButton = (b: Box) => /^button "(Fill at pump|Pour into the \d+ litre jug|Empty in river)"$/.test(b.name);
+const isJugButton = (b: Box) => /^button "(Fill at pump|Pour into \d+ L, the \d+ litre jug|Empty in river)"$/.test(b.name);
 
 /** Every button in view, the move counter and what each jug holds, each with its place. */
 function boxes(page: Page): Promise<Box[]> {

@@ -286,7 +286,7 @@ test('Reset progress brings the guide back: level 1 shows it again, as on a fres
   ).toEqual({ stars: {} });
 
   // Level 1, opened from the map without a restart: the guide is back, on its first step, over the wolf.
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await page.getByRole('button', { name: /^Level 1:/ }).tap();
   await passRulesCard(page, one.title);
   await waitForSession(page, one.id);

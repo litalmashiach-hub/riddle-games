@@ -477,15 +477,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     <button
       onClick={cross}
       // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
-      // With nobody picked it does nothing yet: VoiceOver hears it dimmed, and what to do first (not "tap"), in the
-      // words it shows ("Pick 1 or 2 travellers", as level 5's), so a player who sees them can say them to Voice Control.
+      // With nobody picked it does nothing yet: VoiceOver hears it dimmed, and what to do first (not "tap"). Each name
+      // starts with the words shown ("Pick 1 or 2 travellers", as level 5's), so a player who sees them can say them to
+      // Voice Control, and adds after them what the eye gets from the button's look.
       aria-disabled={picked.length === 0 ? true : undefined}
       aria-label={
         picked.length === 0
-          ? 'Cross, pick 1 or 2 travellers first'
+          ? 'Pick 1 or 2 travellers first, then cross'
           : full
           ? undefined
-          : `${goingRight ? 'Cross' : 'Cross back'}, ${pickMinutes} ${pickMinutes === 1 ? 'minute' : 'minutes'}${state.time + pickMinutes > LANTERN_MINUTES ? ', more than the lantern has left' : ''}`
+          : `${goingRight ? 'Cross' : 'Cross back'}, ${pickMinutes} ${pickMinutes === 1 ? 'minute' : 'minutes'}${state.time + pickMinutes > LANTERN_MINUTES ? ', too long: more than the lantern has left' : ''}`
       }
       style={{
         // Its words grow with the player's text size setting (docs/larger-text.md), as the crossing levels' go buttons do.

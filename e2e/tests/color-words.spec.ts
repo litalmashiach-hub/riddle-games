@@ -9,8 +9,8 @@ import { expect, passRulesCard, playMove, seedProgress, test } from './fixtures'
  *
  * - Level 11: the Cast off button turns pink when the crew aboard breaks a rule, and gold when it can go. To a player
  *   who can't tell blue from yellow those look the same, so the button also says "✕ can’t go", and VoiceOver says
- *   "can’t go" with it. VoiceOver names the riders as their name labels do ("First daughter"), so two of a kind
- *   aboard are told apart.
+ *   "can’t go" with it. Its spoken name starts with the words it shows, then says which son or daughter
+ *   rides ("Cast off, Son + Guard (the first son)"), so two of a kind aboard are told apart.
  * - Levels 13 and 23: green and orange frogs look alike to a player who can't tell red from green. The rules card
  *   names each team's badge too, the green frogs' flower and the orange frogs' crown, as do Hint's words.
  *
@@ -52,23 +52,23 @@ test('level 11: the Cast off button says in words when the crew aboard can’t g
   await expect(castOff).not.toContainText('can’t go');
 
   // A son can't steer: the raft can't go with him alone.
-  await press(page, 'First son');
-  await expect(castOff).toHaveAccessibleName('Cast off, can’t go: First son');
+  await press(page, 'Son, the first');
+  await expect(castOff).toHaveAccessibleName('Cast off, can’t go: Son (the first son)');
   await expect(castOff.locator('div')).toHaveText('✕ can’t go: Son');
 
   // With the guard to steer, it can.
   await press(page, 'Guard');
-  await expect(castOff).toHaveAccessibleName('Cast off, First son and Guard');
+  await expect(castOff).toHaveAccessibleName('Cast off, Son + Guard (the first son)');
   await expect(castOff.locator('div')).toHaveText('Son + Guard');
 
-  // The longest crew that can't go, the two daughters, still fits on the screen in one line. VoiceOver tells them
-  // apart as their name labels do; the written words keep the labels' short name.
-  await press(page, 'First son');
+  // The longest crew that can't go, the two daughters, still fits on the screen in one line. Both daughters
+  // aboard need no word on which: the spoken name is the shown words.
+  await press(page, 'Son, the first');
   await press(page, 'Guard');
   await expect(castOff).toHaveAccessibleName('Cast off, tap people to board');
-  await press(page, 'First daughter');
-  await press(page, 'Second daughter');
-  await expect(castOff).toHaveAccessibleName('Cast off, can’t go: First daughter and Second daughter');
+  await press(page, 'Daughter, the first');
+  await press(page, 'Daughter, the second');
+  await expect(castOff).toHaveAccessibleName('Cast off, can’t go: Daughter + Daughter');
   await expect(castOff.locator('div')).toHaveText('✕ can’t go: Daughter + Daughter');
   await expect(castOff).toBeInViewport({ ratio: 1 });
   const lines = await castOff.locator('div').evaluate((d) => Math.round(d.getBoundingClientRect().height / parseFloat(getComputedStyle(d).lineHeight)));

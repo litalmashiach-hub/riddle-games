@@ -54,17 +54,39 @@ const LABEL: Record<Person, string> = {
 };
 /** The Cast off button's word while the crew aboard breaks a rule and the raft can't go. */
 const CANT_GO = 'can’t go';
-/** What VoiceOver says for a name label: the two sons and the two daughters each need a name of their own. */
+/**
+ * What VoiceOver says for a name label: the two sons and the two daughters each need a name of their own. Each starts
+ * with the word written on the label, so a Voice Control player who says "Tap Son" finds it; which one comes after.
+ */
 const SPOKEN: Record<Person, string> = {
   father: 'Dad',
   mother: 'Mom',
-  sonA: 'First son',
-  sonB: 'Second son',
-  daughterA: 'First daughter',
-  daughterB: 'Second daughter',
+  sonA: 'Son, the first',
+  sonB: 'Son, the second',
+  daughterA: 'Daughter, the first',
+  daughterB: 'Daughter, the second',
   guard: 'Guard',
   thief: 'Thief',
 };
+/** Which of two a son or a daughter is, said after the Cast off button's shown words: "the first son". */
+const WHICH: Partial<Record<Person, string>> = { sonA: 'the first son', sonB: 'the second son', daughterA: 'the first daughter', daughterB: 'the second daughter' };
+const TWINS: Person[][] = [['sonA', 'sonB'], ['daughterA', 'daughterB']];
+
+/**
+ * The Cast off button's spoken name: its shown words as they stand, with nothing between them (the "+" too, which
+ * VoiceOver reads as "plus"), so a Voice Control player can say what they see; then what the eye gets otherwise.
+ * Which son or daughter rides, where only one of the two does ("Cast off, Son + Guard (the first son)"), and the
+ * way back, which the button shows by its arrow ("…, going back"). In brackets, so that no name label's own name
+ * ("Son, the first") is part of this one.
+ */
+function castOffName(raft: Side, loaded: Person[], pending: boolean) {
+  const shown = loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`;
+  const which = TWINS.flatMap((two) => {
+    const aboard = two.filter((p) => loaded.includes(p));
+    return aboard.length === 1 ? [WHICH[aboard[0]]!] : [];
+  });
+  return `Cast off, ${shown}${which.length ? ` (${which.join(' and ')})` : ''}${raft === 'R' ? ', going back' : ''}`;
+}
 
 /** Invisible tap padding (see tapTargets.ts): a tap goes to a drawn figure first, to padding only where no figure is. */
 const raftPad = padRaycast({ rank: 1 });
@@ -438,10 +460,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <Html calculatePosition={pinCastOffTop} zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
             <button
               onClick={castOff}
-              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus". It names the
-              // riders as their name labels do to VoiceOver ("First daughter", "Second son"), so two of a kind aboard
-              // are told apart; the button's own words keep the short names written on the labels.
-              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => SPOKEN[p]).join(' and ')}`}`}
+              // VoiceOver reads this label in place of the text, so it never says "right arrow" (castOffName): the shown
+              // words first, then which son or daughter, so two of a kind aboard are told apart.
+              aria-label={castOffName(state.raft, loaded, !!pending)}
               style={{
                 pointerEvents: 'auto',
                 fontFamily: 'Fredoka, system-ui, sans-serif',

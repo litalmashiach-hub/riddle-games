@@ -148,7 +148,7 @@ test.describe('level 5: the name labels', () => {
     for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
     await tapLabel(page, 'mo', ['mo'], 'start bank, 9 minutes gone');
     await tapLabel(page, 'pip', ['pip', 'mo'], 'start bank, 9 minutes gone');
-    const cross = page.getByRole('button', { name: 'Cross, 10 minutes, more than the torch has left', exact: true });
+    const cross = page.getByRole('button', { name: 'Cross, 10 minutes, too long: more than the torch has left', exact: true });
     await expect(cross).toBeVisible();
     await expect(cross).toContainText('10 min ⚠ too long');
     await expect(cross).toBeInViewport({ ratio: 1 });

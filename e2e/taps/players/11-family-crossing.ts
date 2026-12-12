@@ -37,10 +37,10 @@ const seat = (side: Side, i: number): Vec3 => [sign(side) * RAFT_X + sign(side) 
 const SPOKEN: Record<Person, string> = {
   father: 'Dad',
   mother: 'Mom',
-  sonA: 'First son',
-  sonB: 'Second son',
-  daughterA: 'First daughter',
-  daughterB: 'Second daughter',
+  sonA: 'Son, the first',
+  sonB: 'Son, the second',
+  daughterA: 'Daughter, the first',
+  daughterB: 'Daughter, the second',
   guard: 'Guard',
   thief: 'Thief',
 };
