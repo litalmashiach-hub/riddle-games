@@ -152,6 +152,24 @@ test.describe('Endless Jugs', () => {
         // And it is drawn unlike every other button over the jug.
         expect(looks.filter((l) => l.background === own.background).map((l) => l.name), `buttons with the background of "${named}" (${seen})`).toEqual([named]);
       });
+
+      test(`the riddle's first hint, a Fill, is said in words and its own button is drawn gold${ipad ? ', on an iPad' : ''}`, async ({ page }) => {
+        test.skip(ipad && test.info().project.name !== 'iphone-landscape', 'the iPad size is set here: one project is enough');
+        // At the start, before any move. The jug's other buttons are greyed here, so the hinted one would look unlike
+        // them with or without its gold: what is checked is that its own background is gold, every colour of it.
+        const { said, button } = await hintedJugButton(page);
+        expect(said, 'the first hint, with both jugs empty').toMatch(/^Fill the \d+ litre jug$/);
+        expect(await page.evaluate(() => window.__riddle!.getState().moves.length), 'moves made before the first hint').toBe(0);
+        const named = (await button.getAttribute('aria-label'))!;
+        const looks = await jugButtonLooks(page);
+        const seen = `the buttons over the jug: ${JSON.stringify(looks)}`;
+        const own = looks.find((l) => l.name === named)!;
+        expect(own.live, `"${named}", the hinted move's button, is live (${seen})`).toBe(true);
+        expect(own.gold, `"${named}", the hinted move's button, is drawn gold (${seen})`).toBe(true);
+        expect(looks.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold (${seen})`).toEqual([]);
+        expect(looks.filter((l) => l.name !== named && l.ring === own.ring).map((l) => l.name), `other buttons with the gold one's ring, ${own.ring} (${seen})`).toEqual([]);
+        if (own.pulse !== 'none') expect(looks.filter((l) => l.name !== named && l.pulse === own.pulse).map((l) => l.name), `other buttons with the gold one's pulse (${seen})`).toEqual([]);
+      });
     });
   }
 
