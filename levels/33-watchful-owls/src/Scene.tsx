@@ -31,7 +31,7 @@ function Owl({ coat, belly = '#f3dfb8', asleep = false, hoot = 0, party = false 
   });
   const fur = toon(coat);
   return (
-    <group ref={g} scale={1.2}>
+    <group ref={g} name="owl" scale={1.2}>
       <mesh position-y={0.34} scale={[0.3, 0.36, 0.27]} material={fur} castShadow>
         <icosahedronGeometry args={[1, 1]} />
       </mesh>
@@ -199,7 +199,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
       {hinted && <HintRing position={[stumpPos(hinted.cell)[0], topOf(hinted.cell) + 0.03, stumpPos(hinted.cell)[2]]} radius={STUMP_R + 0.08} />}
       <RefusalMark refusal={nope.refusal} />
 
-      <group position={[4.5, 0, 0.9]} rotation-y={-0.8} scale={1.5}>
+      {/* Nutkin, named for the play-through test that keeps the hint's words off him (e2e/tests/hint-off-board.spec.ts). */}
+      <group name="nutkin" position={[4.5, 0, 0.9]} rotation-y={-0.8} scale={1.5}>
         <Nutkin mood={won ? 'happy' : 'idle'} nope={shake} />
       </group>
       <Burst trigger={burst} position={[0, 2.4, 0]} />
