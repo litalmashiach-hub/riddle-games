@@ -2,13 +2,16 @@
 
 App Store Connect asks each app which accessibility features it supports, device by device, and shows the answers on
 its store page. This file holds the answers for the first update (`claude/first-update` at `0830b6c`, 11 December
-2026), judged by Apple's own criteria, with the evidence for each. Nothing has been entered in App Store Connect.
+2026; Sufficient Contrast on iPad judged again on 12 December, on the iPad contrast pull request based on `9380da8`),
+judged by Apple's own criteria, with the evidence for each. Nothing has been entered in App Store Connect.
 
 Apple's rule for every feature: "To indicate support for an accessibility feature in the Accessibility Nutrition
 Labels, users must be able to complete all of the common tasks of your app using that feature." A feature that is
-not ticked is simply not claimed; there is no "not applicable". Answers can be changed at any time without a new
-build, and only for a device whose version is live on the store. A label claimed but not earned can draw App
-Review's request to change it (guideline 2.3).
+not ticked is simply not claimed; there is no "not applicable". Answers can be entered and saved as a draft before
+launch, while the version is in an editable state such as Prepare for Submission; only publishing them waits, as
+Apple says: "You can only publish support for devices that have a live version on the App Store." Once published
+they show on the store page within 24 hours, and can be changed at any time without a new build. A label claimed
+but not earned can draw App Review's request to change it (guideline 2.3).
 
 ## The answers, ready to copy
 
@@ -23,14 +26,14 @@ the features marked **Tick**.
 | Larger Text | Leave unticked | Leave unticked | The words drawn over the 3D scenes must grow too (name tags, readouts like level 5's torch clock, the scene's own buttons like level 1's "Row back") |
 | Dark Interface | Leave unticked | Leave unticked | The play screens are bright daytime scenes and there is no dark setting; a dark or night look for every level would be needed |
 | Differentiate Without Color Alone | **Tick** | **Tick** | – |
-| Sufficient Contrast | **Tick** | Leave unticked for now | iPad: level 26's last unlit bud reads under 3 to 1 at full graphics, the iPad's default; tick once it passes |
+| Sufficient Contrast | **Tick** | **Tick** | – |
 | Reduced Motion | **Tick** | **Tick** | – |
 | Captions | Leave unticked | Leave unticked | Nothing to caption: no video, no speech |
 | Audio Descriptions | Leave unticked | Leave unticked | Nothing to describe: no video |
 
-So the first update earns **three on iPhone (Differentiate Without Color Alone, Sufficient Contrast, Reduced
-Motion) and two on iPad (Differentiate Without Color Alone, Reduced Motion)**. VoiceOver is one device check away
-on both; Sufficient Contrast on iPad one small fix away.
+So the first update earns **three on iPhone and three on iPad (Differentiate Without Color Alone, Sufficient
+Contrast, Reduced Motion)**, once the iPad contrast pull request is merged. VoiceOver is one device check away on
+both.
 
 ## The common tasks
 
@@ -154,11 +157,15 @@ distinguish teams using symbols, in addition to representing them with colors". 
 - An earlier play of all 30 levels then in grey (27 November) found none that turns on color alone.
 - Limits: test browsers only, no color-blind player has tried it.
 
-### Sufficient Contrast: tick on iPhone; iPad after one fix
+### Sufficient Contrast: tick on iPhone and iPad
 
 Apple: the user interface of the common tasks, "including text, buttons, and other controls, meets general contrast
-guidelines by default — usually 4.5 to 1 for most text elements"; "3:1 … for non-text contrast". The game has no
-light and dark modes, so one look is checked.
+guidelines by default — usually 4.5 to 1 for most text elements"; for "interactive controls and non-text
+representations of a state", "meeting a 3:1 minimum contrast ratio is commonly recommended". The bar used here is
+therefore 4.5 to 1 for words and numbers and 3 to 1 for icons and for a state shown by look alone (an unlit bud),
+from Apple's Sufficient Contrast criteria page, read again on 12 December 2026. "By default" means the look a player
+gets without changing a setting: phone graphics on iPhone, full graphics ("HD graphics" on) on iPad. The game has no
+light and dark modes, so one look is checked per device.
 
 - `e2e/tests/contrast.spec.ts` measures every text, number and line icon of the level map, About and the rules,
   hint, loss and win cards against what is drawn behind it, from pictures of the real page, at four sizes (three
@@ -172,11 +179,25 @@ light and dark modes, so one look is checked.
   Levels 31 to 35's play screens, measured on this head, pass (see "Runs on this head").
 - Apple's audit on 9 December found no contrast fault on 11 screens of the iPhone app (it may check web content less
   thoroughly than native screens).
-- **iPad:** at full graphics, the iPad's default, one unlit bud in level 26 (row 2, column 3) reads 2.35 to 1
-  halfway and 1.81 to 1 near the end against its pad, which the lit flowers' light brightens (#262's own
-  measurement). Its dark outline carries the edge (4.7 to 1 against its fill), but the outline itself is under 3 to
-  1 against the pad. On iPhone, whose default is phone graphics, every bud reads 3 to 1 or better. Tick iPad once
-  that bud passes at full graphics, for example by dimming the lit flowers' light on that pad.
+- **iPad, at full graphics (its default), 12 December:** every level and Endless Jugs pass at the 11-inch and
+  13-inch iPad sizes held sideways (1180 by 820 and 1366 by 1024), measured from pictures of the real game. Two
+  things failed and were fixed in the iPad contrast pull request:
+  - Level 26's unlit buds read 1.81 to 1 against their pad near the end, as the lit flowers' light and bloom
+    brightened it. The pads under the flowers are now a deeper green, a lit flower's light reaches only its own pad,
+    and a lit crystal glows half as bright at full graphics. The weakest bud now reads 3.34 to 1 (iPad Pro 13-inch)
+    to 3.50 to 1 (iPad 11-inch) against its pad at all five iPad sizes, and 3.63 to 3.75 on iPhone; its fill reads
+    4.75 to 1 or more against its own dark outline. Lit flowers still glow and bloom, so lit and unlit stay apart.
+    Held by `moonflower-bud-edges.spec.ts`, which now runs the five iPad sizes at full graphics.
+  - The row and column numbers painted on the boards of levels 15 and 24 (the ice) and 17 and 26 (the lagoon) stood
+    on a see-through disc, and at full graphics some read 1.7 to 4.5 to 1. Every number on those boards now stands on
+    a solid disc, as level 34's do (Hint's two numbers in levels 17 and 26 get its gold band round the disc). Level
+    15's row numbers also stand a little higher: a snowbank hid the bottom of row 2's disc up to the foot of the
+    "2", which then met pale snow at 2.4 to 1, on iPhone as well. Now every number on those boards reads 7 to 1 or
+    more against its disc, at both iPad sizes and on iPhone.
+- Measured on the iPad sizes, each level at its start, halfway with a hint up, and (11-inch) at the win: the lowest
+  text reads 5.15 to 1, the lowest icon 6.45 to 1. Two probe readings were wrong, not the game: level 8's jug
+  plates and level 28's "Family" plaque are drawn in the 3D scene, where the probe can't find the letters; measured
+  from the pixels they read 5.6 to 10.3 to 1 and 9.0 to 1.
 
 ### Reduced Motion: tick on iPhone and iPad
 
@@ -232,7 +253,9 @@ On `claude/first-update` at `0830b6c` (11 December 2026), in this container (Chr
   from sight. A visible "Moves" button that shows it would give Voice Control (and Switch Control) players a route.
 - **Larger Text:** the words drawn over the 3D scenes don't grow. Those that carry what a player needs to solve the
   level (levels 3, 5, 8, 9, 12 and the scene buttons) are the gap.
-- **Sufficient Contrast on iPad:** level 26's row 2, column 3 bud at full graphics.
+- **Sufficient Contrast on iPad:** fixed in the iPad contrast pull request (level 26's buds, and the board
+  numbers of levels 15, 17, 24 and 26). The every-level iPad measurement is a one-off probe, not in the suite; the
+  buds have a test of their own at the iPad sizes, the board numbers don't yet.
 
 ## Apple's pages
 
