@@ -305,7 +305,8 @@ test.describe('with Reduce Motion on', () => {
         // Held still is not faded: the hinted button is drawn gold, and no other is, at once and again six seconds on,
         // after the pictures (a fade by transition, which the page's Reduce Motion rule keeps, would show here).
         const named = (await gold.getAttribute('aria-label'))!;
-        // Gold greyed by a filter, or faded by opacity on the button or a box that holds it, is no gold. The first look
+        // Gold greyed by a filter, faded by opacity, mixed with the scene by a blend, or cut by a mask or clip, on the
+        // button or a box that holds it, is no gold, nor is a button that is hidden (after the first look). The first look
         // is the buttons' as they were put on the page: gold from the first frame, however slowly this test reads.
         const expectGold = async (when: string) => {
           const looks = when === 'as it was put on the page' ? await firstJugButtonLooks(page, named) : await jugButtonLooks(page);
