@@ -951,6 +951,12 @@ interface ControlsProps {
  * one line at the foot of the column, both as tall as the other buttons: the column is 45 points shorter, and ends
  * above Hint. The words keep their sizes. (`.tc-ledger + .tc-controls`: only the panels as they stand here, beside
  * the ledger.)
+ *
+ * A screen reader reads the buttons in the page's order, so "Clear" stands in the page where it shows: first
+ * (`.tc-clear-first`), or third, after "Name the fake" (`.tc-clear-beside`) where it has moved down beside "Clues".
+ * The two are one button written twice; the rules here show one and leave the other out (display:none), and a
+ * button left out is neither seen, touched nor read. (CSS `order` moved it on screen alone, and VoiceOver still read
+ * it first.)
  */
 const CONTROLS_CSS = `
 .tc-ledger{left:12px;top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
@@ -962,6 +968,7 @@ const CONTROLS_CSS = `
 .tc-buttons button{position:relative}
 .tc-buttons button::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}
 .tc-short{display:none}
+.tc-clear-beside{display:none}
 @media (min-width:760px){
   .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
@@ -988,8 +995,9 @@ const CONTROLS_CSS = `
 @media (max-height:500px){
   :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons{flex-direction:row;flex-wrap:wrap;align-items:stretch}
   :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>button{flex:1 1 100%}
-  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-clear{order:1;flex-basis:auto}
-  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-small{order:2;flex-basis:auto}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-clear-first{display:none}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-clear-beside{display:block;flex-basis:auto}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-small{flex-basis:auto}
   :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-clear~.tc-small{margin-top:0}
 }`;
 
@@ -1085,7 +1093,7 @@ function Controls(p: ControlsProps) {
     buttons = (
       <>
         {nL + nR > 0 && (
-          <button className="tc-clear" style={btn('plain')} onClick={p.onClear}>Clear</button>
+          <button className="tc-clear tc-clear-first" style={btn('plain')} onClick={p.onClear}>Clear</button>
         )}
         {left > 0 && (
           <button style={btn('gold', !p.canWeigh)} onClick={p.onWeigh} disabled={!p.canWeigh}>
@@ -1093,6 +1101,11 @@ function Controls(p: ControlsProps) {
           </button>
         )}
         <button style={btn(left === 0 ? 'gold' : 'plain')} onClick={p.onAccuse}><span aria-hidden="true">🔍</span> Name the fake</button>
+        {/* The same Clear, where it shows when the words have grown on a phone held sideways (CONTROLS_CSS): there it
+            stands third, beside "Clues", so it is read third. Only one of the two is ever shown, and only it is read. */}
+        {nL + nR > 0 && (
+          <button className="tc-clear tc-clear-beside" style={btn('plain')} onClick={p.onClear}>Clear</button>
+        )}
         <button className="tc-small" style={{ ...btn('plain'), fontSize: 12, padding: '6px 10px' }} onClick={p.onClues} title="Show what the weighings prove about each coin">
           Clues {p.clues ? 'on' : 'off'}
         </button>
