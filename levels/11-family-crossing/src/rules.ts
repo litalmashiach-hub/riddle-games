@@ -143,7 +143,7 @@ export const rules: RiddleRules<State, Move> = {
   // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
   // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button says who rides, the one who steers first, and which way: "Send Dad and a son across", "Send the
-  // guard back". Not the scene's own names ("Cast off, …", a name label "First son"): the two sons are one button,
+  // guard back". Not the scene's own names ("Cast off, …", a name label "Son, the first"): the two sons are one button,
   // as the rules count sons, not which one.
   describeMove(m, s) {
     const riders = [...m.riders].sort((a, b) => Number(canSteer(b)) - Number(canSteer(a)) || PEOPLE.indexOf(a) - PEOPLE.indexOf(b));

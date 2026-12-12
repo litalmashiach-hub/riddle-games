@@ -86,10 +86,11 @@ The game's round glass buttons show icons only, so each one carries a name of it
   Mom and both daughters. Far bank: the raft, Dad, both sons, the guard and the thief."), with the two sons and
   the two daughters counted ("a son", "both sons"), as the rules count them; its buttons say who rides, the one
   who steers first, and which way ("Send the guard and the thief across", "Send Mom back"), never the scene's own
-  names ("Cast off, …", a name label "First son"). The rules card says who may steer and who may not be left with
-  whom, so the line and the buttons carry the rest. In the scene, the raft's own button names the riders as their
-  name labels do ("Cast off, can’t go: First daughter and Second daughter"), so two of a kind aboard are told apart;
-  its written words keep the short names the labels show ("Daughter + Daughter"). `apps/web/src/movesList.level-11.test.ts` checks in every
+  names ("Cast off, …", a name label "Son, the first"). The rules card says who may steer and who may not be left
+  with whom, so the line and the buttons carry the rest. In the scene, the raft's own button says its written words
+  first, the short names the labels show ("Cast off, Son + Guard"), then which son or daughter rides where only
+  one of the two does ("Cast off, Son + Guard (the first son)"), so two of a kind aboard are told apart; the name
+  labels say the written word, then which one ("Son, the first", "Daughter, the second"). `apps/web/src/movesList.level-11.test.ts` checks in every
   position that a listener who knows only the rules card rebuilds both banks from the line, foresees what each
   button does (a loss too), and wins from the words alone in 17 crossings; `e2e/tests/level-11-screen-reader.spec.ts`
   wins it in the browser by the buttons, and loses it and undoes.
@@ -186,6 +187,26 @@ The game's round glass buttons show icons only, so each one carries a name of it
 - The "This level can't be shown" card lies over everything, the rules card too. While it is up it has the
   focus, and what lies under it is `inert`: out of reach for VoiceOver and the keyboard, as it is for a finger.
 
+## Voice Control: the name starts with the words on the screen
+
+A player who can't touch the screen uses Voice Control: they say "Tap" and the words they see, and iOS finds the
+control whose spoken name starts with them (WCAG 2.5.3, Label in Name). So a control that shows words is named
+starting with exactly those words, all of them, in the same order and as one unbroken run, and VoiceOver's extra
+detail comes after them, never before or between them: the Row button that shows "Row across ➜ with wolf" is
+"Row across, with wolf"; level 3's button that shows "Pour into 3 L" is "Pour into 3 L, the 3 litre jug", not
+"Pour into the 3 litre jug"; level 5's dimmed button that shows "Pick 1 or 2 explorers" is "Pick 1 or 2
+explorers first, then cross", not "Cross, pick 1 or 2 explorers first"; a button that shows "Undo" must never be
+named "Take back last move". W3C's test for the rule (ACT rule 2ee8b8) fails a word put between the shown ones,
+and testers of iOS Voice Control found that it answers only when the name starts with them. Case, punctuation,
+arrows, emoji and signs don't count, so a name keeps a shown "+" as it stands ("Cast off, Son + Guard", which
+VoiceOver reads as "plus"), rather than saying "and" in its place. Two exceptions, each listed with its reason in
+`e2e/labelInName.ts` and nowhere else: a unit's short form may be said as its word, as the names say "minutes" in
+full, since VoiceOver can read "min" as "minimum" ("Zip, 1 minute" for "Zip · 1 min"); and a level card on the
+map says "Level" before the number its medallion shows ("Level 7: Three Jealous Couples, 2 of 3 stars"), so
+VoiceOver never reads a bare number. Shown words that are not the label, like a switch's line of help or a level
+card's tagline, are the control's description (`aria-describedby`), read after its name. A control that shows
+only an icon has no words to hold, and is named as above.
+
 ## The tests
 
 - `apps/web/src/spoken.test.ts` (with `pnpm test`, so on every change): reads the source of the shell, the
@@ -202,6 +223,14 @@ The game's round glass buttons show icons only, so each one carries a name of it
   by keys, and fails if the focus is left on the page, if a ring shows after a tap, or if anything scrolled.
   And it brings up the "can't be shown" card over the rules card, and fails if the focus or the Tab key can
   get under it.
+- `e2e/tests/label-in-name.spec.ts` (both builds) and `e2e/taps/tests/label-in-name.spec.ts` (every level, won
+  by taps, at an iPhone's size held sideways): Voice Control's rule, from `e2e/labelInName.ts`. The first walks the
+  level map card by card, a locked level's note, every About page, the reset question, and level 1's rules card,
+  guide, play screen, hint, lose and win cards; the second checks the screen before every touch of every level,
+  after every move, with the hint up, and on the win card. Each fails on a control whose name doesn't start with
+  the words it shows as one unbroken run (and says which way: a word missing, words between, or not first), and
+  lists in its report the icon-only controls and the names that pass only by one of the two listed exceptions.
+  `e2e/tests/label-in-name-rule.spec.ts` holds the rule itself to W3C's passed and failed examples.
 - `e2e/tests/level-1-screen-reader.spec.ts`: wins level 1 with the moves list alone, each button found by its
   role and name and pressed by key, with no tap on the scene and no `?debug` hook, and checks the live
   region's words after every move against words written out by hand. It also loses and undoes, and checks

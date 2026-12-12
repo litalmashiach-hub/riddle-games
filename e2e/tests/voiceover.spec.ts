@@ -525,7 +525,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
 
     // About and settings, and back: the focus is on its button.
     await page.getByRole('button', { name: 'About and settings' }).tap();
-    await page.getByRole('button', { name: 'Back to levels' }).tap();
+    await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
     await expect(page.getByRole('button', { name: 'About and settings' })).toBeFocused();
 
     // By keys: Back to levels with Enter, and the card that gets the focus shows its ring.
