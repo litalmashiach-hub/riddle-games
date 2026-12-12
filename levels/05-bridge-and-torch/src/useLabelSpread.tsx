@@ -1,4 +1,6 @@
 import { addAfterEffect, useThree } from '@react-three/fiber';
+import { textGrowth } from '@riddle/fx';
+import { safeInsets } from '@riddle/props';
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { LABEL_GAP, OBSTACLE_GAP, slideLabels, spreadLabels, type LabelBox, type Offset } from './labelSpread';
 
@@ -90,7 +92,11 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
     if (key !== memo.key) {
       memo.key = key;
       const c = canvas.getBoundingClientRect();
-      const bounds = { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
+      // Grown with the player's text size, the labels reach the screen's edges: there they keep inside its safe area.
+      const safe = textGrowth() > 1 ? safeInsets() : null;
+      const bounds = safe
+        ? { left: Math.max(c.left, safe.left) + EDGE, top: Math.max(c.top, safe.top) + EDGE, right: Math.min(c.right, innerWidth - safe.right) - EDGE, bottom: Math.min(c.bottom, innerHeight - safe.bottom) - EDGE }
+        : { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
       const out = spreadLabels(
         boxes,
         bounds,

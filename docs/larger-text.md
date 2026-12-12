@@ -206,7 +206,9 @@ need another layout then. At the standard size every one of them is as before.
     bar, the undo buttons and Hint, and inside the screen (`useHudClear`, `packages/props/src/topBar.ts`). Name tags
     that spread apart (levels 5, 9 and 11) count those bars, and the go button, among what they keep off. In level 5,
     where four grown tags on a bank find no place clear of everything on a small iPhone, a tag keeps off the bars and
-    the Cross button before the other explorers' figures, so every button still takes a touch at its middle.
+    the Cross button before the other explorers' figures, so every button still takes a touch at its middle. Grown,
+    the tags and these readouts also keep inside the screen's safe area (`safeInsets`), which the wider tags reached
+    beside the Dynamic Island.
   - **Level 19's and 28's patience:** at the accessibility sizes "🐢 Shelly's patience: 58" was wider than the room
     between the undo buttons and the tiles, and lay over the tiles: it then takes two short lines, "Patience" over the
     number.

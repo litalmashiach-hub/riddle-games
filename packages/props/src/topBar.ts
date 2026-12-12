@@ -125,10 +125,18 @@ const meets = (a: Rect, b: Rect, gap: number) => a.x < b.x + b.w + gap && b.x < 
  * `at` is the point the readout is drawn at; `size` its own size; `anchor` where that point lies in it (0.5, 0.5 for
  * its middle). Returns the point to draw it at.
  */
-export function clearOfHud(at: [number, number], size: { w: number; h: number }, anchor: [number, number], view: { width: number; height: number }, hud: Rect[], gap = 6): [number, number] {
+export function clearOfHud(
+  at: [number, number],
+  size: { w: number; h: number },
+  anchor: [number, number],
+  view: { width: number; height: number },
+  hud: Rect[],
+  gap = 6,
+  safe: Insets = NO_INSETS,
+): [number, number] {
   const { w, h } = size;
-  const min = { x: gap, y: gap };
-  const max = { x: Math.max(gap, view.width - w - gap), y: Math.max(gap, view.height - h - gap) };
+  const min = { x: gap + safe.left, y: gap + safe.top };
+  const max = { x: Math.max(min.x, view.width - w - gap - safe.right), y: Math.max(min.y, view.height - h - gap - safe.bottom) };
   const clamp = (x: number, y: number) => ({ x: Math.min(max.x, Math.max(min.x, x)), y: Math.min(max.y, Math.max(min.y, y)) });
   const start = { x: at[0] - anchor[0] * w, y: at[1] - anchor[1] * h };
   const free = (r: { x: number; y: number }) => !hud.some((b) => meets({ ...r, w, h }, b, gap));
@@ -162,6 +170,33 @@ export function clearOfHud(at: [number, number], size: { w: number; h: number },
   return [p.x + anchor[0] * w, p.y + anchor[1] * h];
 }
 
+export interface Insets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const NO_INSETS: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+let insetProbe: HTMLElement | null = null;
+
+/**
+ * The screen's safe area (the Dynamic Island's side, the home indicator), in CSS pixels, as the page's
+ * `env(safe-area-inset-*)` gives it: read from a hidden element that wears it as padding.
+ */
+export function safeInsets(): Insets {
+  if (typeof document === 'undefined' || !document.body) return NO_INSETS;
+  if (!insetProbe || !insetProbe.isConnected) {
+    insetProbe = document.createElement('div');
+    insetProbe.setAttribute('aria-hidden', 'true');
+    insetProbe.style.cssText =
+      'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.append(insetProbe);
+  }
+  const c = getComputedStyle(insetProbe);
+  return { left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0, top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0 };
+}
+
 /**
  * A drei `<Html>` `calculatePosition` that keeps a readout clear of the shell's bars and buttons (clearOfHud), for a
  * readout drawn with `center` (its middle on its point) or `anchor` given. `box` is the readout's own element; the
@@ -178,7 +213,10 @@ export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLEle
     if (!b || b.offsetWidth === 0 || textGrowth() === 1) return at;
     const origin = canvas.getBoundingClientRect();
     const boxes = hud().map((r) => ({ x: r.x - origin.left, y: r.y - origin.top, w: r.w, h: r.h }));
-    return clearOfHud(at, { w: b.offsetWidth, h: b.offsetHeight }, anchor, view, boxes);
+    // Inside the safe area too: the screen's own edges, as seen from the canvas.
+    const safe = safeInsets();
+    const edges = { left: Math.max(0, safe.left - origin.left), top: Math.max(0, safe.top - origin.top), right: Math.max(0, origin.left + view.width - (innerWidth - safe.right)), bottom: Math.max(0, origin.top + view.height - (innerHeight - safe.bottom)) };
+    return clearOfHud(at, { w: b.offsetWidth, h: b.offsetHeight }, anchor, view, boxes, 6, edges);
   };
 }
 
