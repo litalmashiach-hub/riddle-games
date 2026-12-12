@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
+import { ENDLESS_URL, hintedJugButton, jugButtonLooks, jugButtons, passRiddleCard, pickUp, pourInto, riddleOf, winRiddle } from '../endlessJugs';
 import { LEVELS } from '../levels';
-import { expect, passRulesCard, seedProgress, test } from './fixtures';
+import { expect, passRulesCard, playMove, seedProgress, test } from './fixtures';
 
 /**
  * Cues that once leaned on colour alone now say it in words too, for a player who can't tell some colours apart
@@ -13,10 +14,20 @@ import { expect, passRulesCard, seedProgress, test } from './fixtures';
  * - Levels 13 and 23: green and orange frogs look alike to a player who can't tell red from green. The rules card
  *   names each team's badge too, the green frogs' flower and the orange frogs' crown, as do Hint's words.
  *
+ * - Endless Jugs: its two jugs differ by the colour of their feet, green and red, which look alike to a player who
+ *   can't tell red from green; the jug that reaches the goal turns its label gold; the move Hint points to is the gold
+ *   one of the buttons over a jug; and a move that would do nothing is greyed. Each is said in words as well: the label
+ *   over each jug says its size and what it holds, the goal's pill says the litres, Hint's words name the move and the
+ *   jugs by their sizes, and a greyed move says why when it is tapped. Run 7 (`?seed=7`) is played, so the same riddles
+ *   come every time.
+ *
  * Level 10's cog names and the frogs' hint words are pinned by the levels' own unit tests.
  */
 
 const level = (n: number) => LEVELS.find((l) => l.number === n)!;
+
+/** An iPad held sideways, its smallest window. */
+const IPAD = { width: 1024, height: 768 };
 
 async function open(page: Page, n: number) {
   const l = level(n);
@@ -80,3 +91,92 @@ for (const [n, count] of [
     await expect(card).toContainText(`${count} green frogs with flowers and ${count.toLowerCase()} orange frogs with crowns want to swap sides of the lagoon.`);
   });
 }
+
+test.describe('Endless Jugs', () => {
+  /** The riddle's goal, as its rules card says it. */
+  let goal = 0;
+  test.beforeEach(async ({ page }) => {
+    await page.goto(ENDLESS_URL);
+    const card = page.getByRole('dialog', { name: 'Rules: riddle 1, Endless Jugs' });
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    goal = Number((await card.innerText()).match(/Get exactly (\d+) litres? of water into one jug\./)?.[1]);
+    expect(goal, 'the goal on the rules card').toBeGreaterThan(0);
+    await passRiddleCard(page, 1);
+  });
+
+  const label = (page: Page, litres: number) => page.getByRole('img', { name: new RegExp(`^${litres} litre jug: `) });
+
+  test('each jug says its size and what it holds in words, and so do the gold label and the pill of the jug that reaches the goal', async ({ page }) => {
+    const { small, big } = await riddleOf(page);
+    for (const cap of [small, big]) {
+      await expect(label(page, cap), `the label over the ${cap} litre jug`).toHaveAccessibleName(`${cap} litre jug: empty`);
+      await expect(label(page, cap)).toHaveText(`0 / ${cap} L`);
+      await expect(label(page, cap)).toBeVisible();
+    }
+    await winRiddle(page);
+    // One jug holds the goal: its label says so in numbers, and the pill over it in words.
+    const held = await page.evaluate(() => {
+      const { history } = window.__riddle!.getState() as any;
+      return history[history.length - 1] as { small: number; big: number };
+    });
+    const winner = held.small === goal ? small : big;
+    expect([held.small, held.big], 'the jugs at the win').toContain(goal);
+    await expect(label(page, winner), `the label over the ${winner} litre jug, at the goal`).toHaveText(`${goal} / ${winner} L`);
+    await expect(page.getByRole('img', { name: `${goal} ${goal === 1 ? 'litre' : 'litres'}!`, exact: true }), 'the pill over the jug at the goal').toHaveText(`${goal} L! 🎉`);
+  });
+
+  // At the project's iPhone size, and once at an iPad's smallest window held sideways, where the buttons stand one above
+  // the other (in the `iphone-landscape` project alone, so it runs once).
+  for (const ipad of [false, true]) {
+    test.describe(ipad ? 'on an iPad' : 'at the project\'s size', () => {
+      if (ipad) test.use({ viewport: IPAD });
+      test(`the move Hint points to is said in words, and its gold button is the one the words name${ipad ? ', on an iPad' : ''}`, async ({ page }) => {
+        test.skip(ipad && test.info().project.name !== 'iphone-landscape', 'the iPad size is set here: one project is enough');
+        // Asked where two or more of the jug's buttons are live: at a riddle's start the hint is a Fill and the jug's other
+        // buttons are greyed, so there the hinted button looks unlike the rest with or without its gold.
+        const { said, button } = await hintedJugButton(page, { live: 2 });
+        // The words stay up while the player looks for the button: until a move, or their own ✕.
+        await page.waitForTimeout(6000);
+        await expect(page.getByTestId('hint-toast'), 'the hint\'s words, six seconds on').toContainText(said);
+        const named = (await button.getAttribute('aria-label'))!;
+        const looks = await jugButtonLooks(page);
+        const seen = `the buttons over the jug: ${JSON.stringify(looks)}`;
+        const own = looks.find((l) => l.name === named)!;
+        expect(looks.filter((l) => l.live).length, `live buttons over the jug (${seen})`).toBeGreaterThanOrEqual(2);
+        // The button the words name is drawn gold, and no other button over the jug is: live or greyed.
+        expect(own.gold, `"${named}", the hinted move's button, is drawn gold (${seen})`).toBe(true);
+        expect(looks.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold (${seen})`).toEqual([]);
+        // Nor does another button wear the gold one's ring or its pulse.
+        expect(looks.filter((l) => l.name !== named && l.ring === own.ring).map((l) => l.name), `other buttons with the gold one's ring, ${own.ring} (${seen})`).toEqual([]);
+        if (own.pulse !== 'none') expect(looks.filter((l) => l.name !== named && l.pulse === own.pulse).map((l) => l.name), `other buttons with the gold one's pulse (${seen})`).toEqual([]);
+        // And it is drawn unlike every other button over the jug.
+        expect(looks.filter((l) => l.background === own.background).map((l) => l.name), `buttons with the background of "${named}" (${seen})`).toEqual([named]);
+      });
+    });
+  }
+
+  test('a greyed move says in words why it can\'t be made', async ({ page }) => {
+    const { small, big } = await riddleOf(page);
+    await page.waitForTimeout(1000);
+    const button = (name: RegExp) => jugButtons(page).and(page.getByRole('button', { name }));
+    // An empty jug: nothing to empty, nothing to pour. VoiceOver says such a button is dimmed.
+    for (const [name, why] of [
+      [/^Empty in river$/, "It's already empty!"],
+      [pourInto(big), 'Nothing to pour!'],
+    ] as const) {
+      // A refused move puts the jug down: it is picked up again for each.
+      await pickUp(page, 'small');
+      await expect(button(name), `${name} over the empty ${small} litre jug`).toHaveAttribute('aria-disabled', 'true');
+      // A greyed button still takes a tap (Playwright would wait for it to be enabled first).
+      await button(name).tap({ force: true });
+      await expect(page.getByText(why), `the words when ${name} is tapped`).toBeVisible();
+    }
+    // A full jug: nothing to fill.
+    await playMove(page, { kind: 'fill', jug: 'small' }, 1);
+    await page.waitForTimeout(800);
+    await pickUp(page, 'small');
+    await expect(button(/^Fill at pump$/), `"Fill at pump" over the full ${small} litre jug`).toHaveAttribute('aria-disabled', 'true');
+    await button(/^Fill at pump$/).tap({ force: true });
+    await expect(page.getByText(`It's already full! ${small} of ${small} litres`)).toBeVisible();
+  });
+});
