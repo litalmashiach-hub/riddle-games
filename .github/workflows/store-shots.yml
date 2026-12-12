@@ -2,15 +2,16 @@ name: Store screenshots (test only)
 
 # TEST ONLY, not for merging. Builds the app unsigned for the simulator, Release, and takes the App Store
 # screenshot scenes in Apple's simulators (apps/mobile/ios/StoreShots). Nothing is signed or uploaded anywhere
-# except this run's own artifact; small previews are committed back to this test branch.
+# except this run's own artifact; small previews and the full-size frames are committed back to this team
+# branch (claude/store-shots-full-27fabe0) only, under shoot-out/full/.
 
 on:
   push:
-    branches: [store-screenshots-27fabe0]
+    branches: [claude/store-shots-full-27fabe0]
     paths-ignore: ['shoot-out/**']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: store-shots-${{ github.ref }}
@@ -25,6 +26,9 @@ jobs:
   shoot:
     name: ${{ matrix.label }}
     runs-on: macos-26
+    # Write access only for this job, whose last step commits its own output to this team branch.
+    permissions:
+      contents: write
     timeout-minutes: 90
     # One size and a few scenes per job: each job is its own Mac and a fresh launch of the app, so the heavy
     # beam level (05) never follows four other levels in the same web view.
@@ -37,9 +41,18 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          # Second pass (2026-12-08): only the iPad beam level. In run 48137619418 the iPad never saw that scene's
-          # marker inside the 45 s hold, so the scene is now held until the UI test taps it (as the other scenes are).
-          - { label: ipad-13-b2, sim: "iPad Pro 13-inch (M5)", only: "05-moonbeam", hold: "600000" }
+          # Full-size pass (2026-12-12): all nine jobs again, so the full-size frames can be committed to this
+          # team branch (GitHub's artifact storage is out of reach of the session that checks them). The iPad
+          # beam level uses the second pass's long hold (ipad-13-b2 of run 48156397264), which was the one that worked.
+          - { label: iphone-63-a, sim: "iPhone 17 Pro", only: "01-river,02-hanoi,03-coins,04-balloon", hold: "150000" }
+          - { label: iphone-63-b, sim: "iPhone 17 Pro", only: "05-moonbeam", hold: "45000" }
+          - { label: iphone-63-c, sim: "iPhone 17 Pro", only: "06-pancakes,07-hint,08-hollow,09-map", hold: "150000" }
+          - { label: iphone-69-a, sim: "iPhone 17 Pro Max", only: "01-river,02-hanoi,03-coins,04-balloon", hold: "150000" }
+          - { label: iphone-69-b, sim: "iPhone 17 Pro Max", only: "05-moonbeam", hold: "45000" }
+          - { label: iphone-69-c, sim: "iPhone 17 Pro Max", only: "06-pancakes,07-hint,08-hollow,09-map", hold: "150000" }
+          - { label: ipad-13-a, sim: "iPad Pro 13-inch (M5)", only: "01-river,02-hanoi,03-coins,04-balloon", hold: "150000" }
+          - { label: ipad-13-b, sim: "iPad Pro 13-inch (M5)", only: "05-moonbeam", hold: "600000" }
+          - { label: ipad-13-c, sim: "iPad Pro 13-inch (M5)", only: "06-pancakes,07-hint,08-hollow,09-map", hold: "150000" }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -92,18 +105,21 @@ jobs:
             out/${{ matrix.label }}/frames
             out/${{ matrix.label }}/xc
           retention-days: 7
-      - name: Commit the previews and logs to this test branch
+      - name: Commit the previews, full-size frames and logs to this team branch
         if: always()
         run: |
           L=${{ matrix.label }}
-          mkdir -p "shoot-out/$L"
-          rm -rf "shoot-out/$L/previews"
-          cp -R "out/$L/previews" "shoot-out/$L/" 2> /dev/null || true
-          cp out/$L/*.txt "shoot-out/$L/" 2> /dev/null || true
-          echo "${{ github.run_id }}" > "shoot-out/$L/run-id"
-          git rev-parse HEAD > "shoot-out/$L/commit"
+          D="shoot-out/full/$L"
+          mkdir -p "$D"
+          rm -rf "$D/previews" "$D/xc"
+          cp -R "out/$L/previews" "$D/" 2> /dev/null || true
+          cp -R "out/$L/xc" "$D/" 2> /dev/null || true
+          cp out/$L/*.txt "$D/" 2> /dev/null || true
+          (cd "$D" && find xc -name '*.png' -exec shasum -a 256 {} + > sha256.txt 2> /dev/null || true)
+          echo "${{ github.run_id }}" > "$D/run-id"
+          git rev-parse HEAD > "$D/commit"
           git config user.name "store-shots test"
           git config user.email "store-shots-test@users.noreply.github.com"
-          git add -A shoot-out
-          git commit -m "TEST ONLY: previews of store screenshot run ${{ github.run_id }} ($L)" || exit 0
-          for i in 1 2 3 4 5 6 7 8 9 10; do git pull --rebase origin store-screenshots-27fabe0 && git push origin HEAD:store-screenshots-27fabe0 && break; sleep $((i * 7)); done
+          git add -A shoot-out/full
+          git commit -m "TEST ONLY: full-size frames of store screenshot run ${{ github.run_id }} ($L)" || exit 0
+          for i in 1 2 3 4 5 6 7 8 9 10; do git pull --rebase origin claude/store-shots-full-27fabe0 && git push origin HEAD:claude/store-shots-full-27fabe0 && break; sleep $((i * 7)); done
