@@ -268,7 +268,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     const out = figureObstacles(actors.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
     // And off the shell's bars and buttons, the Cross button and the lantern clock: grown with the player's text
     // size, the labels of the five on a bank reached under the undo buttons and the clock on a small iPhone held sideways.
-    for (const box of hud()) out.push({ box });
+    // At the standard size nothing reaches them, and the badges are placed as before.
+    for (const box of textGrowth() > 1 ? hud() : []) out.push({ box });
     const toast = hintToastBox();
     if (toast) out.push({ box: toast });
     for (const el of textGrowth() > 1 ? document.querySelectorAll('[data-cross-row] > div, [data-testid="lantern-clock"]') : []) {

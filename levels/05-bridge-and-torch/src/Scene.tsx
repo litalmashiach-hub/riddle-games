@@ -179,7 +179,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     // And off the shell's bars and buttons, and the Cross button: grown with the player's text size, the labels of
     // the four on a bank reached under the undo buttons on a small iPhone held sideways.
     // Those take touches: where a label finds no room clear of everything, it keeps off them before the figures.
-    for (const box of hud()) out.push({ box, hard: true });
+    // At the standard size nothing reaches them, and the labels are placed as before.
+    for (const box of textGrowth() > 1 ? hud() : []) out.push({ box, hard: true });
     const toast = hintToastBox();
     if (toast) out.push({ box: toast, hard: true });
     const go = textGrowth() > 1 ? crossButtonEl.current?.getBoundingClientRect() : undefined;
