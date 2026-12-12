@@ -459,6 +459,11 @@ describe('seatSpare and seatLeast', () => {
     expect(worseThan(beside, before, pieces)).toBe(false);
     // Of equals, the least-covering place is taken.
     expect(worseThan(before, before, pieces)).toBe(false);
+    // The place round the buttons may graze the edge of what the hint names (2 pixels of the named cricket's mark)...
+    expect(worseThan(lifted, before, pieces, [box(200, 220, 260, 261)])).toBe(true);
+    // ...but where it lies over more of it, the place clear of it stands, though it hides more of the pieces.
+    expect(worseThan(lifted, before, pieces, [box(200, 240, 260, 300)])).toBe(false);
+    expect(worseThan(lifted, before, pieces, [box(150, 300, 200, 340)])).toBe(false);
   });
 
   it('keeps the largest words that have a place clear of the pieces, in a taller block beside them', () => {

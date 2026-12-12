@@ -1,7 +1,7 @@
 import { HINT_MARK, HINT_NAMED, HINT_SPARE, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { boardBoxes, GROUND_SHARE, namedBoxes, STAND_MOST, takesTap, type StageView } from './hintNamed';
+import { boardBoxes, GROUND_SHARE, heldBy, namedBoxes, STAND_MOST, takesTap, type StageView } from './hintNamed';
 
 /** A stage 800 by 400 on the page, seen straight from the front, 10 away: one unit of the scene is 60 pixels there. */
 function stage(): StageView & { scene: THREE.Scene } {
@@ -252,6 +252,23 @@ describe('boardBoxes', () => {
     expect(namedBoxes(view, [], true).filter((b) => b.spare)).toHaveLength(2);
     expect(namedBoxes(view, [], true).filter((b) => b.measured)).toHaveLength(1);
     expect(namedBoxes(view, []).filter((b) => b.spare)).toHaveLength(1);
+    // One the measured board already holds (a drum round the piece the player taps) is left out: no piece counts twice.
+    const same = new THREE.Group();
+    same.name = HINT_SPARE;
+    same.userData = { size: [0.5, 0.5, 0.5], round: true };
+    same.position.set(-2, 0, 0);
+    s.scene.add(same);
+    s.scene.updateMatrixWorld(true);
+    expect(namedBoxes(view, [], true).filter((b) => b.spare)).toHaveLength(2);
+    expect(namedBoxes(view, []).filter((b) => b.spare)).toHaveLength(2);
+  });
+
+  it('takes a box as held by a measured one where that one holds most of it (`heldBy`)', () => {
+    const b = { left: 0, top: 0, right: 100, bottom: 100 };
+    expect(heldBy(b, { left: -10, top: -10, right: 110, bottom: 110 })).toBe(true);
+    expect(heldBy(b, { left: 10, top: 0, right: 110, bottom: 100 })).toBe(true);
+    expect(heldBy(b, { left: 50, top: 0, right: 150, bottom: 100 })).toBe(false);
+    expect(heldBy(b, { left: 200, top: 0, right: 300, bottom: 100 })).toBe(false);
   });
 
   it('holds still while a ring in a piece spins: once seen to turn, it counts as the ball round it', () => {

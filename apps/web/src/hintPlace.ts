@@ -378,9 +378,17 @@ export const COVER_WORTH = 0.1;
  * place, as it did before the pieces counted. In an iPad's smallest window (486 by 375) the place at the bottom lay
  * over the very edge of the gold mark on the cricket the hint names, and the place clear of it was lifted beside the
  * board over its back row: level 21's long hints hid half of three toadstools there, against a corner of the front row
- * at the bottom.
+ * at the bottom. Only where the place round the buttons no more than grazes what the hint names (`NAME_GRAZE`).
  */
-export const worseThan = (least: Seat, before: Seat, spares: Box[]) => coverOf(least.own, least, spares) > coverOf(before.own, before, spares) + COVER_SAME;
+export const worseThan = (least: Seat, before: Seat, spares: Box[], names: Box[] = []) =>
+  coverOf(before.own, before, names) <= NAME_GRAZE && coverOf(least.own, least, spares) > coverOf(before.own, before, spares) + COVER_SAME;
+
+/**
+ * The most of what the hint names (in shares of a thing, as `coverOf` counts) that the place round the buttons may
+ * graze and still be kept by `worseThan`: the edge of a gold mark, as in level 21's smallest iPad window. Where it lies
+ * over more of a named thing than that, the place clear of names stands, however much more of the pieces it hides.
+ */
+export const NAME_GRAZE = 0.1;
 
 /**
  * A place for the toast where a level asks it to keep off pieces its words don't name (`HintSpare`: the stack of
@@ -837,8 +845,9 @@ export function useLiftClear(
               // that covers the least of them (`seatSpare`).
               const spared = spares.length ? seatSpare(lay, size, floor, [...minded, ...corners], spares, highest, room, wide, CLEAR_GAP, full, spares.some((b) => b.measured)) : null;
               // Where none is clear of them, the place that covers the least of them is taken only where it covers less
-              // of them than the place round the buttons: else that place stays, as before they counted (`worseThan`).
-              const worse = !!spared && !spared.clear && worseThan(spared.at, placed, spares);
+              // of them than the place round the buttons: else that place stays, as before they counted, where it no more
+              // than grazes what the hint names (`worseThan`).
+              const worse = !!spared && !spared.clear && worseThan(spared.at, placed, spares, names);
               // Clear of everything; else of everything named (a button is never covered to spare a readout, nor is
               // what the hint names); else, at the least, of Hint's own marks and numbers (`sparings`).
               const found = worse

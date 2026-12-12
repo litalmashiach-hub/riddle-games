@@ -161,9 +161,23 @@ export function namedBoxes(stage: StageView, names: PlaceName[], board = false):
   });
   // The board as measured (`boardBoxes`), where it is asked for: beside the pieces a level gives itself, if any. Those
   // stood in for what the player taps and fell short of it: level 22's pancakes take taps a little past their drum,
-  // and on an iPad the words stood over those edges.
-  if (board) out.push(...boardBoxes(stage));
-  return out;
+  // and on an iPad the words stood over those edges. A piece of the level's that a measured one already holds
+  // (`heldBy`) is left out, so that no piece counts twice in what the toast hides (hintPlace.ts `coverOf`).
+  if (!board) return out;
+  const measured = boardBoxes(stage);
+  return [...out.filter((b) => !b.spare || !measured.some((m) => heldBy(b, m))), ...measured];
+}
+
+/** How much of a piece a measured box must hold for that box to stand for it (`namedBoxes`). */
+export const HELD_SHARE = 0.8;
+
+/** True when `m` holds at least `HELD_SHARE` of `b`: the same piece, measured (a pancake's drum and its tap pad, a label's card). */
+export function heldBy(b: Box, m: Box): boolean {
+  const area = (b.right - b.left) * (b.bottom - b.top);
+  if (area <= 0) return true;
+  const w = Math.min(b.right, m.right) - Math.max(b.left, m.left);
+  const h = Math.min(b.bottom, m.bottom) - Math.max(b.top, m.top);
+  return w > 0 && h > 0 && (w * h) / area >= HELD_SHARE;
 }
 
 /** A box that reaches over more of the page than this share is no piece but the ground the pieces stand on. */
