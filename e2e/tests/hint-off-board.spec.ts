@@ -24,7 +24,9 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  *   `LEAST`, at a screen too small for any place to clear its board, it covers no more than that share of it;
  * - it covers no button, of the scene or of the play screen's bars, and stays whole on the screen, under the top bar
  *   and inside the safe area;
- * - its words are no smaller than the standard size, and its ✕ still closes it with a tap.
+ * - its words are no smaller than the standard size, and its ✕ still closes it with a tap;
+ * - on an iPhone, at either size, it covers no part of what a level lists in `KEEP_CLEAR`: things the player doesn't
+ *   tap, found in the scene by name (level 33's owls and Nutkin the squirrel).
  *
  * At the standard size the toast is placed as before (the board is asked for only while the words are grown), so
  * only the buttons, the screen and the ✕ are checked there.
@@ -122,6 +124,18 @@ const STANDARD_PX = 16;
  */
 const CLEAR_AT_STANDARD = [33];
 
+/**
+ * What else in a level's scene the toast keeps off on an iPhone, at either text size: things the player doesn't tap,
+ * so that the board as measured above has no place for them, named in the level's scene (an object's `name`). Each
+ * shown mesh under such an object counts on its own, corner to corner as drawn, and each object it covers is one line.
+ * In level 33 at the largest text size the toast lay over the owls waiting on the branch on every iPhone, and, kept off
+ * them and the stumps, lifted at the right above Hint, over most of Nutkin the squirrel on every iPhone; on the largest,
+ * for the last move, at the top left, it touched the wings of the one owl left on the branch
+ * (levels/33-watchful-owls/src/layout.ts, `NUTKIN`). Every owl counts, waiting, seated or Grandpa Hoot. A name the
+ * scene doesn't hold fails the test, so the check can't pass by finding nothing.
+ */
+const KEEP_CLEAR: Record<number, Record<string, string>> = { 33: { owl: 'an owl', nutkin: 'Nutkin' } };
+
 const TEXT = [
   { name: 'standard', body: SYSTEM_BODY.standard },
   { name: 'largest', body: SYSTEM_BODY.ax5 },
@@ -166,13 +180,17 @@ interface Look {
   pieces: number;
   /** How many numbers and letters were looked at. */
   numbers: number;
+  /** What else it covers of the things `KEEP_CLEAR` names, each as a line of words. */
+  kept: string[];
+  /** How many meshes of each thing `KEEP_CLEAR` names were looked at. */
+  keptSeen: Record<string, number>;
   /** The middle of its ✕. */
   close: { x: number; y: number } | null;
 }
 
 /** The toast against the board's pieces and numbers as drawn and the page's buttons. Null once the toast is gone. */
-async function hintAgainstBoard(page: Page): Promise<Look | null> {
-  return page.evaluate((safe) => {
+async function hintAgainstBoard(page: Page, keep: Record<string, string> = {}): Promise<Look | null> {
+  return page.evaluate(([safe, keep]) => {
     const w = window as any;
     const pill = document.querySelector('[data-testid="hint-toast"]') as HTMLElement | null;
     if (!pill) return null;
@@ -245,6 +263,33 @@ async function hintAgainstBoard(page: Page): Promise<Look | null> {
       covered += area(toast, b);
       if (over(toast, b)) covers.push(`${o.userData.word ?? 'label'} ${o.userData.text}'s card${o.userData.strong ? ' (named)' : ''} at ${where(b)}`);
     });
+    // The things `KEEP_CLEAR` names: each shown mesh under an object of that name, on its own, corner to corner as drawn.
+    const kept: string[] = [];
+    const keptSeen: Record<string, number> = Object.fromEntries(Object.keys(keep).map((k) => [k, 0]));
+    scene.traverse((g: any) => {
+      if (!(g.name in keep) || !shown(g)) return;
+      const hit: B[] = [];
+      let parts = 0;
+      let square = 0;
+      g.traverse((m: any) => {
+        if (!m.isMesh || !m.geometry || !shown(m)) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        const { min, max } = m.geometry.boundingBox;
+        if (min.x > max.x) return;
+        const q: [number, number][] = [];
+        for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) q.push(toPage(m, x, y, z));
+        const b = boxOf(q);
+        keptSeen[g.name]++;
+        parts++;
+        if (!over(toast, b)) return;
+        hit.push(b);
+        square += area(toast, b);
+      });
+      if (hit.length) {
+        const all = { left: Math.min(...hit.map((b) => b.left)), top: Math.min(...hit.map((b) => b.top)), right: Math.max(...hit.map((b) => b.right)), bottom: Math.max(...hit.map((b) => b.bottom)) };
+        kept.push(`part of ${keep[g.name]} at ${where(all)} (${hit.length} of its ${parts} shapes, ${Math.round(square)} square pixels in all)`);
+      }
+    });
     const faults: string[] = [];
     for (const b of document.querySelectorAll('button')) {
       if (b.closest('[data-testid="hint-toast"]')) continue;
@@ -273,18 +318,20 @@ async function hintAgainstBoard(page: Page): Promise<Look | null> {
       faults,
       pieces,
       numbers,
+      kept,
+      keptSeen,
       close: x ? { x: x.left + x.width / 2, y: x.top + x.height / 2 } : null,
     };
-  }, safeOf(page));
+  }, [safeOf(page), keep] as const);
 }
 
 /** The toast once it has sprung in and held its place for three looks. Null if it never held still. */
-async function hintAtRest(page: Page): Promise<Look | null> {
-  let look = await hintAgainstBoard(page);
+async function hintAtRest(page: Page, keep: Record<string, string> = {}): Promise<Look | null> {
+  let look = await hintAgainstBoard(page, keep);
   let same = 0;
   for (let tries = 0; look && same < 3 && tries < 30; tries++) {
     await page.waitForTimeout(120);
-    const next = await hintAgainstBoard(page);
+    const next = await hintAgainstBoard(page, keep);
     same = next && next.rest && JSON.stringify(next.toast) === JSON.stringify(look.toast) && next.px === look.px ? same + 1 : 0;
     look = next;
   }
@@ -299,6 +346,8 @@ const whereIs = (look: Look) => `toast at (${Math.round(look.toast.left)}, ${Mat
 async function playOffBoard(page: Page, number: number, body: number, text: string) {
   const grown = body > SYSTEM_BODY.standard;
   const least = LEAST[number]?.[page.viewportSize()!.width] ?? 0;
+  // `KEEP_CLEAR` holds on the iPhones (narrower than 1000), at either size; it reads the width itself, not a shared flag.
+  const keep = page.viewportSize()!.width < 1000 ? (KEEP_CLEAR[number] ?? {}) : {};
   const seen: string[] = [];
   const level = LEVELS.find((l) => l.number === number)!;
   await setSystemBodySize(page, body);
@@ -320,7 +369,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     if (!playing) break;
     await hintButton(page).tap();
     await expect(page.getByTestId('hint-toast')).toBeVisible();
-    const look = await hintAtRest(page);
+    const look = await hintAtRest(page, keep);
     if (!look) throw new Error(`the hint before move ${step + 1} went away before it came to rest, or never held still`);
     hints++;
     expect(look.pieces, `before move ${step + 1}: the things that take a tap were found in the scene`).toBeGreaterThan(0);
@@ -331,7 +380,9 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
     if (body === SYSTEM_BODY.standard && CLEAR_AT_STANDARD.includes(number)) for (const c of look.covers) found.push(`${when}: at the standard size, covers ${c}`);
-    if (((grown && look.share > least && look.covers.length) || look.faults.length) && !pictured) {
+    for (const [name, words] of Object.entries(keep)) expect(look.keptSeen[name], `before move ${step + 1}: ${words} was found in the scene, by the name "${name}"`).toBeGreaterThan(0);
+    for (const c of look.kept) found.push(`${when}: covers ${c}`);
+    if (((grown && look.share > least && look.covers.length) || look.kept.length || look.faults.length) && !pictured) {
       pictured = true;
       await page.screenshot({ path: join(shots, `${number}-${page.viewportSize()!.width}-${text}-before-move-${String(step + 1).padStart(2, '0')}.png`) });
     }

@@ -59,12 +59,41 @@ export const STUMP_SPARES: { key: number; position: Vec3; size: [number, number]
 
 /**
  * An owl waiting on the branch, for the hint's words to keep off as a thing they name (`HintNamed`): "Seat an owl on
- * D1" sends one of them. A box round its place on the branch, from just under its feet to over its ears as it bobs,
- * as wide as it is with its wings. Without it, at the largest text size the words stood lifted beside the field, on
- * the left, over the waiting owls.
+ * D1" sends one of them. A box round its place on the branch, from under the branch it stands on to over its ears as
+ * it bobs, as wide as it is with its wings. Without it, at the largest text size the words stood lifted beside the
+ * field, on the left, over the waiting owls. Its foot reaches under the branch so that words lifted on the left keep
+ * a gap from the owl's wings: from just under its feet, on the largest iPhone the words for the last move stood 1
+ * pixel from the wings of the one owl left on the branch.
  */
-export const OWL_WAITING = { across: 0.9, foot: -0.05, top: 1.35 };
+export const OWL_WAITING = { across: 0.9, foot: -0.3, top: 1.35 };
 export const waitingBox = (owl: number): { position: Vec3; size: [number, number, number] } => ({
   position: [perchPos(owl)[0], PERCH_Y + (OWL_WAITING.foot + OWL_WAITING.top) / 2, perchPos(owl)[2]],
   size: [OWL_WAITING.across, OWL_WAITING.top - OWL_WAITING.foot, OWL_WAITING.across],
 });
+
+/**
+ * Nutkin the squirrel, who watches from beside the field's back right corner, past row 5's number: where he stands,
+ * which way he faces and how big he is. He stood further forward and larger, beside rows 1 to 3 (at 4.5, 0.9, scale
+ * 1.5): just where the hint's words, grown, stand lifted over the Hint button on every iPhone, and they hid most of
+ * him. Kept off him there, they found no other place at their size, and shrank (to the standard size on a small
+ * iPhone). Back here he stands clear of them at their full size, and below the top bar's buttons.
+ */
+export const NUTKIN = { position: [4.3, 0, -1.6] as Vec3, turn: -1.0, scale: 1.1 };
+
+/**
+ * Nutkin, for the hint's words to keep off too, wherever they go. He is no piece and takes no tap, so the board as
+ * the play screen measures it has no place for him, and a `HintSpare` round him would join the stumps' block and shut
+ * every lane beside the field on his side (hintPlace.ts, `seatSpare`). So he is given as a thing the words keep off
+ * (`HintNamed`), as the waiting owls are. A box round him in his own space, turned and scaled as he is: 0.4 to each side (his body 0.34, his arms 0.37),
+ * from 0.68 behind (his tail's curl, 0.64) to 0.4 in front (his feet, 0.37), from his feet to 1.6 high (the tail's
+ * tip 1.46, his ears 1.36), with room for his sway and a nod.
+ */
+const NUTKIN_BOX = { side: 0.4, back: 0.68, front: 0.4, top: 1.6 };
+export const NUTKIN_NAMED: { position: Vec3; rotation: Vec3; size: [number, number, number] } = (() => {
+  const mid = ((NUTKIN_BOX.front - NUTKIN_BOX.back) / 2) * NUTKIN.scale;
+  return {
+    position: [NUTKIN.position[0] + Math.sin(NUTKIN.turn) * mid, (NUTKIN_BOX.top * NUTKIN.scale) / 2, NUTKIN.position[2] + Math.cos(NUTKIN.turn) * mid],
+    rotation: [0, NUTKIN.turn, 0],
+    size: [2 * NUTKIN_BOX.side * NUTKIN.scale, NUTKIN_BOX.top * NUTKIN.scale, (NUTKIN_BOX.front + NUTKIN_BOX.back) * NUTKIN.scale],
+  };
+})();
