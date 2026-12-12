@@ -68,6 +68,14 @@ const IPADS = [
 /** The standard size of the hint's words on a phone held sideways, in CSS pixels; on an iPad, the larger one. */
 const STANDARD_PX = 16;
 
+/**
+ * The levels whose toast keeps off the board at the standard text size too, as at the largest: the pieces the player
+ * taps and every number's card. Level 33's toast, at the bottom in the middle, lay over the foot of the front row on
+ * an 852-wide iPhone (about 1 % of the board: the stumps of row 1 and the owl seated on D1). The level now says where
+ * its stumps are (a `HintSpare` round each, levels/33-watchful-owls/src/layout.ts), and that holds at either size.
+ */
+const CLEAR_AT_STANDARD = [33];
+
 const TEXT = [
   { name: 'standard', body: SYSTEM_BODY.standard },
   { name: 'largest', body: SYSTEM_BODY.ax5 },
@@ -279,6 +287,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     if (grown && least && look.share > least) found.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, over the ${least * 100} % allowed here`);
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
+    if (body === SYSTEM_BODY.standard && CLEAR_AT_STANDARD.includes(number)) for (const c of look.covers) found.push(`${when}: at the standard size, covers ${c}`);
     if (((grown && look.share > least && look.covers.length) || look.faults.length) && !pictured) {
       pictured = true;
       await page.screenshot({ path: join(shots, `${number}-${page.viewportSize()!.width}-${text}-before-move-${String(step + 1).padStart(2, '0')}.png`) });
