@@ -303,7 +303,8 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
   // one or two lines there, stays at the bottom over its near rim. There what it covers is written to the report.
   const grown = body > SYSTEM_BODY.standard && phone;
   const least = LEAST[number]?.[page.viewportSize()!.width] ?? 0;
-  const keep = KEEP_CLEAR[number] ?? {};
+  // `KEEP_CLEAR` holds on the iPhones (narrower than 1000), at either size; it reads the width itself, not a shared flag.
+  const keep = page.viewportSize()!.width < 1000 ? (KEEP_CLEAR[number] ?? {}) : {};
   const seen: string[] = [];
   const level = LEVELS.find((l) => l.number === number)!;
   await setSystemBodySize(page, body);
@@ -325,7 +326,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     if (!playing) break;
     await hintButton(page).tap();
     await expect(page.getByTestId('hint-toast')).toBeVisible();
-    const look = await hintAtRest(page, phone ? keep : {});
+    const look = await hintAtRest(page, keep);
     if (!look) throw new Error(`the hint before move ${step + 1} went away before it came to rest, or never held still`);
     hints++;
     expect(look.pieces, `before move ${step + 1}: the things that take a tap were found in the scene`).toBeGreaterThan(0);
@@ -336,7 +337,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
     if (body === SYSTEM_BODY.standard && CLEAR_AT_STANDARD.includes(number)) for (const c of look.covers) found.push(`${when}: at the standard size, covers ${c}`);
-    for (const [name, words] of Object.entries(phone ? keep : {})) expect(look.keptSeen[name], `before move ${step + 1}: ${words} was found in the scene, by the name "${name}"`).toBeGreaterThan(0);
+    for (const [name, words] of Object.entries(keep)) expect(look.keptSeen[name], `before move ${step + 1}: ${words} was found in the scene, by the name "${name}"`).toBeGreaterThan(0);
     for (const c of look.kept) found.push(`${when}: covers ${c}`);
     if (((grown && look.share > least && look.covers.length) || look.kept.length || look.faults.length) && !pictured) {
       pictured = true;
