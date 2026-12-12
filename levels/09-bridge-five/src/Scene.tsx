@@ -764,6 +764,10 @@ function BottomBar({
   // and Hint on a phone held sideways, and one above the other they covered the bridge the travellers walk. The clock
   // then stands under the top bar, mid-screen, as level 5's torch clock does, and the travellers' labels keep off it.
   const apart = useTextGrowth() > COMPACT_FROM;
+  // Watched on every render, so the clock counts as expected only while it stands apart: once the text shrinks back
+  // and the clock returns to the row, a stale "on" for the gone apart clock would rebuild the labels until the
+  // blank-label repair ran out.
+  const clockRef = heal.watch('clock', apart);
   const clockPlace = useMemo(() => {
     const barBottom = topBarReader(canvas);
     return (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, Math.round(barBottom() + TOP_BAR_GAP)];
@@ -829,7 +833,7 @@ function BottomBar({
       <Html key={`clock-${heal.key}`} calculatePosition={clockPlace} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts), and the website's
             turn-your-phone tip steps down below it (data-under-bar, apps/web/src/tipPlace.ts). */}
-        <div ref={heal.watch('clock', true)} data-hint-avoid="" data-under-bar="" style={{ transform: 'translateX(-50%)', width: 'max-content' }}>
+        <div ref={clockRef} data-hint-avoid="" data-under-bar="" style={{ transform: 'translateX(-50%)', width: 'max-content' }}>
           {clock}
         </div>
       </Html>

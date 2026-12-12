@@ -58,9 +58,25 @@ export function liftApart(boxes: { x: number; y: number; w: number; h: number }[
   return lift;
 }
 
-function settle(frame: number) {
-  if (frame === settledAt) return;
-  settledAt = frame;
+/** How many of the bubbles in `live` have had their frame step in the frame `settledAt`. */
+let stepped = 0;
+
+/**
+ * Called by every bubble in `live` once a frame, after drei has placed it. The bubbles are lifted apart at the last of
+ * them, once every one has been placed for this frame: lifted at the first, the others were still where the last frame
+ * left them, and while the camera glides (level 14's loss) the two drew a frame or two into each other ("*yaaawn*"
+ * on "Zzz…" at 956 by 440 at the largest text size).
+ */
+function stepFrame(frame: number) {
+  if (frame !== settledAt) {
+    settledAt = frame;
+    stepped = 0;
+  }
+  stepped += 1;
+  if (stepped === live.size) settle();
+}
+
+function settle() {
   const items: Live[] = [];
   const boxes: { x: number; y: number; w: number; h: number }[] = [];
   for (const l of live) {
@@ -124,9 +140,9 @@ export function Bubble({
     live.add(self);
     return () => void live.delete(self);
   }, [self, spreadRef]);
-  // After drei has placed this frame's bubbles: <Html>'s own frame step is subscribed first, as a child's is.
+  // After drei has placed this bubble for this frame: <Html>'s own frame step is subscribed first, as a child's is.
   useFrame((st) => {
-    if (!spreadRef) settle(st.clock.elapsedTime);
+    if (!spreadRef) stepFrame(st.clock.elapsedTime);
   });
   const bubble = (
     <div

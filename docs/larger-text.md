@@ -246,7 +246,14 @@ need another layout then. At the standard size every one of them is as before.
   - **Level 5's torch clock:** at the accessibility sizes its heading ("🔥 Torch time") gives way to a flame before the
     minutes, so the clock stays narrow enough to leave the name tags room on a small iPhone.
   - **Level 9's lantern clock:** at the accessibility sizes it leaves the row beside the Cross button and stands just
-    under the top bar, in the middle; the row alone was wider than a small iPhone.
+    under the top bar, in the middle; the row alone was wider than a small iPhone. When the text size changes while
+    the level is open, the clock moves between the two places once: the level's blank-label repair waits for the
+    clock only where that size puts it (`e2e/tests/level-9-text-size-change.spec.ts`).
+  - **Level 14's "SPLOOSH!":** the frog's "Blub!" keeps below it at the word's grown size, half as large again at the
+    largest: worked out at the standard size, "Blub!" ran into it on every phone and on an iPad
+    (`e2e/tests/fail-words-apart.spec.ts` plays the loss at the largest size too). Bubbles that keep apart by
+    themselves are lifted apart once every one of them has been placed for the frame: while the camera glided in on
+    the frog, grown "*yaaawn*" and "Zzz…" drew a frame into each other at 956 by 440.
   - **Level 8's flask plaques:** they stand in the scene, so the whole plaque is drawn larger (its words twice as
     large, the plaque narrower against them), raised a little so it still sits above its flask, and Hint keeps off it
     at its grown size.

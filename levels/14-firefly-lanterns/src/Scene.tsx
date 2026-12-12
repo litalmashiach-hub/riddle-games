@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, comicWordReach, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { Burst, ComicWord, comicWordReach, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3, grownPx, useTextGrowth } from '@riddle/fx';
 import { Bubble, HintRing, TOP_BAR_GAP, topBarReader } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -29,14 +29,21 @@ export const END_DELAY_MS = 1300 + 550 + 450 + 1300;
 const SPLOOSH_AT = (splash: Vec3): Vec3 => [splash[0], 1.3, splash[2]];
 /**
  * How far "SPLOOSH!" reaches down from its middle on the screen, in CSS pixels, at its widest wobble: its words as
- * Fredoka lays them out (219 by 46 pixels) turned by its tilt, with its ink. The frog's "Blub!" keeps below that.
+ * Fredoka lays them out (219 by 46 pixels at the standard text size) turned by its tilt, with its ink. The frog's
+ * "Blub!" keeps below that. A comic word grows by half as much as the player's text size (`ComicWord`), so at the
+ * largest size the word is half as large again and reaches further down: worked out at the standard size only,
+ * "Blub!" ran into it on every phone and on an iPad.
  */
-const SPLOOSH_REACH = comicWordReach(219, 46, 8, 46 / 12).y;
+const splooshReach = (growth: number) => {
+  const k = 1 + (growth - 1) / 2;
+  return comicWordReach(219 * k, 46 * k, 8, Math.max(3, (46 * k) / 12)).y;
+};
 /** The frog sits at the front edge of a pad, beside the lantern. */
 const frogSpot = (cell: number): Vec3 => (cell < 0 ? FROG_HOME : [padPos(cell)[0] + 0.12, 0.07, padPos(cell)[2] + 0.4]);
 
 export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const glows = useMemo(makeGlows, []);
+  const growth = useTextGrowth();
   const ripples = useMemo<Ripple[]>(() => [0, 1, 2].map(() => ({ x: 0, z: 0, t: -1, strength: 0 })), []);
   const rippleSlot = useRef(0);
   const addRipple = (x: number, z: number, strength: number) => {
@@ -167,7 +174,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
       {(fail === 'under' || fail === 'surfaced') && <ComicWord position={SPLOOSH_AT(splashAt)} text="SPLOOSH!" color="#7ee7ff" ink="#0b2a4a" />}
       {/* Kept under "SPLOOSH!": on an iPad mini the bubble lay 12 pixels into the word, and more on a phone. */}
       {fail === 'surfaced' && (
-        <Bubble position={[splashAt[0], 0.75, splashAt[2]]} under={{ position: SPLOOSH_AT(splashAt), reach: SPLOOSH_REACH }}>
+        <Bubble position={[splashAt[0], 0.75, splashAt[2]]} under={{ position: SPLOOSH_AT(splashAt), reach: splooshReach(growth) }}>
           Blub!
         </Bubble>
       )}
