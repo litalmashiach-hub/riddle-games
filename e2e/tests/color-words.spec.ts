@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { ENDLESS_URL, firstJugButtonLooks, hintedJugButton, type JugButtonLook, jugButtonLooks, jugButtons, passRiddleCard, pickUp, pourInto, riddleOf, winRiddle } from '../endlessJugs';
+import { ENDLESS_URL, expectGoldWithWords, firstJugButtonLooks, hintedJugButton, type JugButtonLook, type JugId, jugButtonFor, jugButtonLooks, jugButtons, jugOfSize, passRiddleCard, pickUp, pourInto, riddleOf, watchHintArrival, winningMoves, winRiddle } from '../endlessJugs';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, playMove, seedProgress, test } from './fixtures';
 
@@ -138,16 +138,19 @@ test.describe('Endless Jugs', () => {
    * pulse has left its button, or gone to another, fails, as does gold that fades or comes late. Gold greyed by a filter,
    * or faded by opacity on the button or a box that holds it, is no gold, and nothing pulses inside another button.
    * Before the reads, the buttons' look as they were put on the page is checked too: gold from the first frame, which
-   * a read after the button shows can't tell from gold a second late where the page is slow (an iPad's size).
-   * Returns the last read.
+   * a read after the button shows can't tell from gold a second late where the page is slow (an iPad's size). That is
+   * for buttons put on the page with the hint already given; `asPut: false` leaves it out, where Hint came with the
+   * buttons already up (its gold's arrival is checked by `expectGoldWithWords` there). Returns the last read.
    */
-  async function expectHintedLooks(page: Page, named: string) {
-    const first = await firstJugButtonLooks(page, named);
-    const firstSeen = `the buttons over the jug, as they were put on the page: ${JSON.stringify(first)}`;
-    const firstOwn = first.find((l) => l.name === named);
-    expect(firstOwn?.gold, `"${named}", the hinted move's button, is gold as it is put on the page (${firstSeen})`).toBe(true);
-    expect(firstOwn?.veils, `what greys or fades the gold of "${named}" as it is put on the page (${firstSeen})`).toEqual([]);
-    expect(first.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold as they are put on the page (${firstSeen})`).toEqual([]);
+  async function expectHintedLooks(page: Page, named: string, { asPut = true }: { asPut?: boolean } = {}) {
+    if (asPut) {
+      const first = await firstJugButtonLooks(page, named);
+      const firstSeen = `the buttons over the jug, as they were put on the page: ${JSON.stringify(first)}`;
+      const firstOwn = first.find((l) => l.name === named);
+      expect(firstOwn?.gold, `"${named}", the hinted move's button, is gold as it is put on the page (${firstSeen})`).toBe(true);
+      expect(firstOwn?.veils, `what greys or fades the gold of "${named}" as it is put on the page (${firstSeen})`).toEqual([]);
+      expect(first.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold as they are put on the page (${firstSeen})`).toEqual([]);
+    }
     let last: { looks: JugButtonLook[]; own: JugButtonLook; seen: string } | undefined;
     let waited = 0;
     for (const at of READS) {
@@ -203,6 +206,33 @@ test.describe('Endless Jugs', () => {
         const named = (await button.getAttribute('aria-label'))!;
         const { own, seen } = await expectHintedLooks(page, named);
         expect(own.live, `"${named}", the hinted move's button, is live (${seen})`).toBe(true);
+        expect(await page.evaluate(() => window.__riddle!.getState().moves.length), 'moves made while the hint was read').toBe(0);
+      });
+
+      test(`Hint tapped with a jug already held turns that jug's button gold with its words${ipad ? ', on an iPad' : ''}`, async ({ page }) => {
+        test.skip(ipad && test.info().project.name !== 'iphone-landscape', 'the iPad size is set here: one project is enough');
+        // The jug the first hint will name: the first move of the fewest that win, by the same search as the game's
+        // Hint (the engine's `solve`). It is held, its buttons up and none gold, and then Hint is tapped: the gold
+        // comes to a button already on the page, which no first look sees.
+        const [first] = (await winningMoves(page)) as { jug: JugId }[];
+        await page.waitForTimeout(1500);
+        await pickUp(page, first.jug);
+        const before = await jugButtonLooks(page);
+        expect(before.filter((l) => l.gold).map((l) => l.name), `buttons drawn gold before Hint is tapped (${JSON.stringify(before)})`).toEqual([]);
+        await watchHintArrival(page);
+        await page.getByRole('button', { name: 'Hint' }).filter({ visible: true }).tap();
+        const hint = page.getByTestId('hint-spoken');
+        await expect(hint, 'the hint names a jug by its size').toContainText(/the \d+ litre jug/);
+        const said = (await hint.innerText()).replace(/^\W+/, '').trim();
+        expect(await jugOfSize(page, Number(said.match(/the (\d+) litre jug/)![1])), `the jug the hint names ("${said}") is the one held`).toBe(first.jug);
+        await expect(jugButtons(page), 'the held jug\'s buttons, still up after the tap on Hint').toHaveCount(3);
+        const button = jugButtons(page).and(page.getByRole('button', { name: jugButtonFor(said) }));
+        await expect(button, `the hinted move's button (the hint said "${said}")`).toBeVisible();
+        const named = (await button.getAttribute('aria-label'))!;
+        // The gold comes with the words, whole, and then holds as in the tests above.
+        await expectGoldWithWords(page, named);
+        await expectHintedLooks(page, named, { asPut: false });
+        await expect(page.getByTestId('hint-toast'), 'the hint\'s words, six seconds on').toContainText(said);
         expect(await page.evaluate(() => window.__riddle!.getState().moves.length), 'moves made while the hint was read').toBe(0);
       });
     });

@@ -179,14 +179,16 @@ export type JugButtonLook = {
   /** Each animation that runs now inside the button, on what it holds or on its ::before and ::after ("span: jugs-pulse"). */
   inside: string[];
   /**
-   * What dims or greys its colours, as the player sees them: a filter or an opacity below 1 on the button or on any box
-   * that holds it (opacities multiply down to the button), and a background colour that lets the scene through. None: [].
+   * What dims, greys or hides its colours, as the player sees them: a filter, an opacity below 1, a blend with what is
+   * drawn under it (mix-blend-mode), a mask or a clip, on the button or on any box that holds it (opacities multiply
+   * down to the button); a background colour that lets the scene through; and the button not drawn at all (hidden by
+   * `visibility`, or with no box on the page). None: [].
    */
   veils: string[];
 };
 
 /** What the page reads of one button: `JugButtonLook` before its colours are judged. */
-type RawJugLook = Omit<JugButtonLook, 'gold' | 'background' | 'veils'> & { image: string; color: string; holders: string[] };
+type RawJugLook = Omit<JugButtonLook, 'gold' | 'background' | 'veils'> & { image: string; color: string; holders: string[]; unseen: string[] };
 
 /**
  * Puts `window.__jugLook`, the reader of one button's look, in the page, once per page load, so that `jugButtonLooks`
@@ -208,7 +210,9 @@ async function defineJugLook(page: Page) {
         const where = e?.target ? `${e.target.tagName.toLowerCase()}${e.pseudoElement ?? ''}` : 'no element';
         return `${where}: ${(a as CSSAnimation).animationName ?? (a.id || 'a script animation')}`;
       });
-      // Filters and opacities, on the button and on every box that holds it, up to the page itself.
+      // Filters, opacities, blends, masks and clips, on the button and on every box that holds it, up to the page itself.
+      // A blend (mix-blend-mode) mixes the gold with the scene drawn under it: "luminosity" over the river draws it
+      // grey-green. A mask or a clip cuts it away, in part or whole.
       const holders: string[] = [];
       let opacity = 1;
       for (let e: Element | null = b; e; e = e.parentElement) {
@@ -216,9 +220,19 @@ async function defineJugLook(page: Page) {
         const who = e === b ? 'the button' : `a box that holds it (${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? `.${e.className.trim().split(/\s+/).join('.')}` : ''})`;
         if (s.filter !== 'none') holders.push(`filter on ${who}: ${s.filter}`);
         if (Number(s.opacity) !== 1) holders.push(`opacity on ${who}: ${s.opacity}`);
+        if (s.mixBlendMode !== 'normal') holders.push(`blend on ${who}: mix-blend-mode ${s.mixBlendMode}`);
+        const mask = s.maskImage || (s as CSSStyleDeclaration & { webkitMaskImage?: string }).webkitMaskImage || 'none';
+        if (mask !== 'none') holders.push(`mask on ${who}: ${mask}`);
+        if (s.clipPath !== 'none') holders.push(`clip on ${who}: ${s.clipPath}`);
         opacity *= Number(s.opacity);
       }
       if (opacity !== 1) holders.push(`drawn at ${Math.round(opacity * 1000) / 1000} opacity in all`);
+      // Not drawn at all: hidden (the button's own visibility, which it takes from the boxes that hold it unless it sets
+      // its own), or with no box on the page (display none on it or on a box that holds it).
+      const unseen: string[] = [];
+      if (st.visibility !== 'visible') unseen.push(`the button is not drawn: visibility ${st.visibility}`);
+      // Its layout boxes, which a transform doesn't change: the menu pops in from nothing (scale 0), and that is no hiding.
+      if (b.getClientRects().length === 0) unseen.push('the button has no box on the page (display none on it or on a box that holds it)');
       return {
         name: b.getAttribute('aria-label') ?? '',
         live: b.getAttribute('aria-disabled') !== 'true',
@@ -229,6 +243,7 @@ async function defineJugLook(page: Page) {
         moving: running.some(own),
         inside,
         holders,
+        unseen,
       };
     };
   });
@@ -240,11 +255,16 @@ const alphaOf = (color: string) => {
   return n.length > 3 ? n[3] : 1;
 };
 
-function judgeLook({ image, color, holders, ...rest }: RawJugLook): JugButtonLook {
+/**
+ * `asPut`: the look as the buttons were put on the page, before any frame. There the Overlay's root is still hidden
+ * (levels/03-two-jugs/src/Overlay.tsx: it is shown by its first frame, once that frame has placed it over its jug), so
+ * whether the button is drawn is not judged there, only how; every later read judges both.
+ */
+function judgeLook({ image, color, holders, unseen, ...rest }: RawJugLook, { asPut = false }: { asPut?: boolean } = {}): JugButtonLook {
   const stops = image === 'none' ? [] : (image.match(/rgba?\([^)]*\)/g) ?? []);
   const gold = stops.length ? stops.every(isGold) : isGold(color);
   const clear = (stops.length ? stops : [color]).filter((c) => alphaOf(c) < 1);
-  const veils = [...holders, ...(clear.length ? [`a background that lets the scene through: ${clear.join(', ')}`] : [])];
+  const veils = [...holders, ...(clear.length ? [`a background that lets the scene through: ${clear.join(', ')}`] : []), ...(asPut ? [] : unseen)];
   return { ...rest, gold, background: image === 'none' ? color : image, veils };
 }
 
@@ -258,7 +278,7 @@ function judgeLook({ image, color, holders, ...rest }: RawJugLook): JugButtonLoo
 export async function jugButtonLooks(page: Page): Promise<JugButtonLook[]> {
   await defineJugLook(page);
   const raw = await jugButtons(page).evaluateAll((bs) => bs.map((b) => (window as unknown as { __jugLook: (b: Element) => unknown }).__jugLook(b)));
-  return (raw as RawJugLook[]).map(judgeLook);
+  return (raw as RawJugLook[]).map((l) => judgeLook(l));
 }
 
 /**
@@ -294,5 +314,102 @@ export async function firstJugButtonLooks(page: Page, name: string): Promise<Jug
   const all = (await page.evaluate(() => (window as unknown as { __jugFirstLooks?: unknown[][] }).__jugFirstLooks ?? [])) as RawJugLook[][];
   const last = all.filter((batch) => batch.some((l) => l.name === name)).at(-1);
   expect(last, `"${name}" was seen as it was put on the page (${all.length} sets of buttons seen)`).toBeDefined();
-  return last!.map(judgeLook);
+  return last!.map((l) => judgeLook(l, { asPut: true }));
+}
+
+/** One read of the buttons over the held jug, by `watchHintArrival`: at a frame, or at a change of a button. */
+type ArrivalRead = { by: 'frame' | 'change'; frame: number; ms: number; words: string; looks: RawJugLook[] };
+
+/**
+ * From now on, reads the buttons over the held jug, with Hint's words, at every frame the page draws (in the frame's
+ * own callback, after the scene's, so as that frame will show them), and at every change of a button's look (its style,
+ * class or greying), in the task that makes it. For gold that comes to buttons already shown: Hint tapped with a jug
+ * held restyles them where they stand, so no first look (`watchFirstLooks`) sees it. Starts afresh at each call.
+ */
+export async function watchHintArrival(page: Page) {
+  await defineJugLook(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __jugLook: (b: Element) => unknown; __jugArrival?: { reads: unknown[]; stop(): void } };
+    w.__jugArrival?.stop();
+    const reads: unknown[] = [];
+    const t0 = performance.now();
+    let frame = 0;
+    let on = true;
+    const read = (by: 'frame' | 'change') =>
+      reads.push({
+        by,
+        frame,
+        ms: Math.round(performance.now() - t0),
+        words: document.querySelector('[data-testid="hint-spoken"]')?.textContent?.trim() ?? '',
+        looks: [...document.querySelectorAll('.jugs-act')].map((b) => w.__jugLook(b)),
+      });
+    const tick = () => {
+      if (!on) return;
+      frame++;
+      read('frame');
+      // At most 30 s of frames: the reads are for the moments after one tap on Hint.
+      if (performance.now() - t0 < 30_000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    const watch = new MutationObserver((records) => {
+      if (records.some((r) => r.target instanceof Element && r.target.matches('.jugs-act'))) read('change');
+    });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'aria-disabled'], subtree: true });
+    w.__jugArrival = {
+      reads,
+      stop: () => {
+        on = false;
+        watch.disconnect();
+      },
+    };
+  });
+}
+
+/**
+ * How many frames the page may draw with Hint's words up before the button they name is drawn gold. The words and the
+ * buttons are drawn by two React roots (the page's, and the one an Overlay renders into once the 3D scene has taken the
+ * hint), so one frame is allowed between them, should a busy page split them; on the clean game the gold comes in the
+ * very frame of the words, at all three sizes. Gold a second late is many frames late, even drawn in software.
+ */
+export const GOLD_FRAMES_AFTER_WORDS = 1;
+
+/** For how long after the gold comes `expectGoldWithWords` reads every frame drawn, each of which must keep it. */
+const GOLD_HOLD_MS = 2500;
+
+/**
+ * Since `watchHintArrival`, the button `name` over the held jug turned gold with Hint's words: no more than
+ * `GOLD_FRAMES_AFTER_WORDS` frames drawn with the words up and the button not gold, or veiled (see `JugButtonLook`), and
+ * the change that made it gold gave it its whole gold at once, with nothing that greys or fades it (a fade-in, by a
+ * transition or an opacity that clears, is caught here); and every frame drawn in the `GOLD_HOLD_MS` after it keeps
+ * it so (gold that comes whole and then dims for a moment, where the reads 3 and 6 s on would miss it). Counted in frames, not time: drawn in software at an iPad's
+ * size a frame can take a tenth of a second, and a late gold is late by the frames the player sees without it.
+ */
+export async function expectGoldWithWords(page: Page, name: string) {
+  const reads = async () => ((await page.evaluate(() => (window as unknown as { __jugArrival?: { reads: unknown[] } }).__jugArrival?.reads ?? [])) as ArrivalRead[]).map((r) => ({ ...r, looks: r.looks.map((l) => judgeLook(l)) }));
+  const own = (r: { looks: JugButtonLook[] }) => r.looks.find((l) => l.name === name);
+  const shown = (r: { looks: JugButtonLook[] }) => !!own(r)?.gold && own(r)!.veils.length === 0;
+  // The reads from the last frame before Hint's words on: the ones a failure turns on.
+  const tell = (rs: Awaited<ReturnType<typeof reads>>) =>
+    JSON.stringify(rs.slice(Math.max(0, rs.findIndex((r) => r.words) - 1)).map((r) => ({ by: r.by, frame: r.frame, ms: r.ms, words: !!r.words, own: own(r) && { gold: own(r)!.gold, background: own(r)!.background, veils: own(r)!.veils } })));
+  // Waits for a frame drawn with the gold up, however late, so that a late gold fails below by its count, with its reads;
+  // and then for `GOLD_HOLD_MS` more of frames, each of which must keep it (a gold that comes and then dims a moment).
+  const goldMs = async () => (await reads()).find((r) => r.by === 'frame' && shown(r))?.ms;
+  await expect.poll(async () => (await goldMs()) !== undefined, { message: `a frame drawn with "${name}" gold and nothing veiling it`, timeout: 20_000 }).toBe(true);
+  const since = (await goldMs())!;
+  await expect.poll(async () => ((await reads()).filter((r) => r.by === 'frame').at(-1)?.ms ?? 0) - since, { message: `frames drawn for ${GOLD_HOLD_MS} ms after the gold came` }).toBeGreaterThanOrEqual(GOLD_HOLD_MS);
+  await page.evaluate(() => (window as unknown as { __jugArrival?: { stop(): void } }).__jugArrival?.stop());
+  const all = await reads();
+  const frames = all.filter((r) => r.by === 'frame');
+  const words = frames.findIndex((r) => r.words);
+  const gold = frames.findIndex(shown);
+  expect(words, `a frame drawn with Hint's words up (${tell(all)})`).toBeGreaterThanOrEqual(0);
+  const wordsAlone = frames.slice(words, Math.max(words, gold)).length;
+  expect(wordsAlone, `frames drawn with Hint's words up and "${name}" not yet gold, or veiled (at most ${GOLD_FRAMES_AFTER_WORDS}; reads: ${tell(all)})`).toBeLessThanOrEqual(GOLD_FRAMES_AFTER_WORDS);
+  // Once come, the gold holds in every frame drawn after it: none drawn with it gone, greyed, faded or hidden.
+  const lapses = frames.slice(gold).filter((r) => !shown(r)).map((r) => `frame ${r.frame} at ${r.ms} ms`);
+  expect(lapses, `frames drawn after "${name}" turned gold in which it was not gold, or veiled (reads: ${tell(all)})`).toEqual([]);
+  // The change that made it gold: its whole gold at once.
+  const turned = all.find((r) => r.by === 'change' && own(r)?.gold);
+  expect(turned, `"${name}" turned gold by a change of its look (reads: ${tell(all)})`).toBeDefined();
+  expect(own(turned!)!.veils, `what greys, fades or hides the gold of "${name}" as it turns gold (reads: ${tell(all)})`).toEqual([]);
 }
