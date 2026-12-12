@@ -247,6 +247,22 @@ On `claude/first-update` at `0830b6c` (11 December 2026), in this container (Chr
   the disabled Redo button reads under its bar, which WCAG leaves out. The probe does not read the letters and numbers painted on the boards (level 33's A to E and
   1 to 5); by eye they are white on dark discs.
 
+### Runs for the iPad contrast pull request (12 December 2026)
+
+On the iPad contrast branch, based on `claude/first-update` at `9380da8`, in this container:
+
+- `pnpm typecheck`: pass. `pnpm test`: 1,739 passed, 1 skipped (124 files). `pnpm build` and `pnpm build:app`: pass.
+- The browser suites behind these answers (the files listed above, with `moonflower-bud-edges.spec.ts`,
+  `place-labels.spec.ts`, `label-in-name.spec.ts` and `label-in-name-rule.spec.ts`), against both builds at every
+  size the config gives them: **460 passed, 0 failed**, 210 skipped by the files' own rules.
+- `hint-off-board.spec.ts` and `crowded-spots.spec.ts` for the four boards whose numbers changed (levels 15, 17, 24,
+  26): **64 passed, 0 failed**, 32 skipped.
+- The specs that the Voice Control names (#274) touch: **249 passed, 0 failed**, 92 skipped.
+- Every level and Endless Jugs at full graphics at 1180 by 820 (start, halfway with Hint, win: 107 screens) and
+  1366 by 1024 (start, halfway with Hint: 72 screens), and the painted numbers and letters on all 13 boards at both
+  sizes and at 852 by 393 with phone graphics: one-off probes, not in the suite (kept in the project files). All
+  pass; readings above.
+
 ## Findings for the team
 
 - **Voice Control:** the moves list is the only way to move pieces without touching the scene, and it is hidden
