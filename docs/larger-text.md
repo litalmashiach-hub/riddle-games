@@ -210,6 +210,9 @@ need another layout then. At the standard size every one of them is as before.
     the tags and these readouts also keep inside the screen's safe area (`safeInsets`), which the wider tags reached
     beside the Dynamic Island. While Hint's words show, the tags of levels 5, 9 and 11 keep off them too: on a small
     iPhone the grown tags reached the bottom of the screen, where no place for the hint cleared them all.
+  - **Level 3's and Endless Jugs' amounts** ("0 / 5 L" over each jug): grown, each keeps its top where it stood and
+    grows down toward its own jug. Grown about its middle, it reached up under the buttons over a held jug at 852 by
+    393 (`e2e/tests/level-3-jug-buttons.spec.ts`).
   - **Level 19's and 28's patience:** at the accessibility sizes "🐢 Shelly's patience: 58" was wider than the room
     between the undo buttons and the tiles, and lay over the tiles: it then takes two short lines, "Patience" over the
     number.

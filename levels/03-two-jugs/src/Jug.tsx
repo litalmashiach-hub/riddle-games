@@ -426,6 +426,9 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
             boxShadow: `0 3px 0 ${id === 'small' ? '#3aa58d' : '#e07a5f'}, 0 8px 16px rgba(0,0,0,.25)`,
             whiteSpace: 'nowrap',
             transition: 'background .3s',
+            // Grown, its top stays (a little lower, if anything) and it grows down toward its own jug: the buttons over a held jug
+            // stand just above it (Scene.tsx), and its taller words would otherwise reach up under them.
+            transform: 'translateY(calc((var(--text-grow, 1) - 1) * 12px))',
           }}
         >
           <span ref={label} role="img" />
