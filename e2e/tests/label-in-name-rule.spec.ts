@@ -66,3 +66,26 @@ test('the two listed exceptions, and nothing past them', () => {
   fails('7 Three Jealous Couples', 'Open level 7: Three Jealous Couples', /not first/, card);
   fails('7 Three Jealous Couples', 'Level 7: The Three Jealous Couples', /between/, card);
 });
+
+test('shown words said in another order fail, and the reason says so', () => {
+  // All the shown words, at the start, in another order: still a fault, now named as one.
+  fails('Fly over', 'Over fly', /^the shown words are said in another order$/);
+  fails('Son + Guard', 'Guard Son', /^the shown words are said in another order$/);
+  fails('Cast off ➜ Son + Guard', 'Cast off, Guard + Son (the first son)', /^the shown words are said in another order$/);
+  fails('Pour into 3 L ⬅', 'Pour into L 3, the 3 litre jug', /^the shown words are said in another order$/);
+  // A unit said in full still counts as its short form when the words are swapped.
+  fails('Zip · 1 min', 'Zip, minute 1', /^the shown words are said in another order$/);
+  // Two riders swapped where the name says one of them again later: once called "words between".
+  fails('Cast off ➜ Son + Guard', 'Cast off, Guard + Son, the first son, and the guard', /^the shown words are said in another order$/);
+  // Swapped, and not at the start.
+  fails('Son + Guard', 'Cast off, Guard + Son', /^the shown words are said in another order, and not first$/);
+  // Swapped, with words of the name's own among them: once called "missing".
+  fails('Cast off ➜ Son + Guard', 'Cast off, Guard and Son', /^the shown words are said in another order, with words of the name's own among them$/);
+  fails('Fly over', 'Over the river, fly', /another order, with words of the name's own among them$/);
+  // On a map card, after its listed lead.
+  const card = LEADS.find((l) => l.selector === '[data-map-card]')!.words;
+  fails('7 Three Jealous Couples', 'Level 7: Jealous Three Couples', /^the shown words are said in another order$/, card);
+  // A word said twice is no reorder: one shown word left out is still "missing".
+  fails('Cast off ➜ Son + Guard', 'Cast off, Son + Son', /missing/);
+  fails('Son + Guard', 'Guard', /missing/);
+});
