@@ -1,0 +1,90 @@
+name: App preview video (test only)
+
+# TEST ONLY, not for merging. Builds the iOS app of the launch version (27fabe0) with read-only test hooks and
+# the preview recorder (e2e/app/preview), boots the largest iPhone simulator, films the scenes of the store's
+# preview video frame by frame, cuts them (make-preview.py, cut.json), encodes the sound with Apple's own AAC
+# encoder (afconvert) at a constant 256 kbps, and commits everything to this branch under results/, because the
+# mission's network cannot download a run's artifacts.
+
+on:
+  push:
+    branches: ['claude/preview-video-27fabe0']
+    paths-ignore: ['results/**', 'preview-audio/**', '.github/workflows/app-preview-sound.yml', '.github/workflows/app-preview-video.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-preview-video-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  film:
+    name: iphone17promax-preview
+    runs-on: macos-26
+    timeout-minutes: 175
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: xcodebuild -version; sw_vers; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i 'iphone 17'
+      - name: ffmpeg
+        run: (which ffmpeg || brew install ffmpeg) && ffmpeg -version | head -1
+      - name: The test build (the launch version's app plus read-only hooks, the recorder and an open web view)
+        run: |
+          set -o pipefail
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npm --prefix e2e/app install --no-audit --no-fund
+          e2e/app/node_modules/.bin/tsx e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 5
+      - name: Appium and its iOS driver
+        run: |
+          export APPIUM_HOME="$PWD/e2e/app/.appium"
+          e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
+      - name: Film the scenes
+        timeout-minutes: 140
+        run: e2e/app/preview/play-preview.sh iphone17promax-preview 'iPhone 17 Pro Max'
+      - name: Cut the preview, and encode its sound with afconvert (256 kbps constant)
+        if: always()
+        run: |
+          set -e
+          L=iphone17promax-preview
+          F=out/preview-final
+          mkdir -p "$F"
+          python3 e2e/app/preview/make-preview.py "out/$L" "$F/cut.mp4" e2e/app/preview/cut.json | tee "$F/cut-log.txt"
+          afconvert -f m4af -d aac -b 256000 -s 0 "$F/cut-sound.wav" "$F/sound.m4a"
+          afinfo "$F/sound.m4a" | tee "$F/afinfo.txt"
+          ffmpeg -v error -y -i "$F/cut.mp4" -i "$F/sound.m4a" -map 0:v:0 -map 1:a:0 -c copy -shortest -movflags +faststart "$F/preview.mp4"
+          ffprobe -v error -count_frames -show_entries stream=index,codec_name,profile,codec_type,codec_tag_string,width,height,sample_aspect_ratio,pix_fmt,level,field_order,r_frame_rate,avg_frame_rate,sample_rate,channels,channel_layout,duration,bit_rate,nb_frames,nb_read_frames:stream_disposition=default:format=format_name,duration,size,bit_rate "$F/preview.mp4" | tee "$F/ffprobe.txt"
+          ffmpeg -v error -i "$F/preview.mp4" -f null - > "$F/decode-errors.txt" 2>&1 || true
+          mv "$F/cut-sound.wav" "$F/sound.wav"
+          rm -f "$F/cut.mp4"
+      - name: Keep the films, sound, cut and logs on this branch, under results/ (test only)
+        if: always()
+        run: |
+          L=iphone17promax-preview
+          find out -type f -size +95M -delete
+          git config user.name "app-preview run"
+          git config user.email "actions@users.noreply.github.com"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q --depth 5 origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+            rm -rf "results/$L" results/preview-final
+            mkdir -p results
+            cp -R "out/$L" "results/$L"
+            if [ -d out/preview-final ]; then cp -R out/preview-final results/preview-final; echo "Run ${{ github.run_id }}, commit ${{ github.sha }}" > results/preview-final/RUN.txt; fi
+            echo "Run ${{ github.run_id }}, commit ${{ github.sha }}" > "results/$L/RUN.txt"
+            git add -A results
+            git commit -q -m "TEST ONLY: results of run ${{ github.run_id }}, $L and the cut"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep $(( i * 7 ))
+          done
