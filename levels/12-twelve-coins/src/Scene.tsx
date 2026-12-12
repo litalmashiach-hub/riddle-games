@@ -943,6 +943,14 @@ interface ControlsProps {
  * or below the drawing still reaches it. One above the other, the buttons therefore stand 44 points apart
  * from middle to middle or more: a gap of 8 between two of them, and 11 above the smaller "Clues" (the browser
  * rounds each pad to whole points, so one point is spare). Side by side on an upright phone, the rows are 11 apart.
+ *
+ * With Larger Text the shell's Hint button grows (twice its words, 76 points high at the largest size) and reaches
+ * up under the right column of a phone held sideways: with a coin on a pan the pad of "Clues" reached Hint's (667 by
+ * 375 and 852 by 393), and with six coins on each pan (the pans line on two lines) "Clues" sat 20 points into it on
+ * the small one. So on a phone held sideways, once the words have grown at all, "Clear" moves down beside "Clues", on
+ * one line at the foot of the column, both as tall as the other buttons: the column is 45 points shorter, and ends
+ * above Hint. The words keep their sizes. (`.tc-ledger + .tc-controls`: only the panels as they stand here, beside
+ * the ledger.)
  */
 const CONTROLS_CSS = `
 .tc-ledger{left:12px;top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
@@ -976,6 +984,13 @@ const CONTROLS_CSS = `
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
+}
+@media (max-height:500px){
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons{flex-direction:row;flex-wrap:wrap;align-items:stretch}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>button{flex:1 1 100%}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-clear{order:1;flex-basis:auto}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-small{order:2;flex-basis:auto}
+  :where(html[data-text-grow]:not([data-text-grow='1'])) .tc-ledger + .tc-controls .tc-buttons>.tc-clear~.tc-small{margin-top:0}
 }`;
 
 /**
@@ -1070,7 +1085,7 @@ function Controls(p: ControlsProps) {
     buttons = (
       <>
         {nL + nR > 0 && (
-          <button style={btn('plain')} onClick={p.onClear}>Clear</button>
+          <button className="tc-clear" style={btn('plain')} onClick={p.onClear}>Clear</button>
         )}
         {left > 0 && (
           <button style={btn('gold', !p.canWeigh)} onClick={p.onWeigh} disabled={!p.canWeigh}>
