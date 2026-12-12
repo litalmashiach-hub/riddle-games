@@ -454,7 +454,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {gag >= 3 && <ComicWord position={[DOOR_POS[0] + 2.7, DOOR_POS[1] + 0.9, DOOR_POS[2] + 3.4]} text="CUCKOO!" color="#ff8fb1" tilt={8} />}
       <FocusCam target={[0.4, 1.9, -0.2]} active={gag >= 2} closer={0.85} />
       {bubble && (
-        <Bubble key={bubble.text} position={bubble.pos} tone={bubble.tone}>
+        <Bubble key={bubble.text} position={bubble.pos} tone={bubble.tone} clearOfBars>
           {bubble.text}
         </Bubble>
       )}

@@ -1,8 +1,9 @@
 import { Html } from '@react-three/drei';
 import { grownPx } from '@riddle/fx';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { hudClearPlace } from './topBar';
 
 /** Clear space kept between two speech bubbles on the screen, in CSS pixels. */
 export const BUBBLE_GAP = 6;
@@ -90,6 +91,10 @@ function settle(frame: number) {
  * `under`: a thing drawn over the bubble's speaker that it must not meet, such as a comic word (level 14's frog says
  * "Blub!" under "SPLOOSH!"), given by its point in the scene and how far it reaches down from there on the screen, in
  * CSS pixels. The bubble is drawn below it where it would meet it (bubbleUnder), whatever the screen's size.
+ *
+ * `clearOfBars`: while the words are grown, the bubble steps the least it takes off the shell's bars and buttons
+ * (hudClearPlace), as a readout does. Grown, level 12's "Perfect balance!" over the scales reached up under the top
+ * bar on an iPad at 1024 by 768. At the standard size it stays exactly where it was.
  */
 export function Bubble({
   position,
@@ -98,6 +103,7 @@ export function Bubble({
   spreadRef,
   stem,
   under,
+  clearOfBars = false,
 }: {
   position: [number, number, number];
   children: ReactNode;
@@ -105,11 +111,14 @@ export function Bubble({
   spreadRef?: (el: HTMLElement | null) => void;
   stem?: ReactNode;
   under?: { position: [number, number, number]; reach: number };
+  clearOfBars?: boolean;
 }) {
   const bg = tone === 'red' ? '#ef476f' : tone === 'gold' ? '#ffd166' : '#ffffff';
   const fg = tone === 'red' ? '#fff' : '#1f2937';
   const self = useMemo<Live>(() => ({ el: null, dy: 0 }), []);
   const box = useRef<HTMLDivElement>(null);
+  const canvas = useThree((st) => st.gl.domElement);
+  const offBars = useMemo(() => (clearOfBars ? hudClearPlace(canvas, box) : undefined), [clearOfBars, canvas]);
   useEffect(() => {
     if (spreadRef) return;
     live.add(self);
@@ -155,7 +164,7 @@ export function Bubble({
               el.parent?.localToWorld(underAt);
               return bubbleUnder(drawn, onScreen(underAt.project(camera))[1], under.reach, (box.current?.offsetHeight ?? 0) / 2);
             }
-          : undefined
+          : offBars
       }
     >
       {spreadRef ? (
