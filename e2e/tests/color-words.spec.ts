@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { ENDLESS_URL, hintedJugButton, type JugButtonLook, jugButtonLooks, jugButtons, passRiddleCard, pickUp, pourInto, riddleOf, winRiddle } from '../endlessJugs';
+import { ENDLESS_URL, firstJugButtonLooks, hintedJugButton, type JugButtonLook, jugButtonLooks, jugButtons, passRiddleCard, pickUp, pourInto, riddleOf, winRiddle } from '../endlessJugs';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, playMove, seedProgress, test } from './fixtures';
 
@@ -135,9 +135,19 @@ test.describe('Endless Jugs', () => {
    * How the hinted move's button `named` stands out over the jug, read again at each time in `READS` from now (with
    * the hint's words up all along): it is drawn gold, and no other button is, live or greyed; no other wears its ring;
    * and the pulse sits on it alone. This spec runs with Reduce Motion off, so the hinted button must pulse: a hint whose
-   * pulse has left its button, or gone to another, fails, as does gold that fades or comes late. Returns the last read.
+   * pulse has left its button, or gone to another, fails, as does gold that fades or comes late. Gold greyed by a filter,
+   * or faded by opacity on the button or a box that holds it, is no gold, and nothing pulses inside another button.
+   * Before the reads, the buttons' look as they were put on the page is checked too: gold from the first frame, which
+   * a read after the button shows can't tell from gold a second late where the page is slow (an iPad's size).
+   * Returns the last read.
    */
   async function expectHintedLooks(page: Page, named: string) {
+    const first = await firstJugButtonLooks(page, named);
+    const firstSeen = `the buttons over the jug, as they were put on the page: ${JSON.stringify(first)}`;
+    const firstOwn = first.find((l) => l.name === named);
+    expect(firstOwn?.gold, `"${named}", the hinted move's button, is gold as it is put on the page (${firstSeen})`).toBe(true);
+    expect(firstOwn?.veils, `what greys or fades the gold of "${named}" as it is put on the page (${firstSeen})`).toEqual([]);
+    expect(first.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold as they are put on the page (${firstSeen})`).toEqual([]);
     let last: { looks: JugButtonLook[]; own: JugButtonLook; seen: string } | undefined;
     let waited = 0;
     for (const at of READS) {
@@ -149,12 +159,15 @@ test.describe('Endless Jugs', () => {
       const own = looks.find((l) => l.name === named);
       expect(own, `"${named}" over the jug (${seen})`).toBeDefined();
       expect(own!.gold, `"${named}", the hinted move's button, is drawn gold, ${when} (${seen})`).toBe(true);
+      expect(own!.veils, `what greys or fades the gold of "${named}", ${when} (${seen})`).toEqual([]);
       expect(looks.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold, ${when} (${seen})`).toEqual([]);
       expect(looks.filter((l) => l.name !== named && l.ring === own!.ring).map((l) => l.name), `other buttons with the gold one's ring, ${own!.ring}, ${when} (${seen})`).toEqual([]);
       // Where the pulse sits: on the hinted button, running, and on no other button, by any name.
       expect(own!.pulse, `"${named}", the hinted move's button, has the pulse, ${when} (${seen})`).not.toBe('none');
       expect(own!.moving, `"${named}", the hinted move's button, pulses, ${when} (${seen})`).toBe(true);
       expect(looks.filter((l) => l.name !== named && (l.pulse !== 'none' || l.moving)).map((l) => l.name), `other buttons that pulse, ${when} (${seen})`).toEqual([]);
+      // Nor inside another button: on its words, its emoji or its ::before and ::after.
+      expect(looks.filter((l) => l.name !== named && l.inside.length).map((l) => `${l.name} (${l.inside.join('; ')})`), `other buttons with something pulsing inside, ${when} (${seen})`).toEqual([]);
       last = { looks, own: own!, seen };
     }
     return last!;
