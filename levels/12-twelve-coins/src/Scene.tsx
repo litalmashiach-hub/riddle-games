@@ -1041,7 +1041,7 @@ const GROWN_CSS = `
 .tc-left .tc-ledger,.tc-status{flex-shrink:0;width:auto;box-sizing:border-box}
 .tc-left.tc-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
 .tc-chips{max-width:calc(70px * var(--text-grow,1))}
-.tc-clues{flex-shrink:0;align-self:flex-start;min-height:44px;white-space:normal!important}
+.tc-clues{flex-shrink:0;align-self:flex-start;min-height:44px;white-space:normal!important;background:linear-gradient(180deg,#3a262e,#1e141c)!important;border-color:rgba(255,206,120,.5)!important}
 .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);padding:0;max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--hint-clear,100px));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
 .tc-controls>div{width:100%;box-sizing:border-box}
 .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
