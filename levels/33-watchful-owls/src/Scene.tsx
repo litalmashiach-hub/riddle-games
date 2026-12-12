@@ -5,7 +5,7 @@ import { HintNamed, HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefu
 import { Glide, Hollow, Nutkin } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { BRANCH, FIELD_LABELS, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, STUMP_SPARES, WATCHED_TOP, perchPos, stumpPos, waitingBox } from './layout';
+import { BRANCH, FIELD_LABELS, FREE_TOP, NUTKIN, NUTKIN_NAMED, PERCH_X, PERCH_Y, SPACING, STUMP_R, STUMP_SPARES, WATCHED_TOP, perchPos, stumpPos, waitingBox } from './layout';
 import { FIXED, SIZE, cellName, hasOwl, watcher, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every stump's and owl's own shape. */
@@ -200,9 +200,11 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
       <RefusalMark refusal={nope.refusal} />
 
       {/* Nutkin, named for the play-through test that keeps the hint's words off him (e2e/tests/hint-off-board.spec.ts). */}
-      <group name="nutkin" position={[4.5, 0, 0.9]} rotation-y={-0.8} scale={1.5}>
+      <group name="nutkin" position={NUTKIN.position} rotation-y={NUTKIN.turn} scale={NUTKIN.scale}>
         <Nutkin mood={won ? 'happy' : 'idle'} nope={shake} />
       </group>
+      {/* He takes no tap, so the words keep off him only where the level says he is (HintNamed). */}
+      {hinted && <HintNamed {...NUTKIN_NAMED} />}
       <Burst trigger={burst} position={[0, 2.4, 0]} />
     </group>
   );
