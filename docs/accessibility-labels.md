@@ -6,9 +6,11 @@ its store page. This file holds the answers for the first update (`claude/first-
 
 Apple's rule for every feature: "To indicate support for an accessibility feature in the Accessibility Nutrition
 Labels, users must be able to complete all of the common tasks of your app using that feature." A feature that is
-not ticked is simply not claimed; there is no "not applicable". Answers can be changed at any time without a new
-build, and only for a device whose version is live on the store. A label claimed but not earned can draw App
-Review's request to change it (guideline 2.3).
+not ticked is simply not claimed; there is no "not applicable". Answers can be entered and saved as a draft before
+launch, while the version is in an editable state such as Prepare for Submission; only publishing them waits, as
+Apple says: "You can only publish support for devices that have a live version on the App Store." Once published
+they show on the store page within 24 hours, and can be changed at any time without a new build. A label claimed
+but not earned can draw App Review's request to change it (guideline 2.3).
 
 ## The answers, ready to copy
 

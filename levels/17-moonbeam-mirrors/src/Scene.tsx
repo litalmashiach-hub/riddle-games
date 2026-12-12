@@ -11,7 +11,7 @@ import { BEAM_RENDER_ORDER, Beam } from './Beam';
 import { TurnPreview } from './Preview';
 import { Fireflies, LagoonShore, NightWater } from './Lagoon';
 import { useLayout } from './context';
-import { LABEL_MIN_PX, LABEL_SIZE, LABEL_TILT, PAD_Y, beamPath, cellLabels, cellPos, cellZ, gridLabels, labelsUnderBeam, sharedLength, sourcePos, type V3 } from './layout';
+import { LABEL_MIN_PX, LABEL_SIZE, LABEL_TILT, PAD_Y, beamPath, cellLabels, cellPos, cellZ, gridLabels, sharedLength, sourcePos, type V3 } from './layout';
 import { Crystal, MoonFlower, MoonLantern, MossRock, Toad, type ToadMode } from './Pieces';
 import type { Move, State } from './rules';
 
@@ -43,7 +43,6 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   const TOAD_HOME = useMemo(() => cellPos(LAYOUT.toad.c, LAYOUT.toad.r, 0), [LAYOUT]);
   const path = useMemo(() => beamPath(state, LAYOUT), [state, LAYOUT]);
   const labels = useMemo(() => gridLabels(LAYOUT), [LAYOUT]);
-  const underBeam = useMemo(() => labelsUnderBeam(path, labels), [path, labels]);
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
   const toadLost = status.kind === 'lost' && path.end === 'toad';
@@ -206,10 +205,10 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   };
 
   const hintCell = hint ? LAYOUT.mirrors[hint.mirror] : null;
-  // The numbers the hint names ("row 3, column 4") stand on solid discs while Hint rings their crystal, and so do
-  // those the beam shoots over.
+  // The numbers the hint names ("row 3, column 4") get a band of Hint's gold round their disc while Hint rings
+  // their crystal.
   const hinted = hintCell && !busy && !over ? cellLabels(labels, hintCell.c, hintCell.r) : [];
-  const strongLabel = (l: PlaceLabel) => underBeam.includes(l) || hinted.includes(l);
+  const strongLabel = (l: PlaceLabel) => hinted.includes(l);
   const turnsLeft = LAYOUT.maxTurns - state.turns;
   const toadMode: ToadMode = toadPhase ?? (moonPhase ? 'yawn' : party ? 'dream' : 'sleep');
   const toadFocus: V3 = toadPhase === 'after' ? [landing[0], 0.4, landing[2]] : [TOAD_HOME[0], 0.5, TOAD_HOME[2]];
@@ -220,11 +219,12 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       <LagoonShore />
       <Fireflies swarm={party} />
       <MoonLantern position={sourcePos(LAYOUT)} />
-      {/* The row and column numbers that the hint and the moves list count by. Drawn after the beam, and on a solid
-          disc where the beam leaves the pond over one or Hint names one, so neither its glow nor Hint's ring can wash
-          the number out; leaning toward the
-          camera, and never smaller on the screen than LABEL_MIN_PX, so the far rows' numbers read on a small iPhone too. */}
-      <PlaceLabels labels={labels} size={LABEL_SIZE} rotation={LABEL_TILT} renderOrder={BEAM_RENDER_ORDER + 1} minPx={LABEL_MIN_PX} strong={strongLabel} />
+      {/* The row and column numbers that the hint and the moves list count by. Drawn after the beam, and every one on
+          a solid disc, at all times (`solid`), so neither the beam's glow, Hint's ring nor a lit flower's light can wash
+          a number out: at full graphics on an iPad a soft disc read at under 2 to 1 by a lit flower. The two Hint names
+          get a band of its gold round their disc. Leaning toward the camera, and never smaller on the screen than
+          LABEL_MIN_PX, so the far rows' numbers read on a small iPhone too. */}
+      <PlaceLabels labels={labels} size={LABEL_SIZE} rotation={LABEL_TILT} renderOrder={BEAM_RENDER_ORDER + 1} minPx={LABEL_MIN_PX} solid strong={strongLabel} />
 
       {LAYOUT.rocks.map((k, i) => (
         <MossRock key={i} c={k.c} r={k.r} />
