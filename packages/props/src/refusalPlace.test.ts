@@ -82,6 +82,41 @@ describe('where a refusal note goes', () => {
     for (const s of free.slice(1)) expect(d(s)).toBeGreaterThanOrEqual(d(free[0]));
   });
 
+  it('finds a free band narrower than its grid step (level 9, largest text, standard iPhone)', () => {
+    // What the note avoided there, read from the page (each box already grown by the clearance): the time tags
+    // lifted over the figures, the top bar's buttons, Undo's column, Cross, Hint and the hint's words.
+    const W = 852;
+    const H = 393;
+    const w = 426;
+    const h = 96;
+    const things: Box[] = [
+      { l: 546, t: 158, r: 626, b: 187 }, // Zip's tag
+      { l: 170, t: 125, r: 260, b: 154 }, // Mira's tag
+      { l: 145, t: 98, r: 224, b: 127 }, // Bo's tag
+      { l: 140, t: 70, r: 273, b: 99 }, // Granny Elm's tag
+      { l: 222, t: 98, r: 312, b: 127 }, // Tuk's tag
+      { l: 421, t: 256, r: 591, b: 309 }, // Cross
+      { l: 8, t: 8, r: 62, b: 58 }, // home
+      { l: 650, t: 8, r: 844, b: 58 }, // HD, sound, about
+      { l: 62, t: 8, r: 209, b: 60 }, // the score card
+      { l: 15, t: 236, r: 69, b: 286 }, // Undo
+      { l: 15, t: 284, r: 69, b: 382 }, // Redo, Restart
+      { l: 716, t: 305, r: 844, b: 389 }, // Hint
+      { l: 110, t: 325, r: 710, b: 385 }, // the hint's words
+    ];
+    const top = { x: 207, y: 138 };
+    const piece: Box = { l: 191, t: 134, r: 223, b: 233 };
+    expect(pick(spots(top, 229, w, h, W, H, things), covers(things, w, h)).covered).toBeGreaterThan(0);
+    // The only free places have the note's top between 58 and 62: no row of the 8-pixel grid lands there.
+    const free = room(top, piece, w, h, W, H, things);
+    expect(free.length).toBeGreaterThan(0);
+    const box = noteBox(free[0], w, h);
+    for (const t of [...things, piece]) expect(overlap(box, t)).toBe(0);
+    expect(box.t).toBeGreaterThanOrEqual(58);
+    expect(box.b).toBeLessThanOrEqual(158);
+    expect(box.l).toBeGreaterThanOrEqual(312);
+  });
+
   it('finds no room when the screen has none', () => {
     expect(room({ x: 100, y: 100 }, { l: 0, t: 0, r: 0, b: 0 }, 300, 100, 320, 200, [{ l: 0, t: 0, r: 320, b: 200 }])).toEqual([]);
   });

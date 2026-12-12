@@ -2,13 +2,13 @@ import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pond } from './audio';
 import { Dottie, Duckling, type DuckMood } from './Duck';
-import { EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
+import { BOB, CELL_SPARES, EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, PICK_LIFT, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
 import { Frog, LogFlowers, LogModel, LogMushrooms, RaftModel, Snail } from './Logs';
 import { Pond } from './Pond';
 import { useJam } from './context';
@@ -302,8 +302,12 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
   return (
     <Shake trigger={shake} intensity={0.18}>
       <Pond />
-      {/* The row and column numbers that the hint and the moves list count by. */}
-      <PlaceLabels labels={GRID_LABELS} size={0.62} />
+      {/* The row and column numbers that the hint and the moves list count by: the hint's words keep off them all. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} spare />
+      {/* Each of the pond's cells, for the words to keep off too, the logs they don't name with them (HintSpare). */}
+      {CELL_SPARES.map(({ key, position, size }) => (
+        <HintSpare key={key} position={position} size={size} />
+      ))}
       <RefusalMark refusal={nope.refusal} />
 
       {PIECES.map((pc, i) => (
@@ -326,7 +330,10 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
               <Dottie mood={won && !busy ? 'happy' : phase === 'huff' ? 'huff' : 'idle'} grump={over ? 0 : grump} scale={1.35} />
               {!over && left <= 12 && left > 0 && (
                 <Html position={[0, 1.45, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-                  <div style={pill(left <= 5)}>{left <= 5 ? `😤 ${left} slide${left > 1 ? 's' : ''} left!` : `Dottie is getting grumpy… ${left} left`}</div>
+                  <div style={pill(left <= 5)}>
+                    {/* The huffing face is a picture only: VoiceOver reads the words alone. */}
+                    {left <= 5 ? <><span aria-hidden="true">😤</span> {`${left} slide${left > 1 ? 's' : ''} left!`}</> : `Dottie is getting grumpy… ${left} left`}
+                  </div>
                   <style>{`@keyframes lj-throb{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}`}</style>
                 </Html>
               )}
@@ -350,7 +357,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
       {phase === 'huff' && <ComicWord position={[failPlan.start[0], 1.5, failPlan.start[2]]} text="QUACK!!" color="#fff36b" />}
       {phase === 'slip' && <ComicWord position={[failPlan.perch[0], 1.4, failPlan.perch[2]]} text="WHOOPS!" color="#7ef0ff" tilt={8} />}
       {(phase === 'splash' || phase === 'after') && <ComicWord position={[failPlan.splash[0], 1.5, failPlan.splash[2]]} text="SPLOOSH!" color="#9be7ff" />}
-      {phase === 'after' && <ComicWord position={[DUCKLING_HOME[1][0], 0.9, DUCKLING_HOME[1][2]]} text="hee hee!" color="#ffe14d" size={28} tilt={-4} />}
+      {phase === 'after' && <ComicWord position={[DUCKLING_HOME[1][0], 0.9, DUCKLING_HOME[1][2]]} text="hee hee!" color="#ffe14d" size={28} tilt={-4} keepOnScreen besideCard />}
       <FocusCam target={[failPlan.splash[0] * 0.6, 0.2, EXIT_Z + 0.4]} active={phase !== null} closer={0.72} />
 
       <Burst trigger={splashBurst} position={[failPlan.splash[0], 0.1, failPlan.splash[2]]} colors={['#bfefff', '#7fd8ff', '#ffffff', '#5fb24f']} power={0.55} size={0.8} count={120} />
@@ -425,7 +432,7 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
     const since = (performance.now() - bumpAt.current) / 1000;
     // Gentle bobbing, plus a wobble when the log bumps to a stop.
     const wob = since < 1.2 ? Math.sin(since * 16) * Math.exp(-since * 4) : 0;
-    g.position.y = Math.sin(t * 1.4) * 0.018 + (selected ? 0.07 : 0) - Math.abs(wob) * 0.04;
+    g.position.y = Math.sin(t * 1.4) * BOB + (selected ? PICK_LIFT : 0) - Math.abs(wob) * 0.04;
     const roll = Math.sin(t * 0.9) * 0.025 + wob * 0.08;
     if (pc.axis === 'h') g.rotation.set(roll, 0, 0);
     else g.rotation.set(0, Math.PI / 2, roll);

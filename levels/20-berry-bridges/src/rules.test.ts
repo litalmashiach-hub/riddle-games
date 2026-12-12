@@ -80,8 +80,8 @@ describe('Berry Bridges', () => {
   });
 
   it('gives a hint a player can follow', () => {
-    expect(rules.describeMove({ to: 6 }, rules.initialState)).toBe('Start on the reed islet');
-    expect(rules.describeMove({ to: 5 }, startOn(6))).toBe('Cross the bridge to the lotus islet');
+    expect(rules.describeMove({ to: 6 }, rules.initialState)).toBe('Start on the reed islet, with 3 bridges');
+    expect(rules.describeMove({ to: 5 }, startOn(6))).toBe('Cross to the lotus islet, 3 bridges on from there');
   });
 
   it('knows the start from the sunk bridges alone, on any walk', () => {

@@ -23,7 +23,10 @@ See `packages/engine/src/types.ts`. State and Move are plain data.
 
 - `initialState`, `legalMoves(state)`, `apply(state, move)` (never mutate), `status(state)` (won / lost with a
   player-facing reason / playing), `key(state)` (unique string; merge symmetric states like identical sheep),
-  `describeMove(move, state)` (used by the Hint button, e.g. "Row the goat across").
+  `describeMove(move, state)` (used by the Hint button, e.g. "Take the goat across"). The moves list's buttons use
+  the same words (docs/voiceover.md), so a VoiceOver player who hears the hint finds its button by ear; a level may
+  give its buttons other words (`moveLabel`) only where its hint says each move in a button's whole name, as
+  `apps/web/src/hintIsButton.test.ts` checks for every level.
 - The engine's BFS `solve(rules)` must find a solution of exactly `bestMoves` moves. The test enforces it.
 - Name places by what the screen shows: "the left pillar", "the back middle lily pad", "the third lantern". Where
   the words name a place by number or letter ("row 3", "pad 5", "burrow 4", "D1"), the board must paint that name:

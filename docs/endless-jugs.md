@@ -87,6 +87,34 @@ The screen says "Riddle 4" where a level says "Level 4" (`noun`), and the win ca
   at both sideways iPhone sizes. The test reads each riddle from its rules card, finds the fewest moves by a
   search of its own, holds the card's par to it, and presses those buttons with the keyboard. It also holds
   the map's card, Reduce Motion, both grown text sizes, and that nothing is kept on the device.
+- The accessibility checks behind the store's answers take in Endless Jugs as they take in the levels, at run 7
+  (`?seed=7`), through the helpers in `e2e/endlessJugs.ts`, which win a riddle by a search over the game's own
+  rules and find a jug by its size, so they hold whatever riddle a run deals:
+  - `e2e/tests/reduced-motion.spec.ts`: with Reduce Motion on, no fly-in and a still scene for riddle 1 and for the
+    riddle after "Next riddle", Hint's ring and gold button holding still, and a still scene behind the win card;
+    at both sideways iPhone sizes and at an iPad's smallest window. Endless has no controls that settle the view a
+    frame late, so its camera may move once as a riddle opens, straight to its view: a slow drift drawn late in
+    software still shows as a second move. Held still is not faded: the hinted button is read gold, with no filter
+    or opacity on it or on any box that holds it, and no other button gold, as the buttons are put on the page, at
+    once and again six seconds on. With the setting off, the scene moves and the gold button pulses, and
+    every other button over the jug holds still, so the measures are not blind and the pulse is where the hint is.
+  - `e2e/tests/color-words.spec.ts`: what the jugs' foot colours, the gold label at the goal, the gold hinted
+    button and the greyed buttons show is said in words too (each jug's label, the goal's pill, Hint's words, a
+    greyed move's reason when tapped). Hint is asked where two or more of the jug's buttons are live (a riddle's first
+    hint is a Fill, with the jug's other buttons greyed): the named button must be drawn gold, and no other button
+    gold or with its ring. The riddle's first hint, the Fill at the start, is checked on its own: its button's own
+    background must be gold (every colour of its gradient), as the greyed buttons beside it would make it stand out
+    without its gold, and no other button gold or with its ring. In both, the pulse must sit on the hinted button
+    (this spec runs with motion on): its animation running, and none on any other button, live or greyed, whatever
+    its name, nor on anything inside one (its words, or its ::before and ::after). Gold greyed by a filter, or faded
+    by opacity on the button or on a box that holds it, or a background that lets the scene through, is no gold. Each
+    look is read three times, at once, 3 and 6 seconds on, so gold or a pulse that fades or comes late fails; and the
+    gold is read as the buttons are put on the page too, before any frame draws them, as a read after they show comes
+    a second or more later where the page is slow (an iPad's size, drawn in software), and gold that late passed it.
+    Both at both sideways iPhone sizes and at an iPad's smallest window.
+  - `e2e/tests/contrast.spec.ts`: the riddle at its start, Hint's words with the jug's buttons up and the jugs one
+    move before the win, at the four sizes; the rules and win cards at one size, as the levels' cards are; and the
+    map's card with the levels'.
 
 ## Other kinds
 

@@ -92,11 +92,14 @@ export function makeRules(start: Jar[], patience: number): RiddleRules<State, Mo
     // Jars are interchangeable for the solver, and the move count is not part of the puzzle.
     key: (s) => s.jars.map((j) => j.join('')).sort().join('|'),
 
+    // The hint's words, and the moves list's button names (which fall back to these): the firefly that flies, the
+    // jar it leaves and the jar it lands in, by the numbers the jars wear ("Move the blue bubble from jar 1 to empty
+    // jar 5"), never whether the move helps. One name for one move, so a VoiceOver player who hears the hint finds
+    // its button by ear: "a blue bubble onto its own kind" fitted up to six of them.
     describeMove(m, s) {
       const c = top(s.jars[m.from]);
-      const name = c ? kindName(c) : '';
-      const to = s.jars[m.to];
-      return to.length === 0 ? `Move a ${name} into an empty jar` : `Move a ${name} onto its own kind`;
+      const name = c ? kindName(c) : 'firefly';
+      return s.jars[m.to].length === 0 ? `Move the ${name} from jar ${m.from + 1} to empty jar ${m.to + 1}` : `Move the ${name} from jar ${m.from + 1} onto jar ${m.to + 1}`;
     },
   };
 }
@@ -121,12 +124,11 @@ export const jarInWords = (j: Jar) => {
  * The first line says every jar from the top down, as a player who sees has the row in view, and the moves left
  * before the fireflies buzz off. After a move, an undo or a redo the line says only the two jars that changed, and
  * the moves left ("Top first. Jar 1: 2 pink hearts. Jar 5: a blue bubble. 11 moves left."): six or seven whole jars
- * after every move were up to 81 words. A restart, a fresh start, says every jar again. The "Map" list has every jar, read when the player wishes. A button names
- * the firefly that flies, the jar it leaves and the jar it lands in ("Move the blue bubble from jar 1 to empty jar
- * 5"): never whether the move helps. Kept apart from makeRules so a level that reuses this scene's rules gets the
+ * after every move were up to 81 words. A restart, a fresh start, says every jar again. The "Map" list has every jar, read when the player wishes. A button
+ * says the hint's words (makeRules, `describeMove`). Kept apart from makeRules so a level that reuses this scene's rules gets the
  * list only once its own words have been looked at, as level 25's have (apps/web/src/movesList.levels-16-25.test.ts).
  */
-export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'describeState' | 'describeChange' | 'describeMap' | 'moveLabel'> {
+export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'describeState' | 'describeChange' | 'describeMap'> {
   const leftWords = (s: State) => {
     const left = patience - s.moves;
     return left > 0 ? ` ${left} ${left === 1 ? 'move' : 'moves'} left.` : '';
@@ -146,11 +148,6 @@ export function jarWords(patience: number): Pick<RiddleRules<State, Move>, 'desc
     },
     describeMap(s) {
       return ['Every jar, top first.', ...s.jars.map((_, i) => jarLine(s, i))];
-    },
-    moveLabel(m, s) {
-      const c = top(s.jars[m.from]);
-      const name = c ? kindName(c) : 'firefly';
-      return s.jars[m.to].length === 0 ? `Move the ${name} from jar ${m.from + 1} to empty jar ${m.to + 1}` : `Move the ${name} from jar ${m.from + 1} onto jar ${m.to + 1}`;
     },
   };
 }

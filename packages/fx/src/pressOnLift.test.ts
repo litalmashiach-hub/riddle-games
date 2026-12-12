@@ -52,11 +52,15 @@ class El extends EventTarget {
   }
 }
 
-/** A pointer event with a set time stamp, sent to a page stand-in. */
-function send(page: EventTarget, type: string, timeStamp: number, pointerId = 1) {
+/**
+ * A pointer event with a set time stamp, sent to a page stand-in. `on` is what it is aimed at, as the browser aims
+ * it at what lies under the pointer; left out, the page itself.
+ */
+function send(page: EventTarget, type: string, timeStamp: number, pointerId = 1, on?: EventTarget) {
   const e = new Event(type, { cancelable: true });
   Object.defineProperty(e, 'timeStamp', { value: timeStamp });
   Object.defineProperty(e, 'pointerId', { value: pointerId });
+  if (on) Object.defineProperty(e, 'target', { value: on });
   let reached = false;
   // What lies under the page's own capture listeners: the scene, say.
   const seen = () => (reached = true);
@@ -122,11 +126,11 @@ describe('ClickGuard', () => {
     const undo = new El(page);
     /** One touch on the scene, taken on its lift: pointer down, then up `heldMs` later. */
     const touch = (pointerId: number, at: number, heldMs = 60) => {
-      send(page, 'pointerdown', at, pointerId);
+      send(page, 'pointerdown', at, pointerId, canvas);
       // The lift's event as the scene gets it, time stamp and all, before the page's own listeners.
       const lift = { target: canvas, pointerId, timeStamp: at + heldMs };
       g.holdOffClick(lift);
-      send(page, 'pointerup', lift.timeStamp, pointerId);
+      send(page, 'pointerup', lift.timeStamp, pointerId, canvas);
       return lift.timeStamp;
     };
     return { page, g, play, canvas, undo, touch };
@@ -150,11 +154,16 @@ describe('ClickGuard', () => {
     });
   }
 
-  it('stops a late click that carries no pointer of its own (an older browser, or a test that makes the click itself)', () => {
-    const { canvas, touch } = scene();
+  it('stops a late click that carries no pointer of its own (an older browser, or a test that makes the click itself), and any other before the next press', () => {
+    const { page, canvas, touch } = scene();
     const lift = touch(41, 1000);
     expect(canvas.click({ at: lift + 3000 })).toEqual(HELD_OFF);
-    expect(canvas.click({ at: lift + 3010 })).toEqual(GOT_THROUGH);
+    // No finger has pressed since: a click on the scene now is nobody's new tap.
+    expect(canvas.click({ at: lift + 3010 })).toEqual(HELD_OFF);
+    // The next touch, on open sky: no target takes it, and its own click gets through.
+    send(page, 'pointerdown', lift + 9000, 42, canvas);
+    send(page, 'pointerup', lift + 9060, 42, canvas);
+    expect(canvas.click({ at: lift + 9070 })).toEqual(GOT_THROUGH);
   });
 
   it('stops waiting at a new press: no click came for the last one (iOS after a long press)', () => {
@@ -427,23 +436,23 @@ describe('ClickGuard', () => {
     expect(canvas.click({ at: 3001, pointerId: 7 }), 'once').toEqual(GOT_THROUGH);
   });
 
-  // A limit, written down so that it is seen: with no number on the clicks (an older browser), a click that a
-  // new press overtook is told from nothing. The first to come is taken for the last lift's; the next gets
-  // through, as it did under the old rule after its second.
-  it('where clicks carry no pointer number, stops only one of two that come after both touches', () => {
+  // With no number on the clicks (iOS and Safari before 18.2), a click that a new press overtook is told by order
+  // alone. Before this change the first to come was taken for the last lift's, and the next got through as a
+  // second tap: 12 of 46 late-click patterns on level 14 made a stray move so.
+  it('where clicks carry no pointer number, stops both that come after both touches', () => {
     const { canvas, touch } = scene();
     touch(7, 1000);
     const second = touch(8, 1400);
     expect(canvas.click({ at: second + 2000 }), 'the first to come').toEqual(HELD_OFF);
-    expect(canvas.click({ at: second + 2001 }), 'the second gets through: a known limit').toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: second + 2001 }), 'the second').toEqual(HELD_OFF);
   });
 
   it('remembers only the latest of many touches whose clicks never came', () => {
     const { page, canvas, touch } = scene();
     for (let id = 100; id < 120; id++) touch(id, id * 1000, 900);
-    // One more press, not taken on its lift.
-    send(page, 'pointerdown', 200_000, 200);
-    send(page, 'pointerup', 200_060, 200);
+    // One more press on the scene, not taken on its lift.
+    send(page, 'pointerdown', 200_000, 200, canvas);
+    send(page, 'pointerup', 200_060, 200, canvas);
     expect(canvas.click({ at: 200_100, pointerId: 100 }), 'long forgotten').toEqual(GOT_THROUGH);
     expect(canvas.click({ at: 200_101, pointerId: 119 }), 'overtaken, and still known').toEqual(HELD_OFF);
     expect(canvas.click({ at: 200_102, pointerId: 119 }), 'once').toEqual(GOT_THROUGH);

@@ -103,7 +103,7 @@ async function readRules(page: Page, n: number): Promise<Riddle> {
   await expect(card).toBeVisible({ timeout: 60_000 });
   const text = await card.innerText();
   const goal = Number(text.match(/Get exactly (\d+) litres? of water into one jug\./)?.[1]);
-  const jugs = text.match(/You have an? (\d+) L jug and an? (\d+) L jug/);
+  const jugs = text.match(/You have an? (\d+) litre jug and an? (\d+) litre jug/);
   expect(goal, `riddle ${n}: the goal on the rules card: ${text}`).toBeGreaterThan(0);
   expect(jugs, `riddle ${n}: the jugs on the rules card: ${text}`).not.toBeNull();
   return { small: Number(jugs![1]), big: Number(jugs![2]), goal };

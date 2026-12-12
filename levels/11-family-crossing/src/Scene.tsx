@@ -1,13 +1,13 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, DizzyStars, FocusCam, Shake, sfx, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, DizzyStars, FocusCam, Shake, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HINT_LABEL_STYLE, HintRing, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { CANAL_HALF, Canal, QUAY_Y } from './Canal';
-import { Character, HEIGHT } from './People';
-import { DECK_Y, Raft } from './Raft';
+import { Character, HEIGHT, PARASOL, POSED } from './People';
+import { DECK_Y, Raft, RAFT_LENGTH } from './Raft';
 import { sign, slot, thiefGetaway, thiefSpot } from './layout';
 import { FAIL_PHASES, Mishap, gagSpot, type FailPhase } from './Mishaps';
 import { padRaycast } from './tapTargets';
@@ -17,6 +17,19 @@ import { PEOPLE, raftProblem, roleOf, trouble, type Move, type Person, type Role
 
 /** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
 const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
+/** Half the Cast off button's height at the standard text size: 8 points of padding and 2 of border above and below, and two lines of 17 and 12 points at line height 1.15. */
+const CAST_OFF_HALF = (2 * 8 + 2 * 2 + 1.15 * (17 + 12)) / 2;
+/**
+ * The Cast off button's top edge, mid-screen: where it stands at the standard text size, its middle on `pinAboveButtons`.
+ * Its words grow with the player's text size setting, and it is pinned by this edge, so it grows down into the empty
+ * canal, between the undo buttons and Hint. Grown about its middle, it reached up over the raft and hid the people aboard
+ * (on a 667 by 375 iPhone at the largest size only the daughters' heads showed above it).
+ */
+const pinCastOffTop = (el: unknown, cam: unknown, size: { width: number; height: number }) => {
+  const [x, y] = pinAboveButtons(el, cam, size);
+  // On a whole point: a part of one left the browser's own in-view ratio a hair under 1 for a button well inside the window.
+  return [x, Math.round(y - CAST_OFF_HALF)];
+};
 
 const CROSS_MS = 2300;
 const HOP_MS = 520;
@@ -39,17 +52,41 @@ const LABEL: Record<Person, string> = {
   guard: 'Guard',
   thief: 'Thief',
 };
-/** What VoiceOver says for a name label: the two sons and the two daughters each need a name of their own. */
+/** The Cast off button's word while the crew aboard breaks a rule and the raft can't go. */
+const CANT_GO = 'can’t go';
+/**
+ * What VoiceOver says for a name label: the two sons and the two daughters each need a name of their own. Each starts
+ * with the word written on the label, so a Voice Control player who says "Tap Son" finds it; which one comes after.
+ */
 const SPOKEN: Record<Person, string> = {
   father: 'Dad',
   mother: 'Mom',
-  sonA: 'First son',
-  sonB: 'Second son',
-  daughterA: 'First daughter',
-  daughterB: 'Second daughter',
+  sonA: 'Son, the first',
+  sonB: 'Son, the second',
+  daughterA: 'Daughter, the first',
+  daughterB: 'Daughter, the second',
   guard: 'Guard',
   thief: 'Thief',
 };
+/** Which of two a son or a daughter is, said after the Cast off button's shown words: "the first son". */
+const WHICH: Partial<Record<Person, string>> = { sonA: 'the first son', sonB: 'the second son', daughterA: 'the first daughter', daughterB: 'the second daughter' };
+const TWINS: Person[][] = [['sonA', 'sonB'], ['daughterA', 'daughterB']];
+
+/**
+ * The Cast off button's spoken name: its shown words as they stand, with nothing between them (the "+" too, which
+ * VoiceOver reads as "plus"), so a Voice Control player can say what they see; then what the eye gets otherwise.
+ * Which son or daughter rides, where only one of the two does ("Cast off, Son + Guard (the first son)"), and the
+ * way back, which the button shows by its arrow ("…, going back"). In brackets, so that no name label's own name
+ * ("Son, the first") is part of this one.
+ */
+function castOffName(raft: Side, loaded: Person[], pending: boolean) {
+  const shown = loaded.length === 0 ? 'tap people to board' : `${pending ? `${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`;
+  const which = TWINS.flatMap((two) => {
+    const aboard = two.filter((p) => loaded.includes(p));
+    return aboard.length === 1 ? [WHICH[aboard[0]]!] : [];
+  });
+  return `Cast off, ${shown}${which.length ? ` (${which.join(' and ')})` : ''}${raft === 'R' ? ', going back' : ''}`;
+}
 
 /** Invisible tap padding (see tapTargets.ts): a tap goes to a drawn figure first, to padding only where no figure is. */
 const raftPad = padRaycast({ rank: 1 });
@@ -61,6 +98,11 @@ const personPad: Record<Role, ReturnType<typeof padRaycast>> = {
   guard: padRaycast({ axis: HEIGHT.guard + 0.2 }),
   thief: padRaycast({ axis: HEIGHT.thief + 0.2 }),
 };
+/**
+ * The same padding for someone standing on the raft: solid (see tapTargets.ts), so that the deck drawn beside their
+ * knees doesn't take a tap meant for them. That tap used to go to the raft, and could cast off.
+ */
+const riderPad = Object.fromEntries(Object.entries(HEIGHT).map(([role, h]) => [role, padRaycast({ axis: h + 0.2, solid: true })])) as Record<Role, ReturnType<typeof padRaycast>>;
 
 /** Half a person's width, for the box that the name labels keep off (level 5 keeps the same round its explorers). */
 const FIGURE_HALF = 0.22;
@@ -113,6 +155,102 @@ function figureObstacles(figures: Partial<Record<Person, THREE.Object3D>>, rest:
   }
   return out;
 }
+
+/** A box in the world, from its lowest corner to its highest, as `screenBox` takes it. */
+type WorldBox = [Vec3, Vec3];
+
+/** The screen box round a box in the world, in page pixels. */
+function screenBox([lo, hi]: WorldBox, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3) {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const x of [lo[0], hi[0]])
+    for (const y of [lo[1], hi[1]])
+      for (const z of [lo[2], hi[2]]) {
+        point.set(x, y, z).project(camera);
+        const sx = c.left + ((point.x + 1) / 2) * c.width;
+        const sy = c.top + ((1 - point.y) / 2) * c.height;
+        left = Math.min(left, sx);
+        right = Math.max(right, sx);
+        top = Math.min(top, sy);
+        bottom = Math.max(bottom, sy);
+      }
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+const parasolBox = new THREE.Box3();
+const stillPose = new WeakMap<THREE.Object3D, THREE.Box3>();
+const meshBox = new THREE.Box3();
+const toPose = new THREE.Matrix4();
+
+/**
+ * The box round `part` in the still pose of the person it belongs to: in the frame of their `POSED` group, which their
+ * idle motion moves (breathing, a bounce), so the box is the same on every frame. Taken once for each part, from
+ * the shapes of its meshes, with a little room for the breathing.
+ */
+function posedBox(posed: THREE.Object3D, part: THREE.Object3D): THREE.Box3 {
+  let box = stillPose.get(part);
+  if (box) return box;
+  box = new THREE.Box3();
+  posed.updateWorldMatrix(true, true);
+  const fromWorld = posed.matrixWorld.clone().invert();
+  part.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    // What lies between the posed group and the mesh holds still: only the posed group itself moves.
+    box!.union(meshBox.copy(mesh.geometry.boundingBox!).applyMatrix4(toPose.multiplyMatrices(fromWorld, mesh.matrixWorld)));
+  });
+  box.expandByScalar(0.02);
+  stillPose.set(part, box);
+  return box;
+}
+
+/**
+ * Things, not people, that the name labels keep off where they can (`soft`, see `spreadLabels`): Mom's parasol, whose
+ * canopy a label could cover on the iPads, and the raft, whose edge a label could cover on a small iPhone (and take a
+ * tap meant to cast off). Mom's own label may stand over her parasol, and the riders' over the raft they stand on.
+ * Each is taken where it comes to rest, as the people are (see `figureObstacles`), and still: the parasol in Mom's
+ * still pose, not as her idle motion sways it. Taken as it was drawn, its box crossed a pixel now and then while
+ * nobody moved, and the labels near it were laid out again each time: one slid a pixel or two to and fro for as long
+ * as the level was open.
+ */
+function thingObstacles(figures: Partial<Record<Person, THREE.Object3D>>, rest: (p: Person) => Vec3, raftAt: number, riders: Person[], camera: THREE.Camera, c: DOMRect, point: THREE.Vector3): LabelObstacle[] {
+  const out: LabelObstacle[] = [];
+  const mom = figures.mother;
+  const parasol = mom?.getObjectByName(PARASOL);
+  const posed = mom?.getObjectByName(POSED);
+  if (mom && parasol && posed?.parent && mom.visible) {
+    // The parasol in Mom's still pose, as she faces now, moved by as much as she still has to go to her place.
+    posed.parent.updateWorldMatrix(true, false);
+    parasolBox.copy(posedBox(posed, parasol)).applyMatrix4(posed.parent.matrixWorld);
+    const at = rest('mother');
+    const [dx, dy, dz] = [at[0] - mom.position.x, at[1] - mom.position.y, at[2] - mom.position.z];
+    const { min, max } = parasolBox;
+    out.push({ id: 'mother', soft: true, box: screenBox([[min.x + dx, min.y + dy, min.z + dz], [max.x + dx, max.y + dy, max.z + dz]], camera, c, point) });
+  }
+  // The raft where it is moored: its deck with the paddle wheels, its boiler and chimney, and its lamp post.
+  const half = RAFT_LENGTH / 2;
+  for (const [lo, hi] of RAFT_PARTS(half)) out.push({ id: riders, soft: true, box: screenBox([[raftAt + lo[0], lo[1], lo[2]], [raftAt + hi[0], hi[1], hi[2]]], camera, c, point) });
+  return out;
+}
+
+/** The raft's parts, as boxes round its middle at the waterline (see Raft.tsx): the deck and wheels, the boiler, the lamp. */
+const RAFT_PARTS = (half: number): WorldBox[] => [
+  [
+    [-half - 0.03, -0.15, -0.84],
+    [half + 0.03, DECK_Y + 0.03, 0.84],
+  ],
+  [
+    [-0.22, DECK_Y, -0.58],
+    [0.22, DECK_Y + 1.11, -0.14],
+  ],
+  [
+    [half - 0.19, DECK_Y, -0.62],
+    [half - 0.05, DECK_Y + 0.81, -0.48],
+  ],
+];
 
 /** How high above a person's head their name label's middle sits (see `Actor`). */
 const LABEL_LIFT = 0.18;
@@ -169,10 +307,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // Where each person comes to rest: on the raft if seated, else at their own place on their bank (as `Actor` moves them).
   const rest = useRef<(p: Person) => Vec3>((p) => slot(p, state[p]));
   rest.current = (p) => (loaded.includes(p) ? seat(state.raft, loaded.indexOf(p), state.raft) : slot(p, state[p]));
+  // Where the raft is moored, and who stands on it, for the labels to keep off it (see `thingObstacles`).
+  const moored = useRef({ at: raftX(state.raft), riders: [] as Person[] });
+  moored.current = { at: raftX(state.raft), riders: loaded };
   const spread = useLabelSpread(
     () => {
       const { camera, gl } = getThree();
-      return figureObstacles(figures.current, rest.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+      const c = gl.domElement.getBoundingClientRect();
+      return [
+        ...figureObstacles(figures.current, rest.current, camera, c, figurePoint),
+        ...thingObstacles(figures.current, rest.current, moored.current.at, moored.current.riders, camera, c, figurePoint),
+      ];
     },
     undefined,
     undefined,
@@ -180,6 +325,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       if (!playing.current) return {};
       const { camera, gl } = getThree();
       return labelSpots(figures.current, rest.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    },
+    // Where each label's middle is drawn now, above its person where they are on this frame (on the move or not).
+    () => {
+      if (!playing.current) return {};
+      const { camera, gl } = getThree();
+      return labelSpots(figures.current, (p) => figures.current[p]?.position.toArray() ?? rest.current(p), camera, gl.domElement.getBoundingClientRect(), figurePoint);
     },
   );
   // `forward` stays true from a new move until the next undo or restart, so the
@@ -235,7 +386,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const raftSegs: PathSegment[] = forward
     ? [{ to: [raftX(state.raft), 0, 0], durationMs: CROSS_MS - BOARD_MS, delayMs: BOARD_MS, height: 0, onStart: sfx.row }]
     : [{ to: [raftX(state.raft), 0, 0], durationMs: 400, height: 0 }];
-  usePath(raft, raftSegs, `${moveCount}|${resetCount}`, { face: false });
+  const raftKey = `${moveCount}|${resetCount}`;
+  usePath(raft, raftSegs, raftKey, { face: false, startedAt: useChangedAt(raftKey) });
 
   const toggle = (p: Person) => {
     if (busy || over) return;
@@ -288,24 +440,33 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <group ref={raft}>
         <Clickable onClick={castOff} disabled={busy || over} hoverScale={1.03}>
           <Raft moving={crossing} dir={state.raft === 'R' ? 1 : -1} />
-          {/* bigger invisible hit box; anyone standing on the raft is picked before it */}
-          <mesh position={[0, 0.3, 0]} visible={false} raycast={raftPad}>
-            <boxGeometry args={[2.3, 0.6, 1.5]} />
+          {/*
+            Bigger invisible hit box; anyone standing on the raft is picked before it. It reaches over the whole sweep
+            of the paddle wheels (z 0.76 each side, blades 0.31 long and 0.16 wide, turning even at rest): a tap on the
+            front wheel, low on the screen next to the Cast off button, otherwise landed between two blades and did nothing.
+          */}
+          <mesh position={[0, 0.2, 0]} visible={false} raycast={raftPad}>
+            <boxGeometry args={[2.3, 0.84, 1.8]} />
           </mesh>
         </Clickable>
         {/* Only the button itself takes taps: the box drei wraps round it is larger, and lay over the raft on a small phone. */}
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
+          <Html calculatePosition={pinCastOffTop} zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
             <button
               onClick={castOff}
-              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-              aria-label={`${state.raft === 'L' ? 'Cast off' : 'Cast off back'}, ${loaded.length === 0 ? 'tap people to board' : loaded.map((p) => LABEL[p]).join(' and ')}`}
+              // VoiceOver reads this label in place of the text, so it never says "right arrow" (castOffName): the shown
+              // words first, then which son or daughter, so two of a kind aboard are told apart.
+              aria-label={castOffName(state.raft, loaded, !!pending)}
               style={{
                 pointerEvents: 'auto',
                 fontFamily: 'Fredoka, system-ui, sans-serif',
                 fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                // Grows with the player's text size setting, as the shell's buttons and level 3's jug buttons do
+                // (--text-grow on <html>, apps/web/src/textSize.ts; 1 at the standard size and on the website).
+                fontSize: 'calc(17px * var(--text-grow, 1))',
+                // Grown, a little less room above and below the words (8 points at the standard size, 4 at the
+                // largest), so the button ends above the hint's words at the bottom of a 667 by 375 iPhone.
+                padding: 'calc(8px - 4px * (var(--text-grow, 1) - 1)) 16px',
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded.length === 0 ? 'linear-gradient(#ffffff,#e7dccb)' : pending ? 'linear-gradient(#ffd1d1,#f59e9e)' : 'linear-gradient(#ffe08a,#f4b03e)',
@@ -314,12 +475,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 textAlign: 'center',
-                lineHeight: 1.15,
+                // 1.15 at the standard size, 1.05 at the largest, for the same reason.
+                lineHeight: 'calc(1.15 - 0.1 * (var(--text-grow, 1) - 1))',
+                // Centred on the screen's middle; its top edge is pinned (`pinCastOffTop`).
+                transform: 'translateX(-50%)',
               }}
             >
               {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
-              <div style={{ opacity: 0.75, fontSize: 12, fontWeight: 600 }}>
-                {loaded.length === 0 ? 'tap people to board' : loaded.map((p) => LABEL[p]).join(' + ')}
+              <div style={{ opacity: 0.75, fontSize: 'calc(12px * var(--text-grow, 1))', fontWeight: 600 }}>
+                {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
+                    tell blue from yellow, pink and gold look the same. A press still gives the reason. */}
+                {loaded.length === 0 ? 'tap people to board' : `${pending ? `✕ ${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`}
               </div>
             </button>
           </Html>
@@ -428,7 +594,12 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey]);
 
-  usePath(ref, segs, animKey, { face: false });
+  // A rider's ride (on, across, and the hop home) keeps to the move's own clock, as the raft does: it ends when the
+  // move's busy time does, so the riders stand at their places when the labels come back, and theirs come back with
+  // the others'. Counted from each leg's first frame, as before, it ran late on a slow phone (in the test browser the
+  // riders were still hopping half a second after the other labels were back, and their labels came last).
+  const changedAt = useChangedAt(animKey);
+  usePath(ref, segs, animKey, { face: false, startedAt: rode ? changedAt : undefined });
 
   // While a rider hops home after a crossing, their label is switched off and not drawn (`data-off`): it would ride
   // over the labels already back, and a tap aimed at one of those would land on it and pick the rider (a tap inside
@@ -498,7 +669,7 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
         <Clickable onClick={onClick} disabled={disabled}>
           <Character who={who} mood={mood} seed={seed} flushed={react && problem?.kind === 'mom' && culprit} bigSack={react && problem?.kind === 'thief' && culprit} />
           {/* wider invisible tap padding; a figure the player can see is picked before it */}
-          <mesh position-y={h * 0.5} visible={false} raycast={personPad[role]}>
+          <mesh position-y={h * 0.5} visible={false} raycast={seated ? riderPad[role] : personPad[role]}>
             <cylinderGeometry args={[0.38, 0.38, h + 0.2, 8]} />
           </mesh>
         </Clickable>

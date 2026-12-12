@@ -205,9 +205,6 @@ function concrete(know: Know[], s: Split): { left: number[]; right: number[] } {
 }
 
 export const coinName = (i: number) => `${i + 1}`;
-const list = (xs: number[]) => xs.map(coinName).join(', ');
-/** "coin 9", "coins 1, 2, 3, 4". */
-const coinsNamed = (xs: number[]) => `${xs.length === 1 ? 'coin' : 'coins'} ${list(xs)}`;
 
 export const rules: RiddleRules<State, Move> = {
   initialState: { know: Array<Know>(COINS).fill('?'), log: [], accused: null },
@@ -265,19 +262,14 @@ export const rules: RiddleRules<State, Move> = {
     return `${ckey(c)}|${s.log.length}|${acc}`;
   },
 
-  // The hint's words. A weighing says which coins go on which pan, by the numbers the coins wear, with "coin" or "coins"
-  // before each group, so a reader (and the toast, which keeps clear of every coin its words name) finds both groups.
-  describeMove(m) {
-    if (m.kind === 'accuse') return `Coin ${coinName(m.coin)} is the fake, and it is ${m.heavy ? 'heavier' : 'lighter'}`;
-    return `Put ${coinsNamed(m.left)} on the left pan, ${coinsNamed(m.right)} on the right, and Weigh`;
-  },
-
-  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
+  // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button names the coins on each pan, or the coin named and its weight: "Coins 1 to 4 against 5 to 8", "Coin 1
   // against 2", "Coin 7 is the fake, lighter". Not the scene's own names ("Weigh", "Name the fake", "Clear", "Clues"). The rules
   // offer one weighing per pattern (coins that the weighings so far have told the same of are alike), and the list
-  // makes one button per `key`: two patterns that leave the same counts share a button, the first one.
-  moveLabel(m) {
+  // makes one button per `key`: two patterns that leave the same counts share a button, the first one. A sighted
+  // player sees which coins go on which pan by Hint's marks: gold rings for the left pan, blue squares for the right.
+  describeMove(m) {
     if (m.kind === 'accuse') return `Coin ${coinName(m.coin)} is the fake, ${m.heavy ? 'heavier' : 'lighter'}`;
     return `${cap(coinWord(m.left))} against ${spans(m.right)}`;
   },

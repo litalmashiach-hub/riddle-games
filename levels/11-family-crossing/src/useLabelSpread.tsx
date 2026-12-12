@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { hintLabelReach } from '@riddle/props';
 import { useMemo, type CSSProperties } from 'react';
-import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, withReach, type LabelBox, type Offset } from './labelSpread';
+import { fadeNear, LABEL_GAP, OBSTACLE_GAP, spreadLabels, withReach, type LabelBox, type Offset } from './labelSpread';
 
 /** A length to a quarter of a pixel, for telling whether a label moved. */
 const q = (v: number) => Math.round(v * 4) / 4;
@@ -10,6 +10,15 @@ const q = (v: number) => Math.round(v * 4) / 4;
 const EDGE = 6;
 /** A label moved further than this from its character gets a thin line back to them. */
 const STEM_MIN = 7;
+/**
+ * A label whose person is on the move (a hop onto the raft or back to the bank) fades as it nears a label that stands
+ * still: fully drawn this far from it or further, in pixels, and not drawn at all at `FADE_NONE` or nearer. So it never
+ * touches another as drawn, and it neither jumps nor leaves its person to get out of the way.
+ */
+const FADE_FROM = 8;
+const FADE_NONE = 2;
+/** How far a person may be drawn from where they come to rest, in pixels, and still count as at rest. */
+const AT_REST = 1.5;
 
 interface Entry {
   el: HTMLElement | null;
@@ -21,12 +30,19 @@ interface Entry {
   fresh: boolean;
   /** Its size when last shown, and whether it wore Hint's band: room is kept for it while it is away (see `spots`). */
   size: { w: number; h: number; reach: boolean } | null;
+  /** How much of it is drawn (1 unless its person is on the move and near another label: see `FADE_FROM`). */
+  shown: number;
 }
 
-/** Something on the screen that labels keep off, like a character's body. `id` is the label that may cover it. */
+/**
+ * Something on the screen that labels keep off, like a character's body. `id` is the label that may cover it, or the
+ * labels. A `soft` one is a thing, not a person: it is let be sooner than a person where no place clears both (see
+ * `spreadLabels`).
+ */
 export interface LabelObstacle {
-  id?: string;
+  id?: string | readonly string[];
   box: LabelBox;
+  soft?: boolean;
 }
 
 /** Where each label's middle is drawn at its own spot once its character is at rest, in page pixels: above the head. */
@@ -57,14 +73,15 @@ export interface LabelSpread {
  * their places as the others come back, and each comes back where it will stay. Without it, each label that came
  * back moved the others on, under a finger aiming at them, and the riders hopping home moved them again.
  */
-export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GAP, obstacleGap = OBSTACLE_GAP, spots?: LabelSpots): LabelSpread {
+export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GAP, obstacleGap = OBSTACLE_GAP, spots?: LabelSpots, heads?: LabelSpots): LabelSpread {
   const canvas = useThree((s) => s.gl.domElement);
   const entries = useMemo(() => new Map<string, Entry>(), []);
   const memo = useMemo(() => ({ key: '' }), []);
 
   useFrame((_, dtRaw) => {
     // Every label to place, in the same order each frame: those shown, and those away whose room is kept (`spots`).
-    const items: { e: Entry; id: string; box: LabelBox; shown: boolean }[] = [];
+    // `drawn` is where a label that is shown is drawn now, without our own shift: away from its spot while its person moves.
+    const items: { e: Entry; id: string; box: LabelBox; shown: boolean; drawn?: LabelBox }[] = [];
     const at = spots?.() ?? {};
     let key = '';
     for (const [id, e] of entries) {
@@ -74,6 +91,7 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
         e.now = { dx: 0, dy: 0 };
         e.fresh = true;
         const spot = at[id];
+        if (e.shown !== 1 && el) fade(el, e, 1);
         if (!spot || !e.size) {
           e.target = { dx: 0, dy: 0 };
           continue;
@@ -86,12 +104,11 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
         // The box as it would be without our own shift, grown by any band drawn round it (`data-reach`): at its own
         // spot where its character comes to rest (`spots`), else where it is drawn.
         const spot = at[id];
-        const own = spot
-          ? { x: spot.x - r.width / 2, y: spot.y - r.height / 2, w: r.width, h: r.height }
-          : { x: r.left - e.now.dx, y: r.top - e.now.dy, w: r.width, h: r.height };
+        const drawn = { x: r.left - e.now.dx, y: r.top - e.now.dy, w: r.width, h: r.height };
+        const own = spot ? { x: spot.x - r.width / 2, y: spot.y - r.height / 2, w: r.width, h: r.height } : drawn;
         const reach = el.dataset.reach != null;
         e.size = { w: own.w, h: own.h, reach };
-        item = { e, id, box: reach ? withReach(own, hintLabelReach(own.w, own.h)) : own, shown: true };
+        item = { e, id, box: reach ? withReach(own, hintLabelReach(own.w, own.h)) : own, shown: true, drawn };
       }
       items.push(item);
       // The same whether the label is shown or away, so a label that comes back where its room was kept moves nobody.
@@ -102,14 +119,25 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
     const live = shown.map((t) => t.e);
     const boxes = shown.map((t) => t.box);
 
-    // With no label shown there is nothing to place yet: the room for the others is worked out when the first is back.
-    if (live.length === 0) {
+    // With no label known yet (none has been shown) there is nothing to place.
+    if (items.length === 0) {
       memo.key = '';
       return;
     }
+    // While every label is away (during a crossing) their places are still worked out, at the spots where their
+    // people will stand once it is over: the labels come back one by one, each put at its place the moment it is in
+    // the page (see `ref`), and more than one can come back before the next frame (on a slow phone, or a busy test
+    // browser). Worked out only once the first was back, as before, those that came with it stood at their places of
+    // before the crossing, one over another, until the next frame (the Guard's over the First daughter's by 26 x 14
+    // pixels), and a tap there could pick the wrong person.
     const ids = items.map((t) => t.id);
-    const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id) }));
-    for (const { box } of blocks) key += `|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
+    const owner = (id: string) => ids.indexOf(id);
+    const blocks = (obstacles?.() ?? []).map((o) => ({
+      box: o.box,
+      owner: o.id == null ? undefined : typeof o.id === 'string' ? owner(o.id) : o.id.map(owner),
+      soft: o.soft,
+    }));
+    for (const { box, soft } of blocks) key += `|${soft ? 's' : ''}${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
 
     // Only work the places out again when a label moved by a quarter of a pixel, or a figure by a pixel, or more. A
     // label's box measured a whole pixel stale (as before) could take up to a pixel from the gap that it keeps.
@@ -182,6 +210,36 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
         : '';
       stem.style.transform = `translate(${(vx * t).toFixed(1)}px, ${(vy * t).toFixed(1)}px) rotate(${Math.atan2(vy, vx).toFixed(3)}rad)`;
     });
+
+    // A label whose person is on the move rides along with them, from where it stood to where it will stand, and can
+    // pass over the labels that stand still on the way (on a small iPhone the Guard's label, hopping onto the raft,
+    // crossed Dad's by up to 18 pixels). It fades as it nears one, so that as drawn it never touches another; it stays
+    // with its person, and no label makes way for it. Once its person is at rest it is drawn whole again.
+    const drawnNow = shown.map((t) => {
+      const d = t.drawn!;
+      return { x: d.x + t.e.now.dx, y: d.y + t.e.now.dy, w: d.w, h: d.h };
+    });
+    // The page shows where each <Html> put its label on the last frame; `heads` gives where its person is now. A frame
+    // can be long on a slow phone (in the test browser a hopping label moved up to 166 pixels from one to the next), so
+    // a moving label is judged at both places, and drawn only as much as the nearer to another label allows.
+    const here = heads?.() ?? {};
+    const headNow = shown.map((t, i) => {
+      const hd = here[t.id];
+      const a = drawnNow[i];
+      return hd ? { ...a, x: hd.x - a.w / 2 + t.e.now.dx, y: hd.y - a.h / 2 + t.e.now.dy } : a;
+    });
+    // On the move: its person is not yet where they come to rest. Both places are taken from the scene with the same
+    // camera, so a pan or a zoom moves nobody's label into fading.
+    const moving = shown.map((t) => {
+      const spot = at[t.id];
+      const hd = here[t.id];
+      return !!spot && !!hd && Math.hypot(hd.x - spot.x, hd.y - spot.y) > AT_REST;
+    });
+    const still = drawnNow.filter((_, j) => !moving[j]);
+    shown.forEach((t, i) => {
+      const amount = moving[i] ? Math.min(fadeNear(drawnNow[i], still, FADE_FROM, FADE_NONE), fadeNear(headNow[i], still, FADE_FROM, FADE_NONE)) : 1;
+      fade(t.e.el!, t.e, amount);
+    });
   });
 
   return useMemo<LabelSpread>(
@@ -208,6 +266,7 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
             target: { dx: 0, dy: 0 },
             fresh: true,
             size: null,
+            shown: 1,
           };
           entries.set(id, made);
           e = made;
@@ -217,6 +276,19 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
     }),
     [entries],
   );
+}
+
+/**
+ * Draws `el` at `amount` (0 to 1) of its full strength. Mostly faded (under half), it is marked `data-faded`: a tap
+ * on it is no aim at it, and goes to the label or figure the player sees there (see `labelTaps.tsx`).
+ */
+function fade(el: HTMLElement, e: Entry, amount: number) {
+  const v = Math.round(amount * 20) / 20;
+  if (v === e.shown) return;
+  e.shown = v;
+  el.style.opacity = v === 1 ? '' : String(v);
+  if (v < 0.5) el.dataset.faded = '';
+  else delete el.dataset.faded;
 }
 
 /** The part of the line from (x, y) along (dx, dy) that lies inside `box`, as fractions of its length. */

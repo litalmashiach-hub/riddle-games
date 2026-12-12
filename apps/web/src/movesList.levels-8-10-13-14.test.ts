@@ -108,7 +108,9 @@ describe.each(LEVELS.map((l) => [l.number, l] as const))('the moves list on leve
         expect(l).not.toMatch(OTHER_BUTTONS);
         // No letters read out one by one ("8 L"), no signs read aloud ("up arrow"), no brackets.
         expect(l).not.toMatch(/\d L\b|[()⬆⬇⬅➡←→↑↓]/);
-        expect(l.length, l).toBeLessThanOrEqual(60);
+        // Levels 13 and 23 name each frog by its badge as well as its colour ("the crowned orange frog"), for a player
+        // who can't tell green from orange: a leap is up to 73 letters, still short of level 21's and 29's 86.
+        expect(l.length, l).toBeLessThanOrEqual(number === 13 || number === 23 ? 75 : 60);
       }
     }
   });
@@ -144,11 +146,12 @@ describe.each(LEVELS.map((l) => [l.number, l] as const))('the moves list on leve
 describe('the words, as written out by hand', () => {
   const words = (level: { rules: unknown }, s: unknown) => moveChoices(level.rules as AnyRules, s).map((c) => c.label);
 
-  it('level 8: litres in full, the amount first', () => {
+  it('level 8: litres in full, the amount after the flasks, which are the hint\'s words', () => {
     const r = threeJugs.rules;
     expect(r.describeState!(r.initialState)).toBe('8 litre flask: 8 litres, full. 5 litre flask: empty. 3 litre flask: empty.');
-    expect(words(threeJugs, r.initialState)).toEqual(['Pour 5 litres from the 8 litre flask into the 5 litre flask', 'Pour 3 litres from the 8 litre flask into the 3 litre flask']);
+    expect(words(threeJugs, r.initialState)).toEqual(['Pour the 8 litre flask into the 5 litre flask: 5 litres', 'Pour the 8 litre flask into the 3 litre flask: 3 litres']);
     expect(r.describeState!([4, 1, 3])).toBe('8 litre flask: 4 litres. 5 litre flask: 1 litre. 3 litre flask: 3 litres, full.');
+    expect(r.describeMove({ from: 0, to: 1 }, r.initialState)).toBe('Pour the 8 litre flask into the 5 litre flask');
   });
 
   it('level 10: cogs by number, 1 the smallest, bottom first', () => {
@@ -162,9 +165,9 @@ describe('the words, as written out by hand', () => {
   it('level 13: every pad by its number, and the hint\'s own words on the buttons', () => {
     const r = leapfrogLagoon.rules;
     expect(r.describeState!(r.initialState)).toBe('Pads 1 to 7: green, green, green, empty, orange, orange, orange.');
-    expect(words(leapfrogLagoon, r.initialState)).toEqual(['The green frog on pad 3 hops forward', 'The orange frog on pad 5 hops forward']);
+    expect(words(leapfrogLagoon, r.initialState)).toEqual(['The flowered green frog on pad 3 hops right', 'The crowned orange frog on pad 5 hops left']);
     const s = r.apply(r.initialState, { from: 2 });
-    expect(words(leapfrogLagoon, s)).toEqual(['The green frog on pad 2 hops forward', 'The orange frog on pad 5 leaps over the green frog']);
+    expect(words(leapfrogLagoon, s)).toEqual(['The flowered green frog on pad 2 hops right', 'The crowned orange frog on pad 5 leaps left over the flowered green frog']);
   });
 
   it('level 14: each row left to right, and the taps left', () => {

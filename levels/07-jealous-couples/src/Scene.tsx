@@ -1,7 +1,8 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, sfx, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintHalo, HintRing, type Mood } from '@riddle/props';
+import { Bubble, HintHalo, HintRing, liftApart, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Balloon } from './Balloon';
@@ -141,8 +142,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
           <button
             onClick={fly}
-            // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-            aria-label={`${state.balloon === 'L' ? 'Fly over' : 'Fly back'}, ${loaded.length ? loaded.map(nameOf).join(' and ') : 'tap birds to board'}`}
+            // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
+            // and nothing between them, the "+" too (read "plus"), so a Voice Control player can say what they see.
+            aria-label={`${state.balloon === 'L' ? 'Fly over' : 'Fly back'}, ${label}`}
             style={{
               fontFamily: 'Fredoka, system-ui, sans-serif',
               fontWeight: 700,
@@ -191,7 +193,67 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {/* The ring lies behind the rows in front: a halo round the bird itself shows from anywhere. */}
       {!busy && hinted.map((b) => <HintHalo key={b} position={hintMark(b, state.at[b])} radius={HALO_R} />)}
       <Burst trigger={burst} position={[ISLAND_X - 1.2, 1.4, 0.3]} />
+      {won && !busy && <WinHearts state={state} />}
     </group>
+  );
+}
+
+const LADIES = BIRDS.filter((b) => roleOf(b) === 'lady');
+
+/**
+ * A heart over each lady on a win. The three stand close together, so their hearts are stepped up over each other
+ * to keep apart (liftApart, as every bubble does). Each stands over the spot where its lady ends the move, not on
+ * the lady herself, so it keeps its place while the last riders hop home. None is seen until all three are on the
+ * page and stepped apart: then they pop in together, each where it stays. Left to themselves, the hearts came one
+ * at a time, each frame stepped apart anew around riders still hopping, and jumped and touched as they came.
+ */
+function WinHearts({ state }: { state: State }) {
+  const boxes = useRef<(HTMLElement | null)[]>([]);
+  const lifts = useRef<number[]>(LADIES.map(() => 0));
+  const shown = useRef(false);
+  const holders = useMemo(
+    () =>
+      LADIES.map((_, i) => (el: HTMLElement | null) => {
+        boxes.current[i] = el;
+        if (el && !shown.current) el.style.visibility = 'hidden';
+      }),
+    [],
+  );
+  // After drei has placed this frame's hearts: each <Html>'s own frame step is subscribed first, as a child's is.
+  useFrame(() => {
+    const els = boxes.current;
+    if (LADIES.some((_, i) => !els[i]?.isConnected)) return;
+    const rects = els.map((el, i) => {
+      const r = el!.getBoundingClientRect();
+      return { x: r.left, y: r.top - lifts.current[i], w: r.width, h: r.height };
+    });
+    if (rects.some((r) => !r.w || !r.h)) return;
+    liftApart(rects).forEach((lift, i) => {
+      const dy = Math.round(lift);
+      if (dy === lifts.current[i]) return;
+      lifts.current[i] = dy;
+      els[i]!.style.transform = dy ? `translateY(${dy}px)` : '';
+    });
+    if (shown.current) return;
+    shown.current = true;
+    for (const el of els) {
+      el!.style.visibility = '';
+      // Each pop began when its heart was put on the page: all three start it again now, together.
+      for (const pop of el!.getAnimations({ subtree: true })) pop.currentTime = 0;
+    }
+  });
+  return (
+    <>
+      {LADIES.map((lady, i) => {
+        const [x, y, z] = slot(lady, state.at[lady]);
+        return (
+          <Bubble key={lady} position={[x, y + 1.4, z]} tone="red" spreadRef={holders[i]}>
+            {/* A picture only: VoiceOver would read "black heart suit" three times. */}
+            <span aria-hidden="true">♥</span>
+          </Bubble>
+        );
+      })}
+    </>
   );
 }
 
@@ -296,7 +358,6 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
           <SweatDrop position={[-0.24, 0.78, 0.12]} />
         </group>
       )}
-      {react && won && roleOf(bird) === 'lady' && <Bubble position={[0, 1.4, 0]} tone="red">♥</Bubble>}
       {loaded && <HintRing position={[0, 0.06, 0]} radius={0.38} color="#7ee0b0" />}
     </group>
   );

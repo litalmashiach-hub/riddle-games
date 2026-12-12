@@ -9,7 +9,7 @@ import { FOLK_HEIGHT, Folk, type FolkMood, type MotionInfo } from './Folk';
 import { GAP_HALF, ISLAND_X, LANES, LANTERN_HOOK_Y, deckY, entry, lanternPost, sign, slot, waitSpot } from './layout';
 import { DarkVeil, Fireflies, GlowEyes } from './Blackout';
 import { Lantern, LanternPost, SPUTTER_S } from './Lantern';
-import { LANTERN_MINUTES, MINUTES, NAMES, TRAVELLERS, crossingMinutes, type Move, type Side, type State, type Traveller } from './rules';
+import { LANTERN_MINUTES, MINUTES, lanternTimeSpoken, NAMES, TRAVELLERS, crossingMinutes, type Move, type Side, type State, type Traveller } from './rules';
 import { SkyIslands } from './SkyIslands';
 import { LABEL_WRAP, LabelStem, useLabelSpread, type LabelObstacle, type LabelSpread } from './useLabelSpread';
 import { LabelButton, useLabelTaps, type LabelTaps } from './labelTaps';
@@ -457,10 +457,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     <button
       onClick={cross}
       // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
+      // With nobody picked it does nothing yet: VoiceOver hears it dimmed, and what to do first (not "tap"). Each name
+      // starts with the words shown ("Pick 1 or 2 travellers", as level 5's), so a player who sees them can say them to
+      // Voice Control, and adds after them what the eye gets from the button's look.
+      aria-disabled={picked.length === 0 ? true : undefined}
       aria-label={
-        full || picked.length === 0
+        picked.length === 0
+          ? 'Pick 1 or 2 travellers first, then cross'
+          : full
           ? undefined
-          : `${goingRight ? 'Cross' : 'Cross back'}, ${pickMinutes} ${pickMinutes === 1 ? 'minute' : 'minutes'}${state.time + pickMinutes > LANTERN_MINUTES ? ', more than the lantern has left' : ''}`
+          : `${goingRight ? 'Cross' : 'Cross back'}, ${pickMinutes} ${pickMinutes === 1 ? 'minute' : 'minutes'}${state.time + pickMinutes > LANTERN_MINUTES ? ', too long: more than the lantern has left' : ''}`
       }
       style={{
         fontFamily: 'Fredoka, system-ui, sans-serif',
@@ -480,7 +486,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {full ? (
         <span style={{ fontSize: 14 }}>Only 2 fit on the bridge!</span>
       ) : picked.length === 0 ? (
-        <span style={{ fontSize: 14 }}>Tap 1 or 2 travellers</span>
+        <span style={{ fontSize: 14 }}>Pick 1 or 2 travellers</span>
       ) : (
         <>
           {goingRight ? 'Cross ➜' : '⬅ Cross back'}
@@ -721,6 +727,9 @@ function BottomBar({
     if (!num.current || (whole === lastShown.current && num.current.textContent)) return;
     lastShown.current = whole;
     if (num.current) num.current.textContent = String(Math.round(m));
+    // The clock's spoken name keeps step with the number it shows.
+    const spoken = lanternTimeSpoken(Math.round(m));
+    if (box.current && box.current.getAttribute('aria-label') !== spoken) box.current.setAttribute('aria-label', spoken);
     if (bar.current) {
       const left = 1 - m / LANTERN_MINUTES;
       bar.current.style.width = `${left * 100}%`;
@@ -748,8 +757,13 @@ function BottomBar({
       >
         {/* Hidden, not removed, while travellers walk, so the timer doesn't jump sideways. */}
         <div style={{ pointerEvents: showButton ? 'auto' : 'none', visibility: showButton ? 'visible' : 'hidden' }}>{button}</div>
+      {/* To a screen reader the clock is one picture with a spoken name, "Lantern time: 0 of 30 minutes", like
+          level 5's torch clock: not "candle, 0 / 30 min". */}
       <div
         ref={box}
+        role="img"
+        aria-label={lanternTimeSpoken(0)}
+        data-testid="lantern-clock"
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           color: '#1f2937',

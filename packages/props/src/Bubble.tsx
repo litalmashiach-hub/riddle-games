@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import * as THREE from 'three';
 
 /** Clear space kept between two speech bubbles on the screen, in CSS pixels. */
 export const BUBBLE_GAP = 6;
@@ -11,6 +12,18 @@ const EDGE = 6;
 interface Live {
   el: HTMLElement | null;
   dy: number;
+}
+
+const bubbleAt = new THREE.Vector3();
+const underAt = new THREE.Vector3();
+
+/**
+ * Where a bubble kept `under` something goes on the screen: where its point is drawn, or lower, just as far as it
+ * takes for its top to keep `BUBBLE_GAP` below the lowest reach of what it is under (`aboveY`, drawn there, reaching
+ * `reach` pixels down). `half` is half the bubble's height. A bubble that is low enough already stays where it is.
+ */
+export function bubbleUnder(drawn: [number, number], aboveY: number, reach: number, half: number, gap = BUBBLE_GAP): [number, number] {
+  return [drawn[0], Math.max(drawn[1], aboveY + reach + gap + half)];
 }
 
 /** Bubbles shown now that keep apart by themselves (those without `spreadRef`). The game draws one scene at a time. */
@@ -72,6 +85,10 @@ function settle(frame: number) {
  * bubbles itself gives `spreadRef`: the bubble is then wrapped in an element that the level's own label spreading
  * moves (level 5's and level 9's `useLabelSpread`, which also keep bubbles off their own panels), with `stem`
  * inside it, the thin line back to the speaker, and it is left out of the stepping up here.
+ *
+ * `under`: a thing drawn over the bubble's speaker that it must not meet, such as a comic word (level 14's frog says
+ * "Blub!" under "SPLOOSH!"), given by its point in the scene and how far it reaches down from there on the screen, in
+ * CSS pixels. The bubble is drawn below it where it would meet it (bubbleUnder), whatever the screen's size.
  */
 export function Bubble({
   position,
@@ -79,16 +96,19 @@ export function Bubble({
   tone = 'white',
   spreadRef,
   stem,
+  under,
 }: {
   position: [number, number, number];
   children: ReactNode;
   tone?: 'white' | 'red' | 'gold';
   spreadRef?: (el: HTMLElement | null) => void;
   stem?: ReactNode;
+  under?: { position: [number, number, number]; reach: number };
 }) {
   const bg = tone === 'red' ? '#ef476f' : tone === 'gold' ? '#ffd166' : '#ffffff';
   const fg = tone === 'red' ? '#fff' : '#1f2937';
   const self = useMemo<Live>(() => ({ el: null, dy: 0 }), []);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (spreadRef) return;
     live.add(self);
@@ -100,6 +120,7 @@ export function Bubble({
   });
   const bubble = (
     <div
+      ref={box}
       data-speech=""
       style={{
         background: bg,
@@ -118,7 +139,23 @@ export function Bubble({
     </div>
   );
   return (
-    <Html position={position} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+    <Html
+      position={position}
+      center
+      zIndexRange={[5, 0]}
+      style={{ pointerEvents: 'none' }}
+      calculatePosition={
+        under
+          ? (el, camera, view) => {
+              const onScreen = (p: THREE.Vector3): [number, number] => [((p.x + 1) * view.width) / 2, ((1 - p.y) * view.height) / 2];
+              const drawn = onScreen(bubbleAt.setFromMatrixPosition(el.matrixWorld).project(camera));
+              underAt.set(...under.position);
+              el.parent?.localToWorld(underAt);
+              return bubbleUnder(drawn, onScreen(underAt.project(camera))[1], under.reach, (box.current?.offsetHeight ?? 0) / 2);
+            }
+          : undefined
+      }
+    >
       {spreadRef ? (
         <div ref={spreadRef} style={{ position: 'relative', willChange: 'transform' }}>
           {bubble}

@@ -90,24 +90,21 @@ export const rules: RiddleRules<State, Move> = {
     return `${s.boat}${explorers}${guardians}`;
   },
 
+  // The hint's words, and the moves list's button names (which fall back to these): one name for one move, so a
+  // VoiceOver player who hears the hint finds its button by ear. Not "Sail … across": the scene has its own "Sail
+  // across" button, and two buttons that sound alike would leave a VoiceOver player guessing which one they are on
+  // (as in level 1).
   describeMove(m, s) {
-    const dir = s.boat === 'L' ? 'across' : 'back';
-    return `Sail ${describeGroup(m.riders)} ${dir}`;
-  },
-
-  // The moves list's button names. Not the hint's "Sail … across": the scene has its own "Sail across" button,
-  // and two buttons that sound alike would leave a VoiceOver player guessing which one they are on (as in level 1).
-  moveLabel(m, s) {
     return s.boat === 'L' ? `Take ${describeGroup(m.riders)} across` : `Bring ${describeGroup(m.riders)} back`;
   },
 
-  // Spoken after every move: how many of each are on each bank, and where the boat is.
+  // Spoken after every move: how many of each are on each bank, and where the barge is ("barge", as the rules card and the scene say).
   describeState(s) {
     const WORDS = ['', 'one', 'two', 'three'];
     const bank = (side: Side) => {
       const { explorers: e, guardians: g } = countOn(s, side);
       const who = [
-        s.boat === side ? 'the boat' : null,
+        s.boat === side ? 'the barge' : null,
         e ? `${WORDS[e]} ${e === 1 ? 'explorer' : 'explorers'}` : null,
         g ? `${WORDS[g]} ${g === 1 ? 'guardian' : 'guardians'}` : null,
       ].filter(Boolean) as string[];

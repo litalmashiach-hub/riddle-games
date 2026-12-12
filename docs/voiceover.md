@@ -30,10 +30,20 @@ The game's round glass buttons show icons only, so each one carries a name of it
   past the bottom of an iPhone held sideways, the focus scrolled the whole play screen up, and the next touch on
   Undo was lost (`e2e/tests/moves-list-fits-screen.spec.ts`).
   It has no buttons while a card is up. Its words live in `apps/web/src/movesList.ts`, the list in
-  `components/MovesList.tsx`. Level 1 names its buttons "Take the wolf across", not the hint's "Row the wolf
-  across", as its scene already has a "Row across" button; level 2 does the same, and level 6 says "Take two
-  guardians across", not "Sail …", beside its "Sail across" button. Level 3 says "litre", not "L", which
-  VoiceOver reads as a letter, and level 4 drops the hint's "from the left pillar": only a top disc can move.
+  `components/MovesList.tsx`. **The hint says its move in its button's words**, the button's whole name, in every
+  level and in Endless Jugs: a VoiceOver player hears the hint, then finds the button it means by ear. Where a
+  button adds after a colon what its move would do (level 8's "Pour the 8 litre flask into the 5 litre flask: 5
+  litres", levels 17 and 26's "…: 3 of 5 flowers would be lit"), the hint is the part before the colon, so that it
+  keeps off the board at the largest text size on a small iPhone. A hint in
+  other words ("Row the wolf across" beside "Take the wolf across", or level 16's "Move a blue bubble onto its own
+  kind", which fitted up to six buttons) left the player guessing, and a wrong guess costs a move.
+  `apps/web/src/hintIsButton.test.ts` holds every level to it, in every position it reads. Level 1 names its moves
+  "Take the wolf across", not "Row the wolf across", as its scene already has a "Row across" button; level 2 does
+  the same, and level 6 says "Take two guardians across", not "Sail …", beside its "Sail across" button. Level 3
+  says "litre", not "L", which VoiceOver reads as a letter, and level 4 drops "from the left pillar": only a top
+  disc can move. Levels 4 and 30 name a disc between the smallest and the biggest by its number, and level 10 its
+  cogs ("Move cog 1 to the second pillar"), as their lines count them; the discs and cogs carry no numbers, so the
+  rules cards say how they count, and Hint's ring shows a sighted player which one it is.
   Level 5 is the gate to the rest, as levels open in order. Its line says who stands on each side, where the
   torch is, and the torch clock as the scene shows it ("Near side: Pip. Temple side: the torch, Juno, Bram and
   Grandpa Mo. Torch time: 13 of 17 minutes."); its buttons say who walks, which way and for how long ("Send Bram
@@ -52,8 +62,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   balloon is, a couple together named as one ("Near island: the balloon, the Teal couple, the Plum couple
   and Mr Coral. Far island: Mrs Coral."). Mr and Mrs Coral are the rules card's "Corals", a gent and his lady,
   so the line and the card are all a player needs: the patterns and the hats only show the
-  same thing to the eye. A button names who flies: "Send the Coral couple over", "Send Mrs Plum back", not the
-  hint's "Fly … over", beside the scene's own "Fly over" button. Up to 21 buttons at the start (one or two of
+  same thing to the eye. A button, and the hint in its words, names who flies: "Send the Coral couple over", "Send Mrs
+  Plum back", not "Fly … over", beside the scene's own "Fly over" button. Up to 21 buttons at the start (one or two of
   six birds), so they come in three groups, each under a heading VoiceOver's rotor jumps by: "One bird flies", "A
   couple flies" and "Two of different couples fly" (the rules' `moveGroups`), in the rules' order within each.
   `apps/web/src/movesList.level-7.test.ts` checks in every position that a
@@ -76,8 +86,11 @@ The game's round glass buttons show icons only, so each one carries a name of it
   Mom and both daughters. Far bank: the raft, Dad, both sons, the guard and the thief."), with the two sons and
   the two daughters counted ("a son", "both sons"), as the rules count them; its buttons say who rides, the one
   who steers first, and which way ("Send the guard and the thief across", "Send Mom back"), never the scene's own
-  names ("Cast off, …", a name label "First son"). The rules card says who may steer and who may not be left with
-  whom, so the line and the buttons carry the rest. `apps/web/src/movesList.level-11.test.ts` checks in every
+  names ("Cast off, …", a name label "Son, the first"). The rules card says who may steer and who may not be left
+  with whom, so the line and the buttons carry the rest. In the scene, the raft's own button says its written words
+  first, the short names the labels show ("Cast off, Son + Guard"), then which son or daughter rides where only
+  one of the two does ("Cast off, Son + Guard (the first son)"), so two of a kind aboard are told apart; the name
+  labels say the written word, then which one ("Son, the first", "Daughter, the second"). `apps/web/src/movesList.level-11.test.ts` checks in every
   position that a listener who knows only the rules card rebuilds both banks from the line, foresees what each
   button does (a loss too), and wins from the words alone in 17 crossings; `e2e/tests/level-11-screen-reader.spec.ts`
   wins it in the browser by the buttons, and loses it and undoes.
@@ -118,12 +131,13 @@ The game's round glass buttons show icons only, so each one carries a name of it
   empty. … 12 moves left."). After a move, an undo or a redo it says only the two jars that changed and the moves
   left ("Top first. Jar 1: a gold star. Jar 5: a blue bubble. 11 moves left.", the rules' `describeChange`); a
   restart says every jar again, and the "Map" list has every jar, read when the player wishes. The kinds are the rules card's: gold stars, pink hearts, green diamonds and blue bubbles, so
-  the line and the card are all a player needs. A button names the firefly that flies and both jars ("Move the
-  blue bubble from jar 1 to empty jar 5", "Move the pink heart from jar 2 onto jar 6"), never whether the move
-  helps, and never the hint's "Move a … onto its own kind". Empty jars are alike, so a move into either of two is
+  the line and the card are all a player needs. A button, and the hint in the same words, names the firefly that
+  flies and both jars ("Move the blue bubble from jar 1 to empty jar 5", "Move the pink heart from jar 2 onto jar
+  6"), never whether the move helps; both jars' numbers stand on solid discs while the hint is up. Empty jars are alike, so a move into either of two is
   one button, into the first; and a lone firefly into an empty jar, which a tap can make but which changes nothing
-  but the count, has none. The words come from `jarWords(patience)` beside the rules, not from the shared
-  `makeRules`, so a level that reuses the jars gets the list only once its own words are looked at. Level 25,
+  but the count, has none. The line's words come from `jarWords(patience)` beside the rules, not from the shared
+  `makeRules`, so a level that reuses the jars gets the list only once its own words are looked at; the buttons'
+  are the hint's, from `makeRules`. Level 25,
   Firefly Rainbow, is level 16's scene and rules with seven jars and a fifth kind, the purple triangles its rules
   card names, and has had that look: the same words, counted down from its own 36 moves. Its whole line, with
   seven jars, is up to 81 words, so it is said only at the start and after a restart; after a move, at most 30. `apps/web/src/movesList.levels-16-25.test.ts` checks on both levels, in every position,
@@ -173,6 +187,26 @@ The game's round glass buttons show icons only, so each one carries a name of it
 - The "This level can't be shown" card lies over everything, the rules card too. While it is up it has the
   focus, and what lies under it is `inert`: out of reach for VoiceOver and the keyboard, as it is for a finger.
 
+## Voice Control: the name starts with the words on the screen
+
+A player who can't touch the screen uses Voice Control: they say "Tap" and the words they see, and iOS finds the
+control whose spoken name starts with them (WCAG 2.5.3, Label in Name). So a control that shows words is named
+starting with exactly those words, all of them, in the same order and as one unbroken run, and VoiceOver's extra
+detail comes after them, never before or between them: the Row button that shows "Row across ➜ with wolf" is
+"Row across, with wolf"; level 3's button that shows "Pour into 3 L" is "Pour into 3 L, the 3 litre jug", not
+"Pour into the 3 litre jug"; level 5's dimmed button that shows "Pick 1 or 2 explorers" is "Pick 1 or 2
+explorers first, then cross", not "Cross, pick 1 or 2 explorers first"; a button that shows "Undo" must never be
+named "Take back last move". W3C's test for the rule (ACT rule 2ee8b8) fails a word put between the shown ones,
+and testers of iOS Voice Control found that it answers only when the name starts with them. Case, punctuation,
+arrows, emoji and signs don't count, so a name keeps a shown "+" as it stands ("Cast off, Son + Guard", which
+VoiceOver reads as "plus"), rather than saying "and" in its place. Two exceptions, each listed with its reason in
+`e2e/labelInName.ts` and nowhere else: a unit's short form may be said as its word, as the names say "minutes" in
+full, since VoiceOver can read "min" as "minimum" ("Zip, 1 minute" for "Zip · 1 min"); and a level card on the
+map says "Level" before the number its medallion shows ("Level 7: Three Jealous Couples, 2 of 3 stars"), so
+VoiceOver never reads a bare number. Shown words that are not the label, like a switch's line of help or a level
+card's tagline, are the control's description (`aria-describedby`), read after its name. A control that shows
+only an icon has no words to hold, and is named as above.
+
 ## The tests
 
 - `apps/web/src/spoken.test.ts` (with `pnpm test`, so on every change): reads the source of the shell, the
@@ -189,6 +223,15 @@ The game's round glass buttons show icons only, so each one carries a name of it
   by keys, and fails if the focus is left on the page, if a ring shows after a tap, or if anything scrolled.
   And it brings up the "can't be shown" card over the rules card, and fails if the focus or the Tab key can
   get under it.
+- `e2e/tests/label-in-name.spec.ts` (both builds) and `e2e/taps/tests/label-in-name.spec.ts` (every level, won
+  by taps, at an iPhone's size held sideways): Voice Control's rule, from `e2e/labelInName.ts`. The first walks the
+  level map card by card, a locked level's note, every About page, the reset question, and level 1's rules card,
+  guide, play screen, hint, lose and win cards; the second checks the screen before every touch of every level,
+  after every move, with the hint up, and on the win card. Each fails on a control whose name doesn't start with
+  the words it shows as one unbroken run (and says which way: a word missing, the words in another order, words between, or not first), and
+  lists in its report the icon-only controls and the names that pass only by one of the two listed exceptions.
+  `e2e/tests/label-in-name-rule.spec.ts` holds the rule itself to W3C's passed and failed examples, and holds
+  that a name with the shown words swapped fails as "said in another order", not as words between or missing.
 - `e2e/tests/level-1-screen-reader.spec.ts`: wins level 1 with the moves list alone, each button found by its
   role and name and pressed by key, with no tap on the scene and no `?debug` hook, and checks the live
   region's words after every move against words written out by hand. It also loses and undoes, and checks

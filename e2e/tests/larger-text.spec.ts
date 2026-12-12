@@ -167,10 +167,66 @@ for (const size of GROWN) {
       });
     }
 
+    // The hint's ✕ grows with the words, inside the toast's right padding. The left padding gives up what the right
+    // one gains, so the toast keeps its standard size and place (index.css, `hint-toast-pad`). Level 2, on this
+    // iPhone and, from one project only, on the smallest iPad window, where the toast is laid out upright.
+    for (const ipad of [undefined, IPADS[0]]) {
+      const at = ipad ? `on an iPad at ${ipad.width} by ${ipad.height}` : 'on this iPhone';
+      test(`the hint's ✕ grows with the words, ${at}, and the toast keeps its size`, async ({ page }) => {
+        test.skip(appBuild(), 'website build with ?debug');
+        if (ipad) {
+          test.skip(test.info().project.name !== 'iphone-landscape', 'sets its own iPad size; once is enough');
+          await page.setViewportSize(ipad);
+        }
+        const sideways = page.viewportSize()!.height <= 500;
+        const level = LEVELS[1];
+        await page.goto(`?all&debug&quality=low#/level/${level.id}`);
+        await waitForSession(page, level.id);
+        await page.getByRole('button', { name: "Let's go!" }).tap();
+        await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 120_000 });
+        await expect(page.locator('html')).toHaveAttribute('data-text-grow', size.grow);
+        await page.keyboard.press('h');
+        const toast = page.getByTestId('hint-toast');
+        await expect(toast).toBeVisible();
+        await page.waitForTimeout(800);
+        const seen = await toast.evaluate((el) => {
+          const close = el.querySelector('button[aria-label="Close"]')!;
+          const c = close.getBoundingClientRect();
+          const t = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          // The words' own boxes, line by line, beside the ✕.
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          range.setEndBefore(close);
+          const words = [...range.getClientRects()].filter((r) => r.width > 0 && r.bottom > c.top && r.top < c.bottom);
+          return {
+            pads: parseFloat(s.paddingLeft) + parseFloat(s.paddingRight),
+            glyph: parseFloat(getComputedStyle(close, '::after').fontSize),
+            circle: c.width,
+            inside: c.left >= t.left && c.right <= t.right && c.top >= t.top && c.bottom <= t.bottom,
+            wordsRight: Math.max(-Infinity, ...words.map((r) => r.right)),
+            closeLeft: c.left,
+          };
+        });
+        const grow = Number(size.grow);
+        // The same padding in all as at the standard size: 2.5rem, or 2rem held sideways.
+        expect(seen.pads, 'the toast keeps its standard padding in all').toBeCloseTo(sideways ? 32 : 40, 1);
+        // The cross grows at least four fifths as much as the words do, from its standard 9 px.
+        expect(seen.glyph, 'the ✕ grows with the words').toBeGreaterThanOrEqual(9 * (1 + 0.8 * (grow - 1)) - 0.1);
+        expect(seen.circle, 'its circle grows too').toBeGreaterThan(14);
+        expect(seen.inside, 'the ✕ stays inside the toast').toBe(true);
+        expect(seen.closeLeft, 'the ✕ stays clear of the words').toBeGreaterThanOrEqual(seen.wordsRight);
+        // A real tap on it still closes the hint.
+        await toast.getByRole('button', { name: 'Close', exact: true }).tap();
+        await expect(toast).toHaveCount(0, { timeout: 10_000 });
+      });
+    }
+
     test('the rules, win and loss cards fit, and their buttons stay in view', async ({ page }) => {
       test.skip(appBuild(), 'website build with ?debug');
-      // The longest rules (level 7), and a level with two columns of words (level 12).
-      for (const id of ['jealous-couples', 'twelve-coins']) {
+      // The longest rules (level 7), a level with two columns of words (level 12), and level 13, whose frogs are named
+      // by their badges as well as their colours.
+      for (const id of ['jealous-couples', 'twelve-coins', 'leapfrog-lagoon']) {
         const level = LEVELS.find((l) => l.dir.endsWith(id))!;
         await page.goto(`?all&debug&quality=low#/level/${level.id}`);
         await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();

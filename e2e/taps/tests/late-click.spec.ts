@@ -44,6 +44,16 @@ const HAND_CLICKS_OVER_LATE = () => {
     how: 'busy' as 'busy' | 'idle',
     /** Keeps the page busy this long right after the next lift on the scene, once, with the click left alone. */
     stallMs: 0,
+    /**
+     * What a click handed over carries of its touch: its own pointer number (Chromium, iOS 18.2 and later), none
+     * (iOS and Safari before 18.2 send a plain mouse event), or the number 1, a number that is not the touch's.
+     */
+    ids: 'same' as 'same' | 'none' | 'one',
+    /**
+     * Also hand over late, in their turn, the clicks on the page's own buttons, as a system that is late with every
+     * click would be. Else they come at once, and may come before an earlier touch's late click on the scene.
+     */
+    page: false,
     lifts: {} as Record<number, number>,
     /** How many presses the page has had, anywhere, since the test began to hand clicks over late. */
     presses: 0,
@@ -60,7 +70,8 @@ const HAND_CLICKS_OVER_LATE = () => {
   window.addEventListener(
     'click',
     (e) => {
-      if (!e.isTrusted || !onScene(e)) return;
+      const scene = onScene(e);
+      if (!e.isTrusted || !(scene || (late.ms && late.page))) return;
       const c = e as PointerEvent;
       const lift = late.lifts[c.pointerId];
       if (!late.ms) {
@@ -70,8 +81,9 @@ const HAND_CLICKS_OVER_LATE = () => {
       // Not now: the game never sees this one.
       c.stopImmediatePropagation();
       c.preventDefault();
+      const ids = late.ids;
       const handOver = () => {
-        const again = new PointerEvent('click', {
+        const init = {
           bubbles: true,
           cancelable: true,
           composed: true,
@@ -82,12 +94,13 @@ const HAND_CLICKS_OVER_LATE = () => {
           screenX: c.screenX,
           screenY: c.screenY,
           button: c.button,
-          pointerId: c.pointerId,
-          pointerType: c.pointerType,
-          isPrimary: c.isPrimary,
-        });
+        };
+        const again =
+          ids === 'none'
+            ? new MouseEvent('click', init)
+            : new PointerEvent('click', { ...init, pointerId: ids === 'one' ? 1 : c.pointerId, pointerType: ids === 'one' ? 'mouse' : c.pointerType, isPrimary: c.isPrimary });
         const rec = { id: c.pointerId, stampedMs: again.timeStamp - lift, cameMs: performance.now() - lift, real: false, presses: late.presses, stopped: false };
-        late.clicks.push(rec);
+        if (scene) late.clicks.push(rec);
         // False when a listener called preventDefault: the game's guard does, on the click it stops.
         rec.stopped = !c.target!.dispatchEvent(again);
       };
@@ -114,9 +127,9 @@ const HAND_CLICKS_OVER_LATE = () => {
   });
 };
 
-type Late = { ms: number; how: 'busy' | 'idle' };
+type Late = { ms: number; how: 'busy' | 'idle'; ids?: 'same' | 'none' | 'one'; page?: boolean };
 /** From here on the scene's clicks are handed over late, and presses are counted from none. */
-const lateClicks = (page: Page, late: Late) => page.evaluate((l) => void Object.assign((window as any).__late, l, { presses: 0 }), late);
+const lateClicks = (page: Page, late: Late) => page.evaluate((l) => void Object.assign((window as any).__late, { ids: 'same', page: false }, l, { presses: 0 }), late);
 type SeenClick = { id: number; stampedMs: number; cameMs: number; real: boolean; presses: number; stopped: boolean };
 const clicksSeen = (page: Page) => page.evaluate(() => (window as any).__late.clicks as SeenClick[]);
 const moves = (page: Page) => page.evaluate(() => window.__riddle!.getState().moves as unknown[]);
@@ -408,6 +421,100 @@ test.describe('level 14, a lily pad: every touch counts, once', () => {
     await page.mouse.click(at.x, at.y);
     await page.mouse.click(at.x, at.y);
     await movesMade(page, 2);
+    expectClean(faults);
+  });
+});
+
+/**
+ * The same pads, with the next touch begun before the first touch's late click comes. Where a click carries the
+ * touch's own number it is known by that; where it carries none (iOS before 18.2) or a number that is not the
+ * touch's, it is told by the order of things alone (packages/fx/src/pressOnLift.ts). Until this change a second
+ * click then got through as a tap: 12 of 46 patterns on the launch version gave a stray move. Real touches; the
+ * clicks are the browser's own, those on the page's buttons too, taken off the page and handed over late and in
+ * their turn by script, without a number or with 1.
+ */
+test.describe('level 14, the next touch begun before the late click comes: one move a touch', () => {
+  const level = LEVELS.find((l) => l.id === 'firefly-lanterns')!;
+  const LATE_MS = 3000;
+
+  async function pads(page: Page) {
+    const { taps } = await open(page, level.id);
+    const at: Record<number, Point> = {};
+    for (const cell of [0, 1]) {
+      const t = await taps.targetNear(padPos(cell), { handler: 'onClick', within: 0.5 });
+      expect(t, `pad ${cell} listens for taps`).toBeTruthy();
+      at[cell] = taps.middleOf(t!);
+    }
+    return { A: at[0], B: at[1], sky: await openSky(page) };
+  }
+
+  /** After every click has been handed over and a while more: exactly these moves, by cell. */
+  async function settlesAt(page: Page, cells: number[]) {
+    await page.waitForTimeout(LATE_MS + 2500);
+    await waitIdle(page);
+    expect((await moves(page)).map((m) => (m as { cell: number }).cell), `${cells.length} move(s)`).toEqual(cells);
+  }
+
+  for (const ids of ['none', 'one'] as const) {
+    const carries = ids === 'none' ? 'no number' : 'the number 1';
+    test(`clicks with ${carries}: open sky, then at once a pad, both clicks late: one move`, async ({ page, faults }) => {
+      const { A, sky } = await pads(page);
+      await lateClicks(page, { ms: LATE_MS, how: 'idle', ids, page: true });
+      await page.touchscreen.tap(sky.x, sky.y);
+      await page.touchscreen.tap(A.x, A.y);
+      await settlesAt(page, [0]);
+      expectClean(faults);
+    });
+
+    test(`clicks with ${carries}: two quick touches on one pad: two moves`, async ({ page, faults }) => {
+      const { A } = await pads(page);
+      await lateClicks(page, { ms: LATE_MS, how: 'idle', ids, page: true });
+      await page.touchscreen.tap(A.x, A.y);
+      await page.touchscreen.tap(A.x, A.y);
+      await settlesAt(page, [0, 0]);
+      expectClean(faults);
+    });
+
+    test(`clicks with ${carries}: a pad, then at once another: two moves`, async ({ page, faults }) => {
+      const { A, B } = await pads(page);
+      await lateClicks(page, { ms: LATE_MS, how: 'idle', ids, page: true });
+      await page.touchscreen.tap(A.x, A.y);
+      await page.touchscreen.tap(B.x, B.y);
+      await settlesAt(page, [0, 1]);
+      expectClean(faults);
+    });
+
+    test(`clicks with ${carries}: three quick touches on one pad: three moves`, async ({ page, faults }) => {
+      const { A } = await pads(page);
+      await lateClicks(page, { ms: LATE_MS, how: 'idle', ids, page: true });
+      for (let i = 0; i < 3; i++) await page.touchscreen.tap(A.x, A.y);
+      await settlesAt(page, [0, 0, 0]);
+      expectClean(faults);
+    });
+
+    // The pad's late click comes after a touch on a button of the page: the scene's own event system would hand
+    // it to the pad that lay under the last touch on the scene. Undo's own click comes late too, after the pad's,
+    // as it would from a system that is late with every click and keeps them in turn.
+    test(`clicks with ${carries}: a pad, then at once Undo: the move is undone, and the pad's late click makes none`, async ({ page, faults }) => {
+      const { A } = await pads(page);
+      const undo = page.getByRole('button', { name: 'Undo' });
+      await lateClicks(page, { ms: LATE_MS, how: 'idle', ids, page: true });
+      await page.touchscreen.tap(A.x, A.y);
+      await expect(undo).toBeEnabled();
+      const box = (await undo.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await settlesAt(page, []);
+      expectClean(faults);
+    });
+  }
+
+  // The 8 December recheck's new pattern: the sky's own click came, and was taken for the pad's.
+  test("clicks with their own number: open sky, then at once a pad, both clicks late: one move", async ({ page, faults }) => {
+    const { A, sky } = await pads(page);
+    await lateClicks(page, { ms: LATE_MS, how: 'idle', page: true });
+    await page.touchscreen.tap(sky.x, sky.y);
+    await page.touchscreen.tap(A.x, A.y);
+    await settlesAt(page, [0]);
     expectClean(faults);
   });
 });

@@ -118,7 +118,7 @@ describe('the moves list (level 5)', () => {
     expect(r.status(state).kind).toBe('won');
   });
 
-  it('keeps the hint\'s words as they were', () => {
-    expect(r.describeMove({ walkers: ['pip', 'juno'] }, r.initialState)).toBe('Send Pip and Juno across (2 min)');
+  it('says the hint in its button\'s words', () => {
+    expect(r.describeMove({ walkers: ['pip', 'juno'] }, r.initialState)).toBe('Send Pip and Juno across, 2 minutes');
   });
 });

@@ -10,6 +10,8 @@ export const NAMES: Record<Traveller, string> = { zip: 'Zip', mira: 'Mira', bo: 
 
 /** How long the lantern lasts, in minutes. */
 export const LANTERN_MINUTES = 30;
+/** What a screen reader says for the lantern clock: the words the moves list ends its line with, without the full stop (as level 5's torch). */
+export const lanternTimeSpoken = (minutes: number) => `Lantern time: ${minutes} of ${LANTERN_MINUTES} minutes`;
 /** At most this many people on the bridge at once. */
 export const BRIDGE_CAPACITY = 2;
 
@@ -67,17 +69,12 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => `${TRAVELLERS.map((t) => s.pos[t]).join('')}${s.lantern}${s.time}`,
 
-  describeMove(m, s) {
-    const dir = s.lantern === 'L' ? 'across' : 'back';
-    const who = m.walkers.map((w) => NAMES[w]).join(' and ');
-    return `Send ${who} ${dir} (${crossingMinutes(m.walkers)} min)`;
-  },
-
-  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
+  // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button says who walks, which way, and how long it takes: "Send Granny Elm and Tuk across, 12 minutes".
   // Not the scene's own names ("Zip, 1 minute" on a time label, "Cross, 3 minutes"), and "minutes" in full:
   // VoiceOver may read "min" as "minimum".
-  moveLabel(m, s) {
+  describeMove(m, s) {
     const min = crossingMinutes(m.walkers);
     return `Send ${joinNames(m.walkers.map((w) => NAMES[w]))} ${s.lantern === 'L' ? 'across' : 'back'}, ${minutes(min)}`;
   },
@@ -91,7 +88,7 @@ export const rules: RiddleRules<State, Move> = {
       return who.length === 0 ? 'nobody' : joinNames(who);
     };
     const where = `Near island: ${island('L')}. Far island: ${island('R')}.`;
-    return s.time > LANTERN_MINUTES ? where : `${where} Lantern time: ${s.time} of ${LANTERN_MINUTES} minutes.`;
+    return s.time > LANTERN_MINUTES ? where : `${where} ${lanternTimeSpoken(s.time)}.`;
   },
 
   // Each traveller's pace, as their time label shows it to the eye, for the player to read when they wish: the

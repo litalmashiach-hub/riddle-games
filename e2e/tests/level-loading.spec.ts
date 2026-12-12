@@ -119,7 +119,7 @@ test('the map opens from the first script alone, and then fetches the play scree
   // The map works: the About screen opens and closes, with the play screen's files still held back.
   await page.getByRole('button', { name: 'About and settings' }).tap();
   await expect(page.getByRole('heading', { name: 'About & settings' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await expect(mapTitle(page)).toBeVisible();
 
   // Then, unasked: the play screen, the 3D library, and the level the player is up to (level 1, with no stars yet).
@@ -315,6 +315,69 @@ test('a level left unfinished comes back exactly, though its code arrives late',
   await page.evaluate(() => window.__riddle!.getState().redo());
   await page.waitForFunction(() => !window.__riddle!.getState().busy);
   await playMove(page, two.moves[3], 4);
+});
+
+/** Plays three moves of a level on the website's build and leaves the page: the level's save, as a player leaves it. */
+async function leaveUnfinished(page: Page, l: (typeof LEVELS)[number]) {
+  await page.goto(`?debug&quality=low#/level/${l.id}`);
+  await waitForSession(page, l.id);
+  await passRulesCard(page, l.title);
+  for (const [i, move] of l.moves.slice(0, 3).entries()) await playMove(page, move, i + 1);
+  const saved = await page.evaluate(() => localStorage.getItem('riddle-games:level:v1'));
+  expect(saved).toContain(`"level":"${l.id}"`);
+  await page.goto('about:blank');
+  return saved!;
+}
+
+const levelSave = (page: Page) => page.evaluate(() => localStorage.getItem('riddle-games:level:v1'));
+
+test('a level whose code did not come keeps its unfinished moves when the player goes back to the map, and they come back when it opens', async ({ page, faults }) => {
+  const two = level(2);
+  const saved = await leaveUnfinished(page, two);
+  // The game opens the unfinished level at start, and its file can't be fetched.
+  const file = await hold(page, fileOf(two));
+  file.state.refuse = true;
+  file.release();
+  await page.goto('?all&debug&quality=low');
+  await expect(failedCard(page)).toBeVisible();
+  await failedCard(page).getByRole('button', { name: 'All levels' }).tap();
+  await expect(mapTitle(page)).toBeVisible();
+  expect(await levelSave(page), 'the moves, kept on the device').toBe(saved);
+  // About and back, and the map again: still kept.
+  await page.getByRole('button', { name: 'About and settings' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
+  await expect(mapTitle(page)).toBeVisible();
+  expect(await levelSave(page)).toBe(saved);
+
+  // The file is back: the level opens from the map with its three moves.
+  file.state.refuse = false;
+  await mapButton(page, two.number, two.title).tap();
+  await waitForSession(page, two.id);
+  expect(await page.evaluate(() => window.__riddle!.getState().moves.length), 'the moves came back').toBe(3);
+  await passRulesCard(page, two.title);
+  await playMove(page, two.moves[3], 4);
+
+  dropRefused(faults, fileOf(two));
+  expectClean(faults);
+});
+
+test("a level left from its loading sign, before its code came, keeps its unfinished moves; another level that opens ends that run", async ({ page }) => {
+  const two = level(2);
+  const one = level(1);
+  const saved = await leaveUnfinished(page, two);
+  const file = await hold(page, fileOf(two));
+  await page.goto('?all&debug&quality=low');
+  await expect(sign(page)).toHaveText(`Opening level ${two.number}`);
+  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await expect(mapTitle(page)).toBeVisible();
+  expect(await levelSave(page), 'the moves, kept on the device').toBe(saved);
+  file.release();
+
+  // A level of its own that opens is a new run: the old save is over, as when a player leaves a level for another.
+  await mapButton(page, one.number, one.title).tap();
+  await waitForSession(page, one.id);
+  await expect.poll(() => levelSave(page), 'cleared once another level opened').not.toBe(saved);
+  expect(await levelSave(page) ?? '').not.toContain(two.id);
 });
 
 test('Endless Jugs loads on demand too: its code, and level 3 which it plays in, come when its card is opened', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { readStored, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -24,15 +24,41 @@ const KEY = 'riddle-games:progress:v1';
 export function loadProgress(): Progress {
   try {
     const raw = readStored(KEY);
-    if (raw) return { stars: {}, ...JSON.parse(raw) };
+    if (raw) {
+      // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
+      // storage's own business (backup.ts): every save keeps what is stored of them.
+      const p = JSON.parse(raw) as Progress & Record<string, unknown>;
+      for (const k of PROGRESS_BOOKKEEPING) delete p[k];
+      return { ...p, stars: p.stars ?? {} };
+    }
   } catch {
     /* private mode or blocked storage: start fresh */
   }
   return { stars: {} };
 }
 
+/**
+ * Saves progress. A save only ever adds: a level's stars that are stored already are never lowered, and a guide
+ * noted as seen stays seen, so that a screen holding older progress (one drawn before the app's copy came back,
+ * backup.ts) can never write over newer stars. Only `resetSavedProgress` takes them away.
+ */
 export function saveProgress(p: Progress): void {
-  writeStored(KEY, JSON.stringify(p));
+  const text = JSON.stringify(p);
+  const stored = readStored(KEY);
+  writeStored(KEY, stored ? mergeProgressText(text, stored) : text);
+}
+
+/**
+ * Reset progress: no stars, and the guides show again. This replaces the stars in the app's copy too, also when
+ * the copy has not been read back yet: it is never merged with them (backup.ts). The settings are kept apart, and stay.
+ * In the app, the stored progress counts the reset (`RESETS` in backup.ts), so that the start can tell the reset
+ * from an older copy of the stars, whichever of the two stores missed it. The website stores no count.
+ */
+export function resetSavedProgress(): Progress {
+  const empty: Progress = { stars: {} };
+  const stored = copyInUse() ? { ...empty, [RESETS]: resetsIn(readStored(KEY)) + 1 } : empty;
+  writeStored(KEY, JSON.stringify(stored), { replacesCopy: true });
+  return empty;
 }
 
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {

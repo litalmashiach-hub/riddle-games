@@ -73,7 +73,7 @@ async function open(page: Page) {
 test('level 11 won with the moves list alone, in 17 crossings, and the state said after every crossing is true', async ({ page }) => {
   await open(page);
   // The scene keeps its own controls for a sighted player: the name labels and the raft's button are still there.
-  await expect(page.getByRole('button', { name: 'First son', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Son, the first', exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: /^Cast off, / })).toHaveCount(1);
 
   // Worked out by hand from the riddle: the guard ferries the thief so he is never left with the family.
@@ -123,7 +123,7 @@ test('level 11: only the raft side rides, a broken rule is said as a loss, the c
   await expect(said(page)).toHaveText(/^(Oh no! )?Near bank: Dad, both sons, a daughter and the guard\. Far bank: the raft, Mom, a daughter and the thief\.$/);
   const card = page.getByRole('dialog', { name: 'Oh no!' });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  await expect(card).toContainText('Dad was left with the girls without Mom.');
+  await expect(card).toContainText('Dad was left with a daughter without Mom.');
   await expect(moves(page)).toHaveCount(0);
   await card.getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(said(page)).toHaveText('Near bank: the raft, Dad, Mom, both sons, both daughters and the guard. Far bank: the thief.');

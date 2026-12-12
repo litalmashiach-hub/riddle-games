@@ -209,6 +209,9 @@ export interface Seat {
  *
  * `measure` lays the toast out at a size, in a lane or (null) in its whole room, and gives its own place there
  * and its lines. Null when no place clears them all: the caller then keeps the place it had.
+ *
+ * `ways` is for `seatSpare` alone: the lanes to look in at a size, and the most lines of the taller block in 4.
+ * Left out, they are the lanes beside each of `avoid` in `room`, and `TALL_LINES`.
  */
 export function seatClear(
   measure: (size: number, lane: Lane | null) => Laid,
@@ -219,6 +222,7 @@ export function seatClear(
   room: Lane,
   gap = CLEAR_GAP,
   full = size,
+  ways: { lanes?: (size: number) => Lane[]; tall?: number } = {},
 ): Seat | null {
   const still = { lift: 0, shift: 0 };
   const sizes: number[] = [];
@@ -226,7 +230,8 @@ export function seatClear(
     sizes.push(s);
     if (s <= floor) break;
   }
-  const lanes = (s: number) => lanesBeside(avoid, room, gap, LANE_EMS * s);
+  const lanes = ways.lanes ?? ((s: number) => lanesBeside(avoid, room, gap, LANE_EMS * s));
+  const tall = ways.tall ?? TALL_LINES;
   // In a lane beside one thing, the toast keeps the gap at its sides from every other one too.
   const apart = avoid.map((b) => ({ left: b.left - gap, top: b.top, right: b.right + gap, bottom: b.bottom }));
   // At the bottom: the whole room, then a lane, down to a little smaller.
@@ -255,7 +260,7 @@ export function seatClear(
   for (const s of sizes) {
     for (const lane of lanes(s)) {
       const laid = measure(s, lane);
-      if (laid.lines <= LANE_LINES || laid.lines > TALL_LINES) continue;
+      if (laid.lines <= LANE_LINES || laid.lines > tall) continue;
       for (const p of [still, { lift: liftClear(laid.own, avoid, highest, gap), shift: 0 }]) {
         if (laid.own.top - p.lift >= highest && clearOf(laid.own, p, apart)) return { size: s, lane, own: laid.own, ...p };
       }
@@ -267,10 +272,15 @@ export function seatClear(
 /**
  * A box of something the hint names (hintNamed.ts). `given`: not one of Hint's own marks nor a painted number,
  * but a box a level gives for a thing the words name and Hint draws no mark on (level 8's other flask and its
- * three plates, level 10's pillars, level 22's pancakes).
+ * three plates, level 10's pillars, level 22's pancakes). `spare`: nothing the words name, but pieces a level asks
+ * them to keep off all the same (`HintSpare`: level 22's stack, each of level 29's toadstools), where a place allows
+ * it (`seatSpare`).
  */
 export interface NamedBox extends Box {
   given?: boolean;
+  spare?: boolean;
+  /** A spare box of the board as measured (hintNamed.ts, `boardBoxes`), not one the level gives. */
+  measured?: boolean;
 }
 
 /**
@@ -281,6 +291,11 @@ export interface NamedBox extends Box {
 export interface Sparing {
   given: boolean;
   readouts: boolean;
+  /**
+   * Only where a level gives a `HintSpare`: 'clear', the place keeps off its pieces too; 'least', no place does,
+   * and this one covers the least of them (`seatSpare`).
+   */
+  spares?: 'clear' | 'least';
 }
 
 /**
@@ -315,6 +330,132 @@ export function firstSeat<T>(order: Sparing[], find: (sparing: Sparing) => T | n
     if (at) return { at, sparing };
   }
   return null;
+}
+
+/**
+ * The most lines the toast may take in a lane beside a level's pieces (`seatSpare`): a narrow block of words at the
+ * side of the board reads better than words laid over its front row (level 29's long hints, on a small phone at the
+ * largest text size, beside the board).
+ */
+export const SPARE_LINES = 8;
+
+/** The lanes of `lists`, each once, widest first. */
+const laneSet = (...lists: Lane[][]) => {
+  const out: Lane[] = [];
+  for (const lane of lists.flat()) if (!out.some((o) => o.left === lane.left && o.right === lane.right)) out.push(lane);
+  return out.sort((a, b) => b.right - b.left - (a.right - a.left) || a.left - b.left);
+};
+
+/** How much of `spares` the toast `own`, placed as `p`, lies over, in square pixels. Its slide in and out is left out. */
+const coverOf = (own: Box, p: { lift: number; shift: number }, spares: Box[]) =>
+  covered({ left: own.left + p.shift, right: own.right + p.shift, top: own.top - p.lift, bottom: own.bottom - HINT_SLIDE - p.lift }, spares);
+
+/**
+ * A place for the toast where a level asks it to keep off pieces its words don't name (`HintSpare`: the stack of
+ * pancakes in level 22, each toadstool of the board in level 29). Those pieces fill the middle of the screen down to
+ * its bottom edge, so the toast's own place lies over the bottom pancake and the front row of crickets. Only such a
+ * level comes here: in every other the toast is placed as before.
+ *
+ * `hard` is what it never covers: the scene's buttons, what the hint names, the readouts, and the play screen's own
+ * controls in the corners (`corners` in `useLiftClear`). `spares` are the pieces. `room` is the toast's room between
+ * the corner controls, and `wide` the room up to the screen's safe edges: lifted over a corner control, beside the
+ * pieces, the toast may use that.
+ *
+ * 1. The largest words that have a place clear of all of them: at each size, from `size` down to `floor`, the places
+ *    `seatClear` looks at (at the bottom, then lifted, then a taller block of up to `SPARE_LINES` lines), in lanes
+ *    beside the pieces taken as one block, out to the edge of `room` and of `wide` (over the corner controls, lifted
+ *    over them), or between two of those (a corner control and the pieces, at the bottom). Larger words
+ *    beside the pieces read better than small ones under them: the player chose that size.
+ * 2. Where none is clear of the pieces: the place, clear of all of `hard`, that covers the least of them (`seatLeast`).
+ *    `low`, for the board as measured (hintNamed.ts, `boardBoxes`): only at the bottom, where the toast belongs.
+ *    Lifted, the place that covers the least of a board that fills an iPad's screen lay over its middle (level 15's
+ *    ice at 1024 by 768), where the play is; at the bottom it covers the board's near rim at most.
+ *
+ * Each layout is measured once (a measure lays the page out anew): the same size in the same lane is not measured
+ * twice. Null where no place is clear even of `hard`: the caller then places the toast as it did before.
+ */
+export function seatSpare(
+  measure: (size: number, lane: Lane | null) => Laid,
+  size: number,
+  floor: number,
+  hard: Box[],
+  spares: Box[],
+  highest: number,
+  room: Lane,
+  wide: Lane,
+  gap = CLEAR_GAP,
+  full = size,
+  low = false,
+): { at: Seat; clear: boolean } | null {
+  const all = [...hard, ...spares];
+  // The pieces as one block: a lane that runs over it is clear of them nowhere at the bottom, where they reach.
+  const block = spares.length
+    ? { left: Math.min(...spares.map((b) => b.left)), top: Math.min(...spares.map((b) => b.top)), right: Math.max(...spares.map((b) => b.right)), bottom: Math.max(...spares.map((b) => b.bottom)) }
+    : null;
+  const beside = (lane: Lane) => !block || lane.right <= block.left - gap || lane.left >= block.right + gap;
+  const edges = block ? [block, ...hard] : hard;
+  // And the lanes between two of them, such as a corner control and the pieces, or the ring at their foot: at the
+  // bottom, the toast may stand between the two, the gap from each.
+  const between = (least: number) => {
+    const out: Lane[] = [];
+    for (const a of edges)
+      for (const b of edges) {
+        if (a.right > b.left) continue;
+        const lane = { left: Math.ceil(a.right + gap), right: Math.floor(b.left - gap) };
+        if (lane.left >= wide.left && lane.right <= wide.right && lane.right - lane.left >= least) out.push(lane);
+      }
+    return out;
+  };
+  const lanes = (s: number) => laneSet(lanesBeside(edges, room, gap, LANE_EMS * s), lanesBeside(edges, wide, gap, LANE_EMS * s), between(LANE_EMS * s)).filter(beside);
+  const laid = new Map<string, Laid>();
+  const lay = (s: number, lane: Lane | null) => {
+    const key = lane ? `${s} ${lane.left} ${lane.right}` : `${s}`;
+    let at = laid.get(key);
+    if (!at) laid.set(key, (at = measure(s, lane)));
+    return at;
+  };
+  for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
+    const clear = seatClear(lay, s, s, all, highest, wide, gap, full, { lanes, tall: SPARE_LINES });
+    if (clear) return { at: clear, clear: true };
+    if (s <= floor) break;
+  }
+  const least = seatLeast(lay, size, floor, hard, spares, highest, lanes, gap, low);
+  return least ? { at: least, clear: false } : null;
+}
+
+/**
+ * Of the places `seatSpare` looks at, clear of all of `hard` and whole under `highest`, the one that covers the least
+ * of `spares`: in its whole room or in one of `lanes` (at most `SPARE_LINES` lines there), at the bottom or lifted
+ * over `hard`, at any size from `size` down to `floor`. Of equals, the one found first: the larger words, then the
+ * whole room, then the bottom. `low`: at the bottom only. Null where none is clear of `hard`.
+ */
+export function seatLeast(
+  measure: (size: number, lane: Lane | null) => Laid,
+  size: number,
+  floor: number,
+  hard: Box[],
+  spares: Box[],
+  highest: number,
+  lanes: (size: number) => Lane[],
+  gap = CLEAR_GAP,
+  low = false,
+): Seat | null {
+  const apart = hard.map((b) => ({ left: b.left - gap, top: b.top, right: b.right + gap, bottom: b.bottom }));
+  let best: { seat: Seat; cover: number } | null = null;
+  for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
+    for (const lane of [null, ...lanes(s)]) {
+      const laid = measure(s, lane);
+      if (lane && laid.lines > SPARE_LINES) continue;
+      for (const lift of new Set(low ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
+        const p = { lift, shift: 0 };
+        if (laid.own.top - lift < highest || !clearOf(laid.own, p, lane ? apart : hard)) continue;
+        const cover = coverOf(laid.own, p, spares);
+        if (!best || cover < best.cover - 1) best = { seat: { size: s, lane, own: laid.own, ...p }, cover };
+      }
+    }
+    if (s <= floor) break;
+  }
+  return best?.seat ?? null;
 }
 
 /** True when the two lists hold as many boxes, each within `slack` pixels of its fellow: nothing has moved. */
@@ -579,13 +720,34 @@ export function useLiftClear(
         // `STEADY` from where it was last seen clear, and after that for as long as it still covers nothing: a
         // mark that bobs with its piece can't make the toast hop from place to place. While things move (the
         // player turns the scene under the toast), it looks for a new place at most every `SEEK_EVERY`.
-        const names = named?.current?.() ?? [];
+        const boxes = named?.current?.() ?? [];
+        // The pieces a level asks the words to keep off, though they don't name them (`HintSpare`: levels 22 and 29),
+        // or, grown, the board as measured (hintNamed.ts, `boardBoxes`). Where there are none (every level at the
+        // standard size but those), everything below is as it was before they counted.
+        const spares = boxes.filter((n) => n.spare);
+        const names = spares.length ? boxes.filter((n) => !n.spare) : boxes;
         // Hint's own marks and the numbers its words name, without the boxes levels give for other named things.
         const own = names.filter((n) => !n.given);
-        const avoid = [...buttons, ...names, ...readouts];
+        const minded = [...buttons, ...names, ...readouts];
+        const avoid = spares.length ? [...minded, ...spares] : minded;
+        // Beside the pieces, the toast may rise over the play screen's own controls in the bottom corners, out to the
+        // screen's safe edges, where those controls end (the bottom bar's padding): they are things it never covers,
+        // kept apart from by the gap its room keeps from them at its sides. Each as the player sees it: the glass
+        // panel round Undo, Redo and Restart, not the buttons in it, so a lane beside it keeps the gap from the panel.
+        const bar = spares.length ? controls?.current : null;
+        const corners = bar ? [...bar.children].filter(seen).map((c) => c.getBoundingClientRect()) : [];
+        const wide = (() => {
+          if (!bar) return room;
+          const r = bar.getBoundingClientRect();
+          const c = getComputedStyle(bar);
+          return { left: Math.min(room.left, Math.ceil(r.left + (parseFloat(c.paddingLeft) || 0))), right: Math.max(room.right, Math.floor(r.right - (parseFloat(c.paddingRight) || 0))) };
+        })();
         // What a place keeps clear of, by its sparing, and the part of that it is never moved onto (no readout).
         const hardBy = (sp: Sparing) => [...buttons, ...(sp.given ? names : own)];
-        const sparedBy = (sp: Sparing) => (sp.given && sp.readouts ? avoid : [...hardBy(sp), ...(sp.readouts ? readouts : [])]);
+        const sparedBy = (sp: Sparing) => [
+          ...(sp.given && sp.readouts ? minded : [...hardBy(sp), ...(sp.readouts ? readouts : [])]),
+          ...(sp.spares === 'clear' ? [...spares, ...corners] : []),
+        ];
         const lines = () => {
           const c = getComputedStyle(el);
           const line = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.5;
@@ -603,11 +765,12 @@ export function useLiftClear(
         const seek = (size: number): Seat => {
           const floor = Math.min(size, least);
           let keep = false;
-          if (seat && names.length) {
+          if (seat && (names.length || spares.length)) {
             const at = seat.at;
             // A place that spares only Hint's own marks covers something named: it holds while nothing moves, and
             // once things move a better place is looked for, as where no place was found at all.
-            const spared = seat.sparing.given ? sparedBy(seat.sparing) : [...buttons, ...names];
+            // So does one that covers the least of a level's pieces: once they move, a place clear of them may be free.
+            const spared = seat.sparing.spares === 'least' ? [...sparedBy(seat.sparing), ...spares] : seat.sparing.given ? sparedBy(seat.sparing) : [...buttons, ...names];
             const holds = seatHolds(seat.avoid, avoid, () => !!at && clearOf(lay(at.size, at.lane).own, at, spared), performance.now() - seat.sought);
             keep = holds !== 'seek';
             // Seen clear where things are now: from here they may move by `STEADY` again.
@@ -615,11 +778,17 @@ export function useLiftClear(
           }
           if (keep && seat?.at) return { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };
           let placed = legacy(size);
-          if (keep || (names.length && !clearOf(placed.own, placed, names))) {
+          const heeded = spares.length ? [...names, ...spares] : names;
+          if (keep || (heeded.length && !clearOf(placed.own, placed, heeded))) {
             if (!keep) {
+              // A level's pieces first, where it gives them: a place clear of everything and of them too, else the one
+              // that covers the least of them (`seatSpare`).
+              const spared = spares.length ? seatSpare(lay, size, floor, [...minded, ...corners], spares, highest, room, wide, CLEAR_GAP, full, spares.some((b) => b.measured)) : null;
               // Clear of everything; else of everything named (a button is never covered to spare a readout, nor is
               // what the hint names); else, at the least, of Hint's own marks and numbers (`sparings`).
-              const found = firstSeat(sparings(names.length, own.length, readouts.length), (sp) => seatClear(lay, size, floor, sparedBy(sp), highest, room, CLEAR_GAP, full));
+              const found = spared
+                ? { at: spared.at, sparing: { given: true, readouts: true, spares: spared.clear ? ('clear' as const) : ('least' as const) } }
+                : firstSeat(sparings(names.length, own.length, readouts.length), (sp) => seatClear(lay, size, floor, sparedBy(sp), highest, room, CLEAR_GAP, full));
               seat = { avoid, at: found?.at ?? null, view, sought: performance.now(), sparing: found?.sparing ?? { given: true, readouts: true } };
             }
             if (seat?.at) placed = { ...seat.at, own: lay(seat.at.size, seat.at.lane).own };

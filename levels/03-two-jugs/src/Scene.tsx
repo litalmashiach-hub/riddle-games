@@ -11,18 +11,10 @@ import { Duck } from './Duck';
 import { oopsSound } from './audio';
 import { DIMS, FILL_BASE, HOME, MOVE_MS, PIER_LIP_X, PIER_Y, PIER_Z, PUMP_POS, type Anim } from './layout';
 import { canDo, JUGS, LEVEL_3, otherJug, type JugId, type JugSpec, type Move, type State } from './rules';
+import { PICK_UP_FIRST, whyNot, type Refusal } from './refusals';
 import { Butterflies, Cobbles, GoalSign, Pump, RiverTarget, Well } from './Yard';
 
 export { MOVE_MS };
-
-/** A short, friendly reason a move would do nothing. */
-function whyNot(s: State, m: Move, CAPACITY: Record<JugId, number>): string {
-  const cap = CAPACITY[m.jug];
-  if (m.kind === 'fill') return `It's already full! ${cap} of ${cap} L 🌊`;
-  if (m.kind === 'empty') return "It's already empty! 🏜️";
-  if (s[m.jug] === 0) return 'Nothing to pour! 🫗';
-  return `The ${CAPACITY[otherJug(m.jug)]} L jug is full! 🙅`;
-}
 
 const sameMove = (a: Move | null, b: Move | null) => !!a && !!b && a.kind === b.kind && a.jug === b.jug;
 
@@ -35,16 +27,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   /** The last move whose animation has played out, by its id in `anim` (see `settled` below). */
   const [settledId, setSettledId] = useState(0);
   /** A refused tap: which jug shakes "no", and the funny reason shown over it. */
-  const [oops, setOops] = useState<{ n: number; jug: JugId | null; at: number; text: string; where: Vec3 } | null>(null);
+  const [oops, setOops] = useState<{ n: number; jug: JugId | null; at: number; note: Refusal; where: Vec3 } | null>(null);
   useEffect(() => {
     if (!oops) return;
     const t = setTimeout(() => setOops(null), 1500);
     return () => clearTimeout(t);
   }, [oops]);
-  const refuse = (jug: JugId | null, text: string, where?: Vec3) => {
+  const refuse = (jug: JugId | null, note: Refusal, where?: Vec3) => {
     oopsSound();
     const w: Vec3 = where ?? (jug ? [HOME[jug][0], HOME[jug][1] + DIMS[jug].h + 0.75, HOME[jug][2]] : [0, 0, 0]);
-    setOops((o) => ({ n: (o?.n ?? 0) + 1, jug, at: performance.now(), text, where: w }));
+    setOops((o) => ({ n: (o?.n ?? 0) + 1, jug, at: performance.now(), note, where: w }));
   };
   const won = status.kind === 'won';
   const over = status.kind !== 'playing';
@@ -118,8 +110,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     }
     play(m);
   };
-  const atPump = () => (selected ? act({ kind: 'fill', jug: selected }) : refuse(null, 'Pick up a jug first! 🫙', [PUMP_POS[0], PUMP_POS[1] + 1.75, PUMP_POS[2]]));
-  const atRiver = () => (selected ? act({ kind: 'empty', jug: selected }) : refuse(null, 'Pick up a jug first! 🫙', [PIER_LIP_X + 0.3, PIER_Y + 1.1, PIER_Z]));
+  const atPump = () => (selected ? act({ kind: 'fill', jug: selected }) : refuse(null, PICK_UP_FIRST, [PUMP_POS[0], PUMP_POS[1] + 1.75, PUMP_POS[2]]));
+  const atRiver = () => (selected ? act({ kind: 'empty', jug: selected }) : refuse(null, PICK_UP_FIRST, [PIER_LIP_X + 0.3, PIER_Y + 1.1, PIER_Z]));
 
   // Hint: first point at the jug to pick up, then at where it goes.
   let hintAt: { p: Vec3; r: number } | null = null;
@@ -145,7 +137,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Duck anim={anim} capacity={CAPACITY} />
       {oops && (
         <Overlay key={oops.n} position={oops.where} zIndex={7}>
-          <Pill>{oops.text}</Pill>
+          {/* VoiceOver reads the words alone: the emoji is for the eye. */}
+          <Pill>
+            {oops.note.say} <span aria-hidden="true">{oops.note.emoji}</span>
+          </Pill>
         </Overlay>
       )}
 
@@ -189,7 +184,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {celebrate && winner && (
         <>
           <Overlay position={[HOME[winner][0], HOME[winner][1] + DIMS[winner].h + 0.85, HOME[winner][2]]}>
-            <Pill tone="gold">{GOAL} L! 🎉</Pill>
+            {/* Spoken as "4 litres!": VoiceOver reads "L" as a letter, and the emoji by its name. */}
+            <Pill tone="gold"><span role="img" aria-label={`${GOAL} ${GOAL === 1 ? 'litre' : 'litres'}!`}>{GOAL} L! 🎉</span></Pill>
           </Overlay>
           <HintRing position={[HOME[winner][0], HOME[winner][1] + 0.03, HOME[winner][2]]} radius={DIMS[winner].r + 0.3} color="#ffd166" />
           <Sparkles count={40} scale={[1.2, 1.4, 1.2]} position={[HOME[winner][0], HOME[winner][1] + 0.6, HOME[winner][2]]} size={6} speed={0.8} color="#ffd166" />
@@ -252,11 +248,13 @@ function ActionMenu({ jug, state, hint, onAct, capacity: CAPACITY }: { jug: JugI
   const brief = useSyncExternalStore(watchTextGrow, () => textGrow() > WHOLE_WORDS_TO);
   const to = otherJug(jug);
   const arrow = to === 'big' ? '➜' : '⬅';
-  // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow".
+  // `say` is what VoiceOver reads in place of the label, so it never says "droplet" or "right arrow". It starts with
+  // the label's own words, so that a Voice Control player who says what they see finds it ("Tap Pour into 3 L"), and
+  // any detail comes after them: "the 3 litre jug", as VoiceOver reads "L" as a letter (see docs/voiceover.md).
   // `short` is the label at the accessibility text sizes.
   const items: { m: Move; label: string; short: string; say: string }[] = [
     { m: { kind: 'fill', jug }, label: '💧 Fill at pump', short: '💧 Fill', say: 'Fill at pump' },
-    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${arrow}`, short: `Pour ${arrow}`, say: `Pour into the ${CAPACITY[to]} litre jug` },
+    { m: { kind: 'pour', jug }, label: `Pour into ${CAPACITY[to]} L ${arrow}`, short: `Pour ${arrow}`, say: `Pour into ${CAPACITY[to]} L, the ${CAPACITY[to]} litre jug` },
     { m: { kind: 'empty', jug }, label: '🌊 Empty in river', short: '🌊 Empty', say: 'Empty in river' },
   ];
   const home = HOME[jug];

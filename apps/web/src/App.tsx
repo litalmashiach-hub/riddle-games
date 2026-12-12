@@ -1,5 +1,5 @@
 import { setMusicScene } from '@riddle/fx';
-import { hasSeenGuide, loadProgress, markGuideSeen, saveProgress, type Progress } from '@riddle/engine';
+import { hasSeenGuide, loadProgress, markGuideSeen, onStoredRestored, resetSavedProgress, storedRestoreCount, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { freeWhenLeft } from './freeLeftScreens';
@@ -8,7 +8,7 @@ import { ENDLESS_TITLE } from './endless/card';
 import { finishesGame } from './journey';
 import { preloadEndless, preloadLevel, preloadWhenIdle } from './levelPreload';
 import { LEVELS } from './levels';
-import { recordWin } from './rating';
+import { askOverCard, keepWin, type KeptWin } from './rating';
 import { AboutScreen } from './screens/AboutScreen';
 import { LevelMap } from './screens/LevelMap';
 import { EndlessGate, LevelGate } from './screens/LevelGate';
@@ -49,6 +49,18 @@ const firstLevel = () => {
 
 export function App() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
+  // In the app, stars that come back from the app's own copy after the first screen was drawn (a slow read of
+  // the copy, backup.ts) are put on screen: also one that came back between this screen's first draw and now.
+  const restoresSeen = useRef(storedRestoreCount());
+  useEffect(() => {
+    const reload = () => {
+      restoresSeen.current = storedRestoreCount();
+      setProgress(loadProgress());
+    };
+    const stop = onStoredRestored((key) => key === 'riddle-games:progress:v1' && reload());
+    if (storedRestoreCount() !== restoresSeen.current) reload();
+    return stop;
+  }, []);
   const [playing, setPlaying] = useState<string | null>(firstLevel);
   const [about, setAbout] = useState(aboutFromHash);
   const [endless, setEndless] = useState(endlessFromHash);
@@ -56,14 +68,38 @@ export function App() {
   // fades out: never the old one brought back, with its old gate and session (the keys below).
   const [opened, setOpened] = useState(0);
   const shown = useRef({ playing, about, endless });
+  // The win kept at its move, by the level screen's key, for its card to come (onWon, onSolved below).
+  const keptWin = useRef<{ key: string; kept: KeptWin } | null>(null);
   shown.current = { playing, about, endless };
 
   // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
   // opens fresh next time. Opening it again is a new start, as before.
+  //
+  // Only a level that opened has a run to end. One whose code didn't come (its "This level didn't open" card, or
+  // its loading sign's way back) was never played: leaving it keeps the moves saved, and they come back when
+  // the level opens. A level that opens in place of the one saved ends that run (`levelOpened`).
+  /**
+   * The level screen in use, by its key (`${level}:${opened}`), as of this render; the one the last change of
+   * screen left; and the last level screen whose play screen showed while it was the one in use.
+   */
+  const currentKey = useRef<string | null>(null);
+  currentKey.current = playing ? `${playing}:${opened}` : null;
+  const shownKey = useRef<string | null>(null);
+  const openedKey = useRef<string | null>(null);
   useEffect(() => {
+    const left = shownKey.current;
+    shownKey.current = playing ? `${playing}:${opened}` : null;
     const saved = savedLevelId();
-    if (saved && saved !== playing) clearLevelSave();
-  }, [playing]);
+    if (saved && saved !== playing && left !== null && left === openedKey.current) clearLevelSave();
+  }, [playing, opened]);
+  const levelOpened = useCallback((id: string, key: string) => {
+    // A level whose code came only once the player had left it, as its screen fades out, was never shown: it
+    // ends no run.
+    if (key !== currentKey.current) return;
+    openedKey.current = key;
+    const saved = savedLevelId();
+    if (saved && saved !== id) clearLevelSave();
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -114,11 +150,16 @@ export function App() {
    * Clears the stars, on the device and on screen, and with them the note that level 1's first-play guide was
    * seen, so the guide shows again, and, in the app, the two dates kept for the rating request (rating.ts). The sound, music and graphics choices are kept apart and stay.
    */
-  const resetProgress = useCallback(() => {
-    const empty: Progress = { stars: {} };
-    saveProgress(empty);
-    setProgress(empty);
-  }, []);
+  const resetProgress = useCallback(() => setProgress(resetSavedProgress()), []);
+
+  // The screen the player was last on, other than the map: a level's id, 'endless' or 'about'. Back on the map,
+  // VoiceOver goes on from that level's card (or Endless Jugs', or About's button), not from the top (LevelMap).
+  const lastLeft = useRef<string | null>(null);
+  useEffect(() => {
+    if (playing) lastLeft.current = playing;
+    else if (endless) lastLeft.current = 'endless';
+    else if (about) lastLeft.current = 'about';
+  }, [playing, endless, about]);
 
   const entry = LEVELS.find((l) => l.id === playing);
   // The music of the level's world, or the map's (also under About & settings).
@@ -151,7 +192,7 @@ export function App() {
       <AnimatePresence>
         {onMap && (
           <Screen key="map" duration={0.4}>
-            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} />
+            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} backFrom={lastLeft.current} backAt={opened} />
           </Screen>
         )}
       </AnimatePresence>
@@ -160,16 +201,31 @@ export function App() {
           <Screen key={`${level.id}:${opened}`} duration={0.4}>
             <LevelGate
               entry={level}
+              onOpened={() => levelOpened(level.id, `${level.id}:${opened}`)}
               onExit={() => open(null)}
               // The last level has no next level: its win card leads on to Endless Jugs, the one mode with no last
               // riddle, which a player who has just finished the game would otherwise have to find at the far end of the map.
               onNext={nextBuilt ? () => open(nextBuilt.id) : openEndless}
               nextLabel={nextBuilt ? undefined : `Play ${ENDLESS_TITLE}`}
               finale={finale}
-              onSolved={(stars) => {
-                // The stars; in the app also the first win's day, and the App Store rating request when its rule says so (rating.ts).
-                recordWin(setProgress, progress, level.id, stars);
+              onWon={(stars) => {
+                // At the winning move itself: the stars, and in the app the first win's day, are saved now, so a game
+                // closed in the celebration before the card keeps them (rating.ts, keepWin).
+                const key = `${level.id}:${opened}`;
+                const kept = keepWin(setProgress, progress, level.id, stars);
+                // A second win of the same run (after an Undo of the first) never takes back a rating request due.
+                const before = keptWin.current?.key === key ? keptWin.current : null;
+                keptWin.current = { key, kept: before?.kept.ask ? before.kept : kept };
                 // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
+                preloadLevel(nextBuilt);
+              }}
+              onSolved={(stars) => {
+                // The win card is up. The win was kept at its move; else (never, as the play screen calls onWon
+                // first) it is kept now. In the app, the App Store rating request when its rule says so (rating.ts).
+                const key = `${level.id}:${opened}`;
+                const kept = keptWin.current?.key === key ? keptWin.current.kept : keepWin(setProgress, progress, level.id, stars);
+                keptWin.current = null;
+                askOverCard(setProgress, kept);
                 preloadLevel(nextBuilt);
               }}
               guideSeen={hasSeenGuide(progress, level.id)}

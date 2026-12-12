@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, HUD_PANEL, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -25,6 +25,9 @@ const PREP_MS = 450;
 const STEP_MS = 450;
 /** Slower explorers take visibly longer on the bridge. */
 const walkMs = (minutes: number) => 800 + minutes * 170;
+/** How long one crossing is drawn: from the first step towards the bridge until the walkers have stepped off it. */
+export const crossingMs = (move: Move) => PREP_MS + walkMs(crossingMinutes(move)) + STEP_MS;
+/** The longest crossing, Grandpa Mo's. */
 export const MOVE_MS = PREP_MS + walkMs(10) + STEP_MS;
 
 const FONT = 'Fredoka, system-ui, sans-serif';
@@ -128,7 +131,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   /** Explorers picked for the next crossing (UI only, not a move yet). */
   const [picked, setPicked] = useState<Explorer[]>([]);
   const [burst, setBurst] = useState(0);
-  const [dark, setDark] = useState(false);
+  // The run (moves and restarts) in which the torch died. The dark, and the explorers' words in it, belong to that
+  // run alone: they end in the very drawing in which an Undo or a Restart takes its move away, not one drawing later
+  // when the effect below has caught up. Left up for that drawing, the words were drawn where the camera, gliding
+  // home, had already carried them, and met ("My glasses! Oh wait…" on "Is it bedtime?" after a Restart from the dark).
+  const run = `${moveCount}|${resetCount}`;
+  const [darkIn, setDarkIn] = useState<string | null>(null);
+  const dark = darkIn === run;
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
 
@@ -201,7 +210,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     const forward = moveCount > lastCount.current;
     lastCount.current = moveCount;
     setPicked([]);
-    setDark(false);
+    setDarkIn(null);
     flame.outAt = null;
     cross.current = null;
     // The torch's last fizzle, if it is still to come, belongs to the crossing that just ended.
@@ -227,7 +236,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     };
     sfx.row();
     if (outAt != null) {
-      const t = setTimeout(() => setDark(true), PREP_MS + outAt * walk);
+      const t = setTimeout(() => setDarkIn(run), PREP_MS + outAt * walk);
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,7 +299,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       let pos: THREE.Vector3 | null = null;
       if (c && c.walkers.includes(e)) {
         pos = walkerPos(c, e, now);
-        if (pos) hops.current[e] = { from: target.clone(), to: target.clone(), start: 0, dur: 1 };
+        // Where the walk ends. The game takes taps again as the walkers step off the bridge (moveMsFor in index.ts),
+        // and on a slow page the drawing can be a frame or two behind: a walker picked in that moment hops on from
+        // there to the bridgehead, as any picked explorer does, instead of jumping.
+        if (pos) {
+          const end = v(slot(e, c.to));
+          hops.current[e] = { from: end, to: end.clone(), start: 0, dur: 1 };
+        }
       }
       if (!pos) {
         let h = hops.current[e];
@@ -419,8 +434,23 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // and from the phone's camera Bram stands behind Juno. Each label takes touches over 44 points high; where two
   // labels' touch areas meet, the label nearest the finger takes the tap, and no touch area covers another label.
   const labelEls = useRef<Partial<Record<Explorer, HTMLElement>>>({});
-  const downAt = useRef<{ e: Explorer; x: number; y: number; t: number } | null>(null);
-  const tapLabel = (e: Explorer, x: number, y: number) => {
+  // Where a finger last came down on each label: its pointer's number, whom it is meant for, and when. Each label
+  // keeps its own, so a quick tap on one label can't take the place of another label's touch whose click is late.
+  const downAt = useRef<Partial<Record<Explorer, { id: number; who: Explorer; t: number }>>>({});
+  // The pointers of touches that the browser moved onto a label from the scene beside it (see `sceneAt`): the scene
+  // has had each, so its click, which the browser moves to the label too, is let be, however late. Known by the
+  // touch's own number, which the click carries (Chromium, and iOS 18.2 on); a click with no number is never one.
+  const movedIds = useRef(new Set<number>());
+  // The labels take touches for as long as the level is played, also while a crossing is drawn, as the explorers'
+  // figures do (Clickable): who was tapped is told as the finger comes down, by what is drawn under it then (a label
+  // that walks on before the finger lifts can't hand the tap to the label beside it), and the tap is
+  // held and acted on when the crossing is over (heldTaps.tsx). Up to the first update after launch the labels let
+  // every touch through to the scene while the game was busy, and each label is its own little page root, switched
+  // back on in its own turn after the lock: a tap on a label that already stood still, before its walk's lock was
+  // over or in the moment after, reached the scene behind it and picked nobody.
+  const heldToggle = useHeldTap(toggle, busy || over);
+  /** The explorer a touch on `e`'s label at (x, y) is meant for. */
+  const labelPick = (e: Explorer, x: number, y: number): Explorer => {
     let best = e;
     let bestD = Infinity;
     for (const k of EXPLORERS) {
@@ -439,10 +469,30 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     // Off every label's drawing, a touch on an explorer's drawn figure picks that explorer. The touch areas are cut
     // back off the figures, but a browser may still hand a touch beside a label to that label.
     if (bestD > 0) best = figureAt(x, y) ?? best;
-    toggle(best);
+    return best;
   };
   /** The explorer whose drawn figure (not its invisible tap padding) is nearest under the screen point, if any. */
   const getThree = useThree((s) => s.get);
+  /**
+   * For a touch at (x, y) that came to a label: the scene's canvas, if the touch is the scene's, or null if it is the
+   * label's. The browser can move a touch that lands on the scene beside a label onto that label ("touch adjustment":
+   * Chromium moves the press too, not only the click), and the label then picked its owner on open ground (small
+   * iPhone held sideways, 8 such touches in 8). Where the finger is on no label's drawing and on no label's touch area,
+   * the scene is under it, and the scene takes the touch as if the label weren't there. Level 11's labels do the same.
+   */
+  const sceneAt = (x: number, y: number): HTMLElement | null => {
+    // On a label's drawing the finger aims at that label: `labelPick` sorts out which.
+    for (const k of EXPLORERS) {
+      const el = labelEls.current[k];
+      if (!el || !el.isConnected) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return null;
+    }
+    // On a label's touch area (its unseen pad, as cut back each frame), the page's own hit test finds that label's
+    // button. Only where it finds the canvas is the touch the scene's.
+    const canvas = getThree().gl.domElement;
+    return document.elementFromPoint(x, y) === canvas ? canvas : null;
+  };
   const figureRay = useMemo(() => new THREE.Raycaster(), []);
   const figureAt = (x: number, y: number): Explorer | undefined => {
     const { camera, gl } = getThree();
@@ -560,26 +610,51 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 type="button"
                 aria-label={`${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ? 'minute' : 'minutes'}`}
                 aria-pressed={picked.includes(e)}
-                disabled={busy || over}
+                disabled={over}
                 // The scene's own tap handling listens on the canvas's parent: a tap here is the label's alone.
                 onPointerDown={(ev) => {
                   ev.stopPropagation();
-                  downAt.current = { e, x: ev.clientX, y: ev.clientY, t: performance.now() };
-                }}
-                onPointerUp={(ev) => ev.stopPropagation()}
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  // Where the finger came down, not where the browser moved the tap to: a browser may hand a touch
-                  // beside a label to the label (a touch on a figure next to it included), and the click's point with it.
-                  const d = downAt.current;
-                  downAt.current = null;
-                  // A click with no finger or pointer behind it (Enter or Space on the focused label, or an assistive
-                  // tool that clicks the button itself) carries no real point: it picks this label's own explorer.
-                  if (ev.detail === 0 || !d || d.e !== e || performance.now() - d.t >= 1500) {
-                    toggle(e);
+                  const id = ev.pointerId;
+                  const to = sceneAt(ev.clientX, ev.clientY);
+                  if (to) {
+                    // Not a label's touch: the scene gets it where the finger is, and its lift (see `handOn`). Its
+                    // click, which the browser also moves here, is the scene's to hold off once it has taken the lift
+                    // (pressOnLift.ts); else it is let be below.
+                    delete downAt.current[e];
+                    movedIds.current.add(id);
+                    if (movedIds.current.size > 8) movedIds.current.delete(movedIds.current.values().next().value!);
+                    handOn(ev.nativeEvent, to);
                     return;
                   }
-                  tapLabel(e, d.x, d.y);
+                  // This pointer presses again: a click it still owed from a moved touch is not coming any more.
+                  movedIds.current.delete(id);
+                  downAt.current[e] = { id, who: labelPick(e, ev.clientX, ev.clientY), t: performance.now() };
+                }}
+                onPointerUp={(ev) => ev.stopPropagation()}
+                // A touch that the browser took over (a scroll, a slide off): no click will follow, so it is forgotten.
+                onPointerCancel={(ev) => {
+                  if (downAt.current[e]?.id === ev.pointerId) delete downAt.current[e];
+                }}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  // The touch's own number, where the click carries one (-1 is kept for a click that no pointer made).
+                  const n = (ev.nativeEvent as Partial<PointerEvent>).pointerId;
+                  const id = typeof n === 'number' && n !== -1 ? n : undefined;
+                  // The click of a touch that was the scene's, moved here from beside the label: the scene has had
+                  // that touch, so the label lets it be, however late the click comes.
+                  if (ev.detail !== 0 && id !== undefined && movedIds.current.delete(id)) return;
+                  // Where the finger came down, not where the browser moved the tap to: a browser may hand a touch
+                  // beside a label to the label (a touch on a figure next to it included), and the click's point with it.
+                  const d = downAt.current[e];
+                  delete downAt.current[e];
+                  // A click with no finger or pointer behind it (Enter or Space on the focused label, or an assistive
+                  // tool that clicks the button itself) carries no real point: it picks this label's own explorer. So
+                  // does a click of another pointer than the one that came down here, or one long after it.
+                  if (ev.detail === 0 || !d || (id !== undefined && id !== d.id) || performance.now() - d.t >= 1500) {
+                    heldToggle(e);
+                    return;
+                  }
+                  heldToggle(d.who);
                 }}
                 style={{
                   position: 'relative',
@@ -590,7 +665,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                   background: 'none',
                   font: 'inherit',
                   color: 'inherit',
-                  pointerEvents: busy || over ? 'none' : 'auto',
+                  pointerEvents: over ? 'none' : 'auto',
                   cursor: active ? 'pointer' : 'default',
                   touchAction: 'manipulation',
                   WebkitTapHighlightColor: 'transparent',
@@ -652,10 +727,14 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <button
             onClick={go}
             // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
+            // It starts with the words shown, so a Voice Control player who says them finds it, and adds after them
+            // what the eye gets from the button's look. With nobody picked it does nothing yet: VoiceOver hears it
+            // dimmed, and what to do first.
+            aria-disabled={picked.length ? undefined : true}
             aria-label={
               picked.length
-                ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}${tooLong ? ', more than the torch has left' : ''}`
-                : undefined
+                ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}${tooLong ? ', too long: more than the torch has left' : ''}`
+                : 'Pick 1 or 2 explorers first, then cross'
             }
             style={{
               transform: 'translate(-50%, -50%)',
@@ -733,4 +812,57 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Burst trigger={burst} position={[6.8, 1.8, -1.8]} />
     </group>
   );
+}
+
+/** Each finger whose touch was handed on to the scene, while it is down: how to stop waiting for its lift. */
+const handedOn = new Map<number, () => void>();
+
+/**
+ * Hands a press that came to a label but is the scene's on to the scene's canvas `to`, and then the lift (or cancel)
+ * of that same finger, by its pointer's number, wherever it lands. The label stops its own pointer events before the
+ * scene's handlers see them, and the camera, which has the press now, waits for that finger's lift: a lift handed on
+ * by any other rule (the label's last moved touch, say) can belong to another finger, and the camera then zoomed on
+ * every later one-finger drag (two thumbs, one just beside a label, the other on a label). Watched on the window, on
+ * the way down, so a label that goes away, or is switched off, while the finger is down can't keep the lift.
+ */
+function handOn(press: PointerEvent, to: HTMLElement) {
+  const id = press.pointerId;
+  const win = to.ownerDocument.defaultView ?? window;
+  handedOn.get(id)?.();
+  const stop = () => {
+    win.removeEventListener('pointerup', lift, true);
+    win.removeEventListener('pointercancel', lift, true);
+    if (handedOn.get(id) === stop) handedOn.delete(id);
+  };
+  const lift = (e: PointerEvent) => {
+    if (e.pointerId !== id) return;
+    stop();
+    // A lift on the canvas itself reaches the scene as it is.
+    if (e.target !== to) to.dispatchEvent(copyPointer(e));
+  };
+  handedOn.set(id, stop);
+  win.addEventListener('pointerup', lift, true);
+  win.addEventListener('pointercancel', lift, true);
+  to.dispatchEvent(copyPointer(press));
+}
+
+/** The same pointer event, to send on to another element at the same place on the screen. */
+function copyPointer(e: PointerEvent): PointerEvent {
+  return new PointerEvent(e.type, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    clientX: e.clientX,
+    clientY: e.clientY,
+    screenX: e.screenX,
+    screenY: e.screenY,
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    isPrimary: e.isPrimary,
+    width: e.width,
+    height: e.height,
+    pressure: e.pressure,
+    button: e.button,
+    buttons: e.buttons,
+  });
 }

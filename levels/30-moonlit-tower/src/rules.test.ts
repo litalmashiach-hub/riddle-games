@@ -36,11 +36,12 @@ describe('Moonlit Tower', () => {
     expect(rules.status({ pegs: [[], [], [5, 4, 3, 2, 1]] }).kind).toBe('won');
   });
 
-  it('names the discs for the hint', () => {
-    expect(rules.describeMove({ from: 0, to: 2 }, rules.initialState)).toBe('Move the smallest disc from the left pillar to the right pillar');
-    expect(rules.describeMove({ from: 0, to: 1 }, { pegs: [[5], [], [4, 3, 2, 1]] })).toBe('Move the biggest disc from the left pillar to the middle pillar');
-    // A disc in between is the top disc of its pillar: the discs carry no numbers.
-    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[5, 4, 3], [2, 1], []] })).toBe('Move the top disc from the left pillar to the right pillar');
+  it('names the discs for the hint, as their buttons do', () => {
+    expect(rules.describeMove({ from: 0, to: 2 }, rules.initialState)).toBe('Move the smallest disc to the right pillar');
+    expect(rules.describeMove({ from: 0, to: 1 }, { pegs: [[5], [], [4, 3, 2, 1]] })).toBe('Move the biggest disc to the middle pillar');
+    // A disc in between goes by its number: the discs carry none, so the rules card says how they count.
+    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[5, 4, 3], [2, 1], []] })).toBe('Move disc 3 to the right pillar');
+    expect(level.instructions.join(' ')).toContain('disc 1 is the smallest');
   });
 
   it('can be won from every position, so Hint always has an answer', () => {

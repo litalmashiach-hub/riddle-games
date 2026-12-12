@@ -247,6 +247,63 @@ export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, part
 
 // ---------------------------------------------------------------- moon-flower
 
+/**
+ * The closed (unlit) bud: a pale lilac with a soft glow of its own, ringed by its dark leaf rosette and outlined by a
+ * thin near-black rim (below), so it reads at a glance in colour and in grey wherever it stands, also on a pad that a
+ * lit neighbour and the beam light up. The lit bloom opens from it into bright white with a stronger glow and without
+ * the rim, so lit and unlit still differ in shape, size, outline and light.
+ */
+const BUD = '#e4dcff';
+const BUD_GLOW = 1.35;
+
+/**
+ * Next to a lit flower, the lit bloom and the beam wash light over the closed bud's pad (bloom), so a pale bud alone
+ * can't stay 3 to 1 against it. The closed bud is therefore outlined: a thin near-black violet rim just outside its
+ * silhouette, dark on any pad, so its edge reads as clearly as its fill. The rim fades out as the flower opens:
+ * a lit flower is drawn without it, as before.
+ */
+const RIM = '#0d0a1a';
+const RIM_WIDTH = 0.04;
+const OUTER = 7;
+const INNER = 5;
+/** How far the outer petals lean out when closed (plus their sway). */
+const CLOSED_LEAN = 0.25 + 0.03;
+
+let budRimGeo: THREE.LatheGeometry | null = null;
+/** A closed shell round the closed bud's outer petals, RIM_WIDTH wider than them at every height: drawn from inside (back faces), it shows only as a rim round the bud. */
+function budRimGeometry() {
+  if (budRimGeo) return budRimGeo;
+  const ico = new THREE.IcosahedronGeometry(1, 1).getAttribute('position');
+  const petal = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  const BINS = 14;
+  const samples: { y: number; r: number }[] = [];
+  for (let i = 0; i < OUTER; i++) {
+    petal
+      .makeRotationY((i / OUTER) * Math.PI * 2)
+      .multiply(new THREE.Matrix4().makeRotationX(CLOSED_LEAN))
+      .multiply(new THREE.Matrix4().compose(new THREE.Vector3(0, 0.2, 0), new THREE.Quaternion(), new THREE.Vector3(0.1, 0.22, 0.035)));
+    for (let k = 0; k < ico.count; k++) {
+      v.fromBufferAttribute(ico, k).applyMatrix4(petal);
+      samples.push({ y: v.y, r: Math.hypot(v.x, v.z) });
+    }
+  }
+  const lo = Math.min(...samples.map((p) => p.y));
+  const hi = Math.max(...samples.map((p) => p.y));
+  const radius = Array.from({ length: BINS + 1 }, () => 0);
+  for (const p of samples) {
+    const b = Math.round(((p.y - lo) / (hi - lo)) * BINS);
+    radius[b] = Math.max(radius[b], p.r);
+  }
+  // Fill any empty bin from its neighbours, then widen by the rim.
+  for (let b = 0; b <= BINS; b++) if (!radius[b]) radius[b] = Math.max(radius[b - 1] ?? 0, radius[b + 1] ?? 0);
+  const profile = [new THREE.Vector2(0, lo - RIM_WIDTH)];
+  radius.forEach((r, b) => profile.push(new THREE.Vector2(r + RIM_WIDTH, lo + ((hi - lo) * b) / BINS)));
+  profile.push(new THREE.Vector2(0, hi + RIM_WIDTH));
+  budRimGeo = new THREE.LatheGeometry(profile, 16);
+  return budRimGeo;
+}
+
 export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: number; index: number; lit: RefObject<boolean[]>; closed: boolean; party: boolean }) {
   const high = useSettings((s) => s.quality) === 'high';
   const root = useRef<THREE.Group>(null);
@@ -255,14 +312,13 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
   const pollen = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
   const open = useRef(0);
-  const petalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a7cc8', emissive: new THREE.Color('#b8a6ff'), emissiveIntensity: 0.15, roughness: 0.6, flatShading: true }), []);
-  const innerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a7cc8', emissive: new THREE.Color('#e9d5ff'), emissiveIntensity: 0.15, roughness: 0.6, flatShading: true }), []);
+  const petalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BUD, emissive: new THREE.Color('#b8a6ff'), emissiveIntensity: BUD_GLOW, roughness: 0.6, flatShading: true }), []);
+  const innerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BUD, emissive: new THREE.Color('#e9d5ff'), emissiveIntensity: BUD_GLOW, roughness: 0.6, flatShading: true }), []);
+  const rimMat = useMemo(() => new THREE.MeshBasicMaterial({ color: RIM, side: THREE.BackSide, transparent: true, toneMapped: false }), []);
+  const rimGeo = useMemo(budRimGeometry, []);
   const heartMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffe8a3', emissive: new THREE.Color('#ffd166'), emissiveIntensity: 0.4, roughness: 0.4, flatShading: true }), []);
-  // The closed bud, a little lighter than its green pad so it stands out in grey too.
-  const dim = useMemo(() => new THREE.Color('#8a7cc8'), []);
+  const dim = useMemo(() => new THREE.Color(BUD), []);
   const bright = useMemo(() => new THREE.Color('#f5f0ff'), []);
-  const OUTER = 7;
-  const INNER = 5;
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
@@ -276,9 +332,12 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
       p.children[0].rotation.x = 0.12 + o * 0.6 + Math.sin(t * 2.4 + i) * 0.03;
     });
     petalMat.color.copy(dim).lerp(bright, o);
-    petalMat.emissiveIntensity = 0.15 + o * 1.6;
+    petalMat.emissiveIntensity = THREE.MathUtils.lerp(BUD_GLOW, 1.75, o);
     innerMat.color.copy(dim).lerp(bright, o);
-    innerMat.emissiveIntensity = 0.15 + o * 2.4;
+    innerMat.emissiveIntensity = THREE.MathUtils.lerp(BUD_GLOW, 2.55, o);
+    // Gone before the petals part (a fifth of the way open), back once they have closed again.
+    rimMat.opacity = THREE.MathUtils.clamp(1 - o * 5, 0, 1);
+    rimMat.visible = rimMat.opacity > 0.01;
     heartMat.emissiveIntensity = 0.4 + o * 3.2;
     if (light.current) light.current.intensity = o * 2.2;
     if (pollen.current) {
@@ -311,6 +370,7 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
           </mesh>
         ))}
         <group position-y={PAD_Y + 0.12}>
+          <mesh geometry={rimGeo} material={rimMat} />
           <group ref={petals}>
             {Array.from({ length: OUTER }, (_, i) => (
               <group key={i} rotation-y={(i / OUTER) * Math.PI * 2}>

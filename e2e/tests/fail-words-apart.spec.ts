@@ -1,0 +1,124 @@
+import type { Page } from '@playwright/test';
+import { LEVELS } from '../levels';
+import { levelRules, lossPath } from '../loss-paths';
+import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
+
+/**
+ * Speech bubbles and comic words keep apart and wholly on the screen through a loss, at iPhone and iPad sizes held
+ * sideways. Three places where they didn't (iPad replay and by-eye looks of 7 December, measured again here):
+ * - level 5, Restart from the dark: for a drawing or two the explorers' words were still up while the camera glided
+ *   home, and met ("My glasses! Oh wait…" on "Is it bedtime?" at 1024 by 768);
+ * - level 14, the splash loss: the frog's "Blub!" lay 12 pixels into "SPLOOSH!" at 1024 by 768;
+ * - levels 18 and 27: the ducklings' "hee hee!" was drawn wholly off the right edge on both iPads.
+ *
+ * Each level is opened one move before its loss (a save, as an Undo after the loss leaves it), and the last move is
+ * played with Redo. Every drawing from then on is read in the page, until the "Oh no!" card has been up 3 seconds,
+ * or 2 seconds after a Restart: every bubble ([data-speech]) and comic word, as drawn, must keep MIN_GAP pixels from
+ * every other, and lie wholly on the screen. A bubble is judged once it has popped in: as it pops it swells past its
+ * size for a third of a second. Sizes are set in the test, on the `iphone-landscape` project only.
+ */
+
+const SIZES = [
+  { width: 667, height: 375 },
+  { width: 852, height: 393 },
+  { width: 956, height: 440 },
+  { width: 1024, height: 768 },
+  { width: 1366, height: 1024 },
+];
+/** Bubbles keep 6 pixels (Bubble.tsx); read from the drawn boxes, 1 pixel is enough to say they don't touch. */
+const MIN_GAP = 1;
+
+/**
+ * Level 5 is not played at 1366 by 1024 here: drawn in software, that screen gets two or three drawings a second, and
+ * the explorers' words are mostly gone under the card before one of them has been drawn popped in.
+ */
+const CASES: { id: string; restartAfterMs?: number; skip?: number }[] = [
+  { id: 'bridge-and-torch', restartAfterMs: 300, skip: 1366 },
+  { id: 'firefly-lanterns' },
+  { id: 'log-jam' },
+  { id: 'timber-tangle' },
+];
+
+/** Starts reading every drawing: each bubble's and comic word's box, as drawn. */
+function startReading(page: Page) {
+  return page.evaluate(() => {
+    const w = window as unknown as { __words: { t: number; items: { k: string; l: number; t: number; r: number; b: number }[] }[]; __reading: boolean };
+    w.__words = [];
+    w.__reading = true;
+    const read = () => {
+      if (!w.__reading) return;
+      const items: (typeof w.__words)[number]['items'] = [];
+      const add = (el: Element, popping: boolean) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1 || popping || getComputedStyle(el).visibility === 'hidden') return;
+        items.push({ k: `"${(el.firstChild?.textContent ?? el.textContent ?? '').trim()}"`, l: r.left, t: r.top, r: r.right, b: r.bottom });
+      };
+      document.querySelectorAll('[data-speech]').forEach((el) => add(el, el.getAnimations().some((a) => a.playState === 'running')));
+      document.querySelectorAll('div[style*="text-stroke"]').forEach((el) => add(el, false));
+      w.__words.push({ t: performance.now(), items });
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  });
+}
+
+/** Stops reading, and gives every pair that met and every word that left the screen, with how many drawings were read. */
+function faultsRead(page: Page) {
+  return page.evaluate((gap) => {
+    const w = window as unknown as { __words: { items: { k: string; l: number; t: number; r: number; b: number }[] }[]; __reading: boolean };
+    w.__reading = false;
+    const out = new Set<string>();
+    for (const { items } of w.__words) {
+      for (const [i, a] of items.entries()) {
+        for (const b of items.slice(i + 1)) {
+          const apart = Math.max(Math.max(a.l, b.l) - Math.min(a.r, b.r), Math.max(a.t, b.t) - Math.min(a.b, b.b));
+          if (apart < gap) out.add(`${a.k} meets ${b.k}`);
+        }
+        if (a.l < 0 || a.t < 0 || a.r > innerWidth || a.b > innerHeight) out.add(`${a.k} leaves the screen`);
+      }
+    }
+    return { faults: [...out], drawings: w.__words.length, words: new Set(w.__words.flatMap((d) => d.items.map((i) => i.k))).size };
+  }, MIN_GAP);
+}
+
+for (const c of CASES) {
+  const level = LEVELS.find((l) => l.id === c.id)!;
+  for (const size of SIZES.filter((z) => z.width !== c.skip)) {
+    test(`level ${level.number}: words in the loss${c.restartAfterMs != null ? ', and Restart from the dark,' : ''} keep apart and on the screen at ${size.width} by ${size.height}`, async ({ page }) => {
+      test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+      await page.setViewportSize(size);
+      const rules = await levelRules(level.dir);
+      const path = lossPath(rules) as unknown[];
+      let at = rules.initialState;
+      for (const m of path.slice(0, -1)) at = rules.apply(at, m as never);
+      const save = { format: 1, level: level.id, start: rules.key(rules.initialState), moves: path.slice(0, -1), undone: path.slice(-1), hints: 0, at: rules.key(at) };
+      await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
+      // The level opens one move before its loss, once: a later load of the page keeps what the game saved.
+      await page.addInitScript((v) => {
+        if (sessionStorage.getItem('fail-words-seeded')) return;
+        localStorage.setItem('riddle-games:level:v1', v);
+        sessionStorage.setItem('fail-words-seeded', '1');
+      }, JSON.stringify(save));
+      await page.goto(`?debug&quality=low#/level/${level.id}`);
+      await waitForSession(page, level.id);
+      await passRulesCard(page, level.title);
+      await page.waitForFunction((n) => window.__riddle!.getState().moves.length === n, path.length - 1);
+      await page.waitForTimeout(1500);
+      await startReading(page);
+      await page.evaluate(() => window.__riddle!.getState().redo());
+      if (c.restartAfterMs != null) {
+        // Once all four words have been drawn popped in (a slow page draws a large screen at a few frames a second).
+        await page.waitForFunction(() => (window as unknown as { __words: { items: unknown[] }[] }).__words.some((d) => d.items.length === 4), null, { timeout: 30_000 });
+        await page.waitForTimeout(c.restartAfterMs);
+        await page.evaluate(() => window.__riddle!.getState().restart());
+        await page.waitForTimeout(2000);
+      } else {
+        await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
+        await page.waitForTimeout(3000);
+      }
+      const read = await faultsRead(page);
+      expect(read.words, 'the words of the loss were read').toBeGreaterThan(0);
+      expect(read.faults, `level ${level.number} at ${size.width} by ${size.height}: words that meet or leave the screen`).toEqual([]);
+    });
+  }
+}

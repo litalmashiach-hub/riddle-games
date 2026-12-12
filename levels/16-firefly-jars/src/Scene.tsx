@@ -57,12 +57,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
     return () => clearTimeout(t);
   }, [moveCount, resetCount]);
 
+  // The win is heard once, from the play screen's card (PlayScreen.tsx): the party here is pictures only.
   useEffect(() => {
     if (!won) return;
-    const t = setTimeout(() => {
-      setBurst((b) => b + 1);
-      sfx.win();
-    }, MOVE_MS - 150);
+    const t = setTimeout(() => setBurst((b) => b + 1), MOVE_MS - 150);
     return () => clearTimeout(t);
   }, [won]);
 
@@ -127,6 +125,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   // Hint: ring the jar to lift from, then the jar to drop on.
   let hintJar: number | null = null;
   if (hint && !busy && !over) hintJar = selected === hint.from ? hint.to : hint.from;
+  // The jars Hint's words name: both, the one to lift from and the one to drop on ("Move the blue bubble from jar 1 to
+  // empty jar 5"). Each stands on its solid disc while the hint is up, the ringed one and the other, as a board does
+  // with every place its hint names (e2e/tests/place-labels.spec.ts).
+  const hintNamed = hint && !busy && !over ? [hint.from, hint.to].map((j) => String(j + 1)) : [];
 
   const jp = (j: number, dy = 0): Vec3 => [JAR_POS[j][0], JAR_POS[j][1] + dy, JAR_POS[j][2]];
 
@@ -135,9 +137,9 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
       <group>
         <Lagoon />
         <Raft />
-        {/* The jars' numbers that the moves list names them by. The jar that Hint rings has its number on a solid disc,
-            over the ring. They stand in front of the jars, so they are drawn after the jars' glass and glow. */}
-        <PlaceLabels labels={jarLabels(JAR_POS)} size={0.44} rotation={JAR_LABEL_TILT} strong={(l) => hintJar !== null && l.text === String(hintJar + 1)} renderOrder={JAR_LABEL_RENDER_ORDER} />
+        {/* The jars' numbers that the moves list and Hint name them by. The jars that Hint names have their numbers on
+            a solid disc, over the ring. They stand in front of the jars, so they are drawn after the jars' glass and glow. */}
+        <PlaceLabels labels={jarLabels(JAR_POS)} size={0.44} rotation={JAR_LABEL_TILT} strong={(l) => hintNamed.includes(l.text)} renderOrder={JAR_LABEL_RENDER_ORDER} />
         <JarRow jars={state.jars} selected={selected} targets={targets} disabled={locked} won={celebrate} onJar={tapJar} />
         <Fireflies
           jars={state.jars}
@@ -189,7 +191,7 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
 
         {celebrate && (
           <Overlay position={[0, 0.2, 1.75]}>
-            <Pill tone="gold">All sorted! ✨</Pill>
+            <Pill tone="gold">All sorted! <span aria-hidden="true">✨</span></Pill>
           </Overlay>
         )}
         <Burst trigger={burst} position={[0, 2.6, 0.2]} />
@@ -208,17 +210,21 @@ function JarDonePop({ at, color }: { at: Vec3; color: Color }) {
   const [x, y, z] = at;
   return (
     <Overlay position={[x, y + 2.75, z]}>
-      <Pill tone="gold">{EMOJI[color]} Full jar of {SHAPES[color]}s!</Pill>
+      <Pill tone="gold"><span aria-hidden="true">{EMOJI[color]}</span> Full jar of {SHAPES[color]}s!</Pill>
     </Overlay>
   );
 }
 
 function PatienceMeter({ left, of }: { left: number; of: number }) {
   const k = Math.max(0, left) / of;
+  const n = Math.max(0, left);
   const face = k > 0.66 ? '😊' : k > 0.4 ? '😐' : k > 0.2 ? '😠' : '😡';
   const color = k > 0.66 ? '#6ee7a8' : k > 0.4 ? '#ffd166' : k > 0.2 ? '#ff9f5a' : '#ff5c7a';
+  // To VoiceOver one picture with a name, "Firefly patience: 30": not the face's name ("smiling face") first.
   return (
     <div
+      role="img"
+      aria-label={`Firefly patience: ${n}`}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -242,7 +248,7 @@ function PatienceMeter({ left, of }: { left: number; of: number }) {
       <span style={{ width: 92, height: 10, borderRadius: 99, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: `${k * 100}%`, background: color, borderRadius: 99, transition: 'width .4s, background .4s', boxShadow: `0 0 10px ${color}` }} />
       </span>
-      <span style={{ minWidth: 20, textAlign: 'right' }}>{Math.max(0, left)}</span>
+      <span style={{ minWidth: 20, textAlign: 'right' }}>{n}</span>
     </div>
   );
 }
