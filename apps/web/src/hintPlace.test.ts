@@ -459,11 +459,17 @@ describe('seatSpare and seatLeast', () => {
     expect(worseThan(beside, before, pieces)).toBe(false);
     // Of equals, the least-covering place is taken.
     expect(worseThan(before, before, pieces)).toBe(false);
-    // The place round the buttons may graze the edge of what the hint names (2 pixels of the named cricket's mark)...
+    // What the place round the buttons hides of what the hint names weighs `NAME_WEIGHT` pieces a thing: the edge of
+    // the named cricket's mark (2 pixels, 0.05 of it) against more than a piece more, kept...
     expect(worseThan(lifted, before, pieces, [box(200, 220, 260, 261)])).toBe(true);
-    // ...but where it lies over more of it, the place clear of it stands, though it hides more of the pieces.
+    // ...two thirds of it, or the whole of it, against that: the place clear of it stands, though it hides more pieces.
     expect(worseThan(lifted, before, pieces, [box(200, 240, 260, 300)])).toBe(false);
     expect(worseThan(lifted, before, pieces, [box(150, 300, 200, 340)])).toBe(false);
+    // A place round the buttons wholly over a named ring and over no piece gives way to one that hides fewer than
+    // NAME_WEIGHT pieces.
+    const overRing: Seat = { ...before, own: box(0, 300, 100, 383) };
+    expect(coverOf(overRing.own, overRing, pieces)).toBe(0);
+    expect(worseThan(lifted, overRing, pieces, [box(10, 300, 90, 340)])).toBe(false);
   });
 
   it('keeps the largest words that have a place clear of the pieces, in a taller block beside them', () => {
