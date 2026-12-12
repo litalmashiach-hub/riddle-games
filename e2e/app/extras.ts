@@ -48,7 +48,8 @@ export async function extras(c: Ctx) {
       await all.tap();
       await sleep(2000);
     }
-    const back = c.page.getByRole('button', { name: 'Back to levels' });
+    // The play screen's home button is "Back to levels"; About's is "Levels, back to the map" since #274.
+    const back = c.page.getByRole('button', { name: /^(Back to levels|Levels, back to the map)$/ });
     for (let i = 0; i < 3 && (await back.isVisible()); i++) {
       await back.tap();
       await sleep(2000);
@@ -172,7 +173,8 @@ export async function extras(c: Ctx) {
       }
       pages[t] = entry;
     }
-    await c.page.getByRole('button', { name: 'Back to levels' }).tap();
+    // Since #274 About's back button is named from the word it shows: "Levels, back to the map".
+    await c.page.getByRole('button', { name: 'Levels, back to the map', exact: true }).tap();
     await c.waitMap();
     return pages;
   });
