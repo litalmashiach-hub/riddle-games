@@ -229,9 +229,11 @@ need another layout then. At the standard size every one of them is as before.
     large, the plaque narrower against them), raised a little so it still sits above its flask, and Hint keeps off it
     at its grown size.
   - **Level 12's scales:** once the words grow at all, the panels take the two sides of the screen, so the coins keep the
-    middle: on the left one column with the scales' line, the weighing ledger and the key to the coins' marks, which
-    scrolls (fading at an edge that hides words) between the undo buttons and Hint; on the right the Weigh and Name the
-    fake buttons, one above the other. The count on Weigh ("3 left") is left to its VoiceOver name and the ledger,
+    middle: on the left one column with the Clues switch, the scales' line, the weighing ledger and the key to the
+    coins' marks, which scrolls (fading at an edge that hides words) between the undo buttons and Hint; on the right
+    the Clear, Weigh and Name the fake buttons, one above the other. The Clues switch heads the left column because,
+    as the fourth button on the right, it scrolled below view under Hint on a phone held sideways (667 by 375 from the
+    first accessibility size, 852 by 393 at the largest), where a touch meant for it met the scene or Hint. The count on Weigh ("3 left") is left to its VoiceOver name and the ledger,
     and on a short screen "Tap coins to load the pans." is left out until the pans are loaded.
 
 ## What does not grow

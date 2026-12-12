@@ -467,6 +467,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           {grown && <style>{GROWN_CSS}</style>}
           {grown ? (
             <LeftColumn>
+              {canAct && <CluesToggle {...controlsProps} />}
               {canAct && <Status {...controlsProps} />}
               <Ledger log={shown.log} inColumn />
               {canAct && <Legend {...controlsProps} />}
@@ -1040,6 +1041,7 @@ const GROWN_CSS = `
 .tc-left .tc-ledger,.tc-status{flex-shrink:0;width:auto;box-sizing:border-box}
 .tc-left.tc-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
 .tc-chips{max-width:calc(70px * var(--text-grow,1))}
+.tc-clues{flex-shrink:0;align-self:flex-start;min-height:44px;white-space:normal!important}
 .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);padding:0;max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--hint-clear,100px));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
 .tc-controls>div{width:100%;box-sizing:border-box}
 .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
@@ -1114,8 +1116,11 @@ const IDLE = 'Tap coins to load the pans.';
 /** A phone held sideways, as GROWN_CSS's own short layout has it. */
 const shortScreen = () => typeof matchMedia === 'function' && matchMedia('(max-height: 500px)').matches;
 
-/** What the controls say and offer now: the coins on each pan, the line on what to do, and the buttons. */
-function controlsContent(p: ControlsProps, grown = false) {
+/**
+ * What the controls say and offer now: the coins on each pan, the line on what to do, and the buttons. With
+ * `cluesApart` the "Clues" switch is left out of `buttons` and given alone (`clues`), for the left column.
+ */
+function controlsContent(p: ControlsProps, grown = false, cluesApart = false) {
   const left = MAX_WEIGHINGS - p.used;
   /** Grown, what "Clues on" shows goes below the ledger, apart from the line on what to do. */
   let legend: ReactNode = null;
@@ -1124,6 +1129,7 @@ function controlsContent(p: ControlsProps, grown = false) {
   let pans: string | null = null;
   let message: ReactNode;
   let buttons: ReactNode;
+  let clues: ReactNode = null;
   if (p.accusing) {
     message = p.picked == null ? 'Tap the coin you think is fake.' : `Coin ${coinName(p.picked)} is the fake, and it is…`;
     buttons = (
@@ -1152,6 +1158,11 @@ function controlsContent(p: ControlsProps, grown = false) {
     // Which coins lie on each pan: on the pans they lie flat in a pile, and their numbers can't be read there.
     if (left > 0 && nL + nR > 0) pans = `Left: ${panList(p.left)} · Right: ${panList(p.right)}`;
     if (grown && p.clues && p.used > 0) legend = CLUES_SHORT;
+    clues = (
+      <button className={cluesApart ? 'tc-small tc-clues' : 'tc-small'} style={{ ...btn('plain'), fontSize: grownPx(12), padding: '6px 10px' }} onClick={p.onClues} title="Show what the weighings prove about each coin">
+        Clues {p.clues ? 'on' : 'off'}
+      </button>
+    );
     buttons = (
       <>
         {nL + nR > 0 && (
@@ -1165,13 +1176,11 @@ function controlsContent(p: ControlsProps, grown = false) {
           </button>
         )}
         <button style={btn(left === 0 ? 'gold' : 'plain')} onClick={p.onAccuse}><span aria-hidden="true">🔍</span> Name the fake</button>
-        <button className="tc-small" style={{ ...btn('plain'), fontSize: grownPx(12), padding: '6px 10px' }} onClick={p.onClues} title="Show what the weighings prove about each coin">
-          Clues {p.clues ? 'on' : 'off'}
-        </button>
+        {!cluesApart && clues}
       </>
     );
   }
-  return { pans, message, buttons, legend };
+  return { pans, message, buttons, legend, clues };
 }
 
 /** The coins on each pan and the line on what to do. */
@@ -1193,7 +1202,7 @@ function StatusWords({ pans, message }: { pans: string | null; message: ReactNod
  * the left column, above the ledger (`Status`): see GROWN_CSS.
  */
 function Controls(p: ControlsProps & { grown: boolean }) {
-  const { pans, message, buttons } = controlsContent(p);
+  const { pans, message, buttons } = controlsContent(p, false, p.grown);
   return (
     <div className="tc-controls">
       <div style={{ ...panel, padding: '8px 10px', maxWidth: 560 }}>
@@ -1215,6 +1224,17 @@ function Status(p: ControlsProps) {
       <StatusWords pans={pans} message={message} />
     </div>
   );
+}
+
+/**
+ * The "Clues" switch, at the head of the left column where the words are grown. In the right column, under the other
+ * buttons, it ended below Hint on a phone held sideways (from the first accessibility size at 667 by 375, and at the
+ * largest at 852 by 393, with a coin on a pan): the column scrolled, and a touch meant for it met the scene or Hint.
+ * Here it heads the left column, above the ledger and the key to the marks that it shows, at least 44 points tall (a
+ * pad drawn past it would be cut off by the scrolling column).
+ */
+function CluesToggle(p: ControlsProps) {
+  return <>{controlsContent(p, true, true).clues}</>;
 }
 
 /** What "Clues on" shows, below the ledger, where the words are grown. */
