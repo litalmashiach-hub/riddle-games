@@ -338,6 +338,19 @@ test("levels 3 and 12: the scene's own buttons take touches over 44 by 44 points
   await levelButtons(page);
 });
 
+/**
+ * The same with the words grown. The shell's words grow (its Hint button among them), and on a phone held sideways
+ * level 12's column of buttons once came down so far that the pad of "Clues on" reached the Hint button's: at the
+ * largest size with a coin on a pan, and from the largest size without the accessibility sizes with six coins on each pan.
+ */
+for (const [name, body] of [['largest plain', SYSTEM_BODY.xxxLarge], ['first accessibility', SYSTEM_BODY.ax1], ['largest', SYSTEM_BODY.ax5]] as const) {
+  test(`levels 3 and 12 at the ${name} text size: the scene's own buttons take touches over 44 by 44 points`, async ({ page }, info) => {
+    test.skip(isApp(info.project.name), 'the levels are the same in the app build');
+    await setSystemBodySize(page, body);
+    await levelButtons(page);
+  });
+}
+
 test("the other levels' own buttons take touches over 44 by 44 points", async ({ page }, info) => {
   test.skip(isApp(info.project.name), 'the levels are the same in the app build');
   for (const [id, name] of OWN_BUTTON) {
