@@ -64,7 +64,10 @@ need another layout then. At the standard size every one of them is as before.
 - **Refused-tap notes** (`RefusalMark` in `packages/props`): the red "✕" note over a piece grows with the words,
   though it is laid over the 3D scene, as it is the only answer to a refused tap for a player who can't hear the
   blip. Grown, its words may take two lines. At any size it steps aside from Hint's marks, from every button
-  of the scene and the HUD, and from the hint's words, which are drawn above it (`refusalPlace.ts`).
+  of the scene and the HUD, and from the hint's words, which are drawn above it (`refusalPlace.ts`). A button with
+  a wider touch pad than it is drawn (the 44-point pad of `touch-44`, as on the hint's ✕) is kept clear of to its
+  whole pad (`touchPad`, read from the button's own style); a plain button, like level 9's time tags, to its
+  drawn size, so a narrow free band stays open.
 - **Hint and first-play guide, on taller screens:** they keep their gap to the bottom and top bars, which grow
   with the words.
 - **Hint, over a scene's own button:** grown, the toast is taller and can reach a button a level pins just above
@@ -172,7 +175,8 @@ need another layout then. At the standard size every one of them is as before.
   a mesh seen to turn or swell (the turn track spinning round each of level 17's crystals) counts as the ball round it. A level
   that says itself where its pieces are (a `HintSpare`, or labels that say `spare`: 18, 22, 27, 29 and 34) has its board
   measured all the same, its own boxes counted with it: they fell short of what the player taps (level 22's pancakes
-  take taps a little past their drum). `seatSpare` then places the toast as for those levels: beside the board, a little
+  take taps a little past their drum). A level's own box that a measured box holds at least 80 % of is dropped
+  (`heldBy`, `HELD_SHARE`), so no piece counts twice (level 22's and 29's drums, level 34's number cards). `seatSpare` then places the toast as for those levels: beside the board, a little
   smaller, or lifted; where no place clears it all, the one that hides the least of each piece, counted as a share of
   that piece (`coverOf`), in its whole room or in a lane beside any one piece; its words shrink for it only where that
   hides a tenth of a piece less (`COVER_WORTH`). In its whole room it stays at the bottom (`low`: lifted, the least
@@ -187,7 +191,8 @@ need another layout then. At the standard size every one of them is as before.
   Where no place clears a board that fills an iPad's screen (levels 15 and 24 at 1024 by 768), the toast stands beside
   the arrows over the ice's rim, its words at their full size (up to 6 % of the board, all of it the ice). The place
   that covers the least of the board is taken only where it covers less of it than the place round the buttons
-  (`worseThan`): in the smallest resized iPad window the place clear of the gold mark on level 21's named cricket was
+  plus four times what that place hides of a named thing (`worseThan`, `NAME_WEIGHT`), so a place round the buttons
+  over a named thing gives way unless the place clear of it hides much more of the board: in the smallest resized iPad window the place clear of the gold mark on level 21's named cricket was
   lifted beside the board over its back row, and hid more there than the place at the bottom. Elsewhere no place
   clears the board in level 21 on a 667 by 375 phone (its long hints at the standard size under the patch, the rim of
   a front toadstool's tap shape, 2 %), and in that window, 486 by 375, where the boards of levels 15, 21, 24 and 29
