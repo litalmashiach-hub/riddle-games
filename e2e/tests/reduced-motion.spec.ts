@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { lossCases } from '../loss-paths';
-import { ENDLESS_URL, hintedJugButton, passRiddleCard, winRiddle } from '../endlessJugs';
+import { ENDLESS_URL, hintedJugButton, jugButtonLooks, jugButtons, passRiddleCard, winRiddle } from '../endlessJugs';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
@@ -302,6 +302,17 @@ test.describe('with Reduce Motion on', () => {
       test('the hint ring, and the hinted move\'s gold button over the jug, hold still', async ({ page }) => {
         await openEndless(page);
         const { button: gold } = await hintedJugButton(page);
+        // Held still is not faded: the hinted button is drawn gold, and no other is, at once and again six seconds on,
+        // after the pictures (a fade by transition, which the page's Reduce Motion rule keeps, would show here).
+        const named = (await gold.getAttribute('aria-label'))!;
+        const expectGold = async (when: string) => {
+          const looks = await jugButtonLooks(page);
+          const seen = `the buttons over the jug, ${when}: ${JSON.stringify(looks)}`;
+          expect(looks.find((l) => l.name === named)?.gold, `"${named}", the hinted move's button, is drawn gold, ${when} (${seen})`).toBe(true);
+          expect(looks.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold, ${when} (${seen})`).toEqual([]);
+        };
+        await expectGold('at once');
+        const shown = Date.now();
         await page.waitForTimeout(600);
         const box = await boxOf(gold);
         // Four pictures of the whole page at uneven gaps, so that no pulse can match one gap by its own beat.
@@ -314,6 +325,8 @@ test.describe('with Reduce Motion on', () => {
           expect(await shareIn(page, shots[i - 1], shots[i], box), `share of the gold button's pixels that changed, pictures ${i} and ${i + 1}`).toBeLessThanOrEqual(STILL_MARK);
           expect(await diffShare(page, shots[i - 1], shots[i]), `share of the page that changed, pictures ${i} and ${i + 1}`).toBeLessThanOrEqual(STILL);
         }
+        await page.waitForTimeout(Math.max(0, 6000 - (Date.now() - shown)));
+        await expectGold('six seconds on');
       });
 
       test('a won riddle holds still behind its win card, and the next riddle opens with no fly-in', async ({ page }) => {
@@ -372,5 +385,19 @@ test.describe('with Reduce Motion off', () => {
     const shares: number[] = [];
     for (let i = 1; i < shots.length; i++) shares.push(await shareIn(page, shots[i - 1], shots[i], box));
     expect(Math.max(...shares), `share of the gold button's pixels that changed between pictures: ${shares.map((n) => n.toFixed(3)).join(', ')}`).toBeGreaterThan(STILL_MARK * 2);
+    // The pulse sits on the gold button alone: read by how each button over the jug is drawn, scaled or not, ten times
+    // over a second and a half, it swells and every other button, live or greyed, keeps its size. (Pictures can't tell
+    // this apart: the gold one's shadow swells over its neighbours.)
+    const named = (await gold.getAttribute('aria-label'))!;
+    const swells = new Map<string, number>();
+    for (let i = 0; i < 10; i++) {
+      for (const { name, scale } of await jugButtons(page).evaluateAll((bs) => bs.map((b) => ({ name: b.getAttribute('aria-label') ?? '', scale: new DOMMatrixReadOnly(getComputedStyle(b).transform === 'none' ? undefined : getComputedStyle(b).transform).a })))) {
+        swells.set(name, Math.max(swells.get(name) ?? 1, scale));
+      }
+      await page.waitForTimeout(150);
+    }
+    const seen = JSON.stringify(Object.fromEntries(swells));
+    expect(swells.get(named), `the most the gold "${named}" swelled (${seen})`).toBeGreaterThan(1.02);
+    expect([...swells].filter(([name, most]) => name !== named && most > 1.001).map(([name]) => name), `other buttons over the jug that swelled (${seen})`).toEqual([]);
   });
 });
