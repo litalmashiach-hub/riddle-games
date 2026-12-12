@@ -16,6 +16,15 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * Every frame, from the tip's coming until it would have gone by itself, the page reads the two boxes as drawn and
  * how visible each is: they must never both show where they meet. The hint must show, at once, and stay.
  * Run in the `iphone-landscape` project only: each test sets its window.
+ *
+ * Times are taken in the page, by its own clock (`tipClock`): when the tip came into the page (its 4.5 seconds start
+ * there), when Hint was pressed and whether the tip showed at that moment, and when the tip left. Drawn in software
+ * under load, each step of the test tool waits on the page for a frame or more, and its own clock counted those waits:
+ * a tap whose press reached the page about 2 seconds after the tool saw the tip read as 3.5 to 4.5, counted after the
+ * tap's return and the hint's check; and the card's going, the tip's check and the tap's own checks stood between the
+ * tip and the press. And a
+ * watch of so many seconds read fewer frames on a slow machine: the watch now runs for those seconds and for at least
+ * as many frames as it asks for.
  */
 
 const ROTATE_TIP = 'Turn your phone sideways for a bigger view';
@@ -29,15 +38,119 @@ const TEXT = [
 ];
 const CASES = ['wolf-two-sheep', 'bridge-and-torch', 'twelve-coins'].map((id) => LEVELS.find((l) => l.id === id)!);
 
-/** The Hint button a finger can reach: the shell has two, one for each layout, and shows one. */
-const hintButton = (page: Page) => page.getByRole('button', { name: 'Hint' }).filter({ visible: true });
 
 async function open(page: Page, level: LevelCase, size: (typeof SIZES)[number], body: number) {
+  await tipClock(page);
   await page.setViewportSize({ width: size.width, height: size.height });
   await setSystemBodySize(page, body);
   await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
   await page.goto(`?debug&quality=low#/level/${level.id}`);
   await waitForSession(page, level.id);
+}
+
+/**
+ * How soon, by the page's clock, the tip must come into the page after "Let's go!" closes the rules card. The game
+ * tries it as the card starts to close (PlayScreen.tsx, tipTried), two renders later: drawn in software it came in
+ * 0.9 to 1.4 seconds with the processor slowed four times. A tip 2 seconds late fails. (The test before the page's
+ * clock gave it 5 seconds from the card's going, which came later still.)
+ */
+const TIP_AFTER_CARD = 2000;
+
+interface TipClock {
+  /** When the tip first came into the page, by the page's clock (ms). */
+  came: number | null;
+  /** When it last left the page. */
+  gone: number | null;
+  /** Every coming and every leaving of the tip, in order: a tip taken away and brought back comes twice. */
+  comings: number[];
+  goings: number[];
+  /** Every press of "Let's go!", which closes the rules card. */
+  cardClosed: number[];
+  /** When Hint was first pressed, and whether the tip and the Hint button showed (above 5%) at that moment. */
+  press: number | null;
+  tipAtPress: boolean | null;
+  hintShownAtPress: boolean | null;
+}
+
+/**
+ * Keeps, from the page's first moment, its own times for the tip: each time it came into the page and left it (a
+ * watch on the page's elements, which counts a new tip element as a new coming), each press of "Let's go!", and when
+ * Hint was first pressed, with whether the tip showed then (listeners ahead of the game's own). Read with
+ * `readTipClock`.
+ */
+async function tipClock(page: Page) {
+  await page.addInitScript((tip) => {
+    const clock = { came: null, gone: null, comings: [], goings: [], cardClosed: [], press: null, tipAtPress: null, hintShownAtPress: null } as TipClock;
+    (window as any).__tipClock = clock;
+    const pill = () => [...document.querySelectorAll<HTMLElement>('[data-hud-panel]')].find((e) => e.textContent?.includes(tip));
+    const shown = (el: Element) => {
+      let o = 1;
+      for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity) || 0;
+      return o;
+    };
+    let current: Element | null = null;
+    new MutationObserver(() => {
+      const now = performance.now();
+      const p = pill() ?? null;
+      if (p === current) return;
+      if (current) clock.goings.push(now);
+      if (p) clock.comings.push(now);
+      current = p;
+      clock.came = clock.comings[0] ?? null;
+      clock.gone = clock.goings.at(-1) ?? null;
+    }).observe(document, { childList: true, subtree: true });
+    window.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element | null)?.closest?.('button')?.textContent?.trim() === "Let's go!") clock.cardClosed.push(performance.now());
+        const button = (e.target as Element | null)?.closest?.('button[aria-label="Hint"]');
+        if (clock.press != null || !button) return;
+        clock.press = performance.now();
+        const p = pill();
+        clock.tipAtPress = !!p && shown(p) > 0.05;
+        clock.hintShownAtPress = shown(button) > 0.05 && getComputedStyle(button).visibility !== 'hidden';
+      },
+      { capture: true },
+    );
+  }, ROTATE_TIP);
+}
+const readTipClock = (page: Page) => page.evaluate(() => ({ ...(window as any).__tipClock, now: performance.now() }) as TipClock & { now: number });
+
+/** Waits until the tip has come, or until the page's clock is past the time it had to come by after "Let's go!". */
+async function waitTipOrLate(page: Page) {
+  await page.waitForFunction(
+    (bound) => {
+      const c = (window as any).__tipClock as TipClock;
+      const closed = c.cardClosed[0];
+      return closed != null && (c.came != null || performance.now() - closed > bound);
+    },
+    TIP_AFTER_CARD,
+    { timeout: 60_000 },
+  );
+}
+
+/** Asks that the tip came, within `TIP_AFTER_CARD` of "Let's go!" closing the rules card. */
+function expectTipAfterCard(clock: TipClock) {
+  expect(clock.came, 'the website shows the tip on an upright phone').not.toBeNull();
+  expect(clock.came! - clock.cardClosed[0], 'the tip came as the rules card closed (ms after "Let\'s go!")').toBeLessThan(TIP_AFTER_CARD);
+}
+
+/**
+ * Waits until the page's clock is `ms` past the tip's coming and the frame watch has read more than `frames` frames,
+ * and more than `tipFrames` that showed the tip: on a slow machine the watch goes on until it has read them. It
+ * gives up at once if the tip is late (`TIP_AFTER_CARD` after "Let's go!" and not come): the test then says so.
+ */
+async function watchOn(page: Page, ms: number, frames: number, tipFrames = 0) {
+  await page.waitForFunction(
+    ([ms, frames, tipFrames, bound]) => {
+      const { came, cardClosed } = (window as any).__tipClock as TipClock;
+      if (came == null) return cardClosed[0] != null && performance.now() - cardClosed[0] > bound;
+      const seen = (window as any).__tipHintSeen;
+      return performance.now() - came >= ms && seen.frames > frames && seen.tipFrames > tipFrames;
+    },
+    [ms, frames, tipFrames, TIP_AFTER_CARD] as const,
+    { timeout: 60_000 },
+  );
 }
 
 /**
@@ -73,6 +186,7 @@ async function watchFrames(page: Page) {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    (window as any).__tipHintSeen = seen;
     (window as any).__tipHintStop = () => {
       on = false;
       return seen;
@@ -87,27 +201,46 @@ for (const level of CASES) {
       test(`Hint pressed while the turn-your-phone tip shows: they never cover each other (level ${level.number}, ${size.width} by ${size.height}, ${text.name} text)`, async ({ page }) => {
         test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
         await open(page, level, size, text.body);
-        await passRulesCard(page, level.title);
-        const tip = page.getByText(ROTATE_TIP);
-        await expect(tip, 'the website shows the tip on an upright phone').toBeVisible({ timeout: 5000 });
+        await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();
+        await expect(page.locator('canvas')).toBeVisible();
+        // Where a finger presses Hint. The bottom bar is laid out under the rules card, unseen, and only fades in as
+        // the card goes: it doesn't move.
+        const hint = await page.evaluate(() => {
+          const b = [...document.querySelectorAll('button[aria-label="Hint"]')].find((e) => e.getClientRects().length > 0)!;
+          const r = b.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+        // The watch starts before the tip comes, so it reads every frame of it. The tip comes as the rules card goes.
         const stop = await watchFrames(page);
-        const shownAt = Date.now();
-        // Let it settle where it rests (below a pinned panel that comes a moment later, too), then ask for a hint
-        // as a player does, well inside its 4.5 seconds.
-        await page.waitForTimeout(700);
-        await hintButton(page).tap();
+        const go = page.getByRole('button', { name: "Let's go!" });
+        await go.tap();
+        // Let the tip settle where it rests (below a pinned panel that comes a moment later, too): 0.7 seconds from its
+        // coming by the page's clock, and more than 5 frames that showed it (asked of the watch below). Then ask for a
+        // hint as a player does, well inside its 4.5 seconds: a finger's tap on the middle of Hint. Nothing else stands
+        // between the tip's coming and the press; the page itself keeps that the tip showed then, and that the tap
+        // reached Hint, shown, and when the tip came (below). Through the test tool, the card's going, the tip's check
+        // and the tap's own checks each waited on the page for frames, which, drawn in software under load, took seconds.
+        await watchOn(page, 700, 0, 5);
+        await page.touchscreen.tap(hint.x, hint.y);
         const toast = page.getByTestId('hint-toast');
         await expect(toast, 'the hint shows at once').toBeVisible({ timeout: 1000 });
-        expect(Date.now() - shownAt, 'the hint was asked while the tip showed').toBeLessThan(3500);
-        // Watch on until the tip would have gone by itself, and a little after.
-        await page.waitForTimeout(Math.max(0, 5000 - (Date.now() - shownAt)));
+        await expect(go, 'the rules card has gone').toBeHidden();
+        const clock = await readTipClock(page);
+        expectTipAfterCard(clock);
+        expect(clock.press, 'the tap reached Hint').not.toBeNull();
+        expect(clock.hintShownAtPress, 'Hint showed as it was pressed').toBe(true);
+        expect(clock.tipAtPress, 'the website showed the tip on an upright phone as Hint was pressed').toBe(true);
+        expect(clock.press! - clock.came!, 'the hint was asked while the tip showed (ms into its 4.5 seconds)').toBeLessThan(3500);
+        // Watch on until the tip would have gone by itself, and a little after, and for more than 30 frames.
+        await watchOn(page, 5000, 30);
         const seen = await stop();
         expect(seen.frames, 'frames were read').toBeGreaterThan(30);
         expect(seen.tipFrames, 'the tip was read before Hint').toBeGreaterThan(5);
         expect(seen.hintFrames, 'the hint was read').toBeGreaterThan(5);
         expect(seen.faults, 'the hint and the tip, frame by frame').toEqual([]);
         await expect(toast, 'the hint stays up').toBeVisible();
-        await expect(tip, 'the tip has gone').toHaveCount(0);
+        await expect(page.getByText(ROTATE_TIP), 'the tip has gone').toHaveCount(0);
+        expect((await readTipClock(page)).comings.length, 'times the tip came into the page').toBe(1);
       });
     }
   }
@@ -130,6 +263,8 @@ test('a hint asked before the tip would come keeps the tip from coming over it (
   expect(seen.hintFrames, 'the hint was read').toBeGreaterThan(5);
   expect(seen.faults, 'the hint and the tip, frame by frame').toEqual([]);
   await expect(toast, 'the hint stays up').toBeVisible();
+  // It is kept for the next level (PlayScreen.tsx): on this one it never comes, not even for a frame.
+  expect((await readTipClock(page)).comings, 'times the tip came into the page').toEqual([]);
 });
 
 /**
@@ -156,11 +291,16 @@ test('after H with the rules card up, closing the hint and the rules again bring
   await expect(go).toBeVisible();
   await go.press('Enter');
   await expect(go).toBeHidden();
+  // Two seconds, and more than 10 frames: on a slow machine the watch goes on until it has read them.
+  const from = Date.now();
   await page.waitForTimeout(2000);
+  await page.waitForFunction(() => (window as any).__tipHintSeen.frames > 10, null, { timeout: 60_000 });
   const seen = await stop();
+  expect(Date.now() - from, 'watched for at least two seconds').toBeGreaterThanOrEqual(2000);
   expect(seen.frames, 'frames were read').toBeGreaterThan(10);
   expect(seen.tipFrames, 'frames that showed the tip').toBe(0);
   await expect(page.getByText(ROTATE_TIP)).toHaveCount(0);
+  expect((await readTipClock(page)).comings, 'times the tip came into the page').toEqual([]);
 });
 
 test('the tip still goes by itself when the rules are opened and closed while it shows (level 1, 375 by 667)', async ({ page }) => {
@@ -168,11 +308,19 @@ test('the tip still goes by itself when the rules are opened and closed while it
   const level = CASES[0];
   await open(page, level, SIZES[1], SYSTEM_BODY.standard);
   await passRulesCard(page, level.title);
+  await waitTipOrLate(page);
+  expectTipAfterCard(await readTipClock(page));
   const tip = page.getByText(ROTATE_TIP);
-  await expect(tip).toBeVisible({ timeout: 5000 });
-  const shownAt = Date.now();
+  await expect(tip).toBeVisible();
   await page.getByRole('button', { name: 'Rules', exact: true }).filter({ visible: true }).tap();
   await passRulesCard(page, level.title);
-  // It came for 4.5 seconds: it is gone soon after, not held up for good by the rules' second closing.
-  await expect(tip).toHaveCount(0, { timeout: Math.max(1000, 7000 - (Date.now() - shownAt)) });
+  // It came for 4.5 seconds: it is gone soon after, not held up for good by the rules' second closing, and not taken
+  // away and brought back. Timed by the page's clock, from its first coming into the page to its last leaving.
+  await expect(tip).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(async () => (await readTipClock(page)).gone, { message: 'the tip has left the page' }).not.toBeNull();
+  // A moment more, by the page's clock, for a tip that would come back.
+  await page.waitForFunction(() => performance.now() - (window as any).__tipClock.gone > 1000, null, { timeout: 60_000 });
+  const clock = await readTipClock(page);
+  expect(clock.comings.length, 'times the tip came into the page').toBe(1);
+  expect(clock.gone! - clock.came!, 'how long the tip stayed in the page (ms)').toBeLessThan(7000);
 });
