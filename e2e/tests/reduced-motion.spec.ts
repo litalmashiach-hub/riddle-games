@@ -386,18 +386,20 @@ test.describe('with Reduce Motion off', () => {
     for (let i = 1; i < shots.length; i++) shares.push(await shareIn(page, shots[i - 1], shots[i], box));
     expect(Math.max(...shares), `share of the gold button's pixels that changed between pictures: ${shares.map((n) => n.toFixed(3)).join(', ')}`).toBeGreaterThan(STILL_MARK * 2);
     // The pulse sits on the gold button alone: read by how each button over the jug is drawn, scaled or not, ten times
-    // over a second and a half, it swells and every other button, live or greyed, keeps its size. (Pictures can't tell
-    // this apart: the gold one's shadow swells over its neighbours.)
+    // over a second and a half, it swells and every other button, live or greyed, keeps its size, neither swelling nor
+    // shrinking. (Pictures can't tell this apart: the gold one's shadow swells over its neighbours.)
     const named = (await gold.getAttribute('aria-label'))!;
     const swells = new Map<string, number>();
+    const sizes = new Map<string, number[]>();
     for (let i = 0; i < 10; i++) {
       for (const { name, scale } of await jugButtons(page).evaluateAll((bs) => bs.map((b) => ({ name: b.getAttribute('aria-label') ?? '', scale: new DOMMatrixReadOnly(getComputedStyle(b).transform === 'none' ? undefined : getComputedStyle(b).transform).a })))) {
         swells.set(name, Math.max(swells.get(name) ?? 1, scale));
+        sizes.set(name, [...(sizes.get(name) ?? []), Math.round(scale * 1000) / 1000]);
       }
       await page.waitForTimeout(150);
     }
-    const seen = JSON.stringify(Object.fromEntries(swells));
+    const seen = `scales read: ${JSON.stringify(Object.fromEntries(sizes))}`;
     expect(swells.get(named), `the most the gold "${named}" swelled (${seen})`).toBeGreaterThan(1.02);
-    expect([...swells].filter(([name, most]) => name !== named && most > 1.001).map(([name]) => name), `other buttons over the jug that swelled (${seen})`).toEqual([]);
+    expect([...sizes].filter(([name, read]) => name !== named && read.some((v) => Math.abs(v - 1) > 0.001)).map(([name]) => name), `other buttons over the jug that swelled or shrank (${seen})`).toEqual([]);
   });
 });
