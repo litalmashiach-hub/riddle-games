@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, sfx, tapPadRaycast } from '@riddle/fx';
-import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintNamed, HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { Glide, Hollow, Nutkin } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { BRANCH, FIELD_LABELS, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, WATCHED_TOP, perchPos, stumpPos } from './layout';
+import { BRANCH, FIELD_LABELS, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, STUMP_SPARES, WATCHED_TOP, perchPos, stumpPos, waitingBox } from './layout';
 import { FIXED, SIZE, cellName, hasOwl, watcher, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every stump's and owl's own shape. */
@@ -140,8 +140,12 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   return (
     <group>
       <Hollow clearing={5.6} earth="#b9a565" />
-      {/* The field's letters and numbers that the hint names stumps by. */}
-      <PlaceLabels labels={FIELD_LABELS} size={0.56} />
+      {/* The field's letters and numbers that the hint names stumps by: the hint's words keep off them all (`spare`). */}
+      <PlaceLabels labels={FIELD_LABELS} size={0.56} spare />
+      {/* Each stump, for the words to keep off too, the owls they don't name with them (HintSpare). */}
+      {STUMP_SPARES.map(({ key, position, size }) => (
+        <HintSpare key={key} position={position} size={size} />
+      ))}
       {Array.from({ length: SIZE * SIZE }, (_, cell) => {
         const owl = hasOwl(state, cell);
         return (
@@ -190,6 +194,8 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
         </mesh>
       ))}
 
+      {/* The owls still waiting on the branch: the hint's "an owl", for its words to keep off (HintNamed). */}
+      {hinted && seats.current.map((cell, owl) => cell === null && <HintNamed key={owl} {...waitingBox(owl)} />)}
       {hinted && <HintRing position={[stumpPos(hinted.cell)[0], topOf(hinted.cell) + 0.03, stumpPos(hinted.cell)[2]]} radius={STUMP_R + 0.08} />}
       <RefusalMark refusal={nope.refusal} />
 

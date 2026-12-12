@@ -42,7 +42,7 @@ export interface NameGap {
   /** The words drawn on the control. */
   words: string;
   tag: string;
-  /** Why it fails: a shown word missing or said otherwise, words of the name's own between the shown ones, or the shown words not first. */
+  /** Why it fails: a shown word missing or said otherwise, the shown words in another order, words of the name's own between the shown ones, or the shown words not first. */
   why: string;
 }
 
@@ -198,9 +198,38 @@ export function matchLabel(name: string[], want: string[], lead?: string[]): { o
     if (shortForms(lead.length)) by.push('a unit said in full');
     return { ok: true, by };
   }
+  // Where the run should start: after the listed lead, if the name has it.
+  const start = lead && lead.every((w, i) => name[i] === w) ? lead.length : 0;
+  if (sameWords(name.slice(start, start + want.length), want)) return { ok: false, why: REORDERED };
   for (let at = 1; at < name.length; at++) if (run(at)) return { ok: false, why: 'the shown words are not first' };
+  for (let at = 1; at + want.length <= name.length; at++) {
+    if (sameWords(name.slice(at, at + want.length), want)) return { ok: false, why: `${REORDERED}, and not first` };
+  }
   if (spread(name, want)) return { ok: false, why: 'words of the name\'s own stand between the shown words' };
+  if (sameWords(name, want, true)) return { ok: false, why: `${REORDERED}, with words of the name's own among them` };
   return { ok: false, why: 'a shown word is missing, or said otherwise' };
+}
+
+/** Why a name fails whose words are all the shown ones, but in another order ("Over fly" for "Fly over"). */
+const REORDERED = 'the shown words are said in another order';
+
+/**
+ * True if `name` holds every word of `want`, each its own word of the name (a unit's short form counts, as in
+ * `same`), whatever the order. With `more`, the name may hold other words too; without, it holds those words alone.
+ * Only a reason for a name that already fails: it never lets one pass.
+ */
+function sameWords(name: string[], want: string[], more = false) {
+  if (!more && name.length !== want.length) return false;
+  const used = new Set<number>();
+  // Each shown word takes the same word first, and a short form's full word only where the same word is not there.
+  const take = (w: string, exact: boolean) => {
+    const at = name.findIndex((n, i) => !used.has(i) && (exact ? n === w : same(n, w)));
+    if (at < 0) return false;
+    used.add(at);
+    return true;
+  };
+  const rest = want.filter((w) => !take(w, true));
+  return rest.every((w) => take(w, false));
 }
 
 /** True if every word of `want` is in `name`, in order, with other words between: the fault the old rule let through. */
