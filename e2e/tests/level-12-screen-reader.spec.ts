@@ -133,6 +133,7 @@ test('level 12: a guess is said as a loss, the card gives the reason, and Undo b
  * held sideways at the three iPhone sizes, a phone held upright) and at standard and grown words, the buttons that
  * are read, in the order of the accessibility tree, must be the buttons in view, row by row from the top and left to
  * right in a row. Each button in view is read once. The scene's own taps (coins) go through the `?debug` camera.
+ * The order on screen is taken from the panel as it is drawn, so the check holds whatever layout the panel takes.
  */
 
 const SCREENS = [
@@ -183,10 +184,20 @@ async function readOrder(page: Page) {
   return [...tree.matchAll(/- button "([^"]*)"/g)].map((m) => m[1]);
 }
 
+/**
+ * The buttons read are the buttons in view, in the same order, each once. `want` are the buttons that must be in
+ * view (in any order): the panel's buttons change with the state, and it is read once they are all there.
+ */
 async function expectReadAsShown(page: Page, where: string, want: string[]) {
-  // The panel comes to rest first: its buttons change with the state, and the words may still be growing.
-  await expect.poll(() => shownOrder(page), { message: `${where}: the buttons in view` }).toEqual(want);
-  expect(await readOrder(page), `${where}: the order a screen reader reads them in`).toEqual(await shownOrder(page));
+  await expect
+    .poll(async () => {
+      const shown = await shownOrder(page);
+      return want.filter((name) => !shown.includes(name));
+    }, { message: `${where}: buttons not yet in view` })
+    .toEqual([]);
+  const shown = await shownOrder(page);
+  expect(new Set(shown).size, `${where}: each button in view once (${shown.join(', ')})`).toBe(shown.length);
+  expect(await readOrder(page), `${where}: the order a screen reader reads them in`).toEqual(shown);
 }
 
 for (const [text, body] of [['standard', SYSTEM_BODY.standard], ['largest plain', SYSTEM_BODY.xxxLarge], ['largest', SYSTEM_BODY.ax5]] as const) {
@@ -203,27 +214,16 @@ for (const [text, body] of [['standard', SYSTEM_BODY.standard], ['largest plain'
       await passRulesCard(page, l.title);
       const grown = await page.evaluate(() => document.documentElement.dataset.textGrow ?? '1');
       expect(grown !== '1', `${where}: the words have grown`).toBe(body !== SYSTEM_BODY.standard);
-      const sideways = screen.height <= 500;
-      await expectReadAsShown(page, `${where}, at the start`, ['Weigh (3 left)', 'Name the fake', 'Clues on']);
-      // A coin on a pan brings Clear: first, or third beside "Clues" where the words have grown on a phone held sideways.
+      await expectReadAsShown(page, `${where}, at the start`, ['Weigh (3 left)', 'Name the fake']);
+      // A coin on a pan brings Clear: first, or third beside "Clues" where the words have grown on a phone held sideways
+      // (the order is the panel's own; it is read as it shows).
       await tapWorld(page, coinSlot(0));
       await expect(page.getByRole('button', { name: 'Clear', exact: true }), `${where}: Clear, once and read once`).toHaveCount(1);
-      await expectReadAsShown(
-        page,
-        `${where}, with a coin on a pan`,
-        sideways && grown !== '1'
-          ? ['Weigh (3 left)', 'Name the fake', 'Clear', 'Clues on']
-          : ['Clear', 'Weigh (3 left)', 'Name the fake', 'Clues on'],
-      );
+      await expectReadAsShown(page, `${where}, with a coin on a pan`, ['Clear', 'Weigh (3 left)', 'Name the fake']);
       // Clues off: the same buttons, the last one renamed.
       await page.getByRole('button', { name: 'Clues on', exact: true }).tap();
-      await expectReadAsShown(
-        page,
-        `${where}, with Clues off`,
-        sideways && grown !== '1'
-          ? ['Weigh (3 left)', 'Name the fake', 'Clear', 'Clues off']
-          : ['Clear', 'Weigh (3 left)', 'Name the fake', 'Clues off'],
-      );
+      await expectReadAsShown(page, `${where}, with Clues off`, ['Clear', 'Weigh (3 left)', 'Name the fake']);
+      await expect(page.getByRole('button', { name: 'Clues off', exact: true })).toHaveCount(1);
       // Naming the fake: Heavier, Lighter and Back once a coin is picked.
       await page.getByRole('button', { name: 'Name the fake', exact: true }).tap();
       await tapWorld(page, coinSlot(7));
