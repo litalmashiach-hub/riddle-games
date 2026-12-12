@@ -2,13 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contrastLines, measureContrast, type Reading } from '../contrast';
+import { ENDLESS_URL, hintedJugButton, passRiddleCard, winningMoves } from '../endlessJugs';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
  * Text contrast: every text, number and line icon of the level map, the About screen and the cards over
- * a level reads against what is drawn behind it at WCAG's bars, 4.5 to 1 for text and 3 to 1 for large
- * text and icons. Measured from pictures of the real page, see e2e/contrast.ts and docs/text-contrast.md.
+ * a level, and of Endless Jugs (its rules card, the riddle being played and its win card), reads against what
+ * is drawn behind it at WCAG's bars, 4.5 to 1 for text and 3 to 1 for large text and icons. Measured from pictures of the real page, see e2e/contrast.ts and docs/text-contrast.md.
  *
  * The sizes are set here, not by the project, so the file runs once against each build: in
  * `iphone-landscape` (the website build) and `app-iphone-landscape` (the app build, for the About pages
@@ -73,6 +74,7 @@ for (const size of SIZES) {
     const readings = await measureContrast(page, mapList(page, size));
     // Each card has a title and a line under it; sideways it has its number too.
     expect(readings.filter((r) => r.state === 'locked').length).toBeGreaterThanOrEqual((LEVELS.length - 1) * 2);
+    expectEndlessCard(readings);
     expectReadable(`map new ${at}`, readings, LEVELS.length * 2);
   });
 
@@ -84,6 +86,7 @@ for (const size of SIZES) {
     await settle(page);
     const readings = await measureContrast(page, mapList(page, size));
     expect(readings.filter((r) => r.state === 'open').length).toBeGreaterThanOrEqual(LEVELS.length * 2);
+    expectEndlessCard(readings);
     expectReadable(`map open ${at}`, readings, LEVELS.length * 2);
   });
 
@@ -128,15 +131,7 @@ for (const size of SIZES) {
     await waitForSession(page, level.id);
     await expect(page.getByRole('button', { name: "Let's go!" })).toBeVisible();
     await settle(page);
-    /** Only what is on the card: the scene behind it is the level's own. */
-    const onCard = async (dialog: Locator) => {
-      await stillScene(page);
-      const words = (await dialog.innerText()).replace(/\s+/g, ' ');
-      const readings = (await measureContrast(page)).filter((r) => r.kind === 'text' && words.includes(r.text.slice(0, 20)));
-      await movingScene(page);
-      return readings;
-    };
-    expectReadable(`rules card ${at}`, await onCard(page.getByRole('dialog')), 5);
+    expectReadable(`rules card ${at}`, await onCard(page, page.getByRole('dialog')), 5);
     await passRulesCard(page, level.title);
     await page.waitForTimeout(3000);
 
@@ -144,7 +139,7 @@ for (const size of SIZES) {
     const hint = page.getByTestId('hint-spoken');
     await expect(hint).toContainText('💡');
     await page.waitForTimeout(600);
-    expectReadable(`hint line ${at}`, await onCard(hint), 1);
+    expectReadable(`hint line ${at}`, await onCard(page, hint), 1);
 
     // A losing first move, from the level's own rules.
     const losing = await page.evaluate(() => {
@@ -157,7 +152,7 @@ for (const size of SIZES) {
     const lost = page.getByRole('dialog', { name: 'Oh no!' });
     await expect(lost).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(800);
-    expectReadable(`lose card ${at}`, await onCard(lost), 3);
+    expectReadable(`lose card ${at}`, await onCard(page, lost), 3);
 
     await page.getByRole('button', { name: 'Restart' }).filter({ visible: true }).first().tap();
     await page.waitForTimeout(1500);
@@ -165,8 +160,85 @@ for (const size of SIZES) {
     const won = page.getByRole('dialog', { name: 'Solved!' });
     await expect(won).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(2500);
-    expectReadable(`win card ${at}`, await onCard(won), 4);
+    expectReadable(`win card ${at}`, await onCard(page, won), 4);
   });
+}
+
+/**
+ * Endless Jugs, riddle 1 of run 7 (e2e/endlessJugs.ts). Its play screen draws the jugs' labels and buttons over the
+ * scene, which each size frames otherwise, so it is measured at every size: the riddle at its start (the top bar and
+ * each jug's label); Hint's words with the hinted jug held and its buttons shown (the gold one, and the greyed ones,
+ * which WCAG leaves out); and one move before the win, with water in the jugs. Its rules card and its win card (with
+ * "Next riddle" and the run so far) are the levels' solid cards: like theirs, they are measured at one size, or at all
+ * four with CONTRAST_ALL_SIZES=1. (At 667 by 375 the measure misreads the win card's two glass buttons, "Play again"
+ * and "All levels", at 2.2 and 3.2 to 1: Chromium draws their letters a device pixel aside between the pictures, so
+ * edge pixels read the button against itself. Pictures show white on slate there, as at the other sizes.)
+ */
+for (const size of SIZES) {
+  const at = `${size.width}x${size.height}`;
+  test(`Endless Jugs at ${at}: a riddle being played with Hint's gold button, and (at one size) its rules and win cards`, async ({ page }) => {
+    test.skip(appBuild(), 'the play screen is the same in both builds');
+    test.setTimeout(900_000);
+    await page.setViewportSize(size);
+    await page.goto(ENDLESS_URL);
+    const rules = page.getByRole('dialog', { name: 'Rules: riddle 1, Endless Jugs' });
+    await expect(rules).toBeVisible({ timeout: 60_000 });
+    await settle(page);
+    const cards = size === SIZES[0] || !!process.env.CONTRAST_ALL_SIZES;
+    if (cards) expectReadable(`endless rules card ${at}`, await onCard(page, rules), 5);
+
+    await passRiddleCard(page, 1);
+    await page.waitForTimeout(3000);
+    const start = await onScreen(page);
+    expect.soft(start.map((r) => r.text), "the jugs' labels at the start").toEqual(expect.arrayContaining([expect.stringMatching(/^0 \/ \d+ L$/), expect.stringMatching(/^0 \/ \d+ L$/)]));
+    expectReadable(`endless start ${at}`, start, 4);
+
+    const { said, button } = await hintedJugButton(page);
+    await page.waitForTimeout(800);
+    const held = await onScreen(page);
+    const gold = (await button.innerText()).trim();
+    expect.soft(held.map((r) => r.text), "the hint's words and the gold button").toEqual(expect.arrayContaining([expect.stringContaining(said), expect.stringContaining(gold.replace(/^\W+/, '').trim())]));
+    expectReadable(`endless hint and held jug ${at}`, held, 6);
+
+    // One move before the win, with water in the jugs: through the debug hook, which closes the hint and puts the jug down.
+    const path = await winningMoves(page);
+    for (const [i, move] of path.slice(0, -1).entries()) await playMove(page, move, i + 1);
+    await page.waitForTimeout(1500);
+    expectReadable(`endless one move to go ${at}`, await onScreen(page), 4);
+
+    await playMove(page, path[path.length - 1], path.length);
+    const won = page.getByRole('dialog', { name: 'Solved!' });
+    await expect(won).toBeVisible({ timeout: 60_000 });
+    if (!cards) return;
+    await page.waitForTimeout(2500);
+    const card = await onCard(page, won);
+    expect.soft(card.map((r) => r.text), "the win card's run line and its gold button").toEqual(expect.arrayContaining([expect.stringMatching(/1 riddle solved this visit, \d stars?\.$/), 'Next riddle']));
+    expectReadable(`endless win card ${at}`, card, 4);
+  });
+}
+
+
+/** Endless Jugs' card, after the last world, is read with the levels' cards: its title and its line. */
+function expectEndlessCard(readings: Reading[]) {
+  const texts = readings.map((r) => r.text);
+  expect.soft(texts, "Endless Jugs' card on the map").toEqual(expect.arrayContaining(['Endless Jugs', 'A new measuring riddle every time.']));
+}
+
+/** Only what is on a card: the scene behind it is still while it is measured. */
+async function onCard(page: Page, dialog: Locator) {
+  await stillScene(page);
+  const words = (await dialog.innerText()).replace(/\s+/g, ' ');
+  const readings = (await measureContrast(page)).filter((r) => r.kind === 'text' && words.includes(r.text.slice(0, 20)));
+  await movingScene(page);
+  return readings;
+}
+
+/** Everything on the screen, over a still picture of the scene: the top bar, and what a level draws over its scene. */
+async function onScreen(page: Page) {
+  await stillScene(page);
+  const readings = await measureContrast(page);
+  await movingScene(page);
+  return readings;
 }
 
 /** Puts a picture of the 3D scene in its place, so that nothing behind a card moves between two pictures. */

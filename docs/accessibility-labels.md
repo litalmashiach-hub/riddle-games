@@ -148,6 +148,9 @@ distinguish teams using symbols, in addition to representing them with colors". 
   cog", "✕ can't go", frogs "with flowers" and "with crowns"), the picked ring dashed so it differs from Hint's ring
   by shape (#260, level 34 and others), and the toad's warning dots as dark-edged crosses in levels 17 and 26
   (#265). Tests: `e2e/tests/color-words.spec.ts`, `place-labels.spec.ts`.
+- Endless Jugs: its jugs' green and red feet, the gold label at the goal, Hint's gold button and the greyed buttons
+  are each said in words too (each jug's label, the goal's pill, Hint's words, a greyed move's reason when tapped),
+  held by `color-words.spec.ts`.
 - An earlier play of all 30 levels then in grey (27 November) found none that turns on color alone.
 - Limits: test browsers only, no color-blind player has tried it.
 
@@ -159,7 +162,10 @@ light and dark modes, so one look is checked.
 
 - `e2e/tests/contrast.spec.ts` measures every text, number and line icon of the level map, About and the rules,
   hint, loss and win cards against what is drawn behind it, from pictures of the real page, at four sizes (three
-  iPhones and the iPad held sideways), at WCAG's 4.5 to 1 and 3 to 1. Method: `docs/text-contrast.md`.
+  iPhones and the iPad held sideways), at WCAG's 4.5 to 1 and 3 to 1. Method: `docs/text-contrast.md`. It measures
+  Endless Jugs the same way: its map card, and at the four sizes the riddle at its start, Hint's words with a jug's
+  buttons up and one move before the win (phone graphics on the iPad size too); its rules and win cards at one size,
+  as the levels' cards are.
 - Inside the levels, eleven labels in nine levels read under their bar on 27 November; all eleven were lifted to
   5.3 to 1 or more and checked again (launch version). Level 34's numbers (`level-34-numbers-contrast.spec.ts`) and
   the moon-flower buds of levels 17 and 26 (`moonflower-bud-edges.spec.ts`, #247, #262) have tests of their own.
@@ -181,8 +187,10 @@ need or preference for reduced motion": scaling, spinning, depth effects, multi-
   or zoom on a loss, no confetti, no spinning stars, no ambient loops (water, bobbing, twinkling, pulsing hint
   marks); the cards fade instead of sliding or swelling. The puzzle's own moves still play (a boat crossing).
   Code: `packages/fx/src/reducedMotion.ts`. Test: `e2e/tests/reduced-motion.spec.ts`, which compares two pictures
-  of every level a second apart (at most 0.2% of pixels may differ) and every loss's camera; every level is won by
-  taps with the setting on in the real-tap run.
+  of every level a second apart (at most 0.2% of pixels may differ), watches the camera from the page's first frame
+  for a fly-in, and checks every loss's camera; every level is won by taps with the setting on in the real-tap run.
+  Endless Jugs is held to the same (its first riddle and the next, Hint's gold button, the scene behind its win
+  card), also at the iPad's size.
 - In the built iPhone app on the simulator (26 November), the web view reported the setting correctly, followed a
   change without a restart, and six levels and the map held still (0.0% of pixels changed).
 - Limits: not yet seen on a real device (`how-to/check-reduce-motion-on-device.md` in the project files).
