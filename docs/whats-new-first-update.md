@@ -1,10 +1,10 @@
 # What's New for the first update
 
 The text for the App Store's "What's New in This Version" field when the first update (the first version after 1.0)
-is sent. It covers every pull request merged into `claude/first-update` up to #278, at head `a2f7484`
+is sent. It covers every pull request merged into `claude/first-update` up to #274, at head `5cfd2c2`
 (12 December 2026). Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (2,665 characters)
+## The text (2,807 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
@@ -38,10 +38,11 @@ COLOURS
 • Not by colour alone: level 11's Cast off button says when a crew can't go, the frogs in levels 13 and 23 are named by their flowers and crowns, and level 10's hints name each cog by its number.
 • Levels 17 and 26: a path that would wake the toad shows little crosses, not dots of another colour.
 
-VOICEOVER
+VOICEOVER AND VOICE CONTROL
 • VoiceOver keeps your place when you close a hint or skip level 1's guide, and back on the map it lands on the level you just left.
 • Each hint names its move in the words of that move's button in the moves list.
-• Clearer spoken words: litres said in full, level 9's lantern clock, level 11's Cast off button naming each rider, and no emoji read out by name.
+• Clearer spoken words: litres said in full, level 9's lantern clock, level 11's Cast off button saying which son or daughter is aboard, and no emoji read out by name.
+• For Voice Control: every button with words on it now has a spoken name that starts with those words.
 
 Happy puzzling!
 ```
@@ -92,7 +93,8 @@ heard under real VoiceOver (each pull request says what it ran).
 | Crosses for the toad's path | #265 | In levels 17 and 26 the look-ahead path that wakes the toad was pink against lilac; it is now small dark-edged crosses against round dots, and the rules card's tip says so |
 | VoiceOver keeps your place | #268, #269 | After a hint's Close the focus goes to Hint; after Back to levels it goes to the card of the level just left (also Endless Jugs and About); after Skip on level 1's guide it goes to Rules |
 | Each hint names its button | #267 | In 20 levels the hint's words matched no button of the moves list; now every hint names exactly one button, in that button's words |
-| Clearer spoken words | #266, #271, #263 | Litres in full (the rules cards of levels 3, 8 and Endless Jugs also show "litre"); level 9's lantern clock read as a time; emoji no longer read by name; level 11's Cast off names "First daughter and Second daughter" rather than "Daughter and Daughter" |
+| Clearer spoken words | #266, #271, #263, #274 | Litres in full (the rules cards of levels 3, 8 and Endless Jugs also show "litre"); level 9's lantern clock read as a time; emoji no longer read by name. Level 11's Cast off used to say "Cast off, Son and Guard" whichever son rode; it now says its shown words and, where only one of two sons or daughters is aboard, which one: "Cast off, Son + Guard (the first son)"; two daughters stay "Daughter + Daughter" |
+| For Voice Control | #274 | Every control that shows words now has a spoken name that starts with exactly those words, so the name holds what a player sees (for example level 5's dimmed button "Pick 1 or 2 explorers first, then cross", level 7's "Fly over, Mr Coral + Mrs Coral", About's "Levels, back to the map"); a test checks it on every screen of every level. Checked in a test browser's accessibility tree, not under real Voice Control, and Apple doesn't document how Voice Control matches names, so the line says only what changed |
 
 ## Left out on purpose
 
@@ -105,12 +107,12 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Not in yet
 
-Open pull requests into `claude/first-update`, not merged at `a2f7484`, and not in the text: #274 (Voice Control: every
-control's spoken name holds the words it shows) and #277 (the words over the 3D scenes grow with the text size). Other
-fixes are still being made (hint notes on iPad, level 26's buds on iPad). Add a line for each only once it merges.
+Open pull requests into `claude/first-update`, not merged at `5cfd2c2`, and not in the text: #277 (the words over the 3D
+scenes grow with the text size). Other fixes are still being made (hint notes on iPad, level 26's buds on iPad). Add a
+line for each only once it merges.
 
 ## Before pasting
 
 - If any fix is taken out of the update, cut its words from its line.
 - If the update's own look on a real device finds a line untrue, cut it.
-- If anything merges into `claude/first-update` after `a2f7484`, this text needs one more look.
+- If anything merges into `claude/first-update` after `5cfd2c2`, this text needs one more look.
