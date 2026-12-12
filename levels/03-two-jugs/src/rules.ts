@@ -81,8 +81,8 @@ export function makeRules({ capacity, goal }: JugSpec): RiddleRules<State, Move>
 
     // The hint's words, and the moves list's button names (which fall back to these): one name for one move, so a
     // VoiceOver player who hears the hint finds its button by ear. "Litre", not "L", which VoiceOver reads as a
-    // letter; and none starts like the scene's own buttons over a held jug ("Fill at pump", "Pour into the 5 litre
-    // jug", "Empty in river").
+    // letter; and none starts like the scene's own buttons over a held jug ("Fill at pump", "Pour into 5 L, the 5
+    // litre jug", "Empty in river").
     describeMove(m) {
       const name = (j: JugId) => `the ${capacity[j]} litre jug`;
       if (m.kind === 'fill') return `Fill ${name(m.jug)}`;
