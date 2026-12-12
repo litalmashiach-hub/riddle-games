@@ -148,11 +148,21 @@ async function cameraMoves(page: Page): Promise<{ frames: number; spanMs: number
 const CUTS_WITHIN_MS = 500;
 const CUTS_WITHIN = 1;
 
-/** No fly-in: the camera cut to its view, and did not travel there. */
-function expectNoFlyIn(seen: { frames: number; spanMs: number; farthest: number }, what: string) {
+/**
+ * Endless Jugs' scene has no controls that settle its view a frame later, as levels 8 and 10 have: the camera cuts to its
+ * view in one move and stands there (measured on 12 Dec 2026: at both sizes, the first frame the rig draws is at the
+ * view, to the millimetre). So a riddle may move the camera once at most, and stand no farther than this from its view
+ * after its first cut. A slow drift into place drawn in software can show only one or two frames of its 1.6 s, the
+ * first frame being late; each frame it shows is a second move.
+ */
+const ENDLESS_CUTS = { moves: 1, within: 0.05 };
+
+/** No fly-in: the camera cut to its view, and did not travel there. `moves`: the most moves it may make in all. */
+function expectNoFlyIn(seen: { frames: number; spanMs: number; farthest: number }, what: string, { moves = Infinity, within = CUTS_WITHIN }: { moves?: number; within?: number } = {}) {
   const how = `${seen.frames} frames moved the camera, over ${seen.spanMs} ms, from at most ${seen.farthest.toFixed(2)} units off its view`;
-  expect(seen.farthest, `${what}: how far from its view the camera stood after its first cut (${how})`).toBeLessThanOrEqual(CUTS_WITHIN);
+  expect(seen.farthest, `${what}: how far from its view the camera stood after its first cut (${how})`).toBeLessThanOrEqual(within);
   expect(seen.spanMs, `${what}: time from the camera's first move to its last (${how})`).toBeLessThanOrEqual(CUTS_WITHIN_MS);
+  expect(seen.frames, `${what}: how many times the camera moved (${how})`).toBeLessThanOrEqual(moves);
 }
 
 const cameraAt = (page: Page) =>
@@ -281,7 +291,7 @@ test.describe('with Reduce Motion on', () => {
       });
 
       test('riddle 1: no fly-in, and the scene holds still', async ({ page }) => {
-        expectNoFlyIn(await openEndless(page), 'while riddle 1 opens');
+        expectNoFlyIn(await openEndless(page), 'while riddle 1 opens', ENDLESS_CUTS);
         const first = await cameraAt(page);
         await page.waitForTimeout(1500);
         const share = await changedShare(page);
@@ -325,7 +335,7 @@ test.describe('with Reduce Motion on', () => {
         await page.getByRole('button', { name: 'Next riddle' }).tap();
         const seen = await cameraMoves(page);
         await passRiddleCard(page, 2);
-        expectNoFlyIn(seen, 'while riddle 2 opens');
+        expectNoFlyIn(seen, 'while riddle 2 opens', ENDLESS_CUTS);
         await page.waitForTimeout(1500);
         expect(await changedShare(page), `share of riddle 2's scene that changed in a second (at most ${STILL})`).toBeLessThanOrEqual(STILL);
       });
