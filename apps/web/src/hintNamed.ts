@@ -159,9 +159,25 @@ export function namedBoxes(stage: StageView, names: PlaceName[], board = false):
     const box = pageBox(points, world, camera, page);
     if (box) out.push(box);
   });
-  // The board as measured (`boardBoxes`), where it is asked for and the level gives no pieces of its own.
-  if (board && !out.some((b) => b.spare)) out.push(...boardBoxes(stage));
-  return out;
+  // The board as measured (`boardBoxes`), where it is asked for: beside the pieces a level gives itself, if any. Those
+  // stood in for what the player taps and fell short of it: level 22's pancakes take taps a little past their drum,
+  // and on an iPad the words stood over those edges. A piece of the level's that a measured one already holds
+  // (`heldBy`) is left out, so that no piece counts twice in what the toast hides (hintPlace.ts `coverOf`).
+  if (!board) return out;
+  const measured = boardBoxes(stage);
+  return [...out.filter((b) => !b.spare || !measured.some((m) => heldBy(b, m))), ...measured];
+}
+
+/** How much of a piece a measured box must hold for that box to stand for it (`namedBoxes`). */
+export const HELD_SHARE = 0.8;
+
+/** True when `m` holds at least `HELD_SHARE` of `b`: the same piece, measured (a pancake's drum and its tap pad, a label's card). */
+export function heldBy(b: Box, m: Box): boolean {
+  const area = (b.right - b.left) * (b.bottom - b.top);
+  if (area <= 0) return true;
+  const w = Math.min(b.right, m.right) - Math.max(b.left, m.left);
+  const h = Math.min(b.bottom, m.bottom) - Math.max(b.top, m.top);
+  return w > 0 && h > 0 && (w * h) / area >= HELD_SHARE;
 }
 
 /** A box that reaches over more of the page than this share is no piece but the ground the pieces stand on. */
@@ -212,7 +228,8 @@ const IDENTITY = new THREE.Matrix4();
  * At the largest text sizes on an iPhone the toast at the bottom lay over the board's front: the jug in level 3, the
  * ice hole in levels 15 and 24, the front crystals and their column numbers in 17 and 26, the islets in 20, both blue
  * crickets in 21, the stumps in 33. A level that says itself where its pieces are (a `HintSpare`, or labels that say
- * `spare`: levels 18, 22, 27, 29 and 34) keeps its own say: `namedBoxes` asks for these only where it found none.
+ * `spare`: levels 18, 22, 27, 29 and 34) has its board measured all the same, its own boxes counted with it: they fell
+ * short of what the player taps (level 22's pancakes on an iPad, level 34's burrows).
  *
  * So that the boxes hold still while nothing moves (the toast keeps its place while they do, hintPlace.ts `seatHolds`):
  * a mesh that has been seen to turn or swell counts as the ball round it, which a turn doesn't change; a thing inside

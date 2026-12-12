@@ -346,9 +346,50 @@ const laneSet = (...lists: Lane[][]) => {
   return out.sort((a, b) => b.right - b.left - (a.right - a.left) || a.left - b.left);
 };
 
-/** How much of `spares` the toast `own`, placed as `p`, lies over, in square pixels. Its slide in and out is left out. */
-const coverOf = (own: Box, p: { lift: number; shift: number }, spares: Box[]) =>
-  covered({ left: own.left + p.shift, right: own.right + p.shift, top: own.top - p.lift, bottom: own.bottom - HINT_SLIDE - p.lift }, spares);
+/**
+ * How much of `spares` the toast `own`, placed as `p`, hides: for each piece, the share of it the toast lies over,
+ * added up (a piece hidden whole counts 1). Its slide in and out is left out. Counted by share, not by square pixels:
+ * a board that fills an iPad's screen (level 15's ice at 1024 by 768) is one piece, and in square pixels a sliver of
+ * its rim weighed more than half of each of the arrows the player taps to slide, so the least-covering place was
+ * the smallest words laid over the arrows.
+ */
+export const coverOf = (own: Box, p: { lift: number; shift: number }, spares: Box[]) => {
+  const at = { left: own.left + p.shift, right: own.right + p.shift, top: own.top - p.lift, bottom: own.bottom - HINT_SLIDE - p.lift };
+  return spares.reduce((sum, b) => {
+    const area = (b.right - b.left) * (b.bottom - b.top);
+    return area > 0 ? sum + covered(at, [b]) / area : sum;
+  }, 0);
+};
+
+/** Two covers closer than this (a thousandth of one piece) are the same: of equals, the place found first is kept. */
+const COVER_SAME = 0.001;
+
+/**
+ * How much less smaller words must hide, in shares of a piece (`coverOf`), to be taken over larger ones where no place
+ * is clear: a tenth of a piece. Else the words keep the larger size the player chose, as where a place is clear.
+ * On an iPad the words over the rim of level 15's ice hid 6 % of it at the largest size and 2 % at half that size;
+ * the half size read worse and freed nothing the player taps.
+ */
+export const COVER_WORTH = 0.1;
+
+/**
+ * How many pieces one thing the hint names weighs, in `worseThan`: the hint is about it, so the place round the
+ * buttons is kept over part of it only where the place clear of it hides several pieces more.
+ */
+export const NAME_WEIGHT = 4;
+
+/**
+ * True when `least`, the place that covers the least of `spares` of those clear of what the toast never covers
+ * (`seatLeast`), covers more of them than `before`, the place round the buttons alone, with what `before` hides of
+ * `names` (what the hint names) counted `NAME_WEIGHT` times over: there the toast keeps that place, as it did before
+ * the pieces counted. In an iPad's smallest window (486 by 375) the place at the bottom lay over the very edge of the
+ * gold mark on the cricket the hint names, and the place clear of it was lifted beside the board over its back row:
+ * level 21's long hints hid half of three toadstools there, against a corner of the front row at the bottom. In level
+ * 29 the place at the bottom hid a third of the named cricket's box and 2.5 pieces; the lifted one, 6.8 pieces. A
+ * place round the buttons that lies over a whole named thing is kept only against more than `NAME_WEIGHT` pieces.
+ */
+export const worseThan = (least: Seat, before: Seat, spares: Box[], names: Box[] = []) =>
+  coverOf(least.own, least, spares) > coverOf(before.own, before, spares) + NAME_WEIGHT * coverOf(before.own, before, names) + COVER_SAME;
 
 /**
  * A place for the toast where a level asks it to keep off pieces its words don't name (`HintSpare`: the stack of
@@ -367,9 +408,12 @@ const coverOf = (own: Box, p: { lift: number; shift: number }, spares: Box[]) =>
  *    over them), or between two of those (a corner control and the pieces, at the bottom). Larger words
  *    beside the pieces read better than small ones under them: the player chose that size.
  * 2. Where none is clear of the pieces: the place, clear of all of `hard`, that covers the least of them (`seatLeast`).
- *    `low`, for the board as measured (hintNamed.ts, `boardBoxes`): only at the bottom, where the toast belongs.
- *    Lifted, the place that covers the least of a board that fills an iPad's screen lay over its middle (level 15's
- *    ice at 1024 by 768), where the play is; at the bottom it covers the board's near rim at most.
+ *    `low`, for the board as measured (hintNamed.ts, `boardBoxes`): in its whole room only at the bottom, where the
+ *    toast belongs; lifted only in a lane. Lifted in its whole room, the place that covers the least of a board that
+ *    fills an iPad's screen lay over its middle (level 15's ice at 1024 by 768), where the play is; at the bottom it
+ *    covers the board's near rim at most. Here the lanes
+ *    beside each piece count too, not only those beside the pieces as one block, and a cover is the share of each
+ *    piece hidden (`coverOf`): on an iPad the toast stands beside the arrows over the ice's rim, its words whole.
  *
  * Each layout is measured once (a measure lays the page out anew): the same size in the same lane is not measured
  * twice. Null where no place is clear even of `hard`: the caller then places the toast as it did before.
@@ -419,15 +463,20 @@ export function seatSpare(
     if (clear) return { at: clear, clear: true };
     if (s <= floor) break;
   }
-  const least = seatLeast(lay, size, floor, hard, spares, highest, lanes, gap, low);
+  // Where none is clear, the places beside each piece are looked at too, not only beside them all: at the bottom of
+  // a board that fills the screen, a lane beside the arrows hides only the board's rim (level 15 on an iPad).
+  const least = seatLeast(lay, size, floor, hard, spares, highest, (s) => laneSet(lanes(s), lanesBeside(spares, wide, gap, LANE_EMS * s)), gap, low);
   return least ? { at: least, clear: false } : null;
 }
 
 /**
  * Of the places `seatSpare` looks at, clear of all of `hard` and whole under `highest`, the one that covers the least
  * of `spares`: in its whole room or in one of `lanes` (at most `SPARE_LINES` lines there), at the bottom or lifted
- * over `hard`, at any size from `size` down to `floor`. Of equals, the one found first: the larger words, then the
- * whole room, then the bottom. `low`: at the bottom only. Null where none is clear of `hard`.
+ * over `hard`, at any size from `size` down to `floor`. A cover is the share of each piece the toast hides, added up
+ * (`coverOf`). Of equals, the one found first: the larger words, then the whole room, then the bottom. `low`: in its
+ * whole room at the bottom only, so that it is never lifted across the middle of the board; in a lane it may be
+ * lifted (level 29's long hints in an iPad's smallest window, beside the board over the Hint button). Null where none
+ * is clear of `hard`.
  */
 export function seatLeast(
   measure: (size: number, lane: Lane | null) => Laid,
@@ -446,11 +495,11 @@ export function seatLeast(
     for (const lane of [null, ...lanes(s)]) {
       const laid = measure(s, lane);
       if (lane && laid.lines > SPARE_LINES) continue;
-      for (const lift of new Set(low ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
+      for (const lift of new Set(low && !lane ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
         const p = { lift, shift: 0 };
         if (laid.own.top - lift < highest || !clearOf(laid.own, p, lane ? apart : hard)) continue;
         const cover = coverOf(laid.own, p, spares);
-        if (!best || cover < best.cover - 1) best = { seat: { size: s, lane, own: laid.own, ...p }, cover };
+        if (!best || cover < best.cover - (s < best.seat.size ? COVER_WORTH : COVER_SAME)) best = { seat: { size: s, lane, own: laid.own, ...p }, cover };
       }
     }
     if (s <= floor) break;
@@ -485,6 +534,13 @@ export function sideRoom(band: { top: number; bottom: number }, controls: Box[],
   }
   return room;
 }
+
+/**
+ * True when `control` stands wholly below `foot`, the bottom of the toast's own place: the toast never goes lower
+ * than that, so the place it keeps clear of needn't hold it (the play screen's controls in one row under the toast,
+ * on an iPad). Its slide in and out passes over the control's top, as at every size.
+ */
+export const underFoot = (control: Box, foot: number) => control.top >= foot - 0.5;
 
 const seen = (e: Element) => {
   const r = e.getBoundingClientRect();
@@ -734,8 +790,13 @@ export function useLiftClear(
         // screen's safe edges, where those controls end (the bottom bar's padding): they are things it never covers,
         // kept apart from by the gap its room keeps from them at its sides. Each as the player sees it: the glass
         // panel round Undo, Redo and Restart, not the buttons in it, so a lane beside it keeps the gap from the panel.
+        // Only those beside the toast's own row or above its foot: on an iPad the controls stand in one row across the
+        // middle, under the toast, and the toast is laid out just above them. It never sits lower than its own place, so
+        // it can't cover them; only its slide in passes over their top, as it always has. Counted, they barred every
+        // place at the bottom (`seatLeast`'s `low`), and the toast fell back to its place round the buttons alone,
+        // over level 15's ice at 1024 by 768 (`underFoot`).
         const bar = spares.length ? controls?.current : null;
-        const corners = bar ? [...bar.children].filter(seen).map((c) => c.getBoundingClientRect()) : [];
+        const corners = bar ? [...bar.children].filter(seen).map((c) => c.getBoundingClientRect()).filter((c) => !underFoot(c, rows.bottom - HINT_SLIDE)) : [];
         const wide = (() => {
           if (!bar) return room;
           const r = bar.getBoundingClientRect();
@@ -784,9 +845,15 @@ export function useLiftClear(
               // A level's pieces first, where it gives them: a place clear of everything and of them too, else the one
               // that covers the least of them (`seatSpare`).
               const spared = spares.length ? seatSpare(lay, size, floor, [...minded, ...corners], spares, highest, room, wide, CLEAR_GAP, full, spares.some((b) => b.measured)) : null;
+              // Where none is clear of them, the place that covers the least of them is taken only where it covers less
+              // of them than the place round the buttons, what that place hides of what the hint names weighed in: else
+              // that place stays, as before they counted (`worseThan`).
+              const worse = !!spared && !spared.clear && worseThan(spared.at, placed, spares, names);
               // Clear of everything; else of everything named (a button is never covered to spare a readout, nor is
               // what the hint names); else, at the least, of Hint's own marks and numbers (`sparings`).
-              const found = spared
+              const found = worse
+                ? null
+                : spared
                 ? { at: spared.at, sparing: { given: true, readouts: true, spares: spared.clear ? ('clear' as const) : ('least' as const) } }
                 : firstSeat(sparings(names.length, own.length, readouts.length), (sp) => seatClear(lay, size, floor, sparedBy(sp), highest, room, CLEAR_GAP, full));
               seat = { avoid, at: found?.at ?? null, view, sought: performance.now(), sparing: found?.sparing ?? { given: true, readouts: true } };

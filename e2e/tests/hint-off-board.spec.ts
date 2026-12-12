@@ -27,9 +27,18 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  * - its words are no smaller than the standard size, and its ✕ still closes it with a tap.
  *
  * At the standard size the toast is placed as before (the board is asked for only while the words are grown), so
- * only the buttons, the screen and the ✕ are checked there. On an iPad the toast is one or two lines, and a board can
- * fill the screen (level 15's ice): where no place clears it, the toast stays at the bottom over its near rim
- * (hintPlace.ts, `seatLeast`'s `low`), and what it covers is written to the test's annotations, not failed.
+ * only the buttons, the screen and the ✕ are checked there.
+ *
+ * On an iPad the play screen's controls stand in one row under the toast, not in the corners. Counted as neighbours
+ * there, they barred every place at the bottom, and the toast fell back to its place round the buttons alone: over
+ * the arrows and the critter in level 15 and 24 at 1024 by 768. They are no longer counted where they stand wholly
+ * under the toast's own place (hintPlace.ts, `underFoot`), and the board is held to the same rule as on an iPhone.
+ * A board can fill an iPad's screen (level 15's ice): there no place clears it, and the toast takes the place that
+ * hides the least of each piece (hintPlace.ts, `coverOf`), beside the arrows over the ice's rim; `LEAST` says how much
+ * of the board it may cover there. What it covers wherever it covers anything is written to the test's annotations.
+ *
+ * Level 29 gives its own boxes round its toadstools (a `HintSpare`), which the toast keeps off; here its board is
+ * measured all the same, as every other level's, so the level's boxes are held to what the player taps.
  *
  * What is read here is the scene and the page as drawn: the file runs as it is against the game before the fix, and
  * fails there. Every cover along the way is gathered, so one run names them all, with a picture of the first under
@@ -37,18 +46,36 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  *
  * Runs on the three iPhone projects (667 by 375, 852 by 393, 956 by 440), each with its safe area, and on the
  * `iphone-landscape` project once more at two iPad sizes held sideways (1024 by 768, and 1366 by 1024 with its home
- * bar), set in the test.
+ * bar) and two of an iPad's resized windows (589 by 491 and 486 by 375, the smallest; their own controls at the top
+ * left, as ipad-window-controls.spec.ts sets them), set in the test.
  */
 
-/** The levels whose board the toast lay over at the largest text size (newcomer walk, 11 December). */
-const BOARD_LEVELS = [3, 15, 17, 20, 21, 24, 26, 33];
+/**
+ * The levels whose board the toast lay over at the largest text size (newcomer walk, 11 December), and level 29, whose
+ * long patch fills the screen down to the toast's row and which places its words by its own boxes.
+ */
+const BOARD_LEVELS = [3, 15, 17, 20, 21, 24, 26, 29, 33];
 
 /**
  * Where no place clears the whole board, at a screen's width: the most of it the toast may cover, as a share of the
- * board's own boxes. Level 21's long hints on a small iPhone: the patch spans the screen from the corner controls to
- * the Hint button, and its words, at the standard size, still reach the rim of a front toadstool's tap shape.
+ * board's own boxes. Each is a little over what the toast covers there along the whole win (11 December).
+ *
+ * - Level 21's long hints on a small iPhone (667) and in an iPad's smallest window (486): the patch spans the screen
+ *   from the corner controls to the Hint button, and its words, at the standard size, still reach the rim of a front
+ *   toadstool's tap shape (2 % at 667); in the window the patch fills it, and the words lie over a corner of the front
+ *   row (8 %, 18 % for the longest hint, as before the fix).
+ * - Levels 15 and 24 on an iPad (1024) and in its smallest window: the ice is a single piece that fills the screen
+ *   down to the toast's row; the toast stands beside the arrows over its near rim (up to 6 % of the board, all of it
+ *   the ice).
+ * - Level 29 in an iPad's smallest window: its patch fills the window, and where no place beside it is clear the
+ *   toast stays at the bottom over the front row (16 %, where it covered up to 24 % before the fix).
  */
-const LEAST: Record<number, Record<number, number>> = { 21: { 667: 0.05 } };
+const LEAST: Record<number, Record<number, number>> = {
+  15: { 1024: 0.065, 486: 0.06 },
+  21: { 667: 0.05, 486: 0.19 },
+  24: { 1024: 0.065, 486: 0.07 },
+  29: { 486: 0.17 },
+};
 
 /** The safe area that each screen gives the page held sideways (Dynamic Island on the left), in points. */
 const SAFE: Record<number, { left: number; right: number; bottom: number }> = {
@@ -59,11 +86,30 @@ const SAFE: Record<number, { left: number; right: number; bottom: number }> = {
   1366: { left: 0, right: 0, bottom: 20 },
 };
 
-/** The iPads, held sideways: played on the `iphone-landscape` project only, at sizes set here. */
+/** The iPads, held sideways, and two of their resized windows: played on the `iphone-landscape` project only, at sizes set here. */
 const IPADS = [
   { width: 1024, height: 768 },
   { width: 1366, height: 1024 },
+  { width: 589, height: 491, windowed: true },
+  { width: 486, height: 375, windowed: true },
 ];
+
+/** Where a resized iPad window's own controls end, as ipad-window-controls.spec.ts sets them. */
+const WINDOW_CONTROLS = { left: 64, top: 44 };
+
+/** Marks the page as the app does in a resized iPad window (docs/ios-app.md). Before `goto`. */
+async function asResizedWindow(page: Page) {
+  await page.addInitScript((c) => {
+    const mark = () => {
+      const r = document.documentElement;
+      r.setAttribute('data-windowed', '');
+      r.style.setProperty('--window-controls-left', `${c.left}px`);
+      r.style.setProperty('--window-controls-top', `${c.top}px`);
+    };
+    if (document.documentElement) mark();
+    else document.addEventListener('DOMContentLoaded', mark);
+  }, WINDOW_CONTROLS);
+}
 
 /** The standard size of the hint's words on a phone held sideways, in CSS pixels; on an iPad, the larger one. */
 const STANDARD_PX = 16;
@@ -243,10 +289,7 @@ const whereIs = (look: Look) => `toast at (${Math.round(look.toast.left)}, ${Mat
 
 /** Plays the level along the win that Hint leads to, Hint before each move, and fails with every cover and fault. */
 async function playOffBoard(page: Page, number: number, body: number, text: string) {
-  const phone = page.viewportSize()!.width < 1000;
-  // The board is checked on the iPhones: on an iPad a board can fill the screen (level 15's ice), and the toast,
-  // one or two lines there, stays at the bottom over its near rim. There what it covers is written to the report.
-  const grown = body > SYSTEM_BODY.standard && phone;
+  const grown = body > SYSTEM_BODY.standard;
   const least = LEAST[number]?.[page.viewportSize()!.width] ?? 0;
   const seen: string[] = [];
   const level = LEVELS.find((l) => l.number === number)!;
@@ -275,7 +318,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     expect(look.pieces, `before move ${step + 1}: the things that take a tap were found in the scene`).toBeGreaterThan(0);
     const when = `before move ${step + 1}, "${look.text}", ${whereIs(look)}`;
     if (grown && look.share > least) for (const c of look.covers) found.push(`${when}: covers ${c}`);
-    if (!phone && look.share > 0) seen.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, lifted ${await page.getByTestId('hint-toast').evaluate((p) => p.parentElement!.dataset.hintLift ?? '0')}`);
+    if (look.share > 0) seen.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, lifted ${await page.getByTestId('hint-toast').evaluate((p) => p.parentElement!.dataset.hintLift ?? '0')}`);
     if (grown && least && look.share > least) found.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, over the ${least * 100} % allowed here`);
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
@@ -291,7 +334,7 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     expect(move, `Hint gave a move before move ${step + 1}`).not.toBeNull();
     await playMove(page, move, step + 1);
   }
-  if (seen.length) test.info().annotations.push({ type: 'board under the hint (iPad)', description: seen.join('\n') });
+  if (seen.length) test.info().annotations.push({ type: 'board under the hint', description: seen.join('\n') });
   expect(hints, 'hints were taken').toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__riddle!.getState().status.kind), 'the hints led to the win').toBe('won');
   expect(found, `level ${number} at ${sizeOf(page)}, at the ${text} text size`).toEqual([]);
@@ -306,10 +349,11 @@ for (const number of BOARD_LEVELS) {
         await playOffBoard(page, number, t.body, t.name);
       });
       for (const ipad of IPADS) {
-        test(`level ${number} ${title} on an iPad, ${ipad.width} by ${ipad.height}`, async ({ page }) => {
+        test(`level ${number} ${title} on an iPad${ipad.windowed ? "'s resized window" : ''}, ${ipad.width} by ${ipad.height}`, async ({ page }) => {
           test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set to the iPad here');
           test.setTimeout(1_200_000);
-          await page.setViewportSize(ipad);
+          await page.setViewportSize({ width: ipad.width, height: ipad.height });
+          if (ipad.windowed) await asResizedWindow(page);
           await playOffBoard(page, number, t.body, t.name);
         });
       }

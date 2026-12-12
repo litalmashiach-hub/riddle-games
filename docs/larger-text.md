@@ -64,7 +64,10 @@ need another layout then. At the standard size every one of them is as before.
 - **Refused-tap notes** (`RefusalMark` in `packages/props`): the red "✕" note over a piece grows with the words,
   though it is laid over the 3D scene, as it is the only answer to a refused tap for a player who can't hear the
   blip. Grown, its words may take two lines. At any size it steps aside from Hint's marks, from every button
-  of the scene and the HUD, and from the hint's words, which are drawn above it (`refusalPlace.ts`).
+  of the scene and the HUD, and from the hint's words, which are drawn above it (`refusalPlace.ts`). A button with
+  a wider touch pad than it is drawn (the 44-point pad of `touch-44`, as on the hint's ✕) is kept clear of to its
+  whole pad (`touchPad`, read from the button's own style); a plain button, like level 9's time tags, to its
+  drawn size, so a narrow free band stays open.
 - **Hint and first-play guide, on taller screens:** they keep their gap to the bottom and top bars, which grow
   with the words.
 - **Hint, over a scene's own button:** grown, the toast is taller and can reach a button a level pins just above
@@ -170,13 +173,32 @@ need another layout then. At the standard size every one of them is as before.
   more than one and a half canvases out or behind the camera, is the ground or a river under everything and is left
   out (level 15's ice, under half of a small iPhone's screen, is the board and counts). So that the boxes hold still,
   a mesh seen to turn or swell (the turn track spinning round each of level 17's crystals) counts as the ball round it. A level
-  that says itself where its pieces are (a `HintSpare`, or labels that say `spare`: 18, 22, 27, 29 and 34) keeps its
-  own say. `seatSpare` then places the toast as for those levels: beside the board, a little smaller, or lifted; where no
-  place clears it all, the one at the bottom that covers least (`low`: lifted, the least covering place lay over the
-  middle of level 15's ice, which fills an iPad's screen) (level 21 on a 667 by 375 phone: its long hints at the standard size
-  under the patch, at most the rim of a front toadstool's tap shape). Where the place found round the buttons covers none
-  of the board, nothing moves. At the standard size the toast is one line at the bottom and is placed as before: the board
-  is asked for only while the words are grown. `e2e/tests/hint-off-board.spec.ts` checks it.
+  that says itself where its pieces are (a `HintSpare`, or labels that say `spare`: 18, 22, 27, 29 and 34) has its board
+  measured all the same, its own boxes counted with it: they fell short of what the player taps (level 22's pancakes
+  take taps a little past their drum). A level's own box that a measured box holds at least 80 % of is dropped
+  (`heldBy`, `HELD_SHARE`), so no piece counts twice (level 22's and 29's drums, level 34's number cards). `seatSpare` then places the toast as for those levels: beside the board, a little
+  smaller, or lifted; where no place clears it all, the one that hides the least of each piece, counted as a share of
+  that piece (`coverOf`), in its whole room or in a lane beside any one piece; its words shrink for it only where that
+  hides a tenth of a piece less (`COVER_WORTH`). In its whole room it stays at the bottom (`low`: lifted, the least
+  covering place lay over the middle of level 15's ice, which fills an iPad's screen); in a lane it may be lifted
+  (level 29's long hints in an iPad's smallest window, beside the patch over the Hint button). Where the place found
+  round the buttons covers none of the board, nothing moves. At the standard size the toast is one line at the bottom
+  and is placed as before: the board is asked for only while the words are grown.
+  **On an iPad** the play screen's controls stand in one row under the toast, not in its corners. Counted as neighbours
+  of its place, with the 20 points it springs in by, they barred every place at the bottom, and the toast fell back to
+  its place round the buttons alone: over the arrows and the otter in levels 15 and 24. Controls wholly under the
+  toast's own place are no longer counted (`underFoot`, `hintPlace.ts`): the toast never sits lower than that place.
+  Where no place clears a board that fills an iPad's screen (levels 15 and 24 at 1024 by 768), the toast stands beside
+  the arrows over the ice's rim, its words at their full size (up to 6 % of the board, all of it the ice). The place
+  that covers the least of the board is taken only where it covers less of it than the place round the buttons
+  plus four times what that place hides of a named thing (`worseThan`, `NAME_WEIGHT`), so a place round the buttons
+  over a named thing gives way unless the place clear of it hides much more of the board: in the smallest resized iPad window the place clear of the gold mark on level 21's named cricket was
+  lifted beside the board over its back row, and hid more there than the place at the bottom. Elsewhere no place
+  clears the board in level 21 on a 667 by 375 phone (its long hints at the standard size under the patch, the rim of
+  a front toadstool's tap shape, 2 %), and in that window, 486 by 375, where the boards of levels 15, 21, 24 and 29
+  fill it (up to 6 %, 18 %, 6 % and 16 %; level 29 often stands beside its patch there now, clear of it). The test's
+  `LEAST` holds each of them to that.
+  `e2e/tests/hint-off-board.spec.ts` checks it, on the three iPhones, on two iPads and in two resized iPad windows.
 - **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
   they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at
   least 44 by 44 points. Up to the largest ordinary size they keep their whole words; at the accessibility sizes each
@@ -224,10 +246,11 @@ need another layout then. At the standard size every one of them is as before.
   safe area, has words no smaller than the standard size, and closes with a tap on its ✕.
 - `e2e/tests/level-34-hint-off-numbers.spec.ts` does the same for level 34 at the same sizes: the toast, come to
   rest, covers no burrow number's card (read from the scene as drawn), named or not, and no button.
-- `e2e/tests/hint-off-board.spec.ts` plays levels 3, 15, 17, 20, 21, 24, 26 and 33 at the standard and the largest
-  text size, at the three iPhone sizes with their safe areas and at two iPad sizes (1024 by 768, 1366 by 1024), taking
-  Hint before each move of the win Hint leads to: at the largest size on an iPhone the toast, come to rest, covers no
-  thing that takes a tap and no number's card (read from the scene as drawn; level 21 at 667 by 375 at most 5 % of them), and at
+- `e2e/tests/hint-off-board.spec.ts` plays levels 3, 15, 17, 20, 21, 24, 26, 29 and 33 at the standard and the largest
+  text size, at the three iPhone sizes with their safe areas, at two iPad sizes (1024 by 768, 1366 by 1024) and in two
+  resized iPad windows (589 by 491, 486 by 375), taking Hint before each move of the win Hint leads to: at the largest
+  size the toast, come to rest, covers no thing that takes a tap and no number's card (read from the scene as drawn;
+  where no place clears the board, no more of it than the test's `LEAST` allows), and at
   both sizes no button, is whole on the screen under the top bar and inside the safe area, has words no smaller than the
   standard size, and closes with a tap on its ✕.
 - `e2e/tests/hint-names-in-view.spec.ts` plays every level at the largest size, at the three iPhone sizes with
