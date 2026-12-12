@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, Shake, easeInOut, COMPACT_FROM, grownPx, sfx, textGrowth, useSettings, useTextGrowth, tapPadRaycast, type Vec3 } from '@riddle/fx';
-import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HINT_LABEL_STYLE, HintRing, hudReader, pinAboveButtons, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal } from '@riddle/props';
+import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, pinAboveButtons, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -269,6 +269,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     // And off the shell's bars and buttons, the Cross button and the lantern clock: grown with the player's text
     // size, the labels of the five on a bank reached under the undo buttons and the clock on a small iPhone held sideways.
     for (const box of hud()) out.push({ box });
+    const toast = hintToastBox();
+    if (toast) out.push({ box: toast });
     for (const el of textGrowth() > 1 ? document.querySelectorAll('[data-cross-row] > div, [data-testid="lantern-clock"]') : []) {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && getComputedStyle(el).visibility !== 'hidden') out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });

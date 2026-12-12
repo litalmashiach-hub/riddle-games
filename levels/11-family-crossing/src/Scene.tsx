@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, DizzyStars, FocusCam, grownPx, Shake, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HINT_LABEL_STYLE, HintRing, hudReader, type Mood } from '@riddle/props';
+import { Bubble, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -300,6 +300,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         // Grown with the player's text size, the labels of the crowd on the bank reached under the top bar on a small
         // iPhone held sideways: they keep off the shell's bars and buttons too (none at the standard size).
         ...hud().map((box) => ({ box })),
+        ...[hintToastBox()].filter((box) => box !== null).map((box) => ({ box: box! })),
       ];
     },
     undefined,

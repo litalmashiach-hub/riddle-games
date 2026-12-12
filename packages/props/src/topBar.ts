@@ -96,6 +96,21 @@ export function hudBoxes(canvas: HTMLCanvasElement) {
 }
 
 /**
+ * The hint toast's box while it shows and the words are grown, for a level's label spreading: grown, the tags on a
+ * small iPhone reach the bottom of the screen, where the toast stands, and the toast could find no place clear of them
+ * all (level 5's at 667 by 375). The toast lifts off the scene's buttons, the tags among them; the tags keep off where
+ * it then stands, so the two settle apart. Null when there is none.
+ */
+export function hintToastBox(): Rect | null {
+  if (textGrowth() === 1) return null;
+  const toast = document.querySelector<HTMLElement>('[data-testid="hint-toast"]');
+  if (!toast) return null;
+  const r = toast.getBoundingClientRect();
+  if (r.width < 8 || r.height < 8 || getComputedStyle(toast).visibility === 'hidden') return null;
+  return { x: r.left, y: r.top, w: r.width, h: r.height };
+}
+
+/**
  * hudBoxes for a level's label spreading, which runs on every drawn frame: measured at most four times a second.
  * Only while the words are grown: at the standard size (and on the website) it gives none, and the labels are
  * placed exactly as they always were.

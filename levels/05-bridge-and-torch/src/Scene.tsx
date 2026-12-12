@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, COMPACT_FROM, easeInOut, grownPx, sfx, textGrowth, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, useTextGrowth, type Vec3 } from '@riddle/fx';
-import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HintRing, HUD_PANEL, pinGoButtonBottom, RefusalMark, hudReader, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
+import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HintRing, HUD_PANEL, pinGoButtonBottom, RefusalMark, hudReader, hintToastBox, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -180,6 +180,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     // the four on a bank reached under the undo buttons on a small iPhone held sideways.
     // Those take touches: where a label finds no room clear of everything, it keeps off them before the figures.
     for (const box of hud()) out.push({ box, hard: true });
+    const toast = hintToastBox();
+    if (toast) out.push({ box: toast, hard: true });
     const go = textGrowth() > 1 ? crossButtonEl.current?.getBoundingClientRect() : undefined;
     if (go && go.width > 0) out.push({ box: { x: go.left, y: go.top, w: go.width, h: go.height }, hard: true });
     return out;
