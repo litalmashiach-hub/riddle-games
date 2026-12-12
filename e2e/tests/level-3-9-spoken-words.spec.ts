@@ -8,8 +8,9 @@ import { expect, expectClean, passRulesCard, test } from './fixtures';
  *  - level 3 (and Endless Jugs, in the same scene): a refused tap's note ended in an emoji, which VoiceOver read by
  *    its name ("It's already empty! desert"). The emoji is still drawn, but only for the eye;
  *  - level 9: the Cross button, dimmed while nobody is picked, showed "Tap 1 or 2 travellers", words that were not
- *    in its spoken name ("Cross, pick 1 or 2 travellers first"), so a player who says what they see to Voice
- *    Control found no button. It now shows "Pick 1 or 2 travellers", as level 5's does.
+ *    in its spoken name, so a player who says what they see to Voice Control found no button. It now shows "Pick 1
+ *    or 2 travellers", as level 5's does, and its spoken name starts with them ("Pick 1 or 2 travellers first, then
+ *    cross"), as Voice Control on iOS needs (e2e/labelInName.ts).
  *
  * What VoiceOver reads is taken from the browser's own accessibility tree (Playwright's aria snapshot and
  * accessible name), not from the game's code.
@@ -59,26 +60,26 @@ test('level 3: a refused tap\'s note is read without its emoji', async ({ page, 
   await expectNote(page.getByText("It's already empty!"), "It's already empty!", `${where}, Empty on an empty jug`);
 
   await tapJug(page, 'small');
-  const pour = page.getByRole('button', { name: 'Pour into the 5 litre jug', exact: true });
+  const pour = page.getByRole('button', { name: 'Pour into 5 L, the 5 litre jug', exact: true });
   await expect(pour, `${where}: the small jug is held again`).toBeVisible();
   await pour.tap({ force: true });
   await expectNote(page.getByText('Nothing to pour!'), 'Nothing to pour!', `${where}, Pour from an empty jug`);
   expectClean(faults);
 });
 
-test('level 9: the dimmed Cross button\'s spoken name holds the words it shows', async ({ page, faults }) => {
+test('level 9: the dimmed Cross button\'s spoken name starts with the words it shows', async ({ page, faults }) => {
   const l = LEVELS.find((x) => x.number === 9)!;
   await page.goto(`?quality=low#/level/${l.id}`);
   await passRulesCard(page, l.title);
   const where = `level 9 at ${page.viewportSize()!.width} by ${page.viewportSize()!.height}`;
-  const cross = page.getByRole('button', { name: 'Cross, pick 1 or 2 travellers first', exact: true });
+  const cross = page.getByRole('button', { name: 'Pick 1 or 2 travellers first, then cross', exact: true });
   await expect(cross, `${where}: the Cross button with nobody picked`).toBeVisible();
   await expect(cross).toHaveAttribute('aria-disabled', 'true');
   const shown = (await cross.innerText()).trim();
   expect(shown, `${where}: the words on the button`).toBe('Pick 1 or 2 travellers');
-  // Label in name: the words on the screen are inside what VoiceOver says, so Voice Control finds the button by them.
+  // Label in name: what VoiceOver says starts with the words on the screen, so Voice Control finds the button by them.
   const name = await cross.evaluate((b) => b.getAttribute('aria-label') ?? '');
-  expect(name.toLowerCase(), `${where}: the spoken name holds the shown words`).toContain(shown.toLowerCase());
+  expect(name.toLowerCase().startsWith(shown.toLowerCase()), `${where}: the spoken name "${name}" starts with the shown words`).toBe(true);
   await expect(page.getByRole('button', { name: shown }), `${where}: found by the words it shows`).toHaveCount(1);
   expectClean(faults);
 });
