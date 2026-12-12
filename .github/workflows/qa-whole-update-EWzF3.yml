@@ -1,24 +1,25 @@
-name: QA whole first update 0830b6c as the iPhone app (test only, PA7Mb)
+name: QA whole first update 782a76f as the iPhone app (test only, EWzF3)
 
-# TEST ONLY, never for merging. Branch test/whole-update-PA7Mb: claude/first-update at 0830b6c (after #270 and #271), with the app-play test tools of test/newcomer-walk-WjoMN on top (e2e/app, the read-only test hooks for the app
+# TEST ONLY, never for merging. Branch test/whole-update-EWzF3: claude/first-update at 782a76f (after #272-#280), with the app-play test tools of test/newcomer-walk-WjoMN on top (e2e/app, the read-only test hooks for the app
 # build). Built unsigned as the iOS app for the simulator on a hosted Mac, then the levels of e2e/app/final-plan.json
 # played to a win by real touches (Appium with XCUITest), each with its loss round, win card, "Play again" and a look
 # at the hint. Jobs e to h set the simulator's text size to the largest before the app starts.
-# Results go to the branch test/whole-update-PA7Mb-out, one folder for each job. No signing, no secrets.
+# Results go to the branch test/whole-update-EWzF3-out, one folder for each job. No signing, no secrets.
+# Committed a second time: the first commit (09:13 UTC) started no run.
 
 on:
   push:
-    branches: ['test/whole-update-PA7Mb']
+    branches: ['test/whole-update-EWzF3']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-whole-update-PA7Mb-${{ github.sha }}
+  group: qa-whole-update-EWzF3-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/whole-update-PA7Mb-out
+  OUT_BRANCH: test/whole-update-EWzF3-out
 
 jobs:
   plan:
