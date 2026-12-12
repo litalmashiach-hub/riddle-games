@@ -24,14 +24,18 @@ The labels must describe the version players can download, so publish each one o
   #281), level 8's Reduce Motion fix (#230), and VoiceOver's focus and spoken-name fixes (#263, #266 to
   #269, #271).
 
-Save the draft with only the ticks the live version earns, and press Publish yourself: whether Publish sends a
-device's whole set at once, and whether a saved draft publishes by itself at release, is not confirmed from
-Apple's pages.
+Save the draft with only the ticks the live version earns, and press Publish yourself. Apple's
+[Manage Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/manage-accessibility-nutrition-labels/)
+page settles how publishing works: answers are given device by device, and Publish asks which devices to publish
+("Select each applicable device, then click Publish again"); it describes no way to publish one feature alone. It names only
+Publish as what publishes a saved draft ("Click Publish to publish your responses to the App Store"), and says
+nothing of a draft going live by itself at release. Who may publish, per that page: Account Holder, Admin,
+Finance, App Manager or Marketing.
 
 ## The answers, ready to copy
 
-In App Store Connect: the app, **Accessibility**, then one device at a time. Answer **Yes** to "Does your app
-support accessibility features on iPhone/iPad?" only once at least one feature below is ticked; then tick exactly
+In App Store Connect: the app, **App Accessibility** in the sidebar, then **Get Started**, then one device at a
+time. Answer **Yes** to "Does your app support accessibility features on iPhone/iPad?" only once at least one feature below is ticked; then tick exactly
 the features marked **Tick**.
 
 | Feature | iPhone | iPad | What would change a "Leave unticked" |
