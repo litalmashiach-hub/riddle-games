@@ -13,16 +13,35 @@ Apple says: "You can only publish support for devices that have a live version o
 they show on the store page within 24 hours, and can be changed at any time without a new build. A label claimed
 but not earned can draw App Review's request to change it (guideline 2.3).
 
+## When to publish
+
+The labels must describe the version players can download, so publish each one only once a live version earns it:
+
+- **With the launch version (1.0, pull request #204):** only Differentiate Without Color Alone, on iPhone and iPad.
+- **Only once the first update is live on the App Store** (not when it is submitted or approved): Sufficient
+  Contrast and Reduced Motion, and VoiceOver on each device where a level has been won with it on a real device.
+  The launch version lacks what they rest on: the bud and board-number contrast fixes (#247, #248, #262,
+  #281), level 8's Reduce Motion fix (#230), and VoiceOver's focus and spoken-name fixes (#263, #266 to
+  #269, #271).
+
+Save the draft with only the ticks the live version earns, and press Publish yourself. Apple's
+[Manage Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/manage-accessibility-nutrition-labels/)
+page settles how publishing works: answers are given device by device, and Publish asks which devices to publish
+("Select each applicable device, then click Publish again"); it describes no way to publish one feature alone. It names only
+Publish as what publishes a saved draft ("Click Publish to publish your responses to the App Store"), and says
+nothing of a draft going live by itself at release. Who may publish, per that page: Account Holder, Admin,
+Finance, App Manager or Marketing.
+
 ## The answers, ready to copy
 
-In App Store Connect: the app, **Accessibility**, then one device at a time. Answer **Yes** to "Does your app
-support accessibility features on iPhone/iPad?" only once at least one feature below is ticked; then tick exactly
+In App Store Connect: the app, **App Accessibility** in the sidebar, then **Get Started**, then one device at a
+time. Answer **Yes** to "Does your app support accessibility features on iPhone/iPad?" only once at least one feature below is ticked; then tick exactly
 the features marked **Tick**.
 
 | Feature | iPhone | iPad | What would change a "Leave unticked" |
 | --- | --- | --- | --- |
-| VoiceOver | Leave unticked for now | Leave unticked for now | Tick once someone has won a level with VoiceOver on a real iPhone, and on a real iPad (all 35 levels win by spoken buttons in tests) |
-| Voice Control | Leave unticked | Leave unticked | Spoken names that start with each button's visible words (in progress), and a visible way to reach the moves list, as the 3D scene's figures can't be named or numbered |
+| VoiceOver | Leave unticked for now | Leave unticked for now | Tick once someone has won a level with VoiceOver on a real iPhone, and on a real iPad (all 35 levels win by spoken buttons in tests), and only with the first update live |
+| Voice Control | Leave unticked | Leave unticked | Spoken names now start with each button's visible words (#274); still needed: a visible way to reach the moves list, as the 3D scene's figures can't be named or numbered |
 | Larger Text | Leave unticked | Leave unticked | The words drawn over the 3D scenes must grow too (name tags, readouts like level 5's torch clock, the scene's own buttons like level 1's "Row back") |
 | Dark Interface | Leave unticked | Leave unticked | The play screens are bright daytime scenes and there is no dark setting; a dark or night look for every level would be needed |
 | Differentiate Without Color Alone | **Tick** | **Tick** | – |
@@ -32,8 +51,8 @@ the features marked **Tick**.
 | Audio Descriptions | Leave unticked | Leave unticked | Nothing to describe: no video |
 
 So the first update earns **three on iPhone and three on iPad (Differentiate Without Color Alone, Sufficient
-Contrast, Reduced Motion)**, once the iPad contrast pull request is merged. VoiceOver is one device check away on
-both.
+Contrast, Reduced Motion)**, published once the first update is live (see "When to publish"). VoiceOver is one
+device check away on both.
 
 ## The common tasks
 
@@ -89,9 +108,9 @@ Apple: "Users should be able to complete all of the common tasks … using only 
 display", "activate all tappable or clickable elements on the screen", "Show numbers" and "Show names" must reach
 every interactive element, and labels should match the visible text.
 
-- Visible text and spoken names: today's VoiceOver fixes changed many spoken names; a separate change now adds a
-  test that each visible control's name holds its visible words, and fixes the gaps. Until it lands, this is
-  unchecked.
+- Visible text and spoken names: the VoiceOver fixes changed many spoken names; #274 adds a test that each visible
+  control's name holds its visible words, and fixes the gaps. That part holds; the scene's figures below still keep
+  the label unticked.
 - **The scene's figures:** most levels are played by tapping figures in the 3D scene (an animal to board the boat,
   a disc, a jug). These are drawn, not page elements, so "Show numbers" and "Show names" give them nothing to say.
   The moves list has a button for every move, but it is hidden from sight, so a Voice Control player can't see what
