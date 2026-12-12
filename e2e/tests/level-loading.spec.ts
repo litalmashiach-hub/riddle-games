@@ -119,7 +119,7 @@ test('the map opens from the first script alone, and then fetches the play scree
   // The map works: the About screen opens and closes, with the play screen's files still held back.
   await page.getByRole('button', { name: 'About and settings' }).tap();
   await expect(page.getByRole('heading', { name: 'About & settings' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await expect(mapTitle(page)).toBeVisible();
 
   // Then, unasked: the play screen, the 3D library, and the level the player is up to (level 1, with no stars yet).
@@ -345,7 +345,7 @@ test('a level whose code did not come keeps its unfinished moves when the player
   expect(await levelSave(page), 'the moves, kept on the device').toBe(saved);
   // About and back, and the map again: still kept.
   await page.getByRole('button', { name: 'About and settings' }).tap();
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await expect(mapTitle(page)).toBeVisible();
   expect(await levelSave(page)).toBe(saved);
 

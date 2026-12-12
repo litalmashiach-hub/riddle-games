@@ -25,7 +25,7 @@ const DECK_Y = 0.26;
 const RAFT_X = 2.5 - 1.22;
 const SLOTS: Record<string, { x: number; z: number }> = { guard: { x: 3.25, z: -1.55 }, thief: { x: 4.5, z: -1.7 }, sonA: { x: 3.2, z: 0.75 } };
 const HEIGHT: Record<string, number> = { guard: 1.38, thief: 1.08, sonA: 0.82 };
-const SPOKEN: Record<string, string> = { guard: 'Guard', thief: 'Thief', sonA: 'First son' };
+const SPOKEN: Record<string, string> = { guard: 'Guard', thief: 'Thief', sonA: 'Son, the first' };
 const NAME: Record<string, string> = { guard: 'Guard', thief: 'Thief', sonA: 'Son' };
 const slot = (p: string, side: Side): Vec3 => [sign(side) * SLOTS[p].x, QUAY_Y, SLOTS[p].z];
 const seat = (side: Side, i: number): Vec3 => [sign(side) * RAFT_X + sign(side) * (i === 0 ? 0.5 : -0.38), DECK_Y, 0.12];

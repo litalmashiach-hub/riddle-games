@@ -23,7 +23,7 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  */
 
 const level = LEVELS.find((l) => l.number === 11)!;
-const SPOKEN: Record<Person, string> = { father: 'Dad', mother: 'Mom', sonA: 'First son', sonB: 'Second son', daughterA: 'First daughter', daughterB: 'Second daughter', guard: 'Guard', thief: 'Thief' };
+const SPOKEN: Record<Person, string> = { father: 'Dad', mother: 'Mom', sonA: 'Son, the first', sonB: 'Son, the second', daughterA: 'Daughter, the first', daughterB: 'Daughter, the second', guard: 'Guard', thief: 'Thief' };
 /** Square pixels (4 for each point of the 2-pixel grid) by which a label may lie over the parasol or the raft, as tags-apart allows over a figure. */
 const STRAY = 48;
 
