@@ -100,7 +100,10 @@ The screen says "Riddle 4" where a level says "Level 4" (`noun`), and the win ca
     button and the greyed buttons show is said in words too (each jug's label, the goal's pill, Hint's words, a
     greyed move's reason when tapped). Hint is asked where two or more of the jug's buttons are live (a riddle's first
     hint is a Fill, with the jug's other buttons greyed): the named button must be drawn gold, and no other button
-    gold, with its ring or with its pulse; at both sideways iPhone sizes and at an iPad's smallest window.
+    gold, with its ring or with its pulse. The riddle's first hint, the Fill at the start, is checked on its own: its
+    button's own background must be gold (every colour of its gradient), as the greyed buttons beside it would make
+    it stand out without its gold, and no other button gold, with its ring or with its pulse. Both at both sideways
+    iPhone sizes and at an iPad's smallest window.
   - `e2e/tests/contrast.spec.ts`: the riddle at its start, Hint's words with the jug's buttons up and the jugs one
     move before the win, at the four sizes; the rules and win cards at one size, as the levels' cards are; and the
     map's card with the levels'.
