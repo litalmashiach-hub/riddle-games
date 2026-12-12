@@ -2,7 +2,7 @@
 
 App Store Connect asks each app which accessibility features it supports, device by device, and shows the answers on
 its store page. This file holds the answers for the first update (`claude/first-update` at `0830b6c`, 11 December
-2026; Sufficient Contrast on iPad judged again on 12 December, on the iPad contrast pull request based on `9380da8`),
+2026; Sufficient Contrast on iPad judged again on 12 December, on the iPad contrast pull request, based on `c76a18b`),
 judged by Apple's own criteria, with the evidence for each. Nothing has been entered in App Store Connect.
 
 Apple's rule for every feature: "To indicate support for an accessibility feature in the Accessibility Nutrition
@@ -249,7 +249,9 @@ On `claude/first-update` at `0830b6c` (11 December 2026), in this container (Chr
 
 ### Runs for the iPad contrast pull request (12 December 2026)
 
-On the iPad contrast branch, based on `claude/first-update` at `9380da8`, in this container:
+On the iPad contrast branch, in this container: the browser suites on its merge of `claude/first-update` at
+`9380da8`; typecheck, unit tests, build and level 33's play screens (its hint moved in #284) again on its merge of
+`c76a18b`, which added only that, test files and docs.
 
 - `pnpm typecheck`: pass. `pnpm test`: 1,739 passed, 1 skipped (124 files). `pnpm build` and `pnpm build:app`: pass.
 - The browser suites behind these answers (the files listed above, with `moonflower-bud-edges.spec.ts`,
