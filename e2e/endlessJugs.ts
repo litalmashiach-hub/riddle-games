@@ -128,6 +128,7 @@ export const jugButtons = (page: Page): Locator => page.locator('.jugs-act');
  */
 export async function hintedJugButton(page: Page, { live = 1 }: { live?: number } = {}): Promise<{ said: string; button: Locator }> {
   const hint = page.getByTestId('hint-spoken');
+  await watchFirstLooks(page);
   for (let moves = 0; ; moves++) {
     await page.waitForTimeout(1500);
     await page.getByRole('button', { name: 'Hint' }).filter({ visible: true }).tap();
@@ -167,25 +168,131 @@ function isGold(color: string): boolean {
 }
 
 /** How a button over a held jug is drawn, as the player sees it. */
-export type JugButtonLook = { name: string; live: boolean; gold: boolean; background: string; ring: string; pulse: string; moving: boolean };
+export type JugButtonLook = {
+  name: string;
+  live: boolean;
+  gold: boolean;
+  background: string;
+  ring: string;
+  pulse: string;
+  moving: boolean;
+  /** Each animation that runs now inside the button, on what it holds or on its ::before and ::after ("span: jugs-pulse"). */
+  inside: string[];
+  /**
+   * What dims or greys its colours, as the player sees them: a filter or an opacity below 1 on the button or on any box
+   * that holds it (opacities multiply down to the button), and a background colour that lets the scene through. None: [].
+   */
+  veils: string[];
+};
+
+/** What the page reads of one button: `JugButtonLook` before its colours are judged. */
+type RawJugLook = Omit<JugButtonLook, 'gold' | 'background' | 'veils'> & { image: string; color: string; holders: string[] };
+
+/**
+ * Puts `window.__jugLook`, the reader of one button's look, in the page, once per page load, so that `jugButtonLooks`
+ * and the first-look watch (`watchFirstLooks`) read alike.
+ */
+async function defineJugLook(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __jugLook?: (b: Element) => unknown };
+    if (w.__jugLook) return;
+    w.__jugLook = (b: Element) => {
+      const st = getComputedStyle(b);
+      const own = (a: Animation) => {
+        const e = a.effect as KeyframeEffect | null;
+        return e?.target === b && !e.pseudoElement;
+      };
+      const running = b.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+      const inside = running.filter((a) => !own(a)).map((a) => {
+        const e = a.effect as KeyframeEffect | null;
+        const where = e?.target ? `${e.target.tagName.toLowerCase()}${e.pseudoElement ?? ''}` : 'no element';
+        return `${where}: ${(a as CSSAnimation).animationName ?? (a.id || 'a script animation')}`;
+      });
+      // Filters and opacities, on the button and on every box that holds it, up to the page itself.
+      const holders: string[] = [];
+      let opacity = 1;
+      for (let e: Element | null = b; e; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        const who = e === b ? 'the button' : `a box that holds it (${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? `.${e.className.trim().split(/\s+/).join('.')}` : ''})`;
+        if (s.filter !== 'none') holders.push(`filter on ${who}: ${s.filter}`);
+        if (Number(s.opacity) !== 1) holders.push(`opacity on ${who}: ${s.opacity}`);
+        opacity *= Number(s.opacity);
+      }
+      if (opacity !== 1) holders.push(`drawn at ${Math.round(opacity * 1000) / 1000} opacity in all`);
+      return {
+        name: b.getAttribute('aria-label') ?? '',
+        live: b.getAttribute('aria-disabled') !== 'true',
+        image: st.backgroundImage,
+        color: st.backgroundColor,
+        ring: st.borderTopColor,
+        pulse: st.animationName,
+        moving: running.some(own),
+        inside,
+        holders,
+      };
+    };
+  });
+}
+
+/** A CSS colour's alpha: 1 for `rgb(…)`. */
+const alphaOf = (color: string) => {
+  const n = color.match(/[\d.]+/g)?.map(Number) ?? [];
+  return n.length > 3 ? n[3] : 1;
+};
+
+function judgeLook({ image, color, holders, ...rest }: RawJugLook): JugButtonLook {
+  const stops = image === 'none' ? [] : (image.match(/rgba?\([^)]*\)/g) ?? []);
+  const gold = stops.length ? stops.every(isGold) : isGold(color);
+  const clear = (stops.length ? stops : [color]).filter((c) => alphaOf(c) < 1);
+  const veils = [...holders, ...(clear.length ? [`a background that lets the scene through: ${clear.join(', ')}`] : [])];
+  return { ...rest, gold, background: image === 'none' ? color : image, veils };
+}
 
 /**
  * How each button over the held jug is drawn. `gold`: its background is gold, every colour of its gradient (or its
  * plain colour when it has no gradient). `ring` is its border's colour, and `pulse` its animation's name ("none" if
  * it has none). `moving`: an animation runs on the button itself now, by CSS or by script, whatever its name (with
- * Reduce Motion on, the page's rule runs each CSS animation once, at once, so none runs on).
+ * Reduce Motion on, the page's rule runs each CSS animation once, at once, so none runs on). `inside`: the animations
+ * that run on what the button holds, and `veils`, what greys or fades its colours (see `JugButtonLook`).
  */
 export async function jugButtonLooks(page: Page): Promise<JugButtonLook[]> {
-  const raw = await jugButtons(page).evaluateAll((bs) =>
-    bs.map((b) => {
-      const st = getComputedStyle(b);
-      const moving = b.getAnimations().some((a) => a.playState === 'running');
-      return { name: b.getAttribute('aria-label') ?? '', live: b.getAttribute('aria-disabled') !== 'true', image: st.backgroundImage, color: st.backgroundColor, ring: st.borderTopColor, pulse: st.animationName, moving };
-    }),
-  );
-  return raw.map(({ name, live, image, color, ring, pulse, moving }) => {
-    const stops = image === 'none' ? [] : (image.match(/rgba?\([^)]*\)/g) ?? []);
-    const gold = stops.length ? stops.every(isGold) : isGold(color);
-    return { name, live, gold, background: image === 'none' ? color : image, ring, pulse, moving };
+  await defineJugLook(page);
+  const raw = await jugButtons(page).evaluateAll((bs) => bs.map((b) => (window as unknown as { __jugLook: (b: Element) => unknown }).__jugLook(b)));
+  return (raw as RawJugLook[]).map(judgeLook);
+}
+
+/**
+ * From now on, records how the buttons over a jug look the moment they are put on the page, in the same task that puts
+ * them there and before any frame draws them: the first look a player can see, however slowly the test reads after it.
+ * A read made after the button shows comes later on a slower page (at an iPad's size, drawn in software, a second or
+ * more after the buttons appear), so gold that comes a second late passes it; this does not depend on time at all.
+ */
+export async function watchFirstLooks(page: Page) {
+  await defineJugLook(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __jugLook: (b: Element) => unknown; __jugFirstLooks?: unknown[][] };
+    if (w.__jugFirstLooks) return;
+    const seen: unknown[][] = (w.__jugFirstLooks = []);
+    new MutationObserver((records) => {
+      const added = new Set<Element>();
+      for (const r of records)
+        for (const n of r.addedNodes) {
+          if (!(n instanceof Element)) continue;
+          if (n.matches('.jugs-act')) added.add(n);
+          n.querySelectorAll('.jugs-act').forEach((b) => added.add(b));
+        }
+      if (added.size) seen.push([...added].filter((b) => b.isConnected).map((b) => w.__jugLook(b)));
+    }).observe(document.documentElement, { childList: true, subtree: true });
   });
+}
+
+/**
+ * The look of the buttons over a jug as they were put on the page, the last time `name` was among them
+ * (`watchFirstLooks` must have run before they were).
+ */
+export async function firstJugButtonLooks(page: Page, name: string): Promise<JugButtonLook[]> {
+  const all = (await page.evaluate(() => (window as unknown as { __jugFirstLooks?: unknown[][] }).__jugFirstLooks ?? [])) as RawJugLook[][];
+  const last = all.filter((batch) => batch.some((l) => l.name === name)).at(-1);
+  expect(last, `"${name}" was seen as it was put on the page (${all.length} sets of buttons seen)`).toBeDefined();
+  return last!.map(judgeLook);
 }

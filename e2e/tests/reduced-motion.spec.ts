@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { lossCases } from '../loss-paths';
-import { ENDLESS_URL, hintedJugButton, jugButtonLooks, jugButtons, passRiddleCard, winRiddle } from '../endlessJugs';
+import { ENDLESS_URL, firstJugButtonLooks, hintedJugButton, jugButtonLooks, jugButtons, passRiddleCard, winRiddle } from '../endlessJugs';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 
@@ -305,12 +305,16 @@ test.describe('with Reduce Motion on', () => {
         // Held still is not faded: the hinted button is drawn gold, and no other is, at once and again six seconds on,
         // after the pictures (a fade by transition, which the page's Reduce Motion rule keeps, would show here).
         const named = (await gold.getAttribute('aria-label'))!;
+        // Gold greyed by a filter, or faded by opacity on the button or a box that holds it, is no gold. The first look
+        // is the buttons' as they were put on the page: gold from the first frame, however slowly this test reads.
         const expectGold = async (when: string) => {
-          const looks = await jugButtonLooks(page);
+          const looks = when === 'as it was put on the page' ? await firstJugButtonLooks(page, named) : await jugButtonLooks(page);
           const seen = `the buttons over the jug, ${when}: ${JSON.stringify(looks)}`;
           expect(looks.find((l) => l.name === named)?.gold, `"${named}", the hinted move's button, is drawn gold, ${when} (${seen})`).toBe(true);
+          expect(looks.find((l) => l.name === named)?.veils, `what greys or fades the gold of "${named}", ${when} (${seen})`).toEqual([]);
           expect(looks.filter((l) => l.name !== named && l.gold).map((l) => l.name), `other buttons drawn gold, ${when} (${seen})`).toEqual([]);
         };
+        await expectGold('as it was put on the page');
         await expectGold('at once');
         const shown = Date.now();
         await page.waitForTimeout(600);
