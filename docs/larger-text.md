@@ -219,7 +219,7 @@ need another layout then. At the standard size every one of them is as before.
   - **Level 8's flask plaques:** they stand in the scene, so the whole plaque is drawn larger (its words twice as
     large, the plaque narrower against them), raised a little so it still sits above its flask, and Hint keeps off it
     at its grown size.
-  - **Level 12's scales:** at the accessibility sizes the panels take the two sides of the screen, so the coins keep the
+  - **Level 12's scales:** once the words grow at all, the panels take the two sides of the screen, so the coins keep the
     middle: on the left one column with the scales' line, the weighing ledger and the key to the coins' marks, which
     scrolls (fading at an edge that hides words) between the undo buttons and Hint; on the right the Weigh and Name the
     fake buttons, one above the other. The count on Weigh ("3 left") is left to its VoiceOver name and the ledger,

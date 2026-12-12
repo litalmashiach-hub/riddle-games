@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, COMPACT_FROM, easeInOut, grownPx, textGrowth, reducedMotion, seeded, sfx, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, grownPx, textGrowth, reducedMotion, seeded, sfx, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
 import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -376,7 +376,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
   // Grown to the accessibility text sizes, the panels take another layout (GROWN_CSS): the buttons alone in the right
   // column, the words above the ledger in the left one.
-  const grown = useTextGrowth() > COMPACT_FROM;
+  const grown = useTextGrowth() > GROWN_FROM;
   const controlsProps: ControlsProps = {
     used,
     left,
@@ -844,8 +844,12 @@ function Overlay({ children }: { children: ReactNode }) {
   return null;
 }
 
-/** The words are grown to the accessibility sizes: the panels take GROWN_CSS. */
-const grownNow = () => textGrowth() > COMPACT_FROM;
+/**
+ * From any growth of the words the panels take GROWN_CSS: already at the largest size without the accessibility sizes
+ * (1.35) the ledger as it stands reached down over the undo buttons on a 667 by 375 iPhone after the third weighing.
+ */
+const GROWN_FROM = 1;
+const grownNow = () => textGrowth() > GROWN_FROM;
 
 /** How often the corners' buttons are measured again, in milliseconds: they change only with the screen and the text size. */
 const CORNERS_MS = 250;
@@ -1021,7 +1025,7 @@ const CONTROLS_CSS = `
 }`;
 
 /**
- * Grown to the accessibility text sizes (COMPACT_FROM, docs/larger-text.md), the ledger's and the controls' words are
+ * Grown with the player's text size (GROWN_FROM, docs/larger-text.md), the ledger's and the controls' words are up to
  * twice their size, and the two panels as they stand left no room for the scene on a phone held sideways (on a 667 by
  * 375 iPhone they reached over both pans and under Hint). So then:
  * - The right column holds the buttons alone, one above the other, their words free to take two lines, and ends above
