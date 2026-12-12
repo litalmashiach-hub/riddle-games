@@ -209,7 +209,11 @@ need another layout then. At the standard size every one of them is as before.
     the Cross button before the other explorers' figures, so every button still takes a touch at its middle. Grown,
     the tags and these readouts also keep inside the screen's safe area (`safeInsets`), which the wider tags reached
     beside the Dynamic Island. While Hint's words show, the tags of levels 5, 9 and 11 keep off them too: on a small
-    iPhone the grown tags reached the bottom of the screen, where no place for the hint cleared them all.
+    iPhone the grown tags reached the bottom of the screen, where no place for the hint cleared them all. In level 11
+    the room a grown label keeps off a figure grows with the words (3 pixels at the standard size, 6 at the largest):
+    a figure is boxed flat, so a hat or an elbow reaches a little past its box, and along a label twice as long that
+    edge covered twice as much (on an iPad mini at the largest size, up to 72 square pixels of the thief's figure;
+    `e2e/tests/level-9-11-tags-apart.spec.ts` allows 48).
   - **Level 3's and Endless Jugs' amounts** ("0 / 5 L" over each jug): grown, each keeps its top where it stood and
     grows down toward its own jug. Grown about its middle, it reached up under the buttons over a held jug at 852 by
     393 (`e2e/tests/level-3-jug-buttons.spec.ts`).
