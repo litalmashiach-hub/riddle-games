@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintHalo, HintRing } from '@riddle/props';
+import { Bubble, HintHalo, HintRing, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Barge } from './Barge';
@@ -18,9 +18,6 @@ const personPad = tapPadRaycast();
 const bargePad = tapPadRaycast({ rank: 1 });
 /** The barge is a backdrop for taps (see tapBackdropRaycast in @riddle/fx): a tap beside someone on it still picks them, not the barge. */
 const bargeHits = tapBackdropRaycast();
-
-/** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
-const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
 
 const CROSS_MS = 2000;
 const HOP_MS = 520;
@@ -199,29 +196,25 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           </mesh>
         </Clickable>
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
+          <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
             <button
               onClick={sail}
               // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
               // and nothing between them, the "+" too (read "plus"), so a Voice Control player can say what they see.
               aria-label={`${state.boat === 'L' ? 'Sail across' : 'Sail back'}, ${groupLabel(loaded)}`}
               style={{
-                fontFamily: 'Fredoka, system-ui, sans-serif',
-                fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                ...GO_BUTTON_WORDS,
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded.length ? 'linear-gradient(#a7f3d0,#34d399)' : 'linear-gradient(#ffffff,#e5e7eb)',
                 color: '#1f2937',
                 boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.3)',
-                whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 opacity: loaded.length ? 1 : 0.85,
               }}
             >
-              {state.boat === 'L' ? 'Sail across ➜' : '⬅ Sail back'}
-              <span style={{ fontSize: 13, marginLeft: 6 }}>{groupLabel(loaded)}</span>
+              <span style={GO_BUTTON_MAIN}>{state.boat === 'L' ? 'Sail across ➜' : '⬅ Sail back'}</span>
+              <span style={goButtonMore()}>{groupLabel(loaded)}</span>
             </button>
           </Html>
         )}

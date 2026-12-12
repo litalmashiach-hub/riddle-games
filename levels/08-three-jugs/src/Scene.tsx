@@ -1,8 +1,8 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings } from '@riddle/fx';
-import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon } from '@riddle/props';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth } from '@riddle/fx';
+import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon, useHudClear } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
@@ -174,6 +174,7 @@ interface FlaskProps {
 
 function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, hintUp, disabled, onTap }: FlaskProps) {
   const high = useSettings((s) => s.quality) === 'high';
+  const plaque = plaqueSize(useTextGrowth());
   const mover = useRef<THREE.Group>(null);
   const tilter = useRef<THREE.Group>(null);
   const squash = useRef<THREE.Group>(null);
@@ -299,7 +300,7 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, h
           </>
         )}
         {/* The plaque, with its bob and its shadow: a box that holds still. */}
-        {hintUp && <HintNamed position={[0, 0.2, 0.98]} rotation={[-0.45, 0, 0]} size={[1.15, 0.52, 0.02]} />}
+        {hintUp && <HintNamed position={[0, plaque.y - 0.02, 0.98]} rotation={[-0.45, 0, 0]} size={[plaque.w + 0.054, plaque.h + 0.162, 0.02]} />}
       </group>
 
       {/* the flask: pivot is the mouth, so tipping pours from the lip */}
@@ -361,11 +362,25 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, h
   );
 }
 
-/** A little floating plaque in front of each pedestal: "5 / 8 L". Drawn to a canvas, redrawn when the number changes. */
-/** A pill as wide and high as the plaque's own, larger by `grow` all round. */
-const pillGeometry = (grow: number) => {
-  const hw = 0.548 + grow;
-  const hh = 0.179 + grow;
+/**
+ * The plaque's size and place, which grow with the player's text size setting (docs/larger-text.md): its words are
+ * how full each flask is, the level's whole puzzle. Grown by `g`, the plaque is drawn `g` times as large in the
+ * scene, so its words are `g` times as large on the screen, and it stands on the same lower edge, growing up in front
+ * of its pedestal. It gives up the slack either side of its words (244 page pixels wide at the standard size, 164 at
+ * twice the size, which its words fill), so three plaques twice the size still stand apart (the flasks are 1.95 apart,
+ * a plaque at twice the size 1.48 wide).
+ */
+export function plaqueSize(g: number) {
+  const width = 244 - 80 * (g - 1);
+  // The pill drawn round it, in the scene's units: 1.096 by 0.358 at the standard size.
+  return { width, scale: 0.18 * g, w: 1.096 * (width / 244) * g, h: 0.358 * g, y: 0.22 + 0.18 * (g - 1) };
+}
+
+/** A pill as wide and high as the plaque's own (at growth `g`), larger by `grow` all round. */
+const pillGeometry = (grow: number, g = 1) => {
+  const size = plaqueSize(g);
+  const hw = size.w / 2 + grow;
+  const hh = size.h / 2 + grow;
   const s = new THREE.Shape();
   s.absarc(hw - hh, 0, hh, -Math.PI / 2, Math.PI / 2, false);
   s.absarc(-hw + hh, 0, hh, Math.PI / 2, (Math.PI * 3) / 2, false);
@@ -377,9 +392,9 @@ const pillGeometry = (grow: number) => {
  * on the pale table runs behind the plaque, and every flask stands on a gold base, so the plaque of the
  * flask to tap is marked too. A plaque filled with gold means "4 litres": this is a band, not a fill.
  */
-function PlaqueBand() {
+function PlaqueBand({ g }: { g: number }) {
   const ref = useRef<THREE.Group>(null);
-  const layers = useMemo(() => [{ grow: 0.105, color: HINT_EDGE }, { grow: 0.08, color: HINT_GOLD }, { grow: 0.022, color: HINT_EDGE }].map((l) => ({ ...l, geometry: pillGeometry(l.grow) })), []);
+  const layers = useMemo(() => [{ grow: 0.105, color: HINT_EDGE }, { grow: 0.08, color: HINT_GOLD }, { grow: 0.022, color: HINT_EDGE }].map((l) => ({ ...l, geometry: pillGeometry(l.grow, g) })), [g]);
   useFrame(({ clock }) => {
     const s = 1 + Math.sin(clock.elapsedTime * 5) * 0.03;
     ref.current?.scale.set(s, s, s);
@@ -401,6 +416,8 @@ function PlaqueBand() {
  * sky's bloom washed painted letters out to under 3 to 1, and page text stays crisp and is read by VoiceOver too.
  */
 function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number[]>; hinted: boolean }) {
+  const g = useTextGrowth();
+  const size = plaqueSize(g);
   const ref = useRef<THREE.Group>(null);
   const pill = useRef<HTMLDivElement>(null);
   const num = useRef<HTMLSpanElement>(null);
@@ -423,18 +440,18 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
       drawn.current = n;
       draw(n);
     }
-    if (ref.current) ref.current.position.y = 0.22 + Math.sin(clock.elapsedTime * 1.8 + f) * 0.025;
+    if (ref.current) ref.current.position.y = size.y + Math.sin(clock.elapsedTime * 1.8 + f) * 0.025;
   });
   return (
-    <group ref={ref} position={[0, 0.22, 0.98]} rotation-x={-0.45}>
-      {hinted && <PlaqueBand />}
+    <group ref={ref} position={[0, size.y, 0.98]} rotation-x={-0.45}>
+      {hinted && <PlaqueBand g={g} />}
       {/* 244 by 80 page pixels at this scale are 1.1 by 0.36 of the scene's units: the plaque the band is drawn round. */}
-      <Html transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+      <Html transform scale={size.scale} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
         <div
           ref={pill}
           role="img"
           style={{
-            width: 244,
+            width: size.width,
             height: 80,
             borderRadius: 40,
             display: 'flex',
@@ -533,6 +550,8 @@ function Stream({ anim, shown, winBlend }: { anim: MutableRefObject<Anim | null>
 
 export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const [selected, setSelected] = useState<Flask | null>(null);
+  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
+  const pourClear = useHudClear<HTMLDivElement>();
   const [burst, setBurst] = useState(0);
   const [note, setNote] = useState<{ f: Flask; text: string; tone: 'gold' | 'white' | 'red'; id: number } | null>(null);
   const anim = useRef<Anim | null>(null);
@@ -726,12 +745,14 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       )}
       {selected !== null && !busy && !over && (
-        <Html position={[X[selected], PEDESTAL + mouthH(selected) + 0.75, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[X[selected], PEDESTAL + mouthH(selected) + 0.75, 0]} calculatePosition={pourClear.place} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <div
+            ref={pourClear.ref}
             style={{
               fontFamily: 'Fredoka, system-ui, sans-serif',
               fontWeight: 700,
-              fontSize: 14,
+              // Grows with the player's text size setting (docs/larger-text.md).
+              fontSize: grownPx(14),
               color: '#1f2937',
               padding: '4px 12px',
               borderRadius: 999,

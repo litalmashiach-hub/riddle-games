@@ -16,3 +16,4 @@ export { restartView, restingPose, viewTurned, type OrbitLimits } from './focusV
 export * from './Sparkles';
 export * from './heldTaps';
 export * from './music';
+export * from './textGrow';

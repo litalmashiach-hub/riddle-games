@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, HUD_PANEL, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
+import { Burst, Clickable, COMPACT_FROM, easeInOut, grownPx, sfx, textGrowth, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, useTextGrowth, type Vec3 } from '@riddle/fx';
+import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HintRing, HUD_PANEL, pinGoButtonBottom, RefusalMark, hudReader, hintToastBox, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -167,12 +167,24 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // off the torch clock: mid-bridge, the walkers' labels would otherwise pass over the minutes the player watches.
   const getState = useThree((st) => st.get);
   const figurePoint = useMemo(() => new THREE.Vector3(), []);
+  const hud = useMemo(() => hudReader(canvasEl), [canvasEl]);
+  const compactClock = useTextGrowth() > COMPACT_FROM;
+  const crossButtonEl = useRef<HTMLButtonElement>(null);
   const spread = useLabelSpread(() => {
     const { camera, gl } = getState();
     const boxes = figureBoxes(groups.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
     const out: LabelObstacle[] = Object.entries(boxes).map(([id, f]) => ({ id, box: { x: f.left, y: f.top, w: f.right - f.left, h: f.bottom - f.top } }));
     const clock = clockPanel.current?.getBoundingClientRect();
     if (clock && clock.width > 0) out.push({ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } });
+    // And off the shell's bars and buttons, and the Cross button: grown with the player's text size, the labels of
+    // the four on a bank reached under the undo buttons on a small iPhone held sideways.
+    // Those take touches: where a label finds no room clear of everything, it keeps off them before the figures.
+    // At the standard size nothing reaches them, and the labels are placed as before.
+    for (const box of textGrowth() > 1 ? hud() : []) out.push({ box, hard: true });
+    const toast = hintToastBox();
+    if (toast) out.push({ box: toast, hard: true });
+    const go = textGrowth() > 1 ? crossButtonEl.current?.getBoundingClientRect() : undefined;
+    if (go && go.width > 0) out.push({ box: { x: go.left, y: go.top, w: go.width, h: go.height }, hard: true });
     return out;
   });
   // When the torch dies every explorer says something. Each bubble sits over its explorer's eyes, but where they
@@ -678,7 +690,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 style={{
                   fontFamily: FONT,
                   fontWeight: 700,
-                  fontSize: 12,
+                  // Grows with the player's text size setting (docs/larger-text.md): the minutes are what the level is solved by.
+                  fontSize: grownPx(12),
                   padding: '1px 8px',
                   borderRadius: 999,
                   whiteSpace: 'nowrap',
@@ -723,8 +736,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {/* Cross button, pinned just above the game's own buttons (over the chasm), so on a phone it
           never covers the torch clock or an explorer. */}
       {ready && !busy && !over && (
-        <Html calculatePosition={(_el, _cam, size) => [size.width / 2, size.height - 62 - size.height * 0.13]} zIndexRange={[5, 0]}>
+        <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
           <button
+            ref={crossButtonEl}
             onClick={go}
             // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
             // It starts with the words shown, so a Voice Control player who says them finds it, and adds after them
@@ -737,30 +751,27 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 : 'Pick 1 or 2 explorers first, then cross'
             }
             style={{
-              transform: 'translate(-50%, -50%)',
+              // Its words grow with the player's text size setting; pinned by its bottom edge, it grows up over the chasm.
+              ...GO_BUTTON_WORDS,
               fontFamily: FONT,
-              fontWeight: 700,
-              fontSize: 17,
-              padding: '8px 16px',
               borderRadius: 999,
               border: '2px solid rgba(255,255,255,.8)',
               background: picked.length ? 'linear-gradient(#ffe08a,#f4b03e)' : 'linear-gradient(#ffffff,#e8dccb)',
               color: '#1f2937',
               boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
-              whiteSpace: 'nowrap',
               cursor: picked.length ? 'pointer' : 'default',
               opacity: picked.length ? 1 : 0.85,
             }}
           >
             {picked.length ? (
               <>
-                {state.torch === 'L' ? 'Cross ➜' : '⬅ Cross back'}
-                <span style={{ opacity: 0.75, fontSize: 13, marginLeft: 6 }}>
+                <span style={GO_BUTTON_MAIN}>{state.torch === 'L' ? 'Cross ➜' : '⬅ Cross back'}</span>
+                <span style={goButtonMore(0.75)}>
                   {pickedMinutes} min{tooLong ? ' ⚠ too long' : ''}
                 </span>
               </>
             ) : (
-              <span style={{ fontSize: 14 }}>Pick 1 or 2 explorers</span>
+              <span style={{ ...GO_BUTTON_MAIN, fontSize: grownPx(14) }}>Pick 1 or 2 explorers</span>
             )}
           </button>
         </Html>
@@ -792,15 +803,21 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             borderRadius: 18,
             padding: '6px 14px 8px',
             minWidth: 190,
+            // Its own width: grown with the player's text size, its words are wider than the room drei's wrapper gives it.
+            width: 'max-content',
             textAlign: 'center',
             backdropFilter: 'blur(6px)',
             boxShadow: '0 8px 24px rgba(0,0,0,.3)',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase' }}>🔥 Torch time</div>
-          <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>
+          {/* Grown to the accessibility sizes, the clock gives up its heading and keeps the flame beside the minutes:
+              two lines of it took the middle of a small iPhone's sky, and the explorers' name labels found no room
+              above them. Its spoken name is the same. */}
+          {!compactClock && <div style={{ fontSize: grownPx(12), fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase' }}>🔥 Torch time</div>}
+          <div style={{ fontSize: grownPx(22), fontWeight: 700, lineHeight: 1.1 }}>
+            {compactClock && <span style={{ fontSize: grownPx(15) }}>🔥 </span>}
             <span ref={clockText}>0</span>
-            <span style={{ opacity: 0.85, fontSize: 15 }}> / {TORCH_MINUTES} min</span>
+            <span style={{ opacity: 0.85, fontSize: grownPx(15) }}> / {TORCH_MINUTES} min</span>
           </div>
           <div style={{ marginTop: 4, height: 7, borderRadius: 9, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
             <div ref={clockBar} style={{ height: '100%', width: '100%', borderRadius: 9 }} />

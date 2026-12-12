@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, comicWordReach, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, ComicWord, comicWordReach, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
 import { Bubble, HintRing, TOP_BAR_GAP, topBarReader } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -231,7 +231,8 @@ function SleepMeter({ taps }: { taps: number }) {
           backdropFilter: 'blur(6px)',
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 600,
-          fontSize: 13,
+          // Grows with the player's text size setting (docs/larger-text.md): the taps left are what loses the level.
+          fontSize: grownPx(13),
           color: '#f4f1ff',
           whiteSpace: 'nowrap',
           boxShadow: '0 6px 18px rgba(0,0,0,.35)',

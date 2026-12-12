@@ -1,4 +1,5 @@
 import { Html } from '@react-three/drei';
+import { grownPx } from '@riddle/fx';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -129,7 +130,8 @@ export function Bubble({
         borderRadius: 999,
         fontFamily: 'Fredoka, system-ui, sans-serif',
         fontWeight: 700,
-        fontSize: 20,
+        // Grows with the player's text size setting, as the shell's words do (docs/larger-text.md).
+        fontSize: grownPx(20),
         boxShadow: '0 6px 16px rgba(0,0,0,.3)',
         whiteSpace: 'nowrap',
         animation: 'riddle-pop .35s cubic-bezier(.34,1.56,.64,1)',

@@ -96,6 +96,20 @@ describe('spreadLabels', () => {
     const after = boxes.map((b, i) => ({ ...b, x: b.x + out[i].dx, y: b.y + out[i].dy }));
     expect(noneOverlap(after)).toBe(true);
   });
+  it('keeps off a button before the figures when no place clears both', () => {
+    // Figures fill the screen but its bottom left corner, where a button stands.
+    const bounds = { left: 0, top: 0, right: 300, bottom: 100 };
+    const tag = { x: 20, y: 70, w: 80, h: 20 };
+    const figures = { box: { x: 0, y: 0, w: 300, h: 60 } };
+    const more = { box: { x: 140, y: 60, w: 160, h: 40 } };
+    const button = { box: { x: 0, y: 64, w: 140, h: 36 }, hard: true };
+    const [out] = spreadLabels([tag], bounds, [], { obstacles: [figures, more, button] });
+    const after = { ...tag, x: tag.x + out.dx, y: tag.y + out.dy };
+    expect(overlap(after, button.box)).toBe(false);
+    // Without the mark, the button is let be with the figures, and the tag stays at its spot over it.
+    const [plain] = spreadLabels([tag], bounds, [], { obstacles: [figures, more, { box: button.box }] });
+    expect(plain).toEqual({ dx: 0, dy: 0 });
+  });
   it('keeps the labels 6 pixels from each other but only 3 from a figure, so a tag is not pushed onto its own head', () => {
     expect(LABEL_GAP).toBe(6);
     expect(OBSTACLE_GAP).toBe(3);

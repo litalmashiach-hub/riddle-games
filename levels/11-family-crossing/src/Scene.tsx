@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, DizzyStars, FocusCam, Shake, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HINT_LABEL_STYLE, HintRing, type Mood } from '@riddle/props';
+import { Burst, Clickable, DizzyStars, FocusCam, grownPx, Shake, textGrowth, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Bubble, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -310,6 +310,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // Where the raft is moored, and who stands on it, for the labels to keep off it (see `thingObstacles`).
   const moored = useRef({ at: raftX(state.raft), riders: [] as Person[] });
   moored.current = { at: raftX(state.raft), riders: loaded };
+  const canvasEl = useThree((st) => st.gl.domElement);
+  const hud = useMemo(() => hudReader(canvasEl), [canvasEl]);
   const spread = useLabelSpread(
     () => {
       const { camera, gl } = getThree();
@@ -317,6 +319,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       return [
         ...figureObstacles(figures.current, rest.current, camera, c, figurePoint),
         ...thingObstacles(figures.current, rest.current, moored.current.at, moored.current.riders, camera, c, figurePoint),
+        // Grown with the player's text size, the labels of the crowd on the bank reached under the top bar on a small
+        // iPhone held sideways: they keep off the shell's bars and buttons too (none at the standard size).
+        ...(textGrowth() > 1 ? hud() : []).map((box) => ({ box })),
+        ...[hintToastBox()].filter((box) => box !== null).map((box) => ({ box: box! })),
       ];
     },
     undefined,
@@ -463,7 +469,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 fontWeight: 700,
                 // Grows with the player's text size setting, as the shell's buttons and level 3's jug buttons do
                 // (--text-grow on <html>, apps/web/src/textSize.ts; 1 at the standard size and on the website).
-                fontSize: 'calc(17px * var(--text-grow, 1))',
+                fontSize: grownPx(17),
                 // Grown, a little less room above and below the words (8 points at the standard size, 4 at the
                 // largest), so the button ends above the hint's words at the bottom of a 667 by 375 iPhone.
                 padding: 'calc(8px - 4px * (var(--text-grow, 1) - 1)) 16px',
@@ -482,7 +488,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               }}
             >
               {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
-              <div style={{ opacity: 0.75, fontSize: 'calc(12px * var(--text-grow, 1))', fontWeight: 600 }}>
+              <div style={{ opacity: 0.75, fontSize: grownPx(12), fontWeight: 600 }}>
                 {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
                     tell blue from yellow, pink and gold look the same. A press still gives the reason. */}
                 {loaded.length === 0 ? 'tap people to board' : `${pending ? `✕ ${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`}
@@ -682,7 +688,8 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
             style={{
               fontFamily: 'Fredoka, system-ui, sans-serif',
               fontWeight: 700,
-              fontSize: 11,
+              // Grows with the player's text size setting (docs/larger-text.md): who is who is what the level is solved by.
+              fontSize: grownPx(11),
               letterSpacing: 0.3,
               padding: '1px 7px',
               borderRadius: 999,

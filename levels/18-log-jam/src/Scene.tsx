@@ -1,8 +1,8 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal, useHudClear } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
@@ -48,6 +48,8 @@ const DUCKLING_PARTY: Vec3[] = [
 
 export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const { pieces: PIECES, patience: PATIENCE, grid, reach } = useJam();
+  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
+  const grumpClear = useHudClear<HTMLDivElement>();
   const [selected, setSelected] = useState<number | null>(null);
   const [snap, setSnap] = useState(0);
   const [burst, setBurst] = useState(0);
@@ -329,8 +331,8 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
             <group position={[0.15, 0.23, 0]} rotation-y={Math.PI / 2} visible={!raftHidden}>
               <Dottie mood={won && !busy ? 'happy' : phase === 'huff' ? 'huff' : 'idle'} grump={over ? 0 : grump} scale={1.35} />
               {!over && left <= 12 && left > 0 && (
-                <Html position={[0, 1.45, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-                  <div style={pill(left <= 5)}>
+                <Html position={[0, 1.45, 0]} calculatePosition={grumpClear.place} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+                  <div ref={grumpClear.ref} style={pill(left <= 5)}>
                     {/* The huffing face is a picture only: VoiceOver reads the words alone. */}
                     {left <= 5 ? <><span aria-hidden="true">😤</span> {`${left} slide${left > 1 ? 's' : ''} left!`}</> : `Dottie is getting grumpy… ${left} left`}
                   </div>
@@ -369,7 +371,8 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
 const pill = (hot: boolean): React.CSSProperties => ({
   fontFamily: 'Fredoka, system-ui, sans-serif',
   fontWeight: 700,
-  fontSize: 14,
+  // Grows with the player's text size setting (docs/larger-text.md): the slides left are what loses the level.
+  fontSize: grownPx(14),
   padding: '4px 12px',
   borderRadius: 999,
   background: hot ? '#c8203f' : 'rgba(255,255,255,.92)',

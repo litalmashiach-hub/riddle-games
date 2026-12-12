@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, reducedMotion, seeded, sfx, useSettings, tapPadRaycast } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, grownPx, textGrowth, reducedMotion, seeded, sfx, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
 import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -374,6 +374,38 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const onPan = (i: number) =>
     left.includes(i) || right.includes(i) || (busy && lastMove?.kind === 'weigh' && (lastMove.left.includes(i) || lastMove.right.includes(i)));
 
+  // Grown to the accessibility text sizes, the panels take another layout (GROWN_CSS): the buttons alone in the right
+  // column, the words above the ledger in the left one.
+  const grown = useTextGrowth() > GROWN_FROM;
+  const controlsProps: ControlsProps = {
+    used,
+    left,
+    right,
+    accusing,
+    picked,
+    clues,
+    canWeigh,
+    onWeigh: weigh,
+    onClear: () => {
+      sfx.deselect();
+      setLeft([]);
+      setRight([]);
+    },
+    onAccuse: () => {
+      sfx.click();
+      setLeft([]);
+      setRight([]);
+      setPicked(null);
+      setAccusing(true);
+    },
+    onCancel: () => {
+      sfx.deselect();
+      setAccusing(false);
+      setPicked(null);
+    },
+    onVerdict: accuse,
+    onClues: () => setClues((c) => !c),
+  };
   return (
     <Shake trigger={shake}>
       <Vault high={high} doorOpen={doorOpen} blast={blast} />
@@ -432,38 +464,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {!over && (
         <Overlay>
           <style>{CONTROLS_CSS}</style>
-          <Ledger log={shown.log} />
-          {canAct && (
-            <Controls
-              used={used}
-              left={left}
-              right={right}
-              accusing={accusing}
-              picked={picked}
-              clues={clues}
-              canWeigh={canWeigh}
-              onWeigh={weigh}
-              onClear={() => {
-                sfx.deselect();
-                setLeft([]);
-                setRight([]);
-              }}
-              onAccuse={() => {
-                sfx.click();
-                setLeft([]);
-                setRight([]);
-                setPicked(null);
-                setAccusing(true);
-              }}
-              onCancel={() => {
-                sfx.deselect();
-                setAccusing(false);
-                setPicked(null);
-              }}
-              onVerdict={accuse}
-              onClues={() => setClues((c) => !c)}
-            />
+          {grown && <style>{GROWN_CSS}</style>}
+          {grown ? (
+            <LeftColumn>
+              {canAct && <Status {...controlsProps} />}
+              <Ledger log={shown.log} inColumn />
+              {canAct && <Legend {...controlsProps} />}
+            </LeftColumn>
+          ) : (
+            <Ledger log={shown.log} />
           )}
+          {canAct && <Controls {...controlsProps} grown={grown} />}
         </Overlay>
       )}
     </Shake>
@@ -802,6 +813,7 @@ function Overlay({ children }: { children: ReactNode }) {
     if (!el) return;
     const v = `${Math.ceil(barBottom() + TOP_BAR_GAP)}px`;
     if (el.style.getPropertyValue('--bar-clear') !== v) el.style.setProperty('--bar-clear', v);
+    if (grownNow()) clearCorners(el);
   };
   useFrame(clearBar);
   useLayoutEffect(() => {
@@ -832,6 +844,37 @@ function Overlay({ children }: { children: ReactNode }) {
   return null;
 }
 
+/**
+ * From any growth of the words the panels take GROWN_CSS: already at the largest size without the accessibility sizes
+ * (1.35) the ledger as it stands reached down over the undo buttons on a 667 by 375 iPhone after the third weighing.
+ */
+const GROWN_FROM = 1;
+const grownNow = () => textGrowth() > GROWN_FROM;
+
+/** How often the corners' buttons are measured again, in milliseconds: they change only with the screen and the text size. */
+const CORNERS_MS = 250;
+let cornersAt = -Infinity;
+
+/**
+ * Grown, the left column ends above the undo buttons (`--undo-clear`, from the layer's bottom edge) and the right one
+ * above Hint (`--hint-clear`), with TOP_BAR_GAP to spare: measured, as both grow with the player's text size.
+ */
+function clearCorners(layer: HTMLElement) {
+  const now = performance.now();
+  if (now - cornersAt < CORNERS_MS) return;
+  cornersAt = now;
+  const bottom = layer.getBoundingClientRect().bottom;
+  const set = (name: string, button: HTMLElement | null | undefined) => {
+    const r = button?.getBoundingClientRect();
+    if (!r || r.width < 4) return;
+    const v = `${Math.ceil(bottom - r.top + TOP_BAR_GAP)}px`;
+    if (layer.style.getPropertyValue(name) !== v) layer.style.setProperty(name, v);
+  };
+  const undo = document.querySelector<HTMLElement>('button[aria-label="Undo"]');
+  set('--undo-clear', undo?.closest<HTMLElement>('.glass') ?? undo);
+  set('--hint-clear', [...document.querySelectorAll<HTMLElement>('button[aria-label="Hint"]')].find((b) => b.getBoundingClientRect().width > 4));
+}
+
 const panel: CSSProperties = {
   background: 'linear-gradient(180deg, rgba(58,38,46,.86), rgba(30,20,28,.86))',
   border: '1px solid rgba(255,206,120,.5)',
@@ -860,15 +903,18 @@ function Chip({ n, tone }: { n: number; tone: 'L' | 'R' }) {
   );
 }
 
-function Ledger({ log }: { log: Weighing[] }) {
-  // data-under-bar: the website's turn-your-phone tip steps down below the ledger (apps/web/src/tipPlace.ts).
+function Ledger({ log, inColumn = false }: { log: Weighing[]; inColumn?: boolean }) {
+  // data-under-bar: the website's turn-your-phone tip steps down below the ledger (apps/web/src/tipPlace.ts). In the
+  // left column (the words grown) the column carries it.
   return (
-    <div className="tc-ledger" data-under-bar style={{ ...panel, position: 'absolute', pointerEvents: 'none' }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#ffd27a' }}>Weighing ledger</div>
+    <div className="tc-ledger" data-under-bar={inColumn ? undefined : true} style={{ ...panel, position: inColumn ? 'static' : 'absolute', pointerEvents: 'none' }}>
+      <div style={{ fontSize: grownPx(11), fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#ffd27a' }}>
+        <span className="tc-title-long">Weighing </span>ledger
+      </div>
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];
         return (
-          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.72, fontSize: 13 }}>
+          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.72, fontSize: grownPx(13) }}>
             <span style={{ width: 9, height: 9, borderRadius: 99, flexShrink: 0, background: w ? '#4a3a34' : '#ffb84a', boxShadow: w ? 'none' : '0 0 8px #ffae2b' }} />
             {w ? (
               <>
@@ -877,7 +923,7 @@ function Ledger({ log }: { log: Weighing[] }) {
                     <Chip key={c} n={c} tone="L" />
                   ))}
                 </span>
-                <span style={{ fontWeight: 700, fontSize: 15, color: '#ffd27a', minWidth: 14, textAlign: 'center' }}>{w.tilt === 'left' ? '>' : w.tilt === 'right' ? '<' : '='}</span>
+                <span style={{ fontWeight: 700, fontSize: grownPx(15), color: '#ffd27a', minWidth: 14, textAlign: 'center' }}>{w.tilt === 'left' ? '>' : w.tilt === 'right' ? '<' : '='}</span>
                 <span className="tc-chips">
                   {[...w.right].sort((a, b) => a - b).map((c) => (
                     <Chip key={c} n={c} tone="R" />
@@ -897,7 +943,7 @@ function Ledger({ log }: { log: Weighing[] }) {
 const btn = (tone: 'gold' | 'plain' | 'red' | 'blue', disabled = false): CSSProperties => ({
   fontFamily: 'inherit',
   fontWeight: 700,
-  fontSize: 14,
+  fontSize: grownPx(14),
   padding: '7px 13px',
   borderRadius: 999,
   border: '1px solid rgba(255,255,255,.55)',
@@ -948,7 +994,7 @@ const CONTROLS_CSS = `
 .tc-ledger{left:12px;top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
 .tc-row{gap:6px;margin-top:7px}
 .tc-chips{display:flex;flex-wrap:wrap;gap:2px;max-width:92px}
-.tc-chip{width:20px;height:20px;font-size:11px}
+.tc-chip{width:calc(20px * var(--text-grow,1));height:calc(20px * var(--text-grow,1));font-size:calc(11px * var(--text-grow,1))}
 .tc-controls{position:absolute;left:0;right:0;bottom:92px;display:flex;justify-content:center;padding:0 12px}
 .tc-buttons{display:flex;flex-wrap:wrap;gap:11px 8px;justify-content:center}
 .tc-buttons button{position:relative}
@@ -964,7 +1010,7 @@ const CONTROLS_CSS = `
   .tc-ledger{top:max(60px,var(--bar-clear,0px));left:max(12px,env(safe-area-inset-left));padding:8px;width:196px}
   .tc-row{gap:4px;margin-top:5px}
   .tc-chips{max-width:70px}
-  .tc-chip{width:16px;height:16px;font-size:10px}
+  .tc-chip{width:calc(16px * var(--text-grow,1));height:calc(16px * var(--text-grow,1));font-size:calc(10px * var(--text-grow,1))}
 }
 @media (max-height:500px) and (min-width:760px){
   .tc-controls{top:60px;right:max(12px,env(safe-area-inset-right))}
@@ -976,6 +1022,36 @@ const CONTROLS_CSS = `
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
+}`;
+
+/**
+ * Grown with the player's text size (GROWN_FROM, docs/larger-text.md), the ledger's and the controls' words are up to
+ * twice their size, and the two panels as they stand left no room for the scene on a phone held sideways (on a 667 by
+ * 375 iPhone they reached over both pans and under Hint). So then:
+ * - The right column holds the buttons alone, one above the other, their words free to take two lines, and ends above
+ *   Hint. "Weigh" drops its count ("3 left"): the ledger's empty rows show it, and its spoken name keeps it.
+ * - The words on what to do and the coins on each pan go to the head of the left column, above the ledger ("Ledger" on
+ *   a phone held sideways), in the short forms of a small phone. The column ends above the undo buttons and scrolls
+ *   where its words don't fit (on the smallest iPhone, after the first weighing).
+ * - Both columns are at most 30 % of the screen's width, so the balance and the coins between them stay in view.
+ */
+const GROWN_CSS = `
+.tc-left{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--undo-clear,170px));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;pointer-events:auto;scrollbar-width:none}
+.tc-left .tc-ledger,.tc-status{flex-shrink:0;width:auto;box-sizing:border-box}
+.tc-left.tc-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.tc-chips{max-width:calc(70px * var(--text-grow,1))}
+.tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);padding:0;max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--hint-clear,100px));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
+.tc-controls>div{width:100%;box-sizing:border-box}
+.tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
+.tc-buttons button{white-space:normal!important;padding-top:4px!important;padding-bottom:4px!important}
+.tc-buttons .tc-small{margin-top:3px}
+.tc-count{display:none}
+.tc-long{display:none}
+.tc-short{display:inline}
+@media (max-height:500px){
+  .tc-left{top:max(60px,var(--bar-clear,0px));max-height:calc(100% - max(60px,var(--bar-clear,0px)) - var(--undo-clear,170px))}
+  .tc-controls{top:max(60px,var(--bar-clear,0px));max-height:calc(100% - max(60px,var(--bar-clear,0px)) - var(--hint-clear,100px))}
+  .tc-title-long{display:none}
 }`;
 
 /**
@@ -1033,8 +1109,16 @@ function EmptySpot({ coin, onTap }: { coin: number; onTap(): void }) {
   );
 }
 
-function Controls(p: ControlsProps) {
+/** The line on what to do while no coin is on the pans and the balance is not spent. */
+const IDLE = 'Tap coins to load the pans.';
+/** A phone held sideways, as GROWN_CSS's own short layout has it. */
+const shortScreen = () => typeof matchMedia === 'function' && matchMedia('(max-height: 500px)').matches;
+
+/** What the controls say and offer now: the coins on each pan, the line on what to do, and the buttons. */
+function controlsContent(p: ControlsProps, grown = false) {
   const left = MAX_WEIGHINGS - p.used;
+  /** Grown, what "Clues on" shows goes below the ledger, apart from the line on what to do. */
+  let legend: ReactNode = null;
   const nL = p.left.length;
   const nR = p.right.length;
   let pans: string | null = null;
@@ -1058,43 +1142,121 @@ function Controls(p: ControlsProps) {
       left === 0
         ? 'The balance is spent. Name the fake!'
         : nL + nR === 0
-          ? p.clues && p.used > 0
+          ? p.clues && p.used > 0 && !grown
             ? // The marks the weighings leave on the coins, said where "Clues on" is, once there are marks to see.
               withShort(<>Tap coins to load the pans. {CLUES_KEY}</>, CLUES_SHORT)
-            : 'Tap coins to load the pans.'
+            : IDLE
           : nL !== nR
             ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
             : withShort(`${nL} against ${nR}: ready to weigh.`, 'Ready to weigh.');
     // Which coins lie on each pan: on the pans they lie flat in a pile, and their numbers can't be read there.
     if (left > 0 && nL + nR > 0) pans = `Left: ${panList(p.left)} · Right: ${panList(p.right)}`;
+    if (grown && p.clues && p.used > 0) legend = CLUES_SHORT;
     buttons = (
       <>
         {nL + nR > 0 && (
           <button style={btn('plain')} onClick={p.onClear}>Clear</button>
         )}
         {left > 0 && (
-          <button style={btn('gold', !p.canWeigh)} onClick={p.onWeigh} disabled={!p.canWeigh}>
-            <span aria-hidden="true">⚖</span> Weigh <span style={{ opacity: 0.7, fontSize: 12 }}>({left} left)</span>
+          // Its name keeps the weighings left also where the words are grown and the count is not shown (the ledger's
+          // empty rows show it there).
+          <button style={btn('gold', !p.canWeigh)} onClick={p.onWeigh} disabled={!p.canWeigh} aria-label={`Weigh (${left} left)`}>
+            <span aria-hidden="true">⚖</span> Weigh <span className="tc-count" style={{ opacity: 0.7, fontSize: grownPx(12) }}>({left} left)</span>
           </button>
         )}
         <button style={btn(left === 0 ? 'gold' : 'plain')} onClick={p.onAccuse}><span aria-hidden="true">🔍</span> Name the fake</button>
-        <button className="tc-small" style={{ ...btn('plain'), fontSize: 12, padding: '6px 10px' }} onClick={p.onClues} title="Show what the weighings prove about each coin">
+        <button className="tc-small" style={{ ...btn('plain'), fontSize: grownPx(12), padding: '6px 10px' }} onClick={p.onClues} title="Show what the weighings prove about each coin">
           Clues {p.clues ? 'on' : 'off'}
         </button>
       </>
     );
   }
+  return { pans, message, buttons, legend };
+}
+
+/** The coins on each pan and the line on what to do. */
+function StatusWords({ pans, message }: { pans: string | null; message: ReactNode }) {
+  return (
+    <>
+      {pans && (
+        <div className="tc-pans" style={{ textAlign: 'center', fontSize: grownPx(13), fontWeight: 700, marginBottom: 2, color: '#fff3d6' }}>
+          {pans}
+        </div>
+      )}
+      <div className="tc-message" style={{ textAlign: 'center', fontSize: grownPx(13), marginBottom: 6, color: '#ffe6b0' }}>{message}</div>
+    </>
+  );
+}
+
+/**
+ * The controls' panel. Grown to the accessibility text sizes (`grown`), it holds the buttons alone, and the words go to
+ * the left column, above the ledger (`Status`): see GROWN_CSS.
+ */
+function Controls(p: ControlsProps & { grown: boolean }) {
+  const { pans, message, buttons } = controlsContent(p);
   return (
     <div className="tc-controls">
       <div style={{ ...panel, padding: '8px 10px', maxWidth: 560 }}>
-        {pans && (
-          <div className="tc-pans" style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, marginBottom: 2, color: '#fff3d6' }}>
-            {pans}
-          </div>
-        )}
-        <div style={{ textAlign: 'center', fontSize: 13, marginBottom: 6, color: '#ffe6b0' }}>{message}</div>
+        {!p.grown && <StatusWords pans={pans} message={message} />}
         <div className="tc-buttons">{buttons}</div>
       </div>
+    </div>
+  );
+}
+
+/** The controls' words, in a panel of their own at the head of the left column, where the words are grown. */
+function Status(p: ControlsProps) {
+  const { pans, message } = controlsContent(p, true);
+  // With no coin on the pans and nothing else to say, the line repeats the rules ("Tap coins to load the pans"): on a
+  // phone held sideways the ledger takes its place, in view without scrolling.
+  if (!pans && message === IDLE && !p.accusing && shortScreen()) return null;
+  return (
+    <div className="tc-status" style={{ ...panel, padding: '8px 10px' }}>
+      <StatusWords pans={pans} message={message} />
+    </div>
+  );
+}
+
+/** What "Clues on" shows, below the ledger, where the words are grown. */
+function Legend(p: ControlsProps) {
+  const { legend } = controlsContent(p, true);
+  if (!legend) return null;
+  return (
+    <div className="tc-status" style={{ ...panel, padding: '8px 10px', textAlign: 'center', fontSize: grownPx(13), color: '#ffe6b0' }}>
+      {legend}
+    </div>
+  );
+}
+
+/**
+ * The left column, where the words are grown: the line on what to do, the ledger, and what "Clues on" shows. Where they
+ * don't all fit (the smallest iPhone held sideways) it scrolls, and its lower edge fades while there is more below.
+ */
+function LeftColumn({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const mark = () => el.classList.toggle('tc-more', el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+    mark();
+    const watch = new ResizeObserver(mark);
+    watch.observe(el);
+    for (const c of el.children) watch.observe(c);
+    el.addEventListener('scroll', mark, { passive: true });
+    const again = new MutationObserver(() => {
+      for (const c of el.children) watch.observe(c);
+      mark();
+    });
+    again.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => {
+      watch.disconnect();
+      again.disconnect();
+      el.removeEventListener('scroll', mark);
+    };
+  }, []);
+  return (
+    <div ref={box} className="tc-left" data-under-bar>
+      {children}
     </div>
   );
 }
