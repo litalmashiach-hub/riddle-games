@@ -26,7 +26,11 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
  *   and inside the safe area;
  * - its words are no smaller than the standard size, and its ✕ still closes it with a tap;
  * - on an iPhone, at either size, it covers no part of what a level lists in `KEEP_CLEAR`: things the player doesn't
- *   tap, found in the scene by name (level 33's owls and Nutkin the squirrel).
+ *   tap, found in the scene by name (level 33's owls and Nutkin the squirrel);
+ * - where a level lists such a thing in `BOXED`, the box it gives the words to keep off it holds the whole of it, at
+ *   each end of its moving parts' reach (level 33's Nutkin, his tail too);
+ * - where a level lists its words' sizes in `WORDS_PX`, they keep that size, screen by screen and text size by text
+ *   size, not only the standard size.
  *
  * At the standard size the toast is placed as before (the board is asked for only while the words are grown), so
  * only the buttons, the screen and the ✕ are checked there.
@@ -135,6 +139,38 @@ const CLEAR_AT_STANDARD = [33];
  * scene doesn't hold fails the test, so the check can't pass by finding nothing.
  */
 const KEEP_CLEAR: Record<number, Record<string, string>> = { 33: { owl: 'an owl', nutkin: 'Nutkin' } };
+
+/**
+ * The things of `KEEP_CLEAR` that the level also gives the words a box to keep off (a `HintNamed`, packages/props), and
+ * whose box must hold the whole of them: every corner of every shape of the thing, as drawn, with each of its moving
+ * parts turned to each end of the reach it carries (`userData.reach`, radians about x and y) and to three turns
+ * between. The words are placed by the box, not by the thing; a box that stops short lets the words settle on what it
+ * leaves out. Level 33's box round Nutkin (levels/33-watchful-owls/src/layout.ts, `NUTKIN_NAMED`) reached 0.68 of his
+ * own size behind him, where his tail's curl, tilted back and swaying, reaches 0.92: the curl's back half stood
+ * outside it, and only where the camera happened to stand did the words still keep off it. The box is found as the
+ * one that holds the thing's own middle; none fails the test.
+ */
+const BOXED: Record<number, string[]> = { 33: ['nutkin'] };
+
+/** How far past its box a thing of `BOXED` may reach, in the scene's units: rounding, no more. */
+const BOX_SLACK = 1e-3;
+
+/**
+ * The size of the words, in CSS pixels, that a level's hint keeps on each iPhone (by its width) at each text size:
+ * the size they had before the level made them keep off more of its scene. Words that shrink, to keep off something
+ * new, fail here, where the standard size alone would let them shrink a long way. Level 33's, as measured on
+ * claude/first-update at 29a4ba9 with Nutkin at his old place and no box round him, the game before #285, along the
+ * whole win, with the safe areas of `SAFE` (12 December): 20 on the small iPhone, 26 on the 852-wide one and 30 on the
+ * largest at the largest text size, from their full 32; 16 at the standard size. #285 left each the same.
+ *
+ * Words shrink a step of 2 pixels at a time (apps/web/src/hintPlace.ts, `FIT_STEP`), so `WORDS_SLACK` lets them be
+ * 1 pixel under the size here, half a step: any one step smaller fails, and a size that rounds a little differently
+ * on another machine doesn't.
+ */
+const WORDS_PX: Record<number, Record<string, Record<number, number>>> = {
+  33: { largest: { 667: 20, 852: 26, 956: 30 }, standard: { 667: 16, 852: 16, 956: 16 } },
+};
+const WORDS_SLACK = 1;
 
 const TEXT = [
   { name: 'standard', body: SYSTEM_BODY.standard },
@@ -325,6 +361,96 @@ async function hintAgainstBoard(page: Page, keep: Record<string, string> = {}): 
   }, [safeOf(page), keep] as const);
 }
 
+/**
+ * For each name in `names`: how far the thing of that name reaches past the hint-named box that holds its middle, at
+ * the worst end of its parts' reach, in the scene's units, along the box's own axes; and where. Null for a name
+ * whose box isn't in the scene.
+ */
+async function boxReach(page: Page, names: string[]) {
+  return page.evaluate((names) => {
+    const w = window as any;
+    const count = (sc: any) => {
+      let n = 0;
+      sc.traverse(() => n++);
+      return n;
+    };
+    const scene = ([...w.__boardScenes] as any[]).reduce((a, b) => (count(b) > count(a) ? b : a));
+    scene.updateMatrixWorld(true);
+    const shown = (o: any) => {
+      for (let n = o; n; n = n.parent) if (!n.visible) return false;
+      return true;
+    };
+    const out: Record<string, { past: number; where: string; corners: number } | null> = {};
+    for (const name of names) {
+      let thing: any = null;
+      scene.traverse((o: any) => o.name === name && shown(o) && !thing && (thing = o));
+      if (!thing) {
+        out[name] = null;
+        continue;
+      }
+      const V = thing.position.constructor;
+      const M = thing.matrixWorld.constructor;
+      const middle = new V();
+      thing.getWorldPosition(middle);
+      let box: any = null;
+      scene.traverse((o: any) => {
+        if (o.name !== 'hint-named' || box) return;
+        const l = middle.clone().applyMatrix4(new M().copy(o.matrixWorld).invert());
+        const s = o.userData.size;
+        if (Math.abs(l.x) <= s[0] / 2 && Math.abs(l.z) <= s[2] / 2 && l.y >= -s[1] / 2 && l.y <= s[1] / 2) box = o;
+      });
+      if (!box) {
+        out[name] = null;
+        continue;
+      }
+      const size = box.userData.size;
+      // Each moving part, at five turns from one end of its reach to the other, about each axis it gives.
+      const movers: { o: any; axis: 'x' | 'y'; turns: number[] }[] = [];
+      thing.traverse((o: any) => {
+        const r = o.userData?.reach;
+        if (!r) return;
+        for (const axis of ['x', 'y'] as const) if (r[axis]) movers.push({ o, axis, turns: [0, 1, 2, 3, 4].map((k) => r[axis][0] + ((r[axis][1] - r[axis][0]) * k) / 4) });
+      });
+      const kept = movers.map((m) => m.o.rotation[m.axis]);
+      let past = -Infinity;
+      let where = '';
+      let corners = 0;
+      const look = () => {
+        thing.updateMatrixWorld(true);
+        const into = new M().copy(box.matrixWorld).invert();
+        thing.traverse((m: any) => {
+          if (!m.isMesh || !m.geometry || !shown(m)) return;
+          const pos = m.geometry.attributes.position;
+          const at = new M().multiplyMatrices(into, m.matrixWorld);
+          for (let i = 0; i < pos.count; i++) {
+            const v = new V(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(at);
+            corners++;
+            const by = [Math.abs(v.x) - size[0] / 2, Math.abs(v.y) - size[1] / 2, Math.abs(v.z) - size[2] / 2];
+            const k = by.indexOf(Math.max(...by));
+            if (by[k] > past) {
+              past = by[k];
+              const side = [v.x > 0 ? 'right' : 'left', v.y > 0 ? 'top' : 'bottom', v.z > 0 ? 'front' : 'back'][k];
+              where = `its ${side} face, at a corner of one of its shapes at (${[v.x, v.y, v.z].map((c) => c.toFixed(2)).join(', ')}) in the box's space`;
+            }
+          }
+        });
+      };
+      const turn = (i: number): void => {
+        if (i === movers.length) return look();
+        for (const t of movers[i].turns) {
+          movers[i].o.rotation[movers[i].axis] = t;
+          turn(i + 1);
+        }
+      };
+      turn(0);
+      movers.forEach((m, i) => (m.o.rotation[m.axis] = kept[i]));
+      thing.updateMatrixWorld(true);
+      out[name] = { past, where, corners };
+    }
+    return out;
+  }, names);
+}
+
 /** The toast once it has sprung in and held its place for three looks. Null if it never held still. */
 async function hintAtRest(page: Page, keep: Record<string, string> = {}): Promise<Look | null> {
   let look = await hintAgainstBoard(page, keep);
@@ -348,6 +474,8 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
   const least = LEAST[number]?.[page.viewportSize()!.width] ?? 0;
   // `KEEP_CLEAR` holds on the iPhones (narrower than 1000), at either size; it reads the width itself, not a shared flag.
   const keep = page.viewportSize()!.width < 1000 ? (KEEP_CLEAR[number] ?? {}) : {};
+  const boxed = Object.keys(keep).length ? (BOXED[number] ?? []) : [];
+  const words = WORDS_PX[number]?.[text]?.[page.viewportSize()!.width];
   const seen: string[] = [];
   const level = LEVELS.find((l) => l.number === number)!;
   await setSystemBodySize(page, body);
@@ -379,6 +507,12 @@ async function playOffBoard(page: Page, number: number, body: number, text: stri
     if (grown && least && look.share > least) found.push(`${when}: covers ${(look.share * 100).toFixed(1)} % of the board, over the ${least * 100} % allowed here`);
     for (const f of look.faults) found.push(`${when}: ${f}`);
     if (look.px < STANDARD_PX) found.push(`${when}: words of ${look.px} pixels, under the standard ${STANDARD_PX}`);
+    if (words && look.px < words - WORDS_SLACK) found.push(`${when}: words of ${look.px} pixels, under the ${words} they keep here`);
+    if (boxed.length)
+      for (const [name, r] of Object.entries(await boxReach(page, boxed))) {
+        if (!r) found.push(`${when}: no box for the words to keep off ${keep[name] ?? name} holds its middle`);
+        else if (r.past > BOX_SLACK) found.push(`${when}: ${keep[name] ?? name} reaches ${r.past.toFixed(2)} past the box the words keep off, through ${r.where} (${r.corners} corners looked at)`);
+      }
     if (body === SYSTEM_BODY.standard && CLEAR_AT_STANDARD.includes(number)) for (const c of look.covers) found.push(`${when}: at the standard size, covers ${c}`);
     for (const [name, words] of Object.entries(keep)) expect(look.keptSeen[name], `before move ${step + 1}: ${words} was found in the scene, by the name "${name}"`).toBeGreaterThan(0);
     for (const c of look.kept) found.push(`${when}: covers ${c}`);
