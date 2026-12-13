@@ -19,7 +19,8 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  *
  * Screens: the level map of a new player (faded taglines, locked cards, glass buttons), the About screen's Settings
  * and Privacy pages (faded hints, switched-off switches), level 1's rules card and play screen (the glass bar and the
- * readout), and level 12, whose ledger's empty rows and "(3 left)" are faded and whose Weigh button starts switched off.
+ * readout), level 12, whose ledger's empty rows and "(3 left)" are faded and whose Weigh button starts switched off,
+ * and level 8, whose flasks' "/ 8 L", "/ 5 L" and "/ 3 L" are faded by the level's own drawing code on every count.
  * At the iPhone's sideways size, once a build: the website build, and the app build for the About pages.
  */
 
@@ -263,3 +264,26 @@ test("level 12: the ledger's empty rows, the weighings left and the switched-off
   expect.soft(texts, "the ledger's empty rows and the weighings left").toEqual(expect.arrayContaining(['Weighing 1', '(3 left)']));
 });
 
+test('level 8: the flasks\' "/ 8 L", "/ 5 L" and "/ 3 L", faded by the drawing of each count, get stronger with Increase Contrast, and nothing changes without it', async ({ page }) => {
+  test.skip(appBuild(), 'the play screen is the same in both builds');
+  test.setTimeout(900_000);
+  const level = LEVELS.find((l) => l.number === 8)!;
+  await page.setViewportSize(SIZE);
+  await page.goto(`?debug&quality=low#/level/${level.id}`);
+  await waitForSession(page, level.id);
+  await passRulesCard(page, level.title);
+  await page.waitForTimeout(3000);
+  // The plaques bob with the scene's clock, and drift a pixel between the pictures that measure them: no more frames
+  // are drawn from here on. The page's styles still change with the setting; the plaques' opacity is a CSS value.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.waitForTimeout(500);
+  await stillScene(page);
+  const pairs = await compare(page, 'level 8 play screen', () => measureContrast(page), { pairs: 6, stronger: 3 });
+  // Each flask's plaque draws its count, and sets its "/ n L" faded or whole, whenever the count changes: on the
+  // first frame too, so this reads what that code sets.
+  const caps = pairs.filter((p) => /^\/ \d L$/.test(p.text));
+  expect.soft(caps.map((p) => p.text).sort(), 'the three flasks\' capacities').toEqual(['/ 3 L', '/ 5 L', '/ 8 L']);
+  expect.soft(caps.filter((p) => !p.faded).map(line), 'capacities faded at the standard setting').toEqual([]);
+});

@@ -38,11 +38,13 @@ gold hint toast, which is solid already.
   `@riddle/fx` (`packages/fx/src/moreContrast.ts`). They give `var(--faded-opacity, 0.8)` and
   `var(--off-opacity, 0.45)`; the two variables exist only inside that block (1 and 0.7), so with the setting
   off the opacity is the one handed in. Use `offOpacity` only for values under 0.7.
+  Code that sets an opacity itself, like level 8's plaques on every count (`style.opacity = …`), uses them
+  too: a plain number there would undo the setting.
 
 ## Test
 
 `e2e/tests/increase-contrast.spec.ts` measures the level map of a new player, the About screen's Settings
-and Privacy pages, level 1's rules card and play screen, and level 12's play screen, from pictures of the real
+and Privacy pages, level 1's rules card and play screen, and level 8's and level 12's play screens, from pictures of the real
 page (e2e/contrast.ts), with Playwright's `emulateMedia({ contrast: 'more' })` and without it. It holds:
 
 - no text or icon reads weaker with the setting on;

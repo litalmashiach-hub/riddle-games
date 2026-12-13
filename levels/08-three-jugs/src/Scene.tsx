@@ -431,8 +431,9 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
     pill.current.setAttribute('aria-label', flaskSpoken(f, n));
     pill.current.style.background = goal ? 'linear-gradient(#fff3c4,#ffc94a)' : 'linear-gradient(#ffffff,#e0e7ff)';
     pill.current.style.color = goal ? '#7c2d12' : '#312e81';
-    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more.
-    cap.current.style.opacity = goal ? '1' : '0.8';
+    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more. With Increase Contrast,
+    // full strength on both (fadedOpacity, docs/increase-contrast.md): set here on every count, so it must say so here too.
+    cap.current.style.opacity = goal ? '1' : fadedOpacity(0.8);
   };
   useFrame(({ clock }) => {
     const n = Math.round(Math.max(0, shown.current[f]));
