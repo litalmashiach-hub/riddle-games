@@ -110,7 +110,9 @@ function settle() {
  *
  * `clearOfBars`: while the words are grown, the bubble steps the least it takes off the shell's bars and buttons
  * (hudClearPlace), as a readout does. Grown, level 12's "Perfect balance!" over the scales reached up under the top
- * bar on an iPad at 1024 by 768. At the standard size it stays exactly where it was.
+ * bar on an iPad at 1024 by 768. At the standard size it stays exactly where it was. `clearOfBars="always"`: at every
+ * text size (level 1's bubbles, whose "GRRR!" rises with the wolf's leap and touched the move counter at the standard
+ * size on a small iPhone held sideways).
  */
 export function Bubble({
   position,
@@ -127,14 +129,14 @@ export function Bubble({
   spreadRef?: (el: HTMLElement | null) => void;
   stem?: ReactNode;
   under?: { position: [number, number, number]; reach: number };
-  clearOfBars?: boolean;
+  clearOfBars?: boolean | 'always';
 }) {
   const bg = tone === 'red' ? '#ef476f' : tone === 'gold' ? '#ffd166' : '#ffffff';
   const fg = tone === 'red' ? '#fff' : '#1f2937';
   const self = useMemo<Live>(() => ({ el: null, dy: 0 }), []);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useThree((st) => st.gl.domElement);
-  const offBars = useMemo(() => (clearOfBars ? hudClearPlace(canvas, box) : undefined), [clearOfBars, canvas]);
+  const offBars = useMemo(() => (clearOfBars ? hudClearPlace(canvas, box, undefined, clearOfBars === 'always') : undefined), [clearOfBars, canvas]);
   useEffect(() => {
     if (spreadRef) return;
     live.add(self);

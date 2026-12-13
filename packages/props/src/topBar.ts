@@ -113,13 +113,13 @@ export function hintToastBox(): Rect | null {
 /**
  * hudBoxes for a level's label spreading, which runs on every drawn frame: measured at most four times a second.
  * Only while the words are grown: at the standard size (and on the website) it gives none, and the labels are
- * placed exactly as they always were.
+ * placed exactly as they always were. `always`: at every text size (level 1's bubbles, below).
  */
-export function hudReader(canvas: HTMLCanvasElement) {
+export function hudReader(canvas: HTMLCanvasElement, always = false) {
   let measuredAt = -Infinity;
   let boxes: ReturnType<typeof hudBoxes> = [];
   return () => {
-    if (textGrowth() === 1) return [];
+    if (!always && textGrowth() === 1) return [];
     const now = performance.now();
     if (now - measuredAt > REMEASURE_MS) {
       measuredAt = now;
@@ -219,12 +219,14 @@ export function safeInsets(): Insets {
  * readout whose element is `box` and whose point lies at `anchor` in it. The shell is measured at most four times a
  * second. At the standard size (and on the website), or before the readout has a size, it stays at `at`. For a level
  * that works out the point itself (level 17's moonset banner, which also moves the board): hudClearPlace projects it.
+ * `always`: it keeps clear at the standard size too. At the standard size level 1's "GRRR!", rising with the wolf's
+ * leap, touched the move counter for three frames on a small iPhone held sideways (667 by 375).
  */
-export function hudClearAt(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5]) {
-  const hud = hudReader(canvas);
+export function hudClearAt(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5], always = false) {
+  const hud = hudReader(canvas, always);
   return (at: [number, number], view: { width: number; height: number }): [number, number] => {
     const b = box.current;
-    if (!b || b.offsetWidth === 0 || textGrowth() === 1) return at;
+    if (!b || b.offsetWidth === 0 || (!always && textGrowth() === 1)) return at;
     const origin = canvas.getBoundingClientRect();
     const boxes = hud().map((r) => ({ x: r.x - origin.left, y: r.y - origin.top, w: r.w, h: r.h }));
     // Inside the safe area too: the screen's own edges, as seen from the canvas.
@@ -238,10 +240,10 @@ export function hudClearAt(canvas: HTMLCanvasElement, box: { current: HTMLElemen
  * A drei `<Html>` `calculatePosition` that keeps a readout clear of the shell's bars and buttons (clearOfHud), for a
  * readout drawn with `center` (its middle on its point) or `anchor` given. `box` is the readout's own element; the
  * shell is measured at most four times a second. At the standard size (and on the website) a readout stays exactly
- * where it always was.
+ * where it always was, unless `always` (hudClearAt).
  */
-export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5]) {
-  const clear = hudClearAt(canvas, box, anchor);
+export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5], always = false) {
+  const clear = hudClearAt(canvas, box, anchor, always);
   const point = new Vector3();
   return (el: Object3D, camera: Camera, view: { width: number; height: number }) => {
     point.setFromMatrixPosition(el.matrixWorld).project(camera);

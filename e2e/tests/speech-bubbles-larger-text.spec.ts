@@ -37,6 +37,8 @@ import { expect, test, waitForSession } from './fixtures';
  *   twice; the bar of the scene words check).
  * - At the largest, on no frame does it lie under the shell's bars and buttons or run off the screen.
  * - The case's own bubble is read at both sizes on frames after its pop-in. A bubble never read is a fault, not a pass.
+ * - For level 1 (`clearAtStandard`), at the standard size too, on no frame does a bubble lie under the bars or run off
+ *   the screen: its bubbles keep clear at every size (`clearOfBars="always"`).
  *
  * The cases: level 12's first weighing (its bubble steps clear of the bars, `clearOfBars`) and level 1's losing first
  * crossing, the wolf's "GRRR!" (a bubble that stays where its speaker is, with the sheep's "!" beside it). Run on each
@@ -77,6 +79,8 @@ interface Case {
   move: (levelMoves: unknown[]) => unknown;
   /** The case's own bubble's words. */
   text: RegExp;
+  /** Its bubbles stay clear of the bars at the standard size too, not only grown. */
+  clearAtStandard?: boolean;
 }
 
 const CASES: Case[] = [
@@ -93,6 +97,9 @@ const CASES: Case[] = [
     levelNumber: 1,
     move: () => ({ passenger: 'sheepA' }),
     text: /^GRRR!$/,
+    // At the top of the wolf's leap, "GRRR!" touched the move counter at the standard size too, on 3 of its 28 frames
+    // at 667 by 375.
+    clearAtStandard: true,
   },
 ];
 
@@ -314,6 +321,12 @@ async function check(page: Page, c: Case, at: string) {
     if (![...seen.keys()].some((t) => c.text.test(t))) faults.push(`${label}: at the ${size} size, no bubble saying ${c.text} was read after its pop-in (seen: ${JSON.stringify([...seen.keys()])})`);
   }
   const notes: string[] = [];
+  if (c.clearAtStandard) {
+    for (const [text, g] of before) {
+      for (const [name, n] of Object.entries(g.under)) faults.push(`${label}: at the standard size, "${text}" (last at ${where(g.lastBox)}) lies under ${name} on ${n} of its ${g.frames} frames`);
+      if (g.offScreen) faults.push(`${label}: at the standard size, "${text}" (last at ${where(g.lastBox)}) runs off the screen on ${g.offScreen} of its ${g.frames} frames`);
+    }
+  }
   for (const [text, g] of after) {
     const was = before.get(text);
     if (was) {
