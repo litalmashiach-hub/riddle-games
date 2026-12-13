@@ -276,8 +276,10 @@ function Portrait({ won }: { won: boolean }) {
       {/* a little plaque */}
       <RoundedBox args={[0.9, 0.22, 0.06]} radius={0.04} smoothness={2} position={[0, 0.3, 0.18]} material={toon('#d29a3c', { metal: 0.4, rough: 0.5 })} />
       <Html position={[0, 0.3, 0.22]} center transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
-        {/* Painted on the frame, part of the scene's drawing: it keeps its size (docs/larger-text.md, "What does not grow"). */}
-        <div data-painted style={{ fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, fontSize: 40, color: '#ffd27a', whiteSpace: 'nowrap' }}>
+        {/* Painted on the frame, part of the scene's drawing: it keeps its size (docs/larger-text.md, "What does not grow").
+            Hidden from VoiceOver: its lone word ("Shelly", "Family") was a stop of its own, 8 points tall, that told a
+            player nothing the scene's name and the rules card don't. */}
+        <div data-painted aria-hidden="true" style={{ fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, fontSize: 40, color: '#ffd27a', whiteSpace: 'nowrap' }}>
           {plaque}
         </div>
       </Html>
@@ -517,9 +519,13 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
   return (
     <Html position={position} calculatePosition={clear.place} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
       {/* The hint toast keeps clear of the meter where it can (apps/web/src/hintPlace.ts). */}
+      {/* To VoiceOver one picture with a name, "Shelly's patience: 60", as level 16's meter: its words were two
+          stops, "Shelly's patience:", then the number (Apple's accessibility audit, iPhone simulator). */}
       <div
         ref={clear.ref}
         data-hint-avoid
+        role="img"
+        aria-label={`Shelly's patience: ${left}`}
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
@@ -534,7 +540,7 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
           textAlign: 'center',
         }}
       >
-        {/* The turtle is a picture only: VoiceOver reads the words alone. */}
+        {/* The turtle is a picture only: the meter's name above holds the words. */}
         {compact ? (
           <>
             <div>Patience</div>
