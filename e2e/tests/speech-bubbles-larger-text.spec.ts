@@ -27,8 +27,11 @@ import { expect, test, waitForSession } from './fixtures';
  *   buttons, the undo column, Hint, the first-play guide's words and its Skip button), or whether it runs off the
  *   screen.
  *
- * The browser's own fades of the shell (the guide steps aside at the first move) run on its animation clock, in real
- * time; before the move the test waits for that clock to reach the page's (timelineCaughtUp).
+ * The browser's own fades of the shell (the guide steps aside at the first move, motion's fades, CSS animations such as
+ * the bubble's pop-in) run on its animation clock, in real time, which the test's clock does not move. So from the
+ * move on, the recorder holds each of them and moves it on by the page's clock on every frame (fadesOnPageClock): a
+ * fade that lasts 8 s lasts 8 s of the page's clock, as on a device, and a guide that lingers over a bubble is read
+ * there. Before the move the test waits for the browser's clock to reach the page's (timelineCaughtUp).
  *
  * Each case is played twice from a fresh start, at the standard text size and at the largest, with the same move, and
  * every bubble that shows at both sizes is compared:
@@ -130,6 +133,11 @@ interface Seen {
 declare global {
   interface Window {
     __bubbles?: Seen[];
+    /** Set at the move: from then on the recorder moves the browser's own animations by the page's clock. */
+    __fadesOnPageClock?: boolean;
+    /** The browser's animations already running at the move, and the page's time of the move. */
+    __beforeMove?: WeakSet<Animation>;
+    __moveAt?: number;
   }
 }
 
@@ -194,6 +202,49 @@ async function recordBubbles(page: Page) {
         for (const e of n.querySelectorAll<HTMLElement>('[data-speech]')) note(e);
       }
     };
+    /**
+     * The browser's own animations (motion's fades, such as the first-play guide stepping aside, and CSS animations
+     * and transitions), held and moved on by the page's clock: on the frame each is first met it is paused where it
+     * is (not before its start: motion may date its start by the page's clock, ahead of the browser's; and, if it
+     * started since the move, not further on than the page's time since the last frame), and on every frame after,
+     * its time is that plus the page's time since. Past its end it is finished, so its own end runs (motion
+     * then commits its last style and AnimatePresence takes the element away), as on a device at that moment.
+     */
+    const paced = new WeakMap<Animation, { from: number; at: number }>();
+    /** Every animation met on a frame since the move, in whatever state, and the page's time of the last such frame. */
+    const met = new WeakSet<Animation>();
+    let lastFrameAt = -Infinity;
+    const fadesOnPageClock = () => {
+      const now = performance.now();
+      // One not running at the move, nor met on an earlier frame, started since the later of the two.
+      const fresh = now - Math.max(window.__moveAt!, lastFrameAt);
+      lastFrameAt = now;
+      for (const a of document.getAnimations()) {
+        const isNew = !met.has(a) && !window.__beforeMove!.has(a);
+        met.add(a);
+        let h = paced.get(a);
+        // One that the page has paused itself, or that is over, stays as it is.
+        if (!h && a.playState !== 'running') continue;
+        if (a.playState === 'idle' || a.playState === 'finished') continue;
+        if (!h) {
+          // A new one has run at most the page's time since it could have started: its own time, when first met, can carry
+          // the real time that passed before this frame (1.0 to 1.35 s in 7 of 12 plays at phone sizes), and the fade
+          // would end early. One that ran before the move keeps its own time.
+          let from = Math.max(0, Number(a.currentTime ?? 0));
+          if (isNew) from = Math.min(from, fresh);
+          h = { from, at: now };
+          paced.set(a, h);
+        }
+        const t = h.from + (now - h.at) * a.playbackRate;
+        const end = a.effect?.getComputedTiming().endTime;
+        if (typeof end === 'number' && Number.isFinite(end) && t >= end) {
+          a.finish();
+          continue;
+        }
+        if (a.playState !== 'paused') a.pause();
+        a.currentTime = t;
+      }
+    };
     const watch = () => new MutationObserver((list) => list.forEach((m) => added(m.addedNodes))).observe(document.documentElement, { childList: true, subtree: true });
     if (document.documentElement) watch();
     else addEventListener('DOMContentLoaded', watch);
@@ -201,6 +252,7 @@ async function recordBubbles(page: Page) {
     const frame = () => {
       // The next frame, asked for after this one has run: after the scene's own frame step has asked for its.
       setTimeout(() => requestAnimationFrame(frame), 0);
+      if (window.__fadesOnPageClock) fadesOnPageClock();
       const bubbles = document.querySelectorAll<HTMLElement>('[data-speech]');
       if (!bubbles.length) return;
       const canvas = document.querySelector('canvas');
@@ -242,8 +294,8 @@ async function screenSafeArea(page: Page) {
  * at a new page: in the second play, at the largest size, it was some 16 s ahead of the new page's timeline. The
  * guide's fade then waited 16 s of real time to begin, and its "Tap the wolf" stood over the wolf's "GRRR!" on every
  * stepped frame, which no player sees: at real speed the guide is gone about a second after the move, and "GRRR!"
- * shows some three seconds later. Caught up, a fade starts at the move; and as the test steps the page's clock more
- * slowly than real time passes, it then ends as soon as it would on a device, or sooner, never later.
+ * shows some three seconds later. Caught up, a fade starts at the move, and from there the recorder moves it on by
+ * the page's clock (fadesOnPageClock), so it ends when it would on a device.
  */
 async function timelineCaughtUp(page: Page) {
   for (let waited = 0; ; waited += 250) {
@@ -276,6 +328,9 @@ async function play(page: Page, c: Case, body: number) {
   await timelineCaughtUp(page);
   const taken = await page.evaluate((m) => {
     window.__bubbles!.length = 0;
+    window.__fadesOnPageClock = true;
+    window.__beforeMove = new WeakSet(document.getAnimations());
+    window.__moveAt = performance.now();
     const session = window.__riddle!;
     const before = session.getState().moves.length;
     session.getState().play(m);
