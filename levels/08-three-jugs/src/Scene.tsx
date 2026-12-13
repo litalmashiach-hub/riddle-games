@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, fadedOpacity, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth } from '@riddle/fx';
 import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon, useHudClear } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -470,7 +470,7 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
           }}
         >
           <span ref={num} style={{ fontSize: 54, lineHeight: 1 }} />
-          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: 0.8 }}>/ {CAPACITY[f]} L</span>
+          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: fadedOpacity(0.8) }}>/ {CAPACITY[f]} L</span>
         </div>
       </Html>
     </group>

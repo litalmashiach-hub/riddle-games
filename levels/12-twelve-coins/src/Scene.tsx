@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, grownPx, textGrowth, reducedMotion, seeded, sfx, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
 import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -918,7 +918,7 @@ function Ledger({ log, inColumn = false }: { log: Weighing[]; inColumn?: boolean
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];
         return (
-          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.72, fontSize: grownPx(13) }}>
+          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : fadedOpacity(0.72), fontSize: grownPx(13) }}>
             <span style={{ width: 9, height: 9, borderRadius: 99, flexShrink: 0, background: w ? '#4a3a34' : '#ffb84a', boxShadow: w ? 'none' : '0 0 8px #ffae2b' }} />
             {w ? (
               <>
@@ -954,7 +954,7 @@ const btn = (tone: 'gold' | 'plain' | 'red' | 'blue', disabled = false): CSSProp
   borderRadius: 999,
   border: '1px solid rgba(255,255,255,.55)',
   cursor: disabled ? 'default' : 'pointer',
-  opacity: disabled ? 0.45 : 1,
+  opacity: disabled ? offOpacity(0.45) : 1,
   whiteSpace: 'nowrap',
   color: tone === 'plain' ? '#fff7e0' : tone === 'gold' ? '#3b2405' : '#fff',
   background:
@@ -1208,7 +1208,7 @@ function controlsContent(p: ControlsProps, grown = false, cluesApart = false) {
           // Its name keeps the weighings left also where the words are grown and the count is not shown (the ledger's
           // empty rows show it there).
           <button style={btn('gold', !p.canWeigh)} onClick={p.onWeigh} disabled={!p.canWeigh} aria-label={`Weigh (${left} left)`}>
-            <span aria-hidden="true">⚖</span> Weigh <span className="tc-count" style={{ opacity: 0.7, fontSize: grownPx(12) }}>({left} left)</span>
+            <span aria-hidden="true">⚖</span> Weigh <span className="tc-count" style={{ opacity: fadedOpacity(0.7), fontSize: grownPx(12) }}>({left} left)</span>
           </button>
         )}
         <button style={btn(left === 0 ? 'gold' : 'plain')} onClick={p.onAccuse}><span aria-hidden="true">🔍</span> Name the fake</button>

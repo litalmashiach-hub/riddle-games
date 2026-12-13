@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, DizzyStars, FocusCam, grownPx, Shake, textGrowth, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, DizzyStars, fadedOpacity, FocusCam, grownPx, Shake, textGrowth, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -488,7 +488,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               }}
             >
               {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
-              <div style={{ opacity: 0.75, fontSize: grownPx(12), fontWeight: 600 }}>
+              <div style={{ opacity: fadedOpacity(0.75), fontSize: grownPx(12), fontWeight: 600 }}>
                 {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
                     tell blue from yellow, pink and gold look the same. A press still gives the reason. */}
                 {loaded.length === 0 ? 'tap people to board' : `${pending ? `✕ ${CANT_GO}: ` : ''}${loaded.map((p) => LABEL[p]).join(' + ')}`}
