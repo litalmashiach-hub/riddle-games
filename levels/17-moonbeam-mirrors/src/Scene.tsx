@@ -1,8 +1,8 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, FocusCam, Shake, sfx, usePhases } from '@riddle/fx';
-import { HintRing, PlaceLabels, type PlaceLabel } from '@riddle/props';
+import { Burst, ComicWord, FocusCam, Shake, sfx, usePhases, grownPx } from '@riddle/fx';
+import { HintRing, PlaceLabels, type PlaceLabel, useHudClear } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { moonSfx, useSoundUnlock } from './audio';
@@ -267,6 +267,9 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
  * and still stands under the top bar's height, between its two ends.
  */
 function TurnsBadge({ left }: { left: number }) {
+  // Grown with the player's text size, it reached under the top bar's ends on a small iPhone held sideways: it then
+  // steps down below the bar (useHudClear). Its bottom edge is on its point.
+  const clear = useHudClear<HTMLDivElement>(0.5, 1);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 600);
@@ -276,16 +279,18 @@ function TurnsBadge({ left }: { left: number }) {
   const low = left <= 2;
   const words = left > 0 ? `${left} ${left === 1 ? 'turn' : 'turns'} until moonset` : 'The moon has set';
   return (
-    <Html position={[0, 0.25, cellZ(-1.05)]} zIndexRange={[4, 0]} style={{ pointerEvents: 'none', transform: 'translate(-50%, calc(-100% - 4px))' }}>
+    <Html position={[0, 0.25, cellZ(-1.05)]} calculatePosition={clear.place} zIndexRange={[4, 0]} style={{ pointerEvents: 'none', transform: 'translate(-50%, calc(-100% - 4px))' }}>
       {/* Named for VoiceOver by its words alone: not "crescent moon" before them. */}
       <div
+        ref={clear.ref}
         data-testid="moonset-badge"
         role="img"
         aria-label={words}
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
-          fontSize: 15,
+          // Grows with the player's text size setting (docs/larger-text.md): the turns left are what loses the level.
+          fontSize: grownPx(15),
           padding: '5px 14px',
           borderRadius: 999,
           whiteSpace: 'nowrap',

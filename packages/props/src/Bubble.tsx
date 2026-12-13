@@ -1,7 +1,9 @@
 import { Html } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { grownPx } from '@riddle/fx';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { hudClearPlace } from './topBar';
 
 /** Clear space kept between two speech bubbles on the screen, in CSS pixels. */
 export const BUBBLE_GAP = 6;
@@ -56,9 +58,25 @@ export function liftApart(boxes: { x: number; y: number; w: number; h: number }[
   return lift;
 }
 
-function settle(frame: number) {
-  if (frame === settledAt) return;
-  settledAt = frame;
+/** How many of the bubbles in `live` have had their frame step in the frame `settledAt`. */
+let stepped = 0;
+
+/**
+ * Called by every bubble in `live` once a frame, after drei has placed it. The bubbles are lifted apart at the last of
+ * them, once every one has been placed for this frame: lifted at the first, the others were still where the last frame
+ * left them, and while the camera glides (level 14's loss) the two drew a frame or two into each other ("*yaaawn*"
+ * on "Zzz…" at 956 by 440 at the largest text size).
+ */
+function stepFrame(frame: number) {
+  if (frame !== settledAt) {
+    settledAt = frame;
+    stepped = 0;
+  }
+  stepped += 1;
+  if (stepped === live.size) settle();
+}
+
+function settle() {
   const items: Live[] = [];
   const boxes: { x: number; y: number; w: number; h: number }[] = [];
   for (const l of live) {
@@ -89,6 +107,10 @@ function settle(frame: number) {
  * `under`: a thing drawn over the bubble's speaker that it must not meet, such as a comic word (level 14's frog says
  * "Blub!" under "SPLOOSH!"), given by its point in the scene and how far it reaches down from there on the screen, in
  * CSS pixels. The bubble is drawn below it where it would meet it (bubbleUnder), whatever the screen's size.
+ *
+ * `clearOfBars`: while the words are grown, the bubble steps the least it takes off the shell's bars and buttons
+ * (hudClearPlace), as a readout does. Grown, level 12's "Perfect balance!" over the scales reached up under the top
+ * bar on an iPad at 1024 by 768. At the standard size it stays exactly where it was.
  */
 export function Bubble({
   position,
@@ -97,6 +119,7 @@ export function Bubble({
   spreadRef,
   stem,
   under,
+  clearOfBars = false,
 }: {
   position: [number, number, number];
   children: ReactNode;
@@ -104,19 +127,22 @@ export function Bubble({
   spreadRef?: (el: HTMLElement | null) => void;
   stem?: ReactNode;
   under?: { position: [number, number, number]; reach: number };
+  clearOfBars?: boolean;
 }) {
   const bg = tone === 'red' ? '#ef476f' : tone === 'gold' ? '#ffd166' : '#ffffff';
   const fg = tone === 'red' ? '#fff' : '#1f2937';
   const self = useMemo<Live>(() => ({ el: null, dy: 0 }), []);
   const box = useRef<HTMLDivElement>(null);
+  const canvas = useThree((st) => st.gl.domElement);
+  const offBars = useMemo(() => (clearOfBars ? hudClearPlace(canvas, box) : undefined), [clearOfBars, canvas]);
   useEffect(() => {
     if (spreadRef) return;
     live.add(self);
     return () => void live.delete(self);
   }, [self, spreadRef]);
-  // After drei has placed this frame's bubbles: <Html>'s own frame step is subscribed first, as a child's is.
+  // After drei has placed this bubble for this frame: <Html>'s own frame step is subscribed first, as a child's is.
   useFrame((st) => {
-    if (!spreadRef) settle(st.clock.elapsedTime);
+    if (!spreadRef) stepFrame(st.clock.elapsedTime);
   });
   const bubble = (
     <div
@@ -129,7 +155,8 @@ export function Bubble({
         borderRadius: 999,
         fontFamily: 'Fredoka, system-ui, sans-serif',
         fontWeight: 700,
-        fontSize: 20,
+        // Grows with the player's text size setting, as the shell's words do (docs/larger-text.md).
+        fontSize: grownPx(20),
         boxShadow: '0 6px 16px rgba(0,0,0,.3)',
         whiteSpace: 'nowrap',
         animation: 'riddle-pop .35s cubic-bezier(.34,1.56,.64,1)',
@@ -153,7 +180,7 @@ export function Bubble({
               el.parent?.localToWorld(underAt);
               return bubbleUnder(drawn, onScreen(underAt.project(camera))[1], under.reach, (box.current?.offsetHeight ?? 0) / 2);
             }
-          : undefined
+          : offBars
       }
     >
       {spreadRef ? (

@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { hintLabelReach } from '@riddle/props';
+import { textGrowth } from '@riddle/fx';
+import { hintLabelReach, safeInsets } from '@riddle/props';
 import { useMemo, type CSSProperties } from 'react';
 import { fadeNear, LABEL_GAP, OBSTACLE_GAP, spreadLabels, withReach, type LabelBox, type Offset } from './labelSpread';
 
@@ -144,14 +145,21 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
     if (key !== memo.key) {
       memo.key = key;
       const c = canvas.getBoundingClientRect();
-      const bounds = { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
+      // Grown with the player's text size, the labels reach the screen's edges: there they keep inside its safe area.
+      const safe = textGrowth() > 1 ? safeInsets() : null;
+      const bounds = safe
+        ? { left: Math.max(c.left, safe.left) + EDGE, top: Math.max(c.top, safe.top) + EDGE, right: Math.min(c.right, innerWidth - safe.right) - EDGE, bottom: Math.min(c.bottom, innerHeight - safe.bottom) - EDGE }
+        : { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
       const all = items.map((t) => t.box);
       // Worked out again from its own answer until that answer stands (a few rounds at most): each label keeps a place
       // that is still free, but one placed before it can take a better place than last time, and move it on. Done once,
       // a label could change place the next time anything at all moved, even far from it.
       let out = items.map((t) => t.e.target);
+      // Grown, the room kept off a figure grows with the words: a figure is boxed flat, so its hat or elbow can reach a
+      // little beyond its box, and along a label twice as long that edge covered twice as much of it.
+      const keepOff = obstacleGap * Math.max(1, textGrowth());
       for (let round = 0; round < 4; round++) {
-        const next = spreadLabels(all, bounds, out, { obstacles: blocks, gap, obstacleGap }).map((o) => ({ dx: Math.round(o.dx), dy: Math.round(o.dy) }));
+        const next = spreadLabels(all, bounds, out, { obstacles: blocks, gap, obstacleGap: keepOff }).map((o) => ({ dx: Math.round(o.dx), dy: Math.round(o.dy) }));
         const same = next.every((o, i) => o.dx === out[i].dx && o.dy === out[i].dy);
         out = next;
         if (same) break;

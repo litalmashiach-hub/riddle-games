@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { reducedMotion } from './reducedMotion';
 import { finishGlide, glideBack, heldView, holdView, isZooming, zoomEnded, zoomStarted } from './focusView';
+import { useTextGrowth } from './textGrow';
 
 /*
  * Cartoon "fail scene" kit. Kid-friendly slapstick, never scary:
@@ -290,7 +291,7 @@ export function ComicWord({
   text,
   color = '#ffd23f',
   ink = '#3b1d0e',
-  size = 46,
+  size: standardSize = 46,
   tilt = -8,
   keepOnScreen = false,
   besideCard = false,
@@ -307,6 +308,9 @@ export function ComicWord({
   const word = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useThree((s) => s.gl.domElement);
+  // Grows with the player's text size setting as a title does, by half as much as the reading words (docs/larger-text.md):
+  // a word of 28 to 60 points is drawn at title sizes already.
+  const size = standardSize * (1 + (useTextGrowth() - 1) / 2);
   const stroke = Math.max(3, size / 12);
   return (
     <Html

@@ -1,3 +1,7 @@
+import { Vector3, type Camera, type Object3D } from 'three';
+import { textGrowth } from '@riddle/fx';
+import { useThree } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
 import { HUD_PANEL } from './RefusalMark';
 
 /**
@@ -60,4 +64,187 @@ export function topBarReader(canvas: HTMLCanvasElement) {
     }
     return bottom;
   };
+}
+
+/** The glass panel a bar's buttons sit on (the undo column), kept clear as a whole. */
+const BAR_PANEL = '.glass';
+
+/**
+ * The shell's own panels and buttons laid over the scene (the top bar, the undo column, Hint), as page boxes: what a
+ * level's name labels keep off where they can. At the standard size they seldom reach them; grown with the player's
+ * text size (docs/larger-text.md), the labels of a crowd on a bank reached under the undo column on a small iPhone
+ * held sideways. A bar's buttons count by their whole panel. A card over the scene and the hint's words (which keep
+ * clear of the labels themselves) are left out, and so is everything inside the scene's own layer, `canvas`'s parent.
+ */
+export function hudBoxes(canvas: HTMLCanvasElement) {
+  // The scene's own layer: the canvas and what drei's <Html> puts beside it (the labels, which are buttons, and the
+  // scene's go button), in react-three-fiber's outer box. None of that is the shell's.
+  const scene = canvas.parentElement?.parentElement ?? canvas.parentElement;
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  const seen = new Set<Element>();
+  for (const found of document.querySelectorAll<HTMLElement>(`${HUD_PANEL}, button`)) {
+    if (scene?.contains(found) || found.closest('[role="dialog"], [data-testid="hint-toast"]')) continue;
+    const el = (found.tagName === 'BUTTON' && found.parentElement?.closest<HTMLElement>(BAR_PANEL)) || found;
+    if (seen.has(el)) continue;
+    seen.add(el);
+    const r = el.getBoundingClientRect();
+    // Not a screen reader's list, drawn at a pixel's size.
+    if (r.width < 8 || r.height < 8) continue;
+    out.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+  }
+  return out;
+}
+
+/**
+ * The hint toast's box while it shows and the words are grown, for a level's label spreading: grown, the tags on a
+ * small iPhone reach the bottom of the screen, where the toast stands, and the toast could find no place clear of them
+ * all (level 5's at 667 by 375). The toast lifts off the scene's buttons, the tags among them; the tags keep off where
+ * it then stands, so the two settle apart. Null when there is none.
+ */
+export function hintToastBox(): Rect | null {
+  if (textGrowth() === 1) return null;
+  const toast = document.querySelector<HTMLElement>('[data-testid="hint-toast"]');
+  if (!toast) return null;
+  const r = toast.getBoundingClientRect();
+  if (r.width < 8 || r.height < 8 || getComputedStyle(toast).visibility === 'hidden') return null;
+  return { x: r.left, y: r.top, w: r.width, h: r.height };
+}
+
+/**
+ * hudBoxes for a level's label spreading, which runs on every drawn frame: measured at most four times a second.
+ * Only while the words are grown: at the standard size (and on the website) it gives none, and the labels are
+ * placed exactly as they always were.
+ */
+export function hudReader(canvas: HTMLCanvasElement) {
+  let measuredAt = -Infinity;
+  let boxes: ReturnType<typeof hudBoxes> = [];
+  return () => {
+    if (textGrowth() === 1) return [];
+    const now = performance.now();
+    if (now - measuredAt > REMEASURE_MS) {
+      measuredAt = now;
+      boxes = hudBoxes(canvas);
+    }
+    return boxes;
+  };
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+const meets = (a: Rect, b: Rect, gap: number) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
+/**
+ * Where a readout laid over the scene at a point of it (a meter beside a character, a badge over the board) goes so
+ * that it is whole on the screen and clear of the shell's bars and buttons (`hud`, in the same pixels as `at`). Grown
+ * with the player's text size (docs/larger-text.md), such a readout reached under the top bar or the undo buttons on a
+ * small iPhone held sideways. It moves as little as it can: where it already is clear it stays, else it takes the
+ * nearest place just beside one of the things in its way, and where there is none, the nearest place on the screen.
+ *
+ * `at` is the point the readout is drawn at; `size` its own size; `anchor` where that point lies in it (0.5, 0.5 for
+ * its middle). Returns the point to draw it at.
+ */
+export function clearOfHud(
+  at: [number, number],
+  size: { w: number; h: number },
+  anchor: [number, number],
+  view: { width: number; height: number },
+  hud: Rect[],
+  gap = 6,
+  safe: Insets = NO_INSETS,
+): [number, number] {
+  const { w, h } = size;
+  const min = { x: gap + safe.left, y: gap + safe.top };
+  const max = { x: Math.max(min.x, view.width - w - gap - safe.right), y: Math.max(min.y, view.height - h - gap - safe.bottom) };
+  const clamp = (x: number, y: number) => ({ x: Math.min(max.x, Math.max(min.x, x)), y: Math.min(max.y, Math.max(min.y, y)) });
+  const start = { x: at[0] - anchor[0] * w, y: at[1] - anchor[1] * h };
+  const free = (r: { x: number; y: number }) => !hud.some((b) => meets({ ...r, w, h }, b, gap));
+  const home = clamp(start.x, start.y);
+  let best = free(home) ? home : null;
+  let bestCost = best ? Math.hypot(best.x - start.x, best.y - start.y) : Infinity;
+  if (!best || bestCost > 0.5) {
+    // Beside each thing in the way: above, below, left or right of it, keeping the other coordinate; then the same
+    // again beside a second thing, for a corner where two meet (the top bar over the undo column).
+    const firsts: { x: number; y: number }[] = [home];
+    for (const b of hud) {
+      firsts.push(clamp(start.x, b.y - gap - h), clamp(start.x, b.y + b.h + gap), clamp(b.x - gap - w, start.y), clamp(b.x + b.w + gap, start.y));
+    }
+    const tries = [...firsts];
+    for (const f of firsts) {
+      for (const b of hud) {
+        if (!meets({ ...f, w, h }, b, gap)) continue;
+        tries.push(clamp(f.x, b.y - gap - h), clamp(f.x, b.y + b.h + gap), clamp(b.x - gap - w, f.y), clamp(b.x + b.w + gap, f.y));
+      }
+    }
+    for (const t of tries) {
+      if (!free(t)) continue;
+      const cost = Math.hypot(t.x - start.x, t.y - start.y);
+      if (cost < bestCost) {
+        best = t;
+        bestCost = cost;
+      }
+    }
+  }
+  const p = best ?? home;
+  return [p.x + anchor[0] * w, p.y + anchor[1] * h];
+}
+
+export interface Insets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const NO_INSETS: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+let insetProbe: HTMLElement | null = null;
+
+/**
+ * The screen's safe area (the Dynamic Island's side, the home indicator), in CSS pixels, as the page's
+ * `env(safe-area-inset-*)` gives it: read from a hidden element that wears it as padding.
+ */
+export function safeInsets(): Insets {
+  if (typeof document === 'undefined' || !document.body) return NO_INSETS;
+  if (!insetProbe || !insetProbe.isConnected) {
+    insetProbe = document.createElement('div');
+    insetProbe.setAttribute('aria-hidden', 'true');
+    insetProbe.style.cssText =
+      'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.append(insetProbe);
+  }
+  const c = getComputedStyle(insetProbe);
+  return { left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0, top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0 };
+}
+
+/**
+ * A drei `<Html>` `calculatePosition` that keeps a readout clear of the shell's bars and buttons (clearOfHud), for a
+ * readout drawn with `center` (its middle on its point) or `anchor` given. `box` is the readout's own element; the
+ * shell is measured at most four times a second. At the standard size (and on the website) a readout stays exactly
+ * where it always was.
+ */
+export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5]) {
+  const hud = hudReader(canvas);
+  const point = new Vector3();
+  return (el: Object3D, camera: Camera, view: { width: number; height: number }) => {
+    point.setFromMatrixPosition(el.matrixWorld).project(camera);
+    const at: [number, number] = [((point.x + 1) * view.width) / 2, ((1 - point.y) * view.height) / 2];
+    const b = box.current;
+    if (!b || b.offsetWidth === 0 || textGrowth() === 1) return at;
+    const origin = canvas.getBoundingClientRect();
+    const boxes = hud().map((r) => ({ x: r.x - origin.left, y: r.y - origin.top, w: r.w, h: r.h }));
+    // Inside the safe area too: the screen's own edges, as seen from the canvas.
+    const safe = safeInsets();
+    const edges = { left: Math.max(0, safe.left - origin.left), top: Math.max(0, safe.top - origin.top), right: Math.max(0, origin.left + view.width - (innerWidth - safe.right)), bottom: Math.max(0, origin.top + view.height - (innerHeight - safe.bottom)) };
+    return clearOfHud(at, { w: b.offsetWidth, h: b.offsetHeight }, anchor, view, boxes, 6, edges);
+  };
+}
+
+/**
+ * For a readout laid over the scene with drei's `<Html>`: a `ref` for its element and a `place` for the `<Html>`'s
+ * `calculatePosition`, which keeps it whole on the screen and clear of the shell's bars and buttons while the words are
+ * grown (hudClearPlace). `anchor` is where the `<Html>`'s point lies in the readout: its middle for one drawn `center`.
+ */
+export function useHudClear<T extends HTMLElement>(anchorX = 0.5, anchorY = 0.5) {
+  const canvas = useThree((s) => s.gl.domElement);
+  const ref = useRef<T>(null);
+  const place = useMemo(() => hudClearPlace(canvas, ref, [anchorX, anchorY]), [canvas, anchorX, anchorY]);
+  return { ref, place };
 }

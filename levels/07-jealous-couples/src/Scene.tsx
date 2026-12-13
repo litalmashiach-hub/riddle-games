@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, sfx, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintHalo, HintRing, liftApart, type Mood } from '@riddle/props';
+import { Bubble, HintHalo, HintRing, liftApart, type Mood, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,9 +18,6 @@ const birdPad = tapPadRaycast();
 const balloonPad = tapPadRaycast({ rank: 1 });
 /** The balloon is a backdrop for taps (see tapBackdropRaycast in @riddle/fx): a tap beside a bird on it still picks them, not the balloon. */
 const balloonHits = tapBackdropRaycast();
-
-/** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
-const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
 
 const FLY_MS = 2600;
 const HOP_MS = 520;
@@ -139,28 +136,24 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       </group>
 
       {!busy && !over && (
-        <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
+        <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
           <button
             onClick={fly}
             // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
             // and nothing between them, the "+" too (read "plus"), so a Voice Control player can say what they see.
             aria-label={`${state.balloon === 'L' ? 'Fly over' : 'Fly back'}, ${label}`}
             style={{
-              fontFamily: 'Fredoka, system-ui, sans-serif',
-              fontWeight: 700,
-              fontSize: 17,
-              padding: '8px 16px',
+              ...GO_BUTTON_WORDS,
               borderRadius: 999,
               border: '2px solid rgba(255,255,255,.85)',
               background: loaded.length ? 'linear-gradient(#ffe08a,#f4b03e)' : 'linear-gradient(#ffffff,#e0e7ff)',
               color: '#1f2937',
               boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
-              whiteSpace: 'nowrap',
               cursor: 'pointer',
             }}
           >
-            {state.balloon === 'L' ? 'Fly over ➜' : '⬅ Fly back'}
-            <span style={{ opacity: 0.7, fontSize: 13, marginLeft: 6 }}>{label}</span>
+            <span style={GO_BUTTON_MAIN}>{state.balloon === 'L' ? 'Fly over ➜' : '⬅ Fly back'}</span>
+            <span style={goButtonMore(0.7)}>{label}</span>
           </button>
         </Html>
       )}

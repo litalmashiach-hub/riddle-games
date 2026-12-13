@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, toon } from '@riddle/props';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type Vec3, grownPx, useTextGrowth, COMPACT_FROM } from '@riddle/fx';
+import { Bubble, HintRing, toon, useHudClear } from '@riddle/props';
 import { Html, RoundedBox, useCursor } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -276,7 +276,10 @@ function Portrait({ won }: { won: boolean }) {
       {/* a little plaque */}
       <RoundedBox args={[0.9, 0.22, 0.06]} radius={0.04} smoothness={2} position={[0, 0.3, 0.18]} material={toon('#d29a3c', { metal: 0.4, rough: 0.5 })} />
       <Html position={[0, 0.3, 0.22]} center transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
-        <div style={{ fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, fontSize: 40, color: '#ffd27a', whiteSpace: 'nowrap' }}>{plaque}</div>
+        {/* Painted on the frame, part of the scene's drawing: it keeps its size (docs/larger-text.md, "What does not grow"). */}
+        <div data-painted style={{ fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, fontSize: 40, color: '#ffd27a', whiteSpace: 'nowrap' }}>
+          {plaque}
+        </div>
       </Html>
     </group>
   );
@@ -505,15 +508,23 @@ function SparePiece({ won, resetCount, since }: { won: boolean; resetCount: numb
 function PatienceMeter({ position, left, of }: { position: Vec3; left: number; of: number }) {
   const frac = Math.max(0, left / of);
   const color = frac > 0.4 ? '#6ee7b7' : frac > 0.17 ? '#fcd34d' : '#fb7185';
+  // Grown with the player's text size, it reached under the undo buttons on a small iPhone held sideways: it then
+  // steps aside from the shell's bars and buttons (useHudClear).
+  const clear = useHudClear<HTMLDivElement>();
+  // At the accessibility sizes its one line was wider than the room between the undo buttons and the tiles on a small
+  // iPhone, and lay over the tiles: it then takes two short lines, "Patience" over the number.
+  const compact = useTextGrowth() > COMPACT_FROM;
   return (
-    <Html position={position} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+    <Html position={position} calculatePosition={clear.place} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
       {/* The hint toast keeps clear of the meter where it can (apps/web/src/hintPlace.ts). */}
       <div
+        ref={clear.ref}
         data-hint-avoid
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
-          fontSize: 13,
+          // Grows with the player's text size setting (docs/larger-text.md): the moves left are what loses the level.
+          fontSize: grownPx(13),
           color: '#1f2937',
           background: 'rgba(255,255,255,.92)',
           borderRadius: 999,
@@ -524,8 +535,19 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
         }}
       >
         {/* The turtle is a picture only: VoiceOver reads the words alone. */}
-        <div><span aria-hidden="true">🐢</span> Shelly's patience: {left}</div>
-        <div style={{ marginTop: 4, width: 120, height: 7, borderRadius: 99, background: '#e5e7eb', overflow: 'hidden' }}>
+        {compact ? (
+          <>
+            <div>Patience</div>
+            <div>
+              <span aria-hidden="true">🐢</span> {left}
+            </div>
+          </>
+        ) : (
+          <div>
+            <span aria-hidden="true">🐢</span> Shelly's patience: {left}
+          </div>
+        )}
+        <div style={{ marginTop: 4, width: compact ? 90 : 120, height: 7, borderRadius: 99, background: '#e5e7eb', overflow: 'hidden' }}>
           <div style={{ width: `${frac * 100}%`, height: '100%', background: color, transition: 'width .3s, background .3s' }} />
         </div>
       </div>
