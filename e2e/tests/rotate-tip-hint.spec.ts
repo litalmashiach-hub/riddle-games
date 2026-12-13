@@ -318,9 +318,24 @@ test('the tip still goes by itself when the rules are opened and closed while it
   // away and brought back. Timed by the page's clock, from its first coming into the page to its last leaving.
   await expect(tip).toHaveCount(0, { timeout: 20_000 });
   await expect.poll(async () => (await readTipClock(page)).gone, { message: 'the tip has left the page' }).not.toBeNull();
-  // A moment more, by the page's clock, for a tip that would come back.
-  await page.waitForFunction(() => performance.now() - (window as any).__tipClock.gone > 1000, null, { timeout: 60_000 });
+  // A while more, by the page's clock, for a tip that would come back. Not counted from its last leaving alone: the
+  // rules can take it away while their card is up, so that leaving is already past as the card closes, and a tip
+  // brought back by the closing came after the read about one run in ten. So the read waits until all of these are
+  // past: 8 seconds from the tip's first coming (its 4.5 seconds, its going, and room beyond the 7 seconds asked
+  // below), `TIP_AFTER_CARD` from the rules' last closing (a tip comes within that of a closing, see above), and 1
+  // second from its last leaving.
+  await page.waitForFunction(
+    ([fromCame, fromCard, fromGone]) => {
+      const c = (window as any).__tipClock as TipClock;
+      const now = performance.now();
+      const closed = c.cardClosed.at(-1);
+      return c.came != null && c.gone != null && closed != null && now - c.came > fromCame && now - closed > fromCard && now - c.gone > fromGone;
+    },
+    [8000, TIP_AFTER_CARD, 1000] as const,
+    { timeout: 60_000 },
+  );
   const clock = await readTipClock(page);
   expect(clock.comings.length, 'times the tip came into the page').toBe(1);
+  expect(clock.goings.length, 'times the tip left the page: none is in it at the read').toBe(1);
   expect(clock.gone! - clock.came!, 'how long the tip stayed in the page (ms)').toBeLessThan(7000);
 });
