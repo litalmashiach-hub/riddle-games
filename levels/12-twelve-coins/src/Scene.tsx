@@ -932,7 +932,9 @@ function Ledger({ log, inColumn = false }: { log: Weighing[]; inColumn?: boolean
                 </span>
               </>
             ) : (
-              <span>Weighing {i + 1}</span>
+              // One string, so one text node: written `Weighing {i + 1}`, React made two, and VoiceOver stopped on
+              // "Weighing", then on "1" (Apple's accessibility audit, iPhone simulator).
+              <span>{`Weighing ${i + 1}`}</span>
             )}
           </div>
         );
