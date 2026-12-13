@@ -65,14 +65,14 @@ interface Look {
 
 /**
  * Words are read only once they have settled: no animation that ends (a speech bubble's pop-in, a fade, a slide) is
- * still running on any of them or on what holds them, and every word has been drawn at the same size, and the same
- * words have been found, for this many frames in a row.
+ * still running on any of them or on what holds them, and the same words have been found, each drawn at the same size
+ * (within `drift` of it, a part in 200, from one frame to the next), for this many frames in a row.
  * Read during its pop-in, level 12's "Perfect balance!" was drawn at 21.9 px from its 20 px (the pop-in overshoots), so
  * the same bubble grown, at 40.9 px, looked grown only 1.87 times (an iPad at 1024 by 768, 1 run in 8). A word under an
  * endless animation (a pulse, a wobble) never settles: it is read as before, at whatever moment it is in, and so is
  * every word if the scene has not settled within `ms`, which is noted on the test.
  */
-const SETTLE = { frames: 3, ms: 8000 };
+const SETTLE = { frames: 3, ms: 8000, drift: 0.005 };
 
 async function screenSafeArea(page: Page) {
   const safe = SAFE[page.viewportSize()!.width] ?? SAFE[667];
@@ -146,7 +146,7 @@ function look(page: Page, grown: boolean): Promise<Look> {
       const frame = () => new Promise((done) => requestAnimationFrame(done));
       const start = performance.now();
       let words: Found[] = [];
-      let last = '';
+      let last: { key: string; px: number }[] = [];
       let still = 0;
       let settled = false;
       for (;;) {
@@ -165,8 +165,11 @@ function look(page: Page, grown: boolean): Promise<Look> {
           return false;
         };
         const popping = words.some((w) => moved(w.el, ending));
-        const sizes = words.map((w) => `${w.key}=${moved(w.el, endless) ? '~' : w.px.toFixed(2)}`).join('|');
-        still = !popping && sizes === last ? still + 1 : 0;
+        // A word under an endless animation counts by its key alone. A word scaled with the scene (level 8's plaques)
+        // drifts by a hundredth of a pixel a frame as the scene sways: a change of up to `drift` of its size is no change.
+        const sizes = words.map((w) => ({ key: w.key, px: moved(w.el, endless) ? Number.NaN : w.px }));
+        const same = sizes.length === last.length && sizes.every((w, i) => w.key === last[i].key && (Number.isNaN(w.px) ? Number.isNaN(last[i].px) : Math.abs(w.px - last[i].px) <= last[i].px * settle.drift));
+        still = !popping && same ? still + 1 : 0;
         last = sizes;
         if (still >= settle.frames) {
           settled = true;
