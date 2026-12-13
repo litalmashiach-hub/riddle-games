@@ -180,7 +180,8 @@ export async function extras(c: Ctx) {
   /** Opens level 1 from the map by touch and passes its rules card. */
   const openLevel1 = async () => {
     await toMap();
-    const card = c.page.getByRole('button', { name: 'Level 1: Wolf and Two Sheep', exact: true });
+    // TEST ONLY (XLqaG): the card's spoken name ends with its state now (", 3 of 3 stars"), so match its start.
+    const card = c.page.getByRole('button', { name: /^Level 1: Wolf and Two Sheep/ });
     const b = await card.boundingBox();
     const { width, height } = c.backend.size();
     if (!b || b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) {
@@ -232,6 +233,33 @@ export async function extras(c: Ctx) {
     const s3 = await c.shot('extra-background-back-6s');
     const faults = await c.page.evaluate(() => ({ ...(window as any).__appFaults }));
     return { before, after, shots: [s1, s2, s3], consoleErrors: (faults as any).consoleErrors, pageErrors: (faults as any).pageErrors };
+  });
+
+  // TEST ONLY (XLqaG): an unfinished level's moves over a full close and reopen of the app (lost progress?).
+  await step('relaunch-mid-level', async () => {
+    if (!appium) return 'not on this backend';
+    await openLevel1();
+    for (const m of LEVELS[0].moves.slice(0, 3)) {
+      await c.page.evaluate((mv) => (window as any).__riddle.getState().play(mv), m);
+      await c.page.waitForFunction(() => !(window as any).__riddle.getState().busy, undefined, { timeout: 60_000 });
+      await sleep(1500);
+    }
+    await sleep(3000);
+    const read = () => c.page.evaluate(() => { const s = (window as any).__riddle.getState(); return { level: s.level?.id ?? null, moves: s.moves.map((m: unknown) => JSON.stringify(m)), kind: s.status.kind }; }).catch((e: unknown) => ({ error: String(e) }));
+    const before = await read();
+    const s1 = await c.shot('extra-relaunch-mid-before');
+    await c.run.relaunch();
+    let onMap = false;
+    try { await c.waitMap(60_000); onMap = true; } catch { /* the app may reopen the level itself */ }
+    await sleep(3000);
+    const s2 = await c.shot('extra-relaunch-mid-after');
+    let after = await read();
+    if (onMap || (after as any).level !== 'wolf-two-sheep') {
+      await openLevel1().catch(() => undefined);
+      after = await read();
+    }
+    const s3 = await c.shot('extra-relaunch-mid-reopened');
+    return { before, after, onMapAfterRelaunch: onMap, kept: JSON.stringify((before as any).moves) === JSON.stringify((after as any).moves), shots: [s1, s2, s3] };
   });
 
   await step('scene-error-card', async () => {
