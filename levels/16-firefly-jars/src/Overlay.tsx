@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { grownPx } from '@riddle/fx';
 import type { Vec3 } from '@riddle/fx';
+import { clearOfHud, hudReader, safeInsets } from '@riddle/props';
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import * as THREE from 'three';
@@ -18,6 +19,7 @@ export function Overlay({
   interactive = false,
   anchor = 'center',
   shrink = false,
+  clearOfBars = false,
 }: {
   position?: Vec3;
   /** Pin to this object (plus `position` as an offset) instead of a fixed point. */
@@ -29,6 +31,13 @@ export function Overlay({
   anchor?: 'center' | 'bottom';
   /** Scale down on narrow (phone) screens. */
   shrink?: boolean;
+  /**
+   * Keep it whole on the screen and clear of the shell's bars and buttons, at every text size: where it would run off
+   * the screen or under the top bar it steps the least it takes (clearOfHud), else it stays on its point. Grown with
+   * the player's text size, the jar cheer over the end jars of level 25 ran off a small iPhone held sideways
+   * (667 by 375) and over the top bar's round buttons. Only for `anchor="center"`.
+   */
+  clearOfBars?: boolean;
 }) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
@@ -36,6 +45,7 @@ export function Overlay({
   const el = useRef<HTMLDivElement | null>(null);
   const root = useRef<Root | null>(null);
   const v = useMemo(() => new THREE.Vector3(), []);
+  const hud = useMemo(() => (clearOfBars ? hudReader(gl.domElement, true) : null), [clearOfBars, gl]);
 
   useEffect(() => {
     const parent = gl.domElement.parentNode as HTMLElement | null;
@@ -67,10 +77,37 @@ export function Overlay({
     v.project(camera);
     const behind = v.z > 1;
     div.style.visibility = behind ? 'hidden' : 'visible';
-    div.style.transform = `translate3d(${((v.x + 1) / 2) * size.width}px,${((1 - v.y) / 2) * size.height}px,0)`;
+    let x = ((v.x + 1) / 2) * size.width;
+    let y = ((1 - v.y) / 2) * size.height;
+    const box = div.firstElementChild as HTMLElement | null;
+    if (hud && box && box.offsetWidth > 0) [x, y] = clearPlace(gl.domElement, [x, y], box, size, hud());
+    div.style.transform = `translate3d(${x}px,${y}px,0)`;
   });
 
   return null;
+}
+
+/**
+ * A pill pops in from nothing and overshoots its size on the way (Pill's `ff-pop`, about a tenth larger at its
+ * height), so it is kept clear at that size: whole on the screen through its pop-in too.
+ */
+const POP_OVERSHOOT = 1.1;
+
+/**
+ * Where an Overlay drawn with its middle at `at` (the canvas's pixels) goes to be whole on the screen, inside its safe
+ * area, and clear of the shell's bars and buttons (`hud`, page boxes): as packages/props' hudClearAt, at every text size.
+ */
+function clearPlace(canvas: HTMLCanvasElement, at: [number, number], box: HTMLElement, view: { width: number; height: number }, hud: { x: number; y: number; w: number; h: number }[]) {
+  const origin = canvas.getBoundingClientRect();
+  const boxes = hud.map((r) => ({ x: r.x - origin.left, y: r.y - origin.top, w: r.w, h: r.h }));
+  const safe = safeInsets();
+  const edges = {
+    left: Math.max(0, safe.left - origin.left),
+    top: Math.max(0, safe.top - origin.top),
+    right: Math.max(0, origin.left + view.width - (innerWidth - safe.right)),
+    bottom: Math.max(0, origin.top + view.height - (innerHeight - safe.bottom)),
+  };
+  return clearOfHud(at, { w: box.offsetWidth * POP_OVERSHOOT, h: box.offsetHeight * POP_OVERSHOOT }, [0.5, 0.5], view, boxes, 6, edges);
 }
 
 /** A pill bubble, same look as the shared props Bubble. */
