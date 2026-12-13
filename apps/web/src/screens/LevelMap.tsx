@@ -40,7 +40,7 @@ function useShortScreen() {
  * Small labels over the drifting lights sit on a pill of the panels' deep blue; on a card, the words sit on
  * a shade of the card's own colour, so every world keeps its look.
  */
-const LABEL_PILL = 'rounded-full bg-[rgb(15_34_54/0.8)] ring-1 ring-white/15';
+const LABEL_PILL = 'rounded-full bg-[rgb(15_34_54/0.8)] ring-1 ring-white/15 contrast-more:bg-[rgb(15_34_54/0.95)] contrast-more:ring-white/50';
 const CARD_SHADE = 'before:pointer-events-none before:absolute before:-z-10 before:bg-[linear-gradient(to_top,rgb(0_0_0/0.5),rgb(0_0_0/0.45)_calc(100%-2.5rem),transparent)]';
 
 const MAP_BACKGROUND = 'radial-gradient(1200px 700px at 20% -10%, #3b82c4 0%, #1b3b5f 45%, #0f2236 100%)';
@@ -90,7 +90,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless, root }: { progress:
       <header className="relative flex shrink-0 items-center justify-between gap-4 pb-1 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] windowed:pl-[max(1.25rem,env(safe-area-inset-left),var(--window-controls-left,0px))]">
         <div className="flex min-w-0 items-baseline gap-3 windowed:@container windowed:flex-1">
           <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none windowed:text-[length:min(calc(2rem*var(--text-grow-title)),calc(100cqw/5.8))]">
-            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent">{SHOWN_NAME}</span>
+            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
           </h1>
           <p className={`truncate px-2 py-1 grown:hidden windowed:@max-[16rem]:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
         </div>
@@ -152,11 +152,11 @@ function TallMap({ progress, onPlay, onAbout, onEndless, root }: { progress: Pro
           </button>
         </div>
         <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }} className="text-center">
-          <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90">{`${LEVELS.length} legendary puzzles`}</p>
+          <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90 contrast-more:text-amber-100">{`${LEVELS.length} legendary puzzles`}</p>
           <h1 className="title-shadow mt-2 font-display text-5xl font-bold leading-none sm:text-7xl">
-            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">{SHOWN_NAME}</span>
+            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-md text-base text-sky-100/85 sm:text-lg">Cross rivers, measure potions and outsmart the scales. Every level is harder than the last.</p>
+          <p className="mx-auto mt-4 max-w-md text-base text-sky-100/85 contrast-more:text-sky-50 sm:text-lg">Cross rivers, measure potions and outsmart the scales. Every level is harder than the last.</p>
           <div className="glass mx-auto mt-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>
             <Stars count={1} size={16} single />
             <span className="font-display font-semibold">{totalStars} / {LEVELS.length * 3}</span>
@@ -195,8 +195,8 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
   // ("Level 13: Leapfrog Lagoon, not solved yet", then "Three green frogs, …"), since the name replaces the words inside.
   const pitchId = useId();
   // The lock sits on a dark disc: white on the card's pale corner would not show.
-  const lock = <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>;
-  const badge = entry.level ? (unlocked ? <Stars count={stars} size={18} /> : lock) : <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-bold">Coming soon</span>;
+  const lock = <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 contrast-more:bg-black/65 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>;
+  const badge = entry.level ? (unlocked ? <Stars count={stars} size={18} /> : lock) : <span className="rounded-full bg-white/25 contrast-more:bg-black/55 px-2.5 py-0.5 text-xs font-bold">Coming soon</span>;
   return (
     <motion.button
       whileHover={playable ? { y: compact ? -3 : -6, rotate: -0.6 } : undefined}
@@ -221,17 +221,17 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
     >
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
       {/* A card that can't be played yet is dimmed and greyed by a veil over its colours. Its words stay white, so they stay readable. */}
-      {!playable && <div className="absolute inset-0 bg-slate-800/55" />}
+      {!playable && <div className="absolute inset-0 bg-slate-800/55 contrast-more:bg-slate-900/70" />}
       {compact && grown ? (
         // Grown words leave no room for the medallion: the number moves to the top row, beside the stars, and the words take the card.
         <div className="relative isolate flex h-full flex-col p-3 text-left">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-black/35 px-2.5 font-display text-xl font-bold leading-snug [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">{entry.number}</span>
+            <span className="rounded-full bg-black/35 contrast-more:bg-black/60 px-2.5 font-display text-xl font-bold leading-snug [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">{entry.number}</span>
             {badge}
           </div>
           <div className={`relative mt-auto w-full before:-inset-x-3 before:-bottom-3 before:-top-6 ${CARD_SHADE}`}>
             <h3 className="text-outline font-display text-card-title font-semibold leading-tight">{entry.title}</h3>
-            <p id={pitchId} className="mt-1 text-xs leading-snug text-white/90">{entry.tagline}</p>
+            <p id={pitchId} className="mt-1 text-xs leading-snug text-white/90 contrast-more:text-white">{entry.tagline}</p>
           </div>
         </div>
       ) : compact ? (
@@ -239,13 +239,13 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
         <div className="relative isolate flex h-full flex-col items-center p-3 text-center">
           <div className="flex h-6 items-center">{badge}</div>
           <div className="grid min-h-0 flex-1 place-items-center">
-            <div className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-black/30 font-display text-[2.6rem] font-bold leading-none shadow-[inset_0_2px_0_rgb(255_255_255/0.45),0_6px_14px_rgb(0_0_0/0.25)] [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">{entry.number}</div>
+            <div className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-black/30 contrast-more:bg-black/55 font-display text-[2.6rem] font-bold leading-none shadow-[inset_0_2px_0_rgb(255_255_255/0.45),0_6px_14px_rgb(0_0_0/0.25)] [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">{entry.number}</div>
           </div>
           <div className={`relative w-full before:-inset-x-3 before:-bottom-3 before:-top-10 ${CARD_SHADE}`}>
             <h3 className="text-outline font-display text-card-title font-semibold leading-tight">{entry.title}</h3>
             {/* The whole teaser: cut to two lines, 14 of the 35 ended in "…" ("Five owls on twenty-five stumps, and not one ma…").
                 The longest takes five lines, and the medallion above gives up the room: the card's height is the screen's. */}
-            <p id={pitchId} className="mt-1 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
+            <p id={pitchId} className="mt-1 min-h-[2.1rem] text-xs leading-snug text-white/90 contrast-more:text-white">{entry.tagline}</p>
           </div>
         </div>
       ) : (
@@ -253,12 +253,12 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
           <div aria-hidden className="absolute -bottom-10 -right-6 font-display text-[9rem] font-bold leading-none text-white/15 transition-transform duration-500 group-hover:scale-110">{entry.number}</div>
           <div className="relative isolate flex h-full flex-col p-5 grown:min-h-44">
             <div className="flex items-center justify-between">
-              <span className="rounded-full bg-black/50 px-2.5 py-0.5 font-display text-xs font-semibold tracking-wider">LEVEL {entry.number}</span>
+              <span className="rounded-full bg-black/50 contrast-more:bg-black/70 px-2.5 py-0.5 font-display text-xs font-semibold tracking-wider">LEVEL {entry.number}</span>
               {badge}
             </div>
             <div className={`relative mt-auto before:-inset-x-5 before:-bottom-5 before:-top-10 ${CARD_SHADE}`}>
               <h3 className="text-outline font-display text-xl font-semibold leading-tight">{entry.title}</h3>
-              <p id={pitchId} className="mt-1 text-sm text-white/90">{entry.tagline}</p>
+              <p id={pitchId} className="mt-1 text-sm text-white/90 contrast-more:text-white">{entry.tagline}</p>
             </div>
           </div>
           {playable && (
@@ -286,7 +286,7 @@ function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolea
   const words = (
     <>
       <h3 className={`text-outline font-display font-semibold leading-tight ${compact ? 'text-card-title' : 'text-xl'}`}>{ENDLESS_TITLE}</h3>
-      <p className={`mt-1 text-white/90 ${compact ? 'text-xs leading-snug' : 'text-sm'}`}>{ENDLESS_TAGLINE}</p>
+      <p className={`mt-1 text-white/90 contrast-more:text-white ${compact ? 'text-xs leading-snug' : 'text-sm'}`}>{ENDLESS_TAGLINE}</p>
     </>
   );
   const card = (
@@ -306,14 +306,14 @@ function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolea
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
       {compact && grown ? (
         <div className="relative isolate flex h-full flex-col p-3 text-left">
-          <span aria-hidden className="self-start rounded-full bg-black/35 px-2.5 font-display text-xl font-bold leading-snug [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</span>
+          <span aria-hidden className="self-start rounded-full bg-black/35 contrast-more:bg-black/60 px-2.5 font-display text-xl font-bold leading-snug [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</span>
           <div className={`relative mt-auto w-full before:-inset-x-3 before:-bottom-3 before:-top-6 ${CARD_SHADE}`}>{words}</div>
         </div>
       ) : compact ? (
         <div className="relative isolate flex h-full flex-col items-center p-3 text-center">
           <div className="h-6" />
           <div className="grid min-h-0 flex-1 place-items-center">
-            <div aria-hidden className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-black/30 font-display text-[2.6rem] font-bold leading-none shadow-[inset_0_2px_0_rgb(255_255_255/0.45),0_6px_14px_rgb(0_0_0/0.25)] [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</div>
+            <div aria-hidden className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-black/30 contrast-more:bg-black/55 font-display text-[2.6rem] font-bold leading-none shadow-[inset_0_2px_0_rgb(255_255_255/0.45),0_6px_14px_rgb(0_0_0/0.25)] [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</div>
           </div>
           <div className={`relative w-full before:-inset-x-3 before:-bottom-3 before:-top-10 ${CARD_SHADE}`}>{words}</div>
         </div>
@@ -321,7 +321,7 @@ function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolea
         <>
           <div aria-hidden className="absolute -bottom-10 -right-6 font-display text-[9rem] font-bold leading-none text-white/15 transition-transform duration-500 group-hover:scale-110">∞</div>
           <div className="relative isolate flex h-full flex-col p-5 grown:min-h-44">
-            <span className="self-start rounded-full bg-black/50 px-2.5 py-0.5 font-display text-xs font-semibold tracking-wider">NO LAST LEVEL</span>
+            <span className="self-start rounded-full bg-black/50 contrast-more:bg-black/70 px-2.5 py-0.5 font-display text-xs font-semibold tracking-wider">NO LAST LEVEL</span>
             <div className={`relative mt-auto before:-inset-x-5 before:-bottom-5 before:-top-10 ${CARD_SHADE}`}>{words}</div>
           </div>
         </>
@@ -423,7 +423,7 @@ function LockedNote({ note }: { note: { text: string; n: number } | null }) {
             exit={{ opacity: 0 }}
             aria-hidden
             data-testid="locked-note"
-            className="flex max-w-lg items-center gap-2 rounded-2xl bg-[rgb(15_34_54/0.94)] px-4 py-2 text-center font-display text-base font-semibold text-white shadow-xl ring-1 ring-white/25"
+            className="flex max-w-lg items-center gap-2 rounded-2xl bg-[rgb(15_34_54/0.94)] px-4 py-2 text-center font-display text-base font-semibold text-white shadow-xl ring-1 ring-white/25 contrast-more:ring-white/60"
           >
             <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>
             <span>{note.text}</span>
@@ -447,7 +447,7 @@ function Backdrop() {
       {blobs.map((b, i) => (
         <motion.div
           key={i}
-          className="absolute rounded-full opacity-25 blur-3xl"
+          className="absolute rounded-full opacity-25 blur-3xl contrast-more:opacity-10"
           style={{ left: b.x, top: b.y, width: b.s, height: b.s, background: b.c, translateX: '-50%', translateY: '-50%' }}
           animate={{ x: [0, 60, -40, 0], y: [0, -50, 40, 0], scale: [1, 1.15, 0.9, 1] }}
           transition={{ duration: b.d, repeat: Infinity, ease: 'easeInOut' }}

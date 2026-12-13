@@ -168,7 +168,7 @@ function SceneMessage({ onRetry, onExit }: { onRetry(): void; onExit(): void }) 
           <span className="block text-5xl short:mr-2 short:inline short:text-2xl" aria-hidden>🙈</span>
           This level can't be shown
         </h2>
-        <p id="scene-message-text" className="mt-3 text-white/85 short:mt-2">
+        <p id="scene-message-text" className="mt-3 text-white/85 contrast-more:text-white short:mt-2">
           Your device didn't draw the 3D scene this time. Your moves are kept. Try again, or go back and pick a level.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2 short:mt-3">

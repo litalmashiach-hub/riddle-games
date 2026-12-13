@@ -17,3 +17,4 @@ export * from './Sparkles';
 export * from './heldTaps';
 export * from './music';
 export * from './textGrow';
+export * from './moreContrast';

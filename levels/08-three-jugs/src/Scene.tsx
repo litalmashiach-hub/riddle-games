@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, fadedOpacity, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth } from '@riddle/fx';
 import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon, useHudClear } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -431,8 +431,9 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
     pill.current.setAttribute('aria-label', flaskSpoken(f, n));
     pill.current.style.background = goal ? 'linear-gradient(#fff3c4,#ffc94a)' : 'linear-gradient(#ffffff,#e0e7ff)';
     pill.current.style.color = goal ? '#7c2d12' : '#312e81';
-    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more.
-    cap.current.style.opacity = goal ? '1' : '0.8';
+    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more. With Increase Contrast,
+    // full strength on both (fadedOpacity, docs/increase-contrast.md): set here on every count, so it must say so here too.
+    cap.current.style.opacity = goal ? '1' : fadedOpacity(0.8);
   };
   useFrame(({ clock }) => {
     const n = Math.round(Math.max(0, shown.current[f]));
@@ -470,7 +471,7 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
           }}
         >
           <span ref={num} style={{ fontSize: 54, lineHeight: 1 }} />
-          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: 0.8 }}>/ {CAPACITY[f]} L</span>
+          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: fadedOpacity(0.8) }}>/ {CAPACITY[f]} L</span>
         </div>
       </Html>
     </group>

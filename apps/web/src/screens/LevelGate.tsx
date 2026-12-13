@@ -206,7 +206,7 @@ function LoadingSign({ words, onExit }: { words: string; onExit(): void }) {
       )}
       <div role="status" data-testid="level-loading" className="pointer-events-none absolute inset-0 grid place-items-center px-4">
         {late && (
-          <div className="fade-in flex items-center gap-3 rounded-full bg-[rgb(15_34_54/0.8)] px-5 py-2 text-center font-display text-lg font-semibold text-white ring-1 ring-white/15">
+          <div className="fade-in flex items-center gap-3 rounded-full bg-[rgb(15_34_54/0.8)] px-5 py-2 text-center font-display text-lg font-semibold text-white ring-1 ring-white/15 contrast-more:bg-[rgb(15_34_54/0.95)] contrast-more:ring-white/50">
             <span className="loading-dots shrink-0" aria-hidden>
               <i /><i /><i />
             </span>
@@ -237,7 +237,7 @@ function LoadFailed({ title, onRetry, onExit }: { title: string; onRetry(): void
           <span className="block text-5xl short:mr-2 short:inline short:text-2xl" aria-hidden>🧩</span>
           {title}
         </h2>
-        <p id="level-load-text" className="mt-3 text-white/85 short:mt-2">
+        <p id="level-load-text" className="mt-3 text-white/85 contrast-more:text-white short:mt-2">
           Its files couldn't be read this time. Try again, or go back and pick a level.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2 short:mt-3">

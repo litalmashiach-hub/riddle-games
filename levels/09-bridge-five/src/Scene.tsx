@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, Shake, easeInOut, COMPACT_FROM, grownPx, sfx, textGrowth, useSettings, useTextGrowth, tapPadRaycast, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, Shake, easeInOut, COMPACT_FROM, fadedOpacity, grownPx, sfx, textGrowth, useSettings, useTextGrowth, tapPadRaycast, type Vec3 } from '@riddle/fx';
 import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, pinAboveButtons, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -500,7 +500,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         color: '#1f2937',
         boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
         cursor: picked.length ? 'pointer' : 'default',
-        opacity: picked.length ? 1 : 0.92,
+        opacity: picked.length ? 1 : fadedOpacity(0.92),
       }}
     >
       {full ? (
@@ -796,7 +796,7 @@ function BottomBar({
     >
       <div style={{ fontWeight: 700, fontSize: grownPx(15), whiteSpace: 'nowrap' }}>
         🕯️ <span ref={num} style={{ fontSize: grownPx(22) }} />
-        <span style={{ opacity: 0.8 }}> / {LANTERN_MINUTES} min</span>
+        <span style={{ opacity: fadedOpacity(0.8) }}> / {LANTERN_MINUTES} min</span>
       </div>
       <div style={{ height: 8, borderRadius: 99, background: 'rgba(30,27,75,.15)', overflow: 'hidden', marginTop: 4 }}>
         <div ref={bar} style={{ height: '100%', width: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#ffb547,#fff1a8)' }} />

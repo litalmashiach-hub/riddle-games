@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, fadedOpacity, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HintHalo, HintRing, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -210,7 +210,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 color: '#1f2937',
                 boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.3)',
                 cursor: 'pointer',
-                opacity: loaded.length ? 1 : 0.85,
+                opacity: loaded.length ? 1 : fadedOpacity(0.85),
               }}
             >
               <span style={GO_BUTTON_MAIN}>{state.boat === 'L' ? 'Sail across ➜' : '⬅ Sail back'}</span>
