@@ -4,7 +4,7 @@ The text for the App Store's "What's New in This Version" field when the first u
 is sent. It covers every pull request merged into `claude/first-update` up to #305, at head `e3f53bf`
 (13 December 2026). Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (3,455 characters)
+## The text (3,461 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
@@ -45,7 +45,7 @@ VOICEOVER AND VOICE CONTROL
 • VoiceOver keeps your place when you close a hint or skip level 1's guide, and back on the map it lands on the level you just left.
 • Each hint names its move in the words of that move's button in the moves list.
 • Clearer spoken words: litres said in full, level 9's lantern clock, level 11's Cast off button saying which son or daughter is aboard, and no emoji read out by name.
-• Level 12's ledger rows and Shelly's patience in levels 19 and 28 are read in one go, not in pieces.
+• Level 12's empty ledger rows and Shelly's patience in levels 19 and 28 are read in one go, not in pieces.
 • For Voice Control: buttons' spoken names now hold the words shown on them, in the same order.
 
 Happy puzzling!
@@ -105,7 +105,7 @@ heard under real VoiceOver (each pull request says what it ran).
 | VoiceOver keeps your place | #268, #269 | After a hint's Close the focus goes to Hint; after Back to levels it goes to the card of the level just left (also Endless Jugs and About); after Skip on level 1's guide it goes to Rules |
 | Each hint names its button | #267 | In 20 levels the hint's words matched no button of the moves list; now every hint names exactly one button, in that button's words |
 | Clearer spoken words | #266, #271, #263, #274 | Litres in full (the rules cards of levels 3, 8 and Endless Jugs also show "litre"); level 9's lantern clock read as a time; emoji no longer read by name. Level 11's Cast off used to say "Cast off, Son and Guard" whichever son rode; it now says its shown words and, where only one of two sons or daughters is aboard, which one: "Cast off, Son + Guard (the first son)"; two daughters stay "Daughter + Daughter" |
-| Ledger rows and Shelly's patience in one go | #294 | Found by Apple's accessibility audit in the simulator. Level 12's empty ledger rows were read "Weighing", then "1", and the patience meter of levels 19 and 28 "Shelly's patience:", then "60" (1.0's code splits them the same way). Each is now one stop with the whole words, and the plaque's lone "Shelly" or "Family" is no longer read. Nothing changes on screen. Checked in a test browser's accessibility tree, not heard under VoiceOver on a device |
+| Empty ledger rows and Shelly's patience in one go | #294 | Found by Apple's accessibility audit in the simulator. Level 12's empty ledger rows were read "Weighing", then "1", and the patience meter of levels 19 and 28 "Shelly's patience:", then "60" (1.0's code splits them the same way). Each is now one stop with the whole words (a row that holds a weighing is still its coin numbers and sign, read one by one, so the line says "empty"), and the plaque's lone "Shelly" or "Family" is no longer read. Nothing changes on screen. Checked in a test browser's accessibility tree, not heard under VoiceOver on a device |
 | For Voice Control | #274 | Every control that shows words now has a spoken name that holds those words as one unbroken run, in the same order, at its start, bar the two exceptions below, so the name holds what a player sees (for example level 5's dimmed button "Pick 1 or 2 explorers first, then cross", level 7's "Fly over, Mr Coral + Mrs Coral", About's "Levels, back to the map"); a test checks it on every screen of every level. Two exceptions, listed in the fix: short units are said in full ("Cross ➜ 10 min" is spoken "Cross, 10 minutes"; "L" as "litres"), and the compact level cards on the sideways phone map show "7" but are spoken "Level 7: Three Jealous Couples, …", so VoiceOver doesn't read a bare number. So the line says the names hold the shown words in the same order, not that they start with them or match exactly. Checked in a test browser's accessibility tree, not under real Voice Control, and Apple doesn't document how Voice Control matches names, so the line says only what changed |
 
 ## Left out on purpose
@@ -114,7 +114,7 @@ heard under real VoiceOver (each pull request says what it ran).
 - **#289:** a larger keep-off box round Nutkin in level 33 and its test. The note's place and word size don't change, and nothing Nutkin does changes.
 - **Level 12's reading order (#290):** #287 moved Clear on screen only, so with larger text a screen reader read Clear first while it showed third. #290 mended that, and #277's two columns keep Clear first both on screen and when read. In 1.0 the order already matched the screen, so players never had it wrong.
 - **Slips #277 made and mended before it merged:** level 9 after a live text-size change, level 14's "Blub!" under a grown "SPLOOSH!", and level 12's grown Clues switch on the light wall.
-- **Upright phones only:** #299 (level 12's Weigh, Heavier and Lighter whole in the narrow right column), #302 (level 12's ledger whole in the narrow left column) and #304 (level 12's status words whole there) act only where level 12's columns are under 160 points wide, which is a phone held upright at the largest text, on the website. The app is always held sideways, on iPhone and iPad, so its players never see that layout.
+- **Upright phones only:** #299 (level 12's Weigh, Heavier and Lighter whole in the narrow right column), #302 (level 12's ledger whole in the narrow left column) and #304 (level 12's status words whole there) act only where level 12's columns are under 160 points wide, which is a phone held upright at the largest text, on the website. The app is always held sideways, so on iPhone and on a full-screen iPad its players never see that layout.
 - **The optional age check (#236):** it ships switched off, and while off nothing changes for players.
 - **Label taps only Chrome's engine needed:** #228 and #234. The iPhone's engine takes a path they leave unchanged.
 - **Website-only fixes:** #223 and part of #237 change the "Turn your phone sideways" tip, which the app never shows; #298 keeps that tip off level 12's ledger on an upright phone.
