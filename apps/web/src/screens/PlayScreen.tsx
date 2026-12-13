@@ -221,8 +221,19 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
     tipTimer.current = setTimeout(() => setRotateTip(false), 4500);
   }, [showRules]);
   // The tip steps down below what a level pins under the top bar (level 5's clock, level 12's ledger), which stays put.
+  // Where no step leaves it clear (level 12's columns, with the words grown), it goes at once, unseen, and is kept for
+  // the next level, as over a hint.
   const rotateTipHolder = useRef<HTMLDivElement>(null);
-  useTipClear(rotateTip, rotateTipHolder);
+  useTipClear(rotateTip, rotateTipHolder, () => {
+    clearTimeout(tipTimer.current);
+    setTipCut(true);
+    setRotateTip(false);
+    try {
+      sessionStorage.removeItem('riddle-rotate-tip');
+    } catch {
+      /* private mode: nothing was kept */
+    }
+  });
 
   // The hint stays until the player closes it, or until it leaves with the position it spoke of, or when a win or
   // loss card comes. It used to leave by itself after five seconds: a slow reader asked again, and (before a shown
