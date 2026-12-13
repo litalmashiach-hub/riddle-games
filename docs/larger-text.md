@@ -237,6 +237,13 @@ need another layout then. At the standard size every one of them is as before.
     edge covered twice as much (on an iPad mini at the largest size, up to 72 square pixels of level 11's thief and
     64 of level 9's Tuk; `e2e/tests/level-9-11-tags-apart.spec.ts` allows 48). At the standard size the tags of levels
     5, 9 and 11 don't count the bars, which nothing reaches there, and are placed exactly as before.
+  - **Levels 17 and 26's moonset banner** ("🌙 N turns until moonset"): grown on a small iPhone held sideways, it is too
+    wide for the gap between the top bar's two ends and steps down below the bar, where it lay over the board's back
+    row and row number 1. The board steps down with it: the scene is drawn lower by as many pixels as the banner
+    stepped down (the camera's view offset, which shifts the picture without turning it), as far as the board's front
+    numbers stay whole above the screen's bottom edge (`TurnsBadge`, `levels/17-moonbeam-mirrors/src/Scene.tsx`). Where
+    the banner needn't step down, the camera is as the level sets it. `e2e/tests/moonset-banner-clear.spec.ts` checks
+    the banner against the board's pieces and numbers as drawn.
   - **Level 3's and Endless Jugs' amounts** ("0 / 5 L" over each jug): grown, each keeps its top where it stood and
     grows down toward its own jug. Grown about its middle, it reached up under the buttons over a held jug at 852 by
     393 (`e2e/tests/level-3-jug-buttons.spec.ts`).
