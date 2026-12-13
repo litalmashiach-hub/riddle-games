@@ -339,8 +339,12 @@ need another layout then. At the standard size every one of them is as before.
   (1024 by 768, 1366 by 1024). A bubble shows for about a second, and a large screen drawn in software gets a frame
   every 0.4 s or so, so from the move on the page's clock moves only as the test steps it, 16 ms a frame, and a
   recorder reads every bubble on every frame once it has popped in: its words are drawn twice as large at the largest,
-  and grown, on no frame does it lie under the top bar, the undo buttons, Hint or the first-play guide, or run off the
-  screen. The scene words check above seldom meets a bubble, and passed with their words stuck at the standard size.
+  and grown, on no frame does it lie under the top bar, the undo buttons, Hint or the first-play guide's words and Skip
+  button, or run off the screen. The scene words check above seldom meets a bubble, and passed with their words stuck
+  at the standard size. The shell's fades (the guide stepping aside at the first move) are the browser's own, on its
+  animation clock, which the test's clock doesn't move: before the move the test waits for that clock to reach the
+  page's. Behind it, on the second play, the guide's fade waited some 16 s to begin, and its words stood over level 1's
+  "GRRR!" on every stepped frame; at real speed the guide is gone about a second after the move, three before "GRRR!".
 - `e2e/tests/touch-layout.spec.ts` checks that the graphics switch has the height and the line of its neighbours
   and its own width at four text sizes, with its word and small switch whole inside it.
 - `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the

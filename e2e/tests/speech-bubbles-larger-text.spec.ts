@@ -24,7 +24,11 @@ import { expect, test, waitForSession } from './fixtures';
  *
  * - its words' size, as laid out and drawn once popped in (the font size, times any scaling from what holds it);
  * - its box as drawn on that frame, and what of the shell's bars and buttons it lies under (the top bar's panels and
- *   buttons, the undo column, Hint), or whether it runs off the screen.
+ *   buttons, the undo column, Hint, the first-play guide's words and its Skip button), or whether it runs off the
+ *   screen.
+ *
+ * The browser's own fades of the shell (the guide steps aside at the first move) run on its animation clock, in real
+ * time; before the move the test waits for that clock to reach the page's (timelineCaughtUp).
  *
  * Each case is played twice from a fresh start, at the standard text size and at the largest, with the same move, and
  * every bubble that shows at both sizes is compared:
@@ -170,6 +174,10 @@ async function recordBubbles(page: Page) {
         const inBar = !!e.closest('[data-top-bar]');
         out.push({ name: `${inBar ? 'the top bar: ' : ''}${short(e.getAttribute('aria-label') || e.textContent || e.tagName)}`, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } });
       }
+      // The first-play guide's words (level 1), drawn over the scene's bubbles: their whole pill, not only its Skip button.
+      const guide = document.querySelector('[data-testid="first-play-guide-say"]')?.parentElement;
+      const g = guide?.getBoundingClientRect();
+      if (guide && g && g.width >= 8 && g.height >= 8 && shown(guide)) out.push({ name: "the first-play guide's words", box: { left: g.left, top: g.top, right: g.right, bottom: g.bottom } });
       return out;
     };
     const added = (nodes: NodeList) => {
@@ -218,6 +226,27 @@ async function screenSafeArea(page: Page) {
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, ...safe } });
 }
 
+/**
+ * Waits, in real time, until the browser's own animation clock has reached the page's paused clock.
+ *
+ * The shell's fades (motion's, such as the first-play guide stepping aside at the first move) are drawn by the
+ * browser on its document timeline, which the test's clock does not move: it runs in real time from the page's
+ * opening. Motion starts each such fade at the time the page's clock gives, and the page's clock does not start again
+ * at a new page: in the second play, at the largest size, it was some 16 s ahead of the new page's timeline. The
+ * guide's fade then waited 16 s of real time to begin, and its "Tap the wolf" stood over the wolf's "GRRR!" on every
+ * stepped frame, which no player sees: at real speed the guide is gone about a second after the move, and "GRRR!"
+ * shows some three seconds later. Caught up, a fade starts at the move; and as the test steps the page's clock more
+ * slowly than real time passes, it then ends as soon as it would on a device, or sooner, never later.
+ */
+async function timelineCaughtUp(page: Page) {
+  for (let waited = 0; ; waited += 250) {
+    const behind = await page.evaluate(() => performance.now() - Number(document.timeline.currentTime));
+    if (behind <= 0) return;
+    if (waited > 120_000) throw new Error(`the browser's animation clock stayed ${Math.round(behind)} ms behind the page's`);
+    await page.waitForTimeout(Math.min(250, behind + 20));
+  }
+}
+
 /** Opens the case's level at the text size of `body`, plays its move frame by frame, and gives the bubbles read. */
 async function play(page: Page, c: Case, body: number) {
   const level = LEVELS.find((l) => l.number === c.levelNumber)!;
@@ -237,6 +266,7 @@ async function play(page: Page, c: Case, body: number) {
   // From here the page's clock moves only as the test steps it. (A little ahead: by the time the pause is asked for, a
   // busy page's clock has moved on.)
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
+  await timelineCaughtUp(page);
   const taken = await page.evaluate((m) => {
     window.__bubbles!.length = 0;
     const session = window.__riddle!;
