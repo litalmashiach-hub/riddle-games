@@ -389,9 +389,10 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
           </mesh>
         </Clickable>
       </group>
-      {fail === 'windup' && lonelySheep && <Bubble position={[0, 1.3, 0]} tone="red">!</Bubble>}
-      {fail === 'windup' && pouncing && <Bubble position={[0, 1.5, 0]} tone="white">GRRR!</Bubble>}
-      {after && gagWords && pouncing && <Bubble position={[0, 1.55, 0]} tone="gold">*burp*</Bubble>}
+      {/* Grown with the text size, the wolf's "GRRR!" rose with its leap under the first-play guide's Skip button and the move counter (667 by 375): the bubbles step off the bars. */}
+      {fail === 'windup' && lonelySheep && <Bubble position={[0, 1.3, 0]} tone="red" clearOfBars>!</Bubble>}
+      {fail === 'windup' && pouncing && <Bubble position={[0, 1.5, 0]} tone="white" clearOfBars>GRRR!</Bubble>}
+      {after && gagWords && pouncing && <Bubble position={[0, 1.55, 0]} tone="gold" clearOfBars>*burp*</Bubble>}
       {after && lonelySheep && <DizzyStars position={[0, 1.0, 0]} radius={0.28} />}
       {loaded && <HintRing position={[0, 0.06, 0]} radius={0.45} color="#7ee0b0" />}
     </group>
