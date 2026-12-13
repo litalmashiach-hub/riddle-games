@@ -1,4 +1,6 @@
 import { addAfterEffect, useThree } from '@react-three/fiber';
+import { textGrowth } from '@riddle/fx';
+import { safeInsets } from '@riddle/props';
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { LABEL_GAP, OBSTACLE_GAP, slideLabels, spreadLabels, type LabelBox, type Offset } from './labelSpread';
 
@@ -21,6 +23,8 @@ interface Entry {
 export interface LabelObstacle {
   id?: string;
   box: LabelBox;
+  /** A button or bar: kept clear of before the figures (see `Obstacle.hard`). */
+  hard?: boolean;
 }
 
 export interface LabelSpread {
@@ -81,14 +85,18 @@ export function useLabelSpread(obstacles?: () => LabelObstacle[], gap = LABEL_GA
       key += `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)};`;
     }
 
-    const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id) }));
+    const blocks = (obstacles?.() ?? []).map((o) => ({ box: o.box, owner: o.id == null ? undefined : ids.indexOf(o.id), hard: o.hard }));
     for (const { box } of blocks) key += `|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.w)},${Math.round(box.h)}`;
 
     // Only work the places out again when something moved by a pixel or more.
     if (key !== memo.key) {
       memo.key = key;
       const c = canvas.getBoundingClientRect();
-      const bounds = { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
+      // Grown with the player's text size, the labels reach the screen's edges: there they keep inside its safe area.
+      const safe = textGrowth() > 1 ? safeInsets() : null;
+      const bounds = safe
+        ? { left: Math.max(c.left, safe.left) + EDGE, top: Math.max(c.top, safe.top) + EDGE, right: Math.min(c.right, innerWidth - safe.right) - EDGE, bottom: Math.min(c.bottom, innerHeight - safe.bottom) - EDGE }
+        : { left: c.left + EDGE, top: c.top + EDGE, right: c.right - EDGE, bottom: c.bottom - EDGE };
       const out = spreadLabels(
         boxes,
         bounds,

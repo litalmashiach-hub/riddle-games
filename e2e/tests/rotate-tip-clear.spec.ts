@@ -31,7 +31,7 @@ const TEXT = [
 ];
 const PINNED = [
   { level: LEVELS.find((l) => l.id === 'bridge-and-torch')!, selector: '[data-testid="torch-clock"]', what: 'level 5\'s torch clock' },
-  { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-ledger', what: 'level 12\'s weighing ledger' },
+  { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-left, .tc-ledger', what: 'level 12\'s weighing ledger' },
 ];
 const BOTTOM_BUTTONS = ['Undo', 'Redo', 'Restart', 'Hint'];
 

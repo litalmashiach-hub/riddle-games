@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Wolf, groundHeight, toon, type Mood, useRefusal } from '@riddle/props';
+import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Wolf, groundHeight, toon, type Mood, useRefusal, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -13,9 +13,6 @@ const animalPad = tapPadRaycast();
 /** The boat is a backdrop for taps (see tapBackdropRaycast in @riddle/fx): a tap beside a passenger on it still picks them, not the boat. */
 const boatHits = tapBackdropRaycast();
 const boatPad = tapPadRaycast({ rank: 1 });
-
-/** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
-const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
 
 const CROSS_MS = 1900;
 /** Pause after docking before the passenger steps out. */
@@ -198,27 +195,23 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           </mesh>
         </Clickable>
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
+          <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
             <button
               onClick={row}
               // VoiceOver reads this label in place of the text, so it never says "right arrow".
               aria-label={`${state.farmer === 'L' ? 'Row across' : 'Row back'}, ${loaded ? LABEL[loaded] : 'alone'}`}
               style={{
-                fontFamily: 'Fredoka, system-ui, sans-serif',
-                fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                ...GO_BUTTON_WORDS,
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded ? 'linear-gradient(#ffe08a,#f4b03e)' : 'linear-gradient(#ffffff,#dbeafe)',
                 color: '#1f2937',
                 boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
-                whiteSpace: 'nowrap',
                 cursor: 'pointer',
               }}
             >
-              {state.farmer === 'L' ? 'Row across ➜' : '⬅ Row back'}
-              <span style={{ opacity: 0.7, fontSize: 13, marginLeft: 6 }}>{loaded ? LABEL[loaded] : 'alone'}</span>
+              <span style={GO_BUTTON_MAIN}>{state.farmer === 'L' ? 'Row across ➜' : '⬅ Row back'}</span>
+              <span style={goButtonMore(0.7)}>{loaded ? LABEL[loaded] : 'alone'}</span>
             </button>
           </Html>
         )}

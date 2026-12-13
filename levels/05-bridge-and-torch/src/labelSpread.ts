@@ -52,6 +52,11 @@ export const OBSTACLE_GAP = 3;
 export interface Obstacle {
   box: LabelBox;
   owner?: number;
+  /**
+   * A button or bar, like the Cross button or the shell's undo buttons: where a label can find no place clear of every
+   * obstacle, it still keeps off these (a label over a button takes the touches meant for it), and lets the figures be.
+   */
+  hard?: boolean;
 }
 
 export interface SpreadOptions {
@@ -74,7 +79,8 @@ const cost = (dx: number, dy: number) => Math.abs(dx) * 1.3 + (dy < 0 ? -dy : dy
  * Where to move each label so that none overlaps another and all stay inside `bounds`.
  *
  * Labels also keep off every obstacle they don't own. Where a label can find no such place on the
- * screen, it only keeps off the other labels, as if there were no obstacles.
+ * screen, it keeps off the `hard` ones (buttons and bars) alone, and where it can't do that either, it only keeps off
+ * the other labels, as if there were no obstacles.
  *
  * Labels lower on the screen (nearer the camera) are placed first and keep their spot; each later one
  * takes the nearest free place beside or above those already placed. `previous` is the last answer:
@@ -97,6 +103,7 @@ export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offse
       ys.push(p.y - gap - b.h, p.y + p.box.h + gap);
     }
     const blocks = obstacles.filter((o) => o.owner !== i).map((o) => o.box);
+    const firm = obstacles.filter((o) => o.owner !== i && o.hard).map((o) => o.box);
     for (const o of blocks) {
       xs.push(o.x - obstacleGap - b.w, o.x + o.w + obstacleGap);
       ys.push(o.y - obstacleGap - b.h, o.y + o.h + obstacleGap);
@@ -107,8 +114,9 @@ export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offse
       ys.push(b.y + prev.dy);
     }
 
-    // Best place clear of labels and obstacles, and best place clear of labels alone.
+    // Best place clear of labels and obstacles, best place clear of labels and buttons, and best place clear of labels alone.
     let best: { x: number; y: number; c: number } | null = null;
+    let kept: { x: number; y: number; c: number } | null = null;
     let fallback: { x: number; y: number; c: number } | null = null;
     for (const x of xs) {
       if (x < bounds.left - 0.5 || x > maxX + 0.5) continue;
@@ -119,11 +127,13 @@ export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offse
         // Staying put is worth a little, so two nearly equal places don't trade back and forth.
         if (prev && Math.abs(x - b.x - prev.dx) < 2 && Math.abs(y - b.y - prev.dy) < 2) c = c * 0.8 - 2;
         if (!fallback || c < fallback.c) fallback = { x, y, c };
+        if (firm.some((o) => overlaps(x, y, b, o.x, o.y, o, obstacleGap - 0.01))) continue;
+        if (!kept || c < kept.c) kept = { x, y, c };
         if (blocks.some((o) => overlaps(x, y, b, o.x, o.y, o, obstacleGap - 0.01))) continue;
         if (!best || c < best.c) best = { x, y, c };
       }
     }
-    best ??= fallback;
+    best ??= kept ?? fallback;
     // No free place at all (far more labels than screen): leave it where it wants to be.
     const at = best ?? { x: xs[0], y: ys[0] };
     out[i] = { dx: at.x - b.x, dy: at.y - b.y };
