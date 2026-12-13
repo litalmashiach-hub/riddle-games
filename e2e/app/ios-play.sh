@@ -10,19 +10,26 @@ APP="$ROOT/build/ios/Build/Products/Release-iphonesimulator/App.app"
 BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xcconfig" | tr -d ' ')
 
 # The device: the first of the names (split by "|") that exists, else made from its type on the newest iOS runtime.
+# TEST ONLY (XLqaG): with SIM_RUNTIME set (such as "27" or "18.6"), only iOS runtimes whose version starts with it count,
+# so a device of that name on an older runtime is never taken by mistake.
+RTWANT="${SIM_RUNTIME:-}"; [ "$RTWANT" = "-" ] && RTWANT=""
+{ echo "runtimes here:"; xcrun simctl list runtimes; echo "iPhone types:"; xcrun simctl list devicetypes | grep -i iphone; } 2>&1 | tee "$OUT/runtimes.txt"
 UDID=""
 IFS='|' read -ra NAMES <<< "$NAME"
 for N in "${NAMES[@]}"; do
-  UDID=$(xcrun simctl list devices available -j | python3 -c "
-import json,sys
+  UDID=$(xcrun simctl list devices available -j | RTWANT="$RTWANT" python3 -c "
+import json,sys,os,subprocess
+want=os.environ.get('RTWANT','')
+rts={r['identifier']:r['version'] for r in json.loads(subprocess.check_output(['xcrun','simctl','list','runtimes','-j']))['runtimes'] if r['isAvailable'] and r['platform']=='iOS'}
 d=json.load(sys.stdin)['devices']
-for rt in sorted(d, reverse=True):
+for rt in sorted(d, key=lambda k: [int(n) for n in rts.get(k,'0').split('.')], reverse=True):
+  if rt not in rts or (want and not (rts[rt]==want or rts[rt].startswith(want+'.'))): continue
   for x in d[rt]:
     if x['name']=='$N': print(x['udid']); sys.exit()")
   if [ -z "$UDID" ]; then
     TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t=[t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']=='$N']; print(t[0] if t else '')")
     if [ -n "$TYPE" ]; then
-      for RT in $(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(' '.join(x['identifier'] for x in sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')], reverse=True)))"); do
+      for RT in $(xcrun simctl list runtimes -j | RTWANT="$RTWANT" python3 -c "import json,sys,os; w=os.environ.get('RTWANT',''); r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS' and (not w or x['version']==w or x['version'].startswith(w+'.'))]; print(' '.join(x['identifier'] for x in sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')], reverse=True)))"); do
         echo "making $N ($TYPE) on $RT"
         UDID=$(xcrun simctl create "$N" "$TYPE" "$RT") && break
       done
@@ -31,7 +38,8 @@ for rt in sorted(d, reverse=True):
   [ -n "$UDID" ] && { NAME="$N"; break; }
 done
 [ -z "$UDID" ] && { echo "no simulator for $NAME"; exit 1; }
-echo "device $NAME: $UDID" | tee "$OUT/device.txt"
+echo "device $NAME: $UDID (runtime wanted: ${RTWANT:-newest})" | tee "$OUT/device.txt"
+xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print('runtime:', [k for k in d for x in d[k] if x['udid']=='$UDID'])" | tee -a "$OUT/device.txt"
 xcrun simctl list devices | grep "$UDID" | tee -a "$OUT/device.txt"
 T0=$(date +%s)
 xcrun simctl boot "$UDID" || true

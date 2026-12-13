@@ -32,7 +32,7 @@ export interface CardTouch {
   verdict: 'right' | 'LOST' | 'STRAY' | 'WRONG';
   note?: string;
   /** Fingers put down that the page saw, from the touch on the button until the later read. */
-  downs: { ms: number; stamp: number; target: string; card: boolean; moves: number }[];
+  downs: { type?: string; ms: number; stamp: number; target: string; card: boolean; moves: number }[];
   shot?: string;
 }
 
@@ -60,16 +60,19 @@ const LISTEN = `() => {
   const w = window;
   if (!w.__cpDowns) {
     w.__cpDowns = [];
-    document.addEventListener('pointerdown', (e) => {
-      const s = w.__riddle && w.__riddle.getState();
-      w.__cpDowns.push({ at: performance.now(), stamp: e.timeStamp, target: (e.target && e.target.tagName) || '?', card: !!document.querySelector('[role=dialog]'), moves: s ? s.moves.length : -1 });
-    }, true);
+    // TEST ONLY (RQjHp): the lift, a cancel and the click are written down too, so a touch that did nothing shows why.
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+      document.addEventListener(type, (e) => {
+        const s = w.__riddle && w.__riddle.getState();
+        w.__cpDowns.push({ type, at: performance.now(), stamp: e.timeStamp, target: (e.target && e.target.tagName) || '?', card: !!document.querySelector('[role=dialog]'), moves: s ? s.moves.length : -1 });
+      }, true);
+    }
   }
   w.__cpDowns.length = 0;
   w.__cpT0 = performance.now();
   return true;
 }`;
-const DOWNS = `() => (window.__cpDowns || []).map((d) => ({ ms: Math.round(d.at - window.__cpT0), stamp: Math.round(d.stamp - window.__cpT0), target: d.target, card: d.card, moves: d.moves }))`;
+const DOWNS = `() => (window.__cpDowns || []).map((d) => ({ type: d.type, ms: Math.round(d.at - window.__cpT0), stamp: Math.round(d.stamp - window.__cpT0), target: d.target, card: d.card, moves: d.moves }))`;
 const NOW = `() => { const s = window.__riddle.getState(); const d = document.querySelector('[role=dialog]'); return { moves: s.moves.length, kind: s.status.kind, busy: !!s.busy, cardUp: !!d && d.getBoundingClientRect().width > 0 }; }`;
 const CARD = `() => {
   const d = document.querySelector('[role=dialog]');
