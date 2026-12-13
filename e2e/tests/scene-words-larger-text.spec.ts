@@ -58,7 +58,21 @@ interface Word {
 interface Look {
   words: Word[];
   faults: string[];
+  /** Whether the words had settled when they were read (see SETTLE), and how long that took, in milliseconds. */
+  settled: boolean;
+  waited: number;
 }
+
+/**
+ * Words are read only once they have settled: no animation that ends (a speech bubble's pop-in, a fade, a slide) is
+ * still running on any of them or on what holds them, and every word has been drawn at the same size, and the same
+ * words have been found, for this many frames in a row.
+ * Read during its pop-in, level 12's "Perfect balance!" was drawn at 21.9 px from its 20 px (the pop-in overshoots), so
+ * the same bubble grown, at 40.9 px, looked grown only 1.87 times (an iPad at 1024 by 768, 1 run in 8). A word under an
+ * endless animation (a pulse, a wobble) never settles: it is read as before, at whatever moment it is in, and so is
+ * every word if the scene has not settled within `ms`, which is noted on the test.
+ */
+const SETTLE = { frames: 3, ms: 8000 };
 
 async function screenSafeArea(page: Page) {
   const safe = SAFE[page.viewportSize()!.width] ?? SAFE[667];
@@ -66,10 +80,10 @@ async function screenSafeArea(page: Page) {
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, ...safe } });
 }
 
-/** The words over the scene as drawn now, and at a grown size what is wrong with them. */
+/** The words over the scene as drawn once they have settled (SETTLE), and at a grown size what is wrong with them. */
 function look(page: Page, grown: boolean): Promise<Look> {
   return page.evaluate(
-    ({ grown, safe }) => {
+    async ({ grown, safe, settle }) => {
       const canvas = document.querySelector('canvas')!;
       // The scene's own layer: the canvas and what drei's <Html> puts beside it, in react-three-fiber's outer box.
       const scene = canvas.parentElement!.parentElement!;
@@ -83,45 +97,82 @@ function look(page: Page, grown: boolean): Promise<Look> {
         }
         return true;
       };
-      const counts = new Map<string, number>();
-      const words: { key: string; text: string; px: number; box: B; el: Element; node: Text }[] = [];
-      const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
-        const el = n.parentElement!;
-        const text = n.textContent!.trim();
-        // Words alone: not a style sheet, not a lone emoji or mark (the turning toad's "!", a sleeper's "z").
-        if (!text || el.closest('style') || !/\p{L}{2}|\d/u.test(text) || !shown(el)) continue;
-        // Painted on a thing in the scene, part of its drawing (level 19's plaque under the picture): it keeps its size.
-        if (el.closest('[data-painted]')) continue;
-        // Kept for VoiceOver alone, or the refusal notes' spoken copy.
-        const sr = el.closest('[aria-live]');
-        if (sr && sr.getBoundingClientRect().width <= 1) continue;
-        const range = document.createRange();
-        range.selectNodeContents(n);
-        const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
-        if (!rects.length) continue;
-        const box = { left: Math.min(...rects.map((r) => r.left)), top: Math.min(...rects.map((r) => r.top)), right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)) };
-        // What of it is in view: a column that scrolls (level 12's, grown) shows only part of its words at a time.
-        for (let p = el.parentElement; p && p !== scene; p = p.parentElement) {
-          const c = getComputedStyle(p);
-          if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
-          const r = p.getBoundingClientRect();
-          box.left = Math.max(box.left, r.left);
-          box.right = Math.min(box.right, r.right);
-          box.top = Math.max(box.top, r.top);
-          box.bottom = Math.min(box.bottom, r.bottom);
+      type Found = { key: string; text: string; px: number; box: B; el: Element; node: Text };
+      const collect = () => {
+        const counts = new Map<string, number>();
+        const words: Found[] = [];
+        const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+          const el = n.parentElement!;
+          const text = n.textContent!.trim();
+          // Words alone: not a style sheet, not a lone emoji or mark (the turning toad's "!", a sleeper's "z").
+          if (!text || el.closest('style') || !/\p{L}{2}|\d/u.test(text) || !shown(el)) continue;
+          // Painted on a thing in the scene, part of its drawing (level 19's plaque under the picture): it keeps its size.
+          if (el.closest('[data-painted]')) continue;
+          // Kept for VoiceOver alone, or the refusal notes' spoken copy.
+          const sr = el.closest('[aria-live]');
+          if (sr && sr.getBoundingClientRect().width <= 1) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+          if (!rects.length) continue;
+          const box = { left: Math.min(...rects.map((r) => r.left)), top: Math.min(...rects.map((r) => r.top)), right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)) };
+          // What of it is in view: a column that scrolls (level 12's, grown) shows only part of its words at a time.
+          for (let p = el.parentElement; p && p !== scene; p = p.parentElement) {
+            const c = getComputedStyle(p);
+            if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
+            const r = p.getBoundingClientRect();
+            box.left = Math.max(box.left, r.left);
+            box.right = Math.min(box.right, r.right);
+            box.top = Math.max(box.top, r.top);
+            box.bottom = Math.min(box.bottom, r.bottom);
+          }
+          if (box.right - box.left < 1 || box.bottom - box.top < 1) continue;
+          const html = el as HTMLElement;
+          const scale = html.offsetWidth > 0 ? el.getBoundingClientRect().width / html.offsetWidth : 1;
+          // A number alone is matched only with a number alone, and a number within a phrase only with one within a
+          // phrase: a ledger chip "2" is not the "2" of "Weighing 2" (JSX writes `Weighing {n}` as two text nodes), which
+          // stood in its place at the standard size while the ledger had not yet filled in, and made the chip look grown
+          // 1.68 times (level 12 on an iPad).
+          const kind = /^\d+$/.test(text) && el.textContent!.trim() !== text ? ' (in a phrase)' : '';
+          const i = counts.get(text + kind) ?? 0;
+          counts.set(text + kind, i + 1);
+          words.push({ key: `${text}${kind} #${i + 1}`, text, px: parseFloat(getComputedStyle(el).fontSize) * scale, box, el, node: n });
         }
-        if (box.right - box.left < 1 || box.bottom - box.top < 1) continue;
-        const html = el as HTMLElement;
-        const scale = html.offsetWidth > 0 ? el.getBoundingClientRect().width / html.offsetWidth : 1;
-        // A number alone is matched only with a number alone, and a number within a phrase only with one within a
-        // phrase: a ledger chip "2" is not the "2" of "Weighing 2" (JSX writes `Weighing {n}` as two text nodes), which
-        // stood in its place at the standard size while the ledger had not yet filled in, and made the chip look grown
-        // 1.68 times (level 12 on an iPad).
-        const kind = /^\d+$/.test(text) && el.textContent!.trim() !== text ? ' (in a phrase)' : '';
-        const i = counts.get(text + kind) ?? 0;
-        counts.set(text + kind, i + 1);
-        words.push({ key: `${text}${kind} #${i + 1}`, text, px: parseFloat(getComputedStyle(el).fontSize) * scale, box, el, node: n });
+        return words;
+      };
+      // Wait, a frame at a time, until the words have settled; they are then read in that same frame, with nothing
+      // run in between, so what was found settled is what is measured.
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const start = performance.now();
+      let words: Found[] = [];
+      let last = '';
+      let still = 0;
+      let settled = false;
+      for (;;) {
+        await frame();
+        words = collect();
+        // What moves each word now: animations on it or on what holds it, those that end and those that never do.
+        const ending = new Set<Element>();
+        const endless = new Set<Element>();
+        for (const a of document.getAnimations()) {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          if (!(target instanceof Element) || !scene.contains(target) || !(a.pending || a.playState === 'running')) continue;
+          (a.effect!.getComputedTiming().iterations === Infinity ? endless : ending).add(target);
+        }
+        const moved = (el: Element, by: Set<Element>) => {
+          for (let p: Element | null = el; p && p !== scene; p = p.parentElement) if (by.has(p)) return true;
+          return false;
+        };
+        const popping = words.some((w) => moved(w.el, ending));
+        const sizes = words.map((w) => `${w.key}=${moved(w.el, endless) ? '~' : w.px.toFixed(2)}`).join('|');
+        still = !popping && sizes === last ? still + 1 : 0;
+        last = sizes;
+        if (still >= settle.frames) {
+          settled = true;
+          break;
+        }
+        if (performance.now() - start > settle.ms) break;
       }
       const faults: string[] = [];
       if (grown) {
@@ -165,9 +216,9 @@ function look(page: Page, grown: boolean): Promise<Look> {
           if (!top || !b.contains(top)) faults.push(`a touch at the middle of "${short(b.getAttribute('aria-label') || b.textContent || '')}" meets ${top ? short((top.closest('button') ?? top).getAttribute('aria-label') || top.textContent || top.tagName) : 'nothing'}`);
         }
       }
-      return { words: words.map(({ key, text, px, box }) => ({ key, text, px, box })), faults };
+      return { words: words.map(({ key, text, px, box }) => ({ key, text, px, box })), faults, settled, waited: Math.round(performance.now() - start) };
     },
-    { grown, safe: SAFE[page.viewportSize()!.width] ?? SAFE[667] },
+    { grown, safe: SAFE[page.viewportSize()!.width] ?? SAFE[667], settle: SETTLE },
   );
 }
 
@@ -183,14 +234,19 @@ async function play(page: Page, level: LevelCase, body: number, grown: boolean) 
   await page.getByRole('button', { name: "Let's go!" }).tap();
   await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 120_000 });
   const looks: Look[] = [];
+  const take = async (when: string) => {
+    const l = await look(page, grown);
+    if (!l.settled) test.info().annotations.push({ type: 'unsettled', description: `level ${level.number} at ${page.viewportSize()!.width} by ${page.viewportSize()!.height}, ${grown ? 'largest' : 'standard'} size, ${when}: read after ${l.waited} ms without settling` });
+    looks.push(l);
+  };
   // Labels come up a moment after the scene, and spread apart over a few frames.
   await page.waitForTimeout(2500);
-  looks.push(await look(page, grown));
+  await take('at the start');
   for (const [i, move] of level.moves.slice(0, MOVES).entries()) {
     if (i === level.moves.length - 1) break;
     await playMove(page, move, i + 1);
     await page.waitForTimeout(1500);
-    looks.push(await look(page, grown));
+    await take(`after move ${i + 1}`);
   }
   return looks;
 }
