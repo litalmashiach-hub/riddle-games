@@ -1,15 +1,15 @@
 # What's New for the first update
 
 The text for the App Store's "What's New in This Version" field when the first update (the first version after 1.0)
-is sent. It covers every pull request merged into `claude/first-update` up to #274, at head `5cfd2c2`
-(12 December 2026). Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
+is sent. It covers every pull request merged into `claude/first-update` up to #290, at head `6d61d95`
+(13 December 2026, after #277). Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (2,800 characters)
+## The text (3,140 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
 ```
-Thanks for playing! This update polishes taps, sounds and saving, gives words, labels and hints more room, and makes the game easier to play with VoiceOver and for colour-blind players.
+Thanks for playing! This update polishes taps, sounds and saving, gives words, labels and hints more room, and makes the game easier to play with larger text, with VoiceOver and for colour-blind players.
 
 TAPS AND SOUNDS
 • Taps land where you mean them: name labels in level 5, hats in level 7, the raft in level 11, and stones in levels 19 and 28.
@@ -26,10 +26,11 @@ EASIER TO SEE
 • Level 11's name labels keep off Mom's parasol and the raft, and come back in their place after each crossing.
 • Speech bubbles stay apart and on screen in levels 5, 14, 18 and 27.
 • Levels 17 and 26: the unlit moon-flower bud is pale, glowing and outlined, so it's easy to spot.
-• Level 34: every burrow number is easy to read.
-• Hints keep out of the way: the note finds room beside the pieces where it can, in levels 22 and 29 at every text size, and in every level at larger text sizes.
+• Levels 15, 17, 24, 26 and 34: every board number is easy to read.
+• Hints keep out of the way: the note finds room beside the pieces where it can, in levels 22 and 29 at every text size, and in every level at larger text sizes, on iPhone and iPad. In level 33 it keeps off the owls and Nutkin too.
 • At the largest text, level 9's lantern note keeps clear of Undo.
-• At larger text sizes, the hint's close button and level 11's Cast off button grow with the words.
+• At larger text sizes, the words over the 3D scenes grow with the rest: name tags, buttons like Row across and Cast off, jug amounts, clocks and level 12's ledger. They keep clear of each other and of the game's buttons, and the hint's close button grows too.
+• Level 12: at larger text sizes, the Clues button keeps clear of Hint.
 • Clearer words in levels 11, 20 and 30; frog hints in levels 13 and 23 say which way each frog goes.
 
 COLOURS
@@ -62,6 +63,9 @@ Why it is open: on iPadOS 26 a player can already put today's game in a window, 
 and still tells it it has the full screen, so the window-controls fix (#242) never switches on there, and the
 "Let's go!" fix (#252) acts only in windows narrower than about 590 points, which only a resizing window gives. Both
 have been seen working only on iPadOS 27 with an Xcode 27 build, in Apple's simulator.
+#283 also keeps the hint note off the board in the two resized iPad windows its test uses (589 by 491 and 486 by 375);
+like the two fixes above, that part acts only in a window that truly resizes, and the hint line in the text claims it
+only for the full screen, where #283 was measured at 1024 by 768 and 1366 by 1024.
 
 ## Each line, and the pull requests behind it
 
@@ -80,10 +84,12 @@ heard under real VoiceOver (each pull request says what it ran).
 | Level 5 tags; level 9 badges on smaller iPhones | #253, #255 | Tags and badges were measured a frame late and could be drawn over each other; now none overlap. Level 9 overlapped only at the smallest iPhone size, so the line says "smaller iPhones" |
 | Level 11's labels: parasol, raft, back in place | #246, #258 | Labels lay over Mom's parasol and the raft (#246). After a crossing, a returning label first stood at its old place for a frame or more, so on a slow phone a quick tap could pick the wrong person; now each comes back where it stays (#258) |
 | Speech bubbles apart and on screen | #245 (#254 mends its slip) | Level 5 after Restart from the dark, level 14's splash words, and "hee hee!" at the screen's edge in levels 18 and 27 |
-| Moon-flower buds, levels 17 and 26 | #247, #262 | The unlit bud is pale lilac with a soft glow (#247), and now a thin dark outline and a little more glow (#262). On iPhone graphics every closed bud reads at least 3 to 1 against its pad; at iPad graphics one bud in level 26, from halfway on, stays below that against its pad, so the outline carries its edge there. The text says nothing of iPad here |
-| Level 34's burrow numbers | #248 | Every number stands on a solid disc |
-| Hints keep out of the way | #249, #254, #251, #257, #264 | Levels 22 and 29: the note keeps off the pieces at every size (#249, #254). At larger text: off level 34's numbers (#251), off the pond in levels 18 and 27 (#257), and, by one shared rule, off every other level's pieces and number cards where a place allows (#264; levels 3, 15, 17, 20, 21, 24, 26 and 33 were covered before). Where no place clears the board (level 21 on the smallest iPhone; level 15 on iPad) it covers the least it can, so the line says "where it can" |
+| Moon-flower buds, levels 17 and 26 | #247, #262, #281 | The unlit bud is pale lilac with a soft glow (#247), then a thin dark outline and a little more glow (#262). #281 deepens the green of the pads under the flowers and keeps a lit flower's light on its own pad, so on iPad at full graphics level 26's weakest bud went from about 1.7 to 1.8 to 1 against its pad to about 3.3 to 3.5 to 1, and on iPhone to about 3.6 to 3.75 to 1 (Apple's bar for such a mark is 3 to 1). Measured in a test browser without a graphics card, not on a device. So the line now holds on iPhone and iPad, and still names neither |
+| Board numbers, levels 15, 17, 24, 26 and 34 | #248, #281 | Level 34's numbers stand on a solid disc (#248). #281 puts every row and column number of levels 15, 17, 24 and 26 on a solid disc too, and lifts levels 15 and 24's row numbers, where a snowbank hid the foot of row 2's disc (2.4 to 1 on iPhone, now at least 11 to 1). On iPad at full graphics level 26's numbers went from 1.7–2.6 to at least 7 to 1 |
+| Hints keep out of the way | #249, #254, #251, #257, #264 | Levels 22 and 29: the note keeps off the pieces at every size (#249, #254). At larger text: off level 34's numbers (#251), off the pond in levels 18 and 27 (#257), and, by one shared rule, off every other level's pieces and number cards where a place allows (#264; levels 3, 15, 17, 20, 21, 24, 26 and 33 were covered before). On iPad at the largest text this used to be measured but not kept: #283 makes the shared rule hold on iPad too (level 15 and 24's arrows and otter, level 34's numbers), and holds level 29 to it. Where no place clears the board (level 21 on the smallest iPhone; the ice of levels 15 and 24 on iPad) it covers the least it can, so the line says "where it can". Level 33: at the standard size on the 852-wide iPhone the note stood over the front row's stumps and an owl, and now keeps off the stumps and the owls waiting on the branch (#284); at the largest text it covered most of Nutkin the squirrel on every iPhone, and Nutkin now stands further back, a little smaller, with the note clear of him (#285) |
 | Level 9's lantern note | #219 | At the largest text it sits clear of every button |
+| Scene words grow with the text | #277 | The words a level writes over its 3D scene stayed at their size while the rest grew: the go buttons ("Row across", "Sail", "Fly over"), the name tags of levels 5, 9 and 11, level 5's torch clock, level 9's lantern clock, the jug amounts of levels 3 and 8, level 12's ledger and buttons, and the readouts of levels 10, 14, 16, 17, 18 and 19. They now grow up to twice their size (comic words by half), and at the standard size nothing changes. Its test plays every level at the standard and largest size on three iPhone and two iPad sizes, and checks each word grows, no two grown words overlap, and none runs under the top bar, the undo buttons or Hint, off the screen or into the safe area. Checked in a test browser, not on a device. Painted board numbers and level 19's plaque keep their size (they are drawn on the scene), so the line names words, not every number |
+| Level 12's Clues keeps clear of Hint | #287, then #277 | At larger text the Hint button grows and reached up under level 12's column of buttons, so the bottom of "Clues on"'s touch area lay on Hint and a tap there could open a hint (on the 667- and 852-wide iPhones; level 12's layout and the Hint button were the same in 1.0). #287 moved Clear beside Clues; #277 then gave grown level 12 two side columns, with Clues at the head of the left one and Clear, Weigh and Name the fake on the right. That layout is what ships. #287's touch test passes on it |
 | Close button and Cast off grow | #238, #263 | The hint's ✕ grows with Larger Text (#238). Level 11's "Cast off" words grow up to twice their size and the button grows down into the canal, off the raft (#263) |
 | Clearer words; frog hints | #237 | Level 30's rules card and place name, level 20's move count, level 11's loss card; frog hints in 13 and 23 say "leaps right" or "hops left" |
 | Smart Invert | #259 | iOS's Smart Invert turned every level's 3D scene into a negative; now the scene keeps its true colours and the rest follows the setting |
@@ -98,7 +104,10 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Left out on purpose
 
-- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, the test fix in #219, and the notes added straight to the branch.
+- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, and the notes added straight to the branch.
+- **#289:** a larger keep-off box round Nutkin in level 33 and its test. The note's place and word size don't change, and nothing Nutkin does changes.
+- **Level 12's reading order (#290):** #287 moved Clear on screen only, so with larger text a screen reader read Clear first while it showed third. #290 mended that, and #277's two columns keep Clear first both on screen and when read. In 1.0 the order already matched the screen, so players never had it wrong.
+- **Slips #277 made and mended before it merged:** level 9 after a live text-size change, level 14's "Blub!" under a grown "SPLOOSH!", and level 12's grown Clues switch on the light wall.
 - **The optional age check (#236):** it ships switched off, and while off nothing changes for players.
 - **Label taps only Chrome's engine needed:** #228 and #234. The iPhone's engine takes a path they leave unchanged.
 - **Website-only fixes:** #223 and part of #237 change the "Turn your phone sideways" tip, which the app never shows.
@@ -107,12 +116,11 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Not in yet
 
-Open pull requests into `claude/first-update`, not merged at `5cfd2c2`, and not in the text: #277 (the words over the 3D
-scenes grow with the text size). Other fixes are still being made (hint notes on iPad, level 26's buds on iPad). Add a
-line for each only once it merges.
+Open pull requests into `claude/first-update`, not merged at `6d61d95`, and not in the text: #291 (a test of the
+turn-your-phone tip, a draft). It changes only a test, so it needs no line. Add a line for any later fix only once it merges.
 
 ## Before pasting
 
 - If any fix is taken out of the update, cut its words from its line.
 - If the update's own look on a real device finds a line untrue, cut it.
-- If anything merges into `claude/first-update` after `5cfd2c2`, this text needs one more look.
+- If anything merges into `claude/first-update` after `6d61d95`, this text needs one more look.
