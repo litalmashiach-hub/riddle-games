@@ -110,6 +110,24 @@ body {
   font-size: calc(1rem * var(--text-grow));
 }
 
+/*
+ * Bold Text (iPhone and iPad: Settings > Accessibility > Display & Text Size > Bold Text). iOS boldens its own
+ * system font by itself, but the game's words are in its own fonts (Nunito and Fredoka), which the setting does not
+ * reach. Apple asks a custom font to do as the system font does, so the app sets `data-bold-text` on <html> while the
+ * setting is on (GameViewController.swift), and every weight of the shell's words steps up here: the plain body text
+ * from 500 to 700, medium and semibold to 700, bold to 800 (Fredoka's heaviest is 700, which it keeps). Words a 3D
+ * scene draws with a weight of its own keep it. On the website, and with the setting off, nothing changes.
+ * See docs/bold-text.md.
+ */
+html[data-bold-text] {
+  --font-weight-medium: 700;
+  --font-weight-semibold: 700;
+  --font-weight-bold: 800;
+}
+html[data-bold-text] body {
+  font-weight: 700;
+}
+
 /* Touch devices: no tap flash, no long-press menus, no page zoom (pinch or double-tap). Scrolling still works. */
 html,
 body {
