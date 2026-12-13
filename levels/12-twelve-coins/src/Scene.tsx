@@ -910,7 +910,10 @@ function Ledger({ log, inColumn = false }: { log: Weighing[]; inColumn?: boolean
   return (
     <div className="tc-ledger" data-under-bar={inColumn ? undefined : true} style={{ ...panel, position: inColumn ? 'static' : 'absolute', pointerEvents: 'none' }}>
       <div style={{ fontSize: grownPx(11), fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#ffd27a' }}>
-        <span className="tc-title-long">Weighing </span>ledger
+        {/* Each form whole, in one string: written `<span>Weighing </span>ledger`, VoiceOver stopped on "Weighing", then
+            on "ledger" (Apple's accessibility audit, iPhone and iPad simulators). Only the form shown is read out. */}
+        <span className="tc-title-long">Weighing ledger</span>
+        <span className="tc-title-short">Ledger</span>
       </div>
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];
@@ -1003,6 +1006,7 @@ const CONTROLS_CSS = `
 .tc-buttons button{position:relative}
 .tc-buttons button::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}
 .tc-short{display:none}
+.tc-title-short{display:none}
 @media (min-width:760px){
   .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
@@ -1086,6 +1090,7 @@ ${NARROW_LEDGER_CSS}
   .tc-left{top:max(60px,var(--bar-clear,0px));max-height:calc(100% - max(60px,var(--bar-clear,0px)) - var(--undo-clear,170px))}
   .tc-controls{top:max(60px,var(--bar-clear,0px));max-height:calc(100% - max(60px,var(--bar-clear,0px)) - var(--hint-clear,100px))}
   .tc-title-long{display:none}
+  .tc-title-short{display:inline}
 }`;
 
 /**

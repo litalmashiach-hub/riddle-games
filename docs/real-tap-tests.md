@@ -20,7 +20,13 @@ Run one part (after a build):
 ```bash
 pnpm test:e2e:taps:built --project=iphone-small-landscape    # one size
 pnpm test:e2e:taps:built --project=iphone-landscape -g "level 18"
+E2E_SYSTEM_BODY=53 pnpm test:e2e:taps:built --project=iphone-landscape -g "won by taps"   # at the largest text size
 ```
+
+`E2E_SYSTEM_BODY` plays every level with the words grown as the device's Larger Text setting grows them: it is
+the system body text size in pixels (`SYSTEM_BODY` in `e2e/textFit.ts`; 17 is the standard size, 53 the
+largest). Grown, some levels move their words: level 12's line on what to do goes from over its buttons to the
+head of the left column, so a player finds such a line by what it is, not by the panel it sits in.
 
 | Project | Size | Stands for |
 | --- | --- | --- |

@@ -26,6 +26,11 @@
  *   off and sounds asked of it are not heard: they would all wait for the engine's stopped clock and burst
  *   out together at the end of the call. Whoever plans sounds ahead (the music) is told of each cut at once,
  *   through onSoundCut.
+ * - When that interruption ends with the page still shown, WebKit either runs the engine again by itself or
+ *   leaves it "suspended" (AudioContext::mayResumePlayback, and "running AudioContexts will not resume after an
+ *   interruption ends" in its tests). A suspended engine with the page shown is resumed at once: the game itself
+ *   suspends one only while hidden. Without this the music stayed off after such a call until the next touch
+ *   (e2e/tests/sound-after-interruption.spec.ts).
  *
  * Only real devices can show how iOS itself behaves here: see docs/play-through-tests.md and
  * e2e/tests/back-from-background.spec.ts, which plays this through with a stand-in for the system.
@@ -293,8 +298,15 @@ export function startSoundLife() {
       constructor(options?: AudioContextOptions) {
         super(options);
         contexts.add(this);
-        // A call comes in while the game is shown: what this engine was playing must not go on after the call.
-        this.addEventListener('statechange', () => stateOf(this) === 'interrupted' && cutOff(this));
+        this.addEventListener('statechange', () => {
+          const state = stateOf(this);
+          // A call comes in while the game is shown: what this engine was playing must not go on after the call.
+          if (state === 'interrupted') cutOff(this);
+          // The call is over, the game is still shown, and the system left the engine "suspended" rather than
+          // running it again. The game suspends an engine only while hidden (onHidden), so this one is wanted:
+          // it is asked to resume now, or the music stays off until the player happens to touch the screen.
+          else if (state === 'suspended' && document.visibilityState !== 'hidden') wake(this);
+        });
       }
     };
   }
