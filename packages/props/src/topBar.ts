@@ -215,17 +215,14 @@ export function safeInsets(): Insets {
 }
 
 /**
- * A drei `<Html>` `calculatePosition` that keeps a readout clear of the shell's bars and buttons (clearOfHud), for a
- * readout drawn with `center` (its middle on its point) or `anchor` given. `box` is the readout's own element; the
- * shell is measured at most four times a second. At the standard size (and on the website) a readout stays exactly
- * where it always was.
+ * Where a readout drawn at the point `at` of the canvas goes, clear of the shell's bars and buttons (clearOfHud), for a
+ * readout whose element is `box` and whose point lies at `anchor` in it. The shell is measured at most four times a
+ * second. At the standard size (and on the website), or before the readout has a size, it stays at `at`. For a level
+ * that works out the point itself (level 17's moonset banner, which also moves the board): hudClearPlace projects it.
  */
-export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5]) {
+export function hudClearAt(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5]) {
   const hud = hudReader(canvas);
-  const point = new Vector3();
-  return (el: Object3D, camera: Camera, view: { width: number; height: number }) => {
-    point.setFromMatrixPosition(el.matrixWorld).project(camera);
-    const at: [number, number] = [((point.x + 1) * view.width) / 2, ((1 - point.y) * view.height) / 2];
+  return (at: [number, number], view: { width: number; height: number }): [number, number] => {
     const b = box.current;
     if (!b || b.offsetWidth === 0 || textGrowth() === 1) return at;
     const origin = canvas.getBoundingClientRect();
@@ -234,6 +231,21 @@ export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLEle
     const safe = safeInsets();
     const edges = { left: Math.max(0, safe.left - origin.left), top: Math.max(0, safe.top - origin.top), right: Math.max(0, origin.left + view.width - (innerWidth - safe.right)), bottom: Math.max(0, origin.top + view.height - (innerHeight - safe.bottom)) };
     return clearOfHud(at, { w: b.offsetWidth, h: b.offsetHeight }, anchor, view, boxes, 6, edges);
+  };
+}
+
+/**
+ * A drei `<Html>` `calculatePosition` that keeps a readout clear of the shell's bars and buttons (clearOfHud), for a
+ * readout drawn with `center` (its middle on its point) or `anchor` given. `box` is the readout's own element; the
+ * shell is measured at most four times a second. At the standard size (and on the website) a readout stays exactly
+ * where it always was.
+ */
+export function hudClearPlace(canvas: HTMLCanvasElement, box: { current: HTMLElement | null }, anchor: [number, number] = [0.5, 0.5]) {
+  const clear = hudClearAt(canvas, box, anchor);
+  const point = new Vector3();
+  return (el: Object3D, camera: Camera, view: { width: number; height: number }) => {
+    point.setFromMatrixPosition(el.matrixWorld).project(camera);
+    return clear([((point.x + 1) * view.width) / 2, ((1 - point.y) * view.height) / 2], view);
   };
 }
 

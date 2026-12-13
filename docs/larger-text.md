@@ -237,6 +237,13 @@ need another layout then. At the standard size every one of them is as before.
     edge covered twice as much (on an iPad mini at the largest size, up to 72 square pixels of level 11's thief and
     64 of level 9's Tuk; `e2e/tests/level-9-11-tags-apart.spec.ts` allows 48). At the standard size the tags of levels
     5, 9 and 11 don't count the bars, which nothing reaches there, and are placed exactly as before.
+  - **Levels 17 and 26's moonset banner** ("🌙 N turns until moonset"): grown on a small iPhone held sideways, it is too
+    wide for the gap between the top bar's two ends and steps down below the bar, where it lay over the board's back
+    row and row number 1. The board steps down with it: the scene is drawn lower by as many pixels as the banner
+    stepped down (the camera's view offset, which shifts the picture without turning it), as far as the board's front
+    numbers stay whole above the screen's bottom edge (`TurnsBadge`, `levels/17-moonbeam-mirrors/src/Scene.tsx`). Where
+    the banner needn't step down, the camera is as the level sets it. `e2e/tests/moonset-banner-clear.spec.ts` checks
+    the banner against the board's pieces and numbers as drawn.
   - **Level 3's and Endless Jugs' amounts** ("0 / 5 L" over each jug): grown, each keeps its top where it stood and
     grows down toward its own jug. Grown about its middle, it reached up under the buttons over a held jug at 852 by
     393 (`e2e/tests/level-3-jug-buttons.spec.ts`).
@@ -249,6 +256,9 @@ need another layout then. At the standard size every one of them is as before.
     under the top bar, in the middle; the row alone was wider than a small iPhone. When the text size changes while
     the level is open, the clock moves between the two places once: the level's blank-label repair waits for the
     clock only where that size puts it (`e2e/tests/level-9-text-size-change.spec.ts`).
+  - **Level 1's wolf:** its "GRRR!", "!" and "*burp*" step the least it takes off the bars too (`clearOfBars`): grown,
+    "GRRR!" rose with the wolf's leap under the first-play guide's Skip button on every phone, and under the move
+    counter at 667 by 375 (`e2e/tests/speech-bubbles-larger-text.spec.ts`).
   - **Level 14's "SPLOOSH!":** the frog's "Blub!" keeps below it at the word's grown size, half as large again at the
     largest: worked out at the standard size, "Blub!" ran into it on every phone and on an iPad
     (`e2e/tests/fail-words-apart.spec.ts` plays the loss at the largest size too). Bubbles that keep apart by
@@ -324,6 +334,13 @@ need another layout then. At the standard size every one of them is as before.
   the largest (a word of 24 points or more half again as large), read as drawn, scaling included; and, grown, no two of
   them lie over each other, none runs under the top bar, the undo buttons or Hint, off the screen or into the safe
   area, and a touch at the middle of each scene button meets it.
+- `e2e/tests/speech-bubbles-larger-text.spec.ts` plays level 12's first weighing and level 1's losing first crossing
+  at the standard and the largest text size, at the three iPhone sizes with their safe areas and at two iPad sizes
+  (1024 by 768, 1366 by 1024). A bubble shows for about a second, and a large screen drawn in software gets a frame
+  every 0.4 s or so, so from the move on the page's clock moves only as the test steps it, 16 ms a frame, and a
+  recorder reads every bubble on every frame once it has popped in: its words are drawn twice as large at the largest,
+  and grown, on no frame does it lie under the top bar, the undo buttons, Hint or the first-play guide, or run off the
+  screen. The scene words check above seldom meets a bubble, and passed with their words stuck at the standard size.
 - `e2e/tests/touch-layout.spec.ts` checks that the graphics switch has the height and the line of its neighbours
   and its own width at four text sizes, with its word and small switch whole inside it.
 - `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the

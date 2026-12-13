@@ -1247,14 +1247,36 @@ function StatusWords({ pans, message }: { pans: string | null; message: ReactNod
 function Controls(p: ControlsProps & { grown: boolean }) {
   const { pans, message, buttons } = controlsContent(p, false, p.grown);
   return (
-    <div className="tc-controls">
-      <div style={{ ...panel, padding: '8px 10px', maxWidth: 560 }}>
-        {!p.grown && <StatusWords pans={pans} message={message} />}
-        <div className="tc-buttons">{buttons}</div>
+    <>
+      {p.grown && <style>{NARROW_CONTROLS_CSS}</style>}
+      <div className="tc-controls">
+        <div style={{ ...panel, padding: '8px 10px', maxWidth: 560 }}>
+          {!p.grown && <StatusWords pans={pans} message={message} />}
+          <div className="tc-buttons">{buttons}</div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
+
+/**
+ * The right column where the words are grown is at most 30 % of the screen's width: on the website on an iPhone held
+ * upright, about 105 points at 390 by 844 and 100 at 375 by 667. There, at the largest text size, "Weigh" (28 points)
+ * ran past the column's edge, and so did "Heavier" and "Lighter" once a coin was picked: a single word can't wrap, and
+ * the panel's and the buttons' own padding left about 55 points for it. So where the column is under 160 points wide:
+ * - the panel and the buttons keep 4 points of padding each, which leaves the words about 80 points;
+ * - the buttons' words take the player's size, or the most at which the longest word ("Heavier", 3.54 times its size in
+ *   Fredoka bold) fits that room with a few points to spare, whichever is smaller: about 22 points at 375 wide, 23 at
+ *   390, still more than one and a half times the standard 14;
+ * - each button is at least 44 points tall, its own touch area, as the drawn buttons there are shorter than before.
+ * Held sideways (188 points and wider at 667 by 375) and at the standard text size nothing changes.
+ */
+const NARROW_CONTROLS_CSS = `
+.tc-controls{container-type:inline-size}
+@container (max-width:159px){
+  .tc-controls>div{padding:4px!important}
+  .tc-buttons button{font-size:min(calc(14px * var(--text-grow,1)),calc((100cqi - 20px) / 3.7))!important;padding:4px!important;min-height:44px}
+}`;
 
 /** The controls' words, in a panel of their own at the head of the left column, where the words are grown. */
 function Status(p: ControlsProps) {
