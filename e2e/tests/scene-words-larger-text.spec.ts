@@ -47,7 +47,7 @@ const IPADS = [
 const MOVES = 2;
 
 interface Word {
-  /** The text, the kind of element it is in (its class) and which of those it is, so the same word is found at both sizes. */
+  /** The text (a number alone or within a phrase) and which of its kind it is, so the same word is found at both sizes. */
   key: string;
   text: string;
   /** Its size as drawn, in CSS pixels: the font size times the element's scaling on the screen. */
@@ -114,13 +114,14 @@ function look(page: Page, grown: boolean): Promise<Look> {
         if (box.right - box.left < 1 || box.bottom - box.top < 1) continue;
         const html = el as HTMLElement;
         const scale = html.offsetWidth > 0 ? el.getBoundingClientRect().width / html.offsetWidth : 1;
-        // The same word is the same text in the same kind of element: a ledger chip "2" is not the "2" of "Weighing 2"
-        // (JSX writes `Weighing {n}` as two text nodes), which stood in its place at the standard size while the
-        // ledger had not yet filled in, and made the chip look grown 1.68 times (level 12 on an iPad).
-        const kind = el.getAttribute('class') ?? '';
-        const i = counts.get(`${text}|${kind}`) ?? 0;
-        counts.set(`${text}|${kind}`, i + 1);
-        words.push({ key: `${text} (${kind}) #${i + 1}`, text, px: parseFloat(getComputedStyle(el).fontSize) * scale, box, el, node: n });
+        // A number alone is matched only with a number alone, and a number within a phrase only with one within a
+        // phrase: a ledger chip "2" is not the "2" of "Weighing 2" (JSX writes `Weighing {n}` as two text nodes), which
+        // stood in its place at the standard size while the ledger had not yet filled in, and made the chip look grown
+        // 1.68 times (level 12 on an iPad).
+        const kind = /^\d+$/.test(text) && el.textContent!.trim() !== text ? ' (in a phrase)' : '';
+        const i = counts.get(text + kind) ?? 0;
+        counts.set(text + kind, i + 1);
+        words.push({ key: `${text}${kind} #${i + 1}`, text, px: parseFloat(getComputedStyle(el).fontSize) * scale, box, el, node: n });
       }
       const faults: string[] = [];
       if (grown) {
