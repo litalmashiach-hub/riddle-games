@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       # Staggered: other tasks may use the hosted Macs too.
-      max-parallel: 4
+      max-parallel: 5
       matrix:
         key: ${{ fromJSON(needs.plan.outputs.keys) }}
     env:
