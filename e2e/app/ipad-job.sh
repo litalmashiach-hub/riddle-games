@@ -15,7 +15,7 @@ ORIENT="$(plan orient)"; [ "$ORIENT" = "-" ] || [ "$ORIENT" = "PORTRAIT" ] || OR
 if echo "$PLAN" | grep -q '"orient": *"-"\|"orient":"-"'; then ORIENT="-"; fi
 echo "job $LABEL: $SIM (else $FALLBACK), levels $LEVELS, flags $FLAGS"
 if [ "${1:-}" = "summary" ]; then
-  grep -hE "card:|replay after|loss round|won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped|ipad-extras|tap trial|tapChain" "out/$LABEL/run-log.txt" | cut -c1-700
+  grep -hE "card:|replay after|loss round|won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped|ipad-extras|tap trial|tapChain|close-reopen|mid-level check|background|turned" "out/$LABEL/run-log.txt" | cut -c1-700
   exit 0
 fi
 if [ "${1:-}" = "publish" ]; then
@@ -44,4 +44,5 @@ tar -xzf app.tgz -C build/ios/Build/Products/Release-iphonesimulator
 npm --prefix e2e/app install --no-audit --no-fund
 export APPIUM_HOME="$PWD/e2e/app/.appium"
 e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
+D="$(plan delay)"; [ "$D" != "-" ] && [ "$D" -gt 0 ] 2> /dev/null && { echo "waiting $D s, so the Macs start apart (LLgHd)"; sleep "$D"; }
 e2e/app/ios-play.sh "$LABEL" "$SIM" "$ORIENT" "$LEVELS" 0 "$FLAGS"

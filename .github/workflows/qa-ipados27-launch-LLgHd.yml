@@ -1,0 +1,131 @@
+name: QA launch version on iPadOS 27 (test only)
+
+# TEST ONLY, never for merging. Branch test/ipados27-launch-LLgHd: the iOS 27 play kit of test/ios27-launch-XLqaG-b
+# (launch head 27fabe0, #204, with #206's and #243's build tools, Xcode 27.2, and the read-only test hooks; no game code
+# changed). The app is built once for the simulator with the iOS 27 SDK, then every level is played by real touches
+# (e2e/app, Appium with XCUITest) on iPadOS 27 simulators, iPad mini and iPad Pro 13-inch, held sideways: loss round,
+# win, Play again, hint; mid-level the app goes to the background and is closed and reopened (close-reopen.ts), and the
+# stars over a close after each level. Two short jobs hold the iPads upright. Results go to <this branch>-out. No signing.
+
+on:
+  push:
+    branches: ['test/ipados27-launch-LLgHd']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-ipados27-launch-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  XCODE_VERSION: "27.2"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "matrix=$(jq -c '.' e2e/app/ipados27-launch-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/ipados27-launch-plan.json
+
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode
+        run: |
+          e2e/app/xcode27-pick.sh; unset DEVELOPER_DIR
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          pnpm ios:sync
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the test app for the simulator (Release, iOS 27 SDK)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "warning:|error:|BUILD" | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist | grep -E "DTSDK|DTXcode|MinimumOS|UIRequiresFullScreen"
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  play:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PLAN: ${{ toJSON(matrix) }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Xcode
+        run: |
+          if [ "${{ matrix.runner }}" = "xcode-27" ]; then
+            export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+            e2e/app/xcode27-pick.sh
+          else
+            ls -d /Applications/Xcode* || true
+          fi
+          unset DEVELOPER_DIR
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Text size before the app starts
+        if: ${{ matrix.text != '' && matrix.text != null }}
+        run: echo "TEXT_SIZE=${{ matrix.text }}" >> "$GITHUB_ENV"
+      - name: Play in the simulator
+        timeout-minutes: 195
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: |
+          e2e/app/ipad-job.sh summary || true
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          grep -hE "won by|not won|fault|ERROR|done:" "out/$L/run-log.txt" | cut -c1-900 || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish

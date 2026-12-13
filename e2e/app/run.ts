@@ -22,6 +22,7 @@ import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { levelRules } from '../loss-paths';
 import { Resizer } from './resize';
+import { closeReopen } from './close-reopen';
 
 void READ_SCENE;
 const PROGRESS_KEY = 'riddle-games:progress:v1';
@@ -345,6 +346,113 @@ async function main() {
   };
 
   const cards = cardPlay({ page, backend, log, look, makeTaps: (level) => new AppTaps(page, level), waitIdle, waitCameraStill });
+  // TEST ONLY (LLgHd, iPadOS 27): with --mid-check, in the middle of each level's first play the app goes to the
+  // background for 6 s and comes back, then is closed and opened again (close-reopen.ts, from B5B8R); the moves,
+  // stars and settings must all come back, and the level is then played on by taps. After each level, back on the
+  // map, the app is closed and opened again once more: the stars must be kept. Music is turned off by touches at
+  // the start, so that a lost setting shows.
+  let current: LevelResult | null = null;
+  const drainFaults = async () => {
+    const f = await page.evaluate(() => {
+      const a = (window as any).__appFaults;
+      const copy = { pageErrors: [...a.pageErrors], consoleErrors: [...a.consoleErrors], outsideRequests: [...a.outsideRequests] };
+      a.pageErrors.length = 0;
+      a.consoleErrors.length = 0;
+      a.outsideRequests.length = 0;
+      return copy;
+    });
+    if (current) {
+      current.pageErrors.push(...f.pageErrors);
+      current.consoleErrors.push(...f.consoleErrors);
+      current.outsideRequests.push(...f.outsideRequests);
+    } else if (f.pageErrors.length + f.consoleErrors.length + f.outsideRequests.length) log(`faults outside a level: ${JSON.stringify(f).slice(0, 1500)}`);
+  };
+  const cr = args['mid-check'] ? closeReopen({ page, backend, log, relaunch: run.relaunch, waitMap, drainFaults, look }) : null;
+  let settingsWant: string | null = null;
+  const closeLog: Record<string, unknown> = { levels: {} };
+  const saveCloseLog = () => writeFileSync(join(out, 'close-reopen.json'), JSON.stringify(closeLog, null, 1));
+  if (cr) {
+    try {
+      const m = await cr.musicOffByTouch();
+      settingsWant = m.settings;
+      closeLog.musicOff = m;
+    } catch (e) {
+      log(`close-reopen: Music off by touch failed: ${String(e).slice(0, 400)}`);
+      closeLog.musicOffError = String(e).slice(0, 400);
+    }
+    saveCloseLog();
+  }
+  /** "Let's go!" by touch on a rules card that is up or coming (after a reopen); then the scene ready. */
+  const goByTouch = async (level: LevelCase, why: string) => {
+    const go = page.getByRole('button', { name: "Let's go!" });
+    await go.waitFor({ state: 'visible', timeout: 180_000 });
+    await sleep(1500);
+    let n = 0;
+    for (n = 1; n <= 3; n++) {
+      await go.tap();
+      try {
+        await go.waitFor({ state: 'hidden', timeout: 30_000 });
+        break;
+      } catch {
+        log(`L${nn(level.number)}: rules card still up 30 s after touch ${n} on "Let's go!" (${why})`);
+      }
+    }
+    if (n > 3) throw new Error(`the rules card stayed up after three touches on "Let's go!" (${why})`);
+    await page.waitForFunction(() => (window as any).__taps.ready(), undefined, { timeout: 60_000 });
+    await waitCameraStill(page);
+    await waitIdle(page);
+    return n;
+  };
+  const midStepOf = (level: LevelCase) => (level.moves.length >= 2 ? Math.floor((level.moves.length - 1) / 2) : -1);
+  /** Background, then close and reopen, after `made` moves by taps; then "Let's go!" by touch, and the player set up again. */
+  const midCheck = async (level: LevelCase, made: number, taps: AppTaps, r: LevelResult) => {
+    const res: Record<string, any> = { made, faults: [] as string[] };
+    const st = () => page.evaluate(() => { const s = (window as any).__riddle.getState(); return { level: s.level?.id ?? null, moves: s.moves.map((m: unknown) => JSON.stringify(m)), kind: s.status.kind }; });
+    if (backend instanceof AppiumBackend) {
+      await sleep(1500);
+      const b0 = await st();
+      const s0 = await look(level.number, 'mid-before-background');
+      const tb = Date.now();
+      await backend.background(6);
+      await sleep(1500);
+      await backend.toWebview();
+      await sleep(3500);
+      const b1 = await st();
+      const seen = await page.evaluate(() => ({
+        ready: !!(window as any).__taps?.ready(),
+        cantDraw: /didn't draw the 3D scene/.test(document.body.innerText),
+        rulesCard: Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === "Let's go!" && b.getBoundingClientRect().width > 0),
+        lost: (() => {
+          const cv = document.querySelector('canvas') as HTMLCanvasElement | null;
+          const gl = (cv?.getContext('webgl2') || cv?.getContext('webgl')) as WebGLRenderingContext | null;
+          return gl ? gl.isContextLost() : 'no context';
+        })(),
+      }));
+      const s1 = await look(level.number, 'mid-after-background');
+      const kept = JSON.stringify(b0) === JSON.stringify(b1);
+      if (!kept) res.faults.push(`background: moves before ${JSON.stringify(b0)}, after ${JSON.stringify(b1)}`);
+      if (!seen.ready || seen.cantDraw || seen.lost === true) res.faults.push(`background: scene after the return ${JSON.stringify(seen)}`);
+      if (seen.rulesCard) res.faults.push('background: the rules card came up again after the return');
+      res.background = { before: b0.moves.length, after: b1.moves.length, kept, seconds: (Date.now() - tb) / 1000, ...seen, shots: [s0, s1] };
+      log(`L${nn(level.number)}: back from the background after ${made} moves: ${b1.moves.length} moves, ${kept ? 'KEPT' : 'CHANGED'}; ${JSON.stringify(seen)}`);
+    }
+    const m = await cr!.midLevel(level.id, made, settingsWant);
+    res.close = m;
+    res.faults.push(...m.faults.map((f: string) => `close: ${f}`));
+    r.shots.push(await look(level.number, 'reopened-rules-card'));
+    const touches = await goByTouch(level, 'level reopened after the close');
+    res.letsGoTouches = touches;
+    const afterGo = await st();
+    res.afterGo = { moves: afterGo.moves.length, kind: afterGo.kind, level: afterGo.level };
+    if (afterGo.moves.length !== made || afterGo.level !== level.id) res.faults.push(`after "Let's go!" the level stood at ${JSON.stringify(res.afterGo)}`);
+    if (touches > 1) res.faults.push(`"Let's go!" after the reopen closed only at touch ${touches}`);
+    r.shots.push(await look(level.number, 'reopened-mid-level'));
+    log(`L${nn(level.number)}: mid-level check done: ${res.faults.length ? 'FAULT ' + res.faults.join(' | ') : 'all came back'}; playing on from move ${made + 1} by taps`);
+    await PLAYERS[level.id]?.setup?.(taps);
+    (closeLog.levels as any)[level.number] = { ...((closeLog.levels as any)[level.number] ?? {}), mid: res };
+    saveCloseLog();
+    return res;
+  };
   const FRAMES = '() => { if (!window.__fc) { window.__fc = 1; const f = () => { window.__fc++; requestAnimationFrame(f); }; requestAnimationFrame(f); } return { c: window.__fc, t: performance.now() }; }';
   for (const level of levels) {
     if (args['relaunch-each'] && level !== levels[0]) {
@@ -376,6 +484,7 @@ async function main() {
       seconds: { open: null, rulesCard: null, drawn: null, play: null, total: 0 }, pageErrors: [], consoleErrors: [], outsideRequests: [], shots: [], log: [],
     };
     const taps = new AppTaps(page, level);
+    current = r;
     let budget: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
@@ -570,6 +679,7 @@ async function main() {
                 r.shots.push(await look(level.number, 'in-play'));
               }
               await waitIdle(page);
+              if (cr && i === midStepOf(level)) (r as any).midCheck = await midCheck(level, i + 1, taps, r);
             }
           } catch (e) {
             if (!(e instanceof TapFault)) throw e;
@@ -680,6 +790,15 @@ async function main() {
               onWinCardOf = 0;
               await sleep(1200);
               if (level.number === levels[levels.length - 1].number || level.number % 7 === 0) r.shots.push(await look(level.number, 'map-after'));
+              if (cr && r.wonByTaps) {
+                // TEST ONLY (LLgHd): the stars over a close and reopen, from the map, after this level's win.
+                const res = await cr.afterWin(level.id, level.number, 'on the map after the win, Play again and the hint look', settingsWant, 0);
+                (r as any).closeOnMap = res;
+                (closeLog.levels as any)[level.number] = { ...((closeLog.levels as any)[level.number] ?? {}), map: res };
+                saveCloseLog();
+                await waitMap(60_000);
+                onMap = true;
+              }
             } catch (e) {
               (r as any).hintLookError = String(e instanceof Error ? e.message : e).slice(0, 400);
               log(`L${nn(level.number)}: hint look failed: ${(r as any).hintLookError}`);
@@ -772,6 +891,15 @@ async function main() {
     } catch (e) {
       log(`extras stopped: ${e}`);
     }
+  }
+  if (cr && results.length) {
+    try {
+      closeLog.lastLook = await cr.finalSettingsLook(settingsWant);
+    } catch (e) {
+      log(`close-reopen last look failed: ${String(e).slice(0, 400)}`);
+      closeLog.lastLookError = String(e).slice(0, 400);
+    }
+    saveCloseLog();
   }
   if (backend instanceof AppiumBackend) {
     const t = backend.execTimes.sort((a, b) => a - b);

@@ -43,6 +43,13 @@ export async function extras(c: Ctx) {
     save();
   };
   const toMap = async () => {
+    // TEST ONLY (LLgHd): after a close and reopen the app opens the unfinished level at its rules card; pass it first.
+    const go = c.page.getByRole('button', { name: "Let's go!" });
+    if (await go.isVisible()) {
+      await go.tap();
+      await go.waitFor({ state: 'hidden', timeout: 30_000 }).catch(() => undefined);
+      await sleep(2000);
+    }
     const all = c.page.getByRole('button', { name: 'All levels', exact: true });
     if (await all.isVisible()) {
       await all.tap();
