@@ -161,7 +161,7 @@ export function closeReopen(c: Ctx) {
       await sleep(1500);
       const now = await page.evaluate(() => document.querySelector('[role=switch][aria-label="Music"]')?.getAttribute('aria-checked') ?? null);
       const shot = await c.look(0, 'settings-music-off');
-      await page.getByRole('button', { name: 'Back to levels' }).tap();
+      await page.getByRole('button', { name: 'Levels, back to the map', exact: true }).tap();
       await c.waitMap(60_000);
       await sleep(1000);
       const s = await snap();
@@ -231,7 +231,7 @@ export function closeReopen(c: Ctx) {
       if (music !== 'false') faults.push(`the Music switch reads ${music} after the last close`);
       if (settingsOf(s.local.settings) !== settingsOf(settings)) faults.push(`settings came back as ${s.local.settings}, not ${settings}`);
       log(`close-reopen last look: back in ${seconds.toFixed(1)} s; Music switch ${music}, Sound switch ${sound}; ${short(s)}${faults.length ? `; FAULT: ${faults.join(' | ')}` : '; settings came back'}`);
-      await page.getByRole('button', { name: 'Back to levels' }).tap().catch(() => undefined);
+      await page.getByRole('button', { name: 'Levels, back to the map', exact: true }).tap().catch(() => undefined);
       return { seconds, music, sound, shot, snap: s, faults, total: Object.values(s.local.stars ?? {}).reduce((a, b) => a + b, 0), levels: LEVELS.length };
     },
   };

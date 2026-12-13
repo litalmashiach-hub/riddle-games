@@ -182,7 +182,7 @@ export async function extras(c: Ctx) {
   /** Opens level 1 from the map by touch and passes its rules card. */
   const openLevel1 = async () => {
     await toMap();
-    const card = c.page.getByRole('button', { name: 'Level 1: Wolf and Two Sheep', exact: true });
+    const card = c.page.getByRole('button', { name: /^Level 1: Wolf and Two Sheep\b/ });
     const b = await card.boundingBox();
     const { width, height } = c.backend.size();
     if (!b || b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) {
