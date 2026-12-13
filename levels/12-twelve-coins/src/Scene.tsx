@@ -1036,9 +1036,8 @@ const CONTROLS_CSS = `
  * wide (30 % of 390 or 375, less the margin), and at the largest text neither "WEIGHING" (130 points), "Weighing"
  * (107) nor a weighing's two pans side by side fit; the column cut them at its edge. Where the column is under 160
  * points wide (an iPhone held sideways gives 188 or more, which stays as it was), so then:
- * - The title takes its short form, "Ledger", as on a phone held sideways, with less space between its letters. Both
- *   forms' classes are named, so that it holds whether the title is written as `<span>Weighing </span>ledger` or as
- *   two whole forms, one shown (`tc-title-long`, `tc-title-short`).
+ * - The title takes its short form, "Ledger", as on a phone held sideways, with less space between its letters. Each
+ *   form is one whole string, and only the one shown is read out (`tc-title-long`, `tc-title-short`).
  * - A weighing's row puts its pans one above the other, the sign between them, beside the row's dot; each pan's coins
  *   wrap two to a line.
  * - The words and coins keep their grown size up to what the column holds ("Weighing", "LEDGER", two coins side by
