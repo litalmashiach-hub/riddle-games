@@ -249,6 +249,9 @@ need another layout then. At the standard size every one of them is as before.
     under the top bar, in the middle; the row alone was wider than a small iPhone. When the text size changes while
     the level is open, the clock moves between the two places once: the level's blank-label repair waits for the
     clock only where that size puts it (`e2e/tests/level-9-text-size-change.spec.ts`).
+  - **Level 1's wolf:** its "GRRR!", "!" and "*burp*" step the least it takes off the bars too (`clearOfBars`): grown,
+    "GRRR!" rose with the wolf's leap under the first-play guide's Skip button on every phone, and under the move
+    counter at 667 by 375 (`e2e/tests/speech-bubbles-larger-text.spec.ts`).
   - **Level 14's "SPLOOSH!":** the frog's "Blub!" keeps below it at the word's grown size, half as large again at the
     largest: worked out at the standard size, "Blub!" ran into it on every phone and on an iPad
     (`e2e/tests/fail-words-apart.spec.ts` plays the loss at the largest size too). Bubbles that keep apart by
@@ -324,6 +327,13 @@ need another layout then. At the standard size every one of them is as before.
   the largest (a word of 24 points or more half again as large), read as drawn, scaling included; and, grown, no two of
   them lie over each other, none runs under the top bar, the undo buttons or Hint, off the screen or into the safe
   area, and a touch at the middle of each scene button meets it.
+- `e2e/tests/speech-bubbles-larger-text.spec.ts` plays level 12's first weighing and level 1's losing first crossing
+  at the standard and the largest text size, at the three iPhone sizes with their safe areas and at two iPad sizes
+  (1024 by 768, 1366 by 1024). A bubble shows for about a second, and a large screen drawn in software gets a frame
+  every 0.4 s or so, so from the move on the page's clock moves only as the test steps it, 16 ms a frame, and a
+  recorder reads every bubble on every frame once it has popped in: its words are drawn twice as large at the largest,
+  and grown, on no frame does it lie under the top bar, the undo buttons, Hint or the first-play guide, or run off the
+  screen. The scene words check above seldom meets a bubble, and passed with their words stuck at the standard size.
 - `e2e/tests/touch-layout.spec.ts` checks that the graphics switch has the height and the line of its neighbours
   and its own width at four text sizes, with its word and small switch whole inside it.
 - `e2e/tests/levels-31-35-larger-text.spec.ts` does the same on each level of Harvest Hollow (31 to 35) at the
