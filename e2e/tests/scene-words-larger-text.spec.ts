@@ -131,9 +131,9 @@ function look(page: Page, grown: boolean): Promise<Look> {
           const html = el as HTMLElement;
           const scale = html.offsetWidth > 0 ? el.getBoundingClientRect().width / html.offsetWidth : 1;
           // A number alone is matched only with a number alone, and a number within a phrase only with one within a
-          // phrase: a ledger chip "2" is not the "2" of "Weighing 2" (JSX writes `Weighing {n}` as two text nodes), which
-          // stood in its place at the standard size while the ledger had not yet filled in, and made the chip look grown
-          // 1.68 times (level 12 on an iPad).
+          // phrase: a ledger chip "2" is not the "2" of a phrase whose number is a text node of its own (as JSX writes
+          // `Weighing {n}`; level 12 once did), which stood in its place at the standard size while the ledger had not
+          // yet filled in, and made the chip look grown 1.68 times (level 12 on an iPad).
           const kind = /^\d+$/.test(text) && el.textContent!.trim() !== text ? ' (in a phrase)' : '';
           const i = counts.get(text + kind) ?? 0;
           counts.set(text + kind, i + 1);
