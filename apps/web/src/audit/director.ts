@@ -120,7 +120,9 @@ function env() {
   const mm = (q: string) => (matchMedia(q).matches ? 1 : 0);
   const rm = mm('(prefers-reduced-motion: reduce)');
   const pc = ['more', 'less', 'custom', 'no-preference'].find((v) => mm(`(prefers-contrast: ${v})`)) ?? 'unknown';
-  return `grow=${grow} body=${body} rm=${rm} pc=${pc} inv=${mm('(inverted-colors: inverted)')} fc=${mm('(forced-colors: active)')} view=${innerWidth}x${innerHeight} ${fonts()} ${layout()}`;
+  const bt = document.documentElement.hasAttribute('data-bold-text') ? 1 : 0;
+  const w = (sel: string) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).fontWeight : '-'; };
+  return `bt=${bt} wb=${w('body')}/${w('.font-semibold')}/${w('.font-bold')} grow=${grow} body=${body} rm=${rm} pc=${pc} inv=${mm('(inverted-colors: inverted)')} fc=${mm('(forced-colors: active)')} view=${innerWidth}x${innerHeight} ${fonts()} ${layout()}`;
 }
 
 const unfocus = () => (document.activeElement as HTMLElement | null)?.blur?.();

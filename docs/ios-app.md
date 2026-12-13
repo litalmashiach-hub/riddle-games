@@ -137,6 +137,9 @@ Apple refuses apps that feel like a wrapped website. What the game does about it
 - **Larger Text.** The words of the map, the cards, the top bar and the About screen follow the device's text
   size setting, up to twice their size, with no native code: see [larger-text.md](larger-text.md). Words drawn
   in a 3D scene keep their sizes.
+- **Bold Text.** The setting does not reach the game's own fonts by itself, so the shell marks `<html>` with
+  `data-bold-text` while it is on, and the words step up a weight: see [bold-text.md](bold-text.md). Increase
+  Contrast and Button Shapes change nothing, and need not (same page).
 - **Smart Invert.** With Settings, Accessibility, Display & Text Size, Smart Invert on, iOS shows the web view as
   a negative, and WebKit turns back only pictures and video (its own style sheet inverts `img`, `picture` and
   `video` once more under `@media (inverted-colors: inverted)`). The 3D scene is a `<canvas>`, which WebKit

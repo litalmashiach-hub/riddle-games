@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 /** The app build is served beside the website build, for the About screen's tests. */
 const APP_PORT = Number(process.env.E2E_APP_PORT ?? PORT + 1);
-const ABOUT_ONLY = /(about|voiceover|contrast|touch-layout|rotate-tip|larger-text|label-in-name)\.spec\.ts$/;
+const ABOUT_ONLY = /(about|voiceover|contrast|touch-layout|rotate-tip|larger-text|label-in-name|bold-text)\.spec\.ts$/;
 /**
  * Specs that ABOUT_ONLY matches by their name's end, but that play a level through the website build's debug hook
  * (`?debug`), which the app build leaves out: there they could only time out.
@@ -52,7 +52,7 @@ export default defineConfig({
     // An iPad held sideways, its smallest window. Only level 5's newcomer checks run here: its hint, labels and "Pick" button sit apart otherwise than on a phone.
     { name: 'ipad-landscape', testMatch: /level-5-newcomer\.spec\.ts$/, use: { viewport: { width: 1024, height: 768 } } },
     // The largest iPhone. Only the layout, Larger Text, board label, crowded-spot, hint-names, hint-off-pieces, level 5 label-tap, level 34 number contrast, level 34 hint-off-numbers, levels 18 and 27 hint-off-board and levels 17 and 26 moonset-banner checks run here: a play-through would be the same as at 852 by 393.
-    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing|level-34-numbers-contrast|level-34-hint-off-numbers|level-18-27-hint-off-board|hint-off-board|moonset-banner-clear)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
+    { name: 'iphone-largest-landscape', testMatch: /(layout|larger-text|bold-text|place-labels|crowded-spots|hint-names-in-view|hint-off-pieces|level-5-labels-after-crossing|level-34-numbers-contrast|level-34-hint-off-numbers|level-18-27-hint-off-board|hint-off-board|moonset-banner-clear)\.spec\.ts$/, use: { viewport: { width: 956, height: 440 } } },
   ],
   webServer: [
     {
