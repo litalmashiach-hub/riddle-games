@@ -135,6 +135,9 @@ declare global {
     __bubbles?: Seen[];
     /** Set at the move: from then on the recorder moves the browser's own animations by the page's clock. */
     __fadesOnPageClock?: boolean;
+    /** The browser's animations already running at the move, and the page's time of the move. */
+    __beforeMove?: WeakSet<Animation>;
+    __moveAt?: number;
   }
 }
 
@@ -202,20 +205,34 @@ async function recordBubbles(page: Page) {
     /**
      * The browser's own animations (motion's fades, such as the first-play guide stepping aside, and CSS animations
      * and transitions), held and moved on by the page's clock: on the frame each is first met it is paused where it
-     * is (not before its start: motion may date its start by the page's clock, ahead of the browser's), and on every
-     * frame after, its time is that plus the page's time since. Past its end it is finished, so its own end runs (motion
+     * is (not before its start: motion may date its start by the page's clock, ahead of the browser's; and, if it
+     * started since the move, not further on than the page's time since the last frame), and on every frame after,
+     * its time is that plus the page's time since. Past its end it is finished, so its own end runs (motion
      * then commits its last style and AnimatePresence takes the element away), as on a device at that moment.
      */
     const paced = new WeakMap<Animation, { from: number; at: number }>();
+    /** Every animation met on a frame since the move, in whatever state, and the page's time of the last such frame. */
+    const met = new WeakSet<Animation>();
+    let lastFrameAt = -Infinity;
     const fadesOnPageClock = () => {
       const now = performance.now();
+      // One not running at the move, nor met on an earlier frame, started since the later of the two.
+      const fresh = now - Math.max(window.__moveAt!, lastFrameAt);
+      lastFrameAt = now;
       for (const a of document.getAnimations()) {
+        const isNew = !met.has(a) && !window.__beforeMove!.has(a);
+        met.add(a);
         let h = paced.get(a);
         // One that the page has paused itself, or that is over, stays as it is.
         if (!h && a.playState !== 'running') continue;
         if (a.playState === 'idle' || a.playState === 'finished') continue;
         if (!h) {
-          h = { from: Math.max(0, Number(a.currentTime ?? 0)), at: now };
+          // A new one has run at most the page's time since it could have started: its own time, when first met, can carry
+          // the real time that passed before this frame (1.0 to 1.35 s in 7 of 12 plays at phone sizes), and the fade
+          // would end early. One that ran before the move keeps its own time.
+          let from = Math.max(0, Number(a.currentTime ?? 0));
+          if (isNew) from = Math.min(from, fresh);
+          h = { from, at: now };
           paced.set(a, h);
         }
         const t = h.from + (now - h.at) * a.playbackRate;
@@ -312,6 +329,8 @@ async function play(page: Page, c: Case, body: number) {
   const taken = await page.evaluate((m) => {
     window.__bubbles!.length = 0;
     window.__fadesOnPageClock = true;
+    window.__beforeMove = new WeakSet(document.getAnimations());
+    window.__moveAt = performance.now();
     const session = window.__riddle!;
     const before = session.getState().moves.length;
     session.getState().play(m);
