@@ -508,6 +508,15 @@ async function main() {
             const inView = box && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
             if (!inView) await page.evaluate((spec) => (window as any).__appScrollTo(spec, 0), { steps: (card as any).steps });
             await sleep(600);
+            // LLgHd: on the iPad Pro 13 the first card after a reload was still 40 pt above the screen once
+            // scrolled (the map was still laying out): measure again and scroll again, as a finger would.
+            for (let k = 0; !inView && k < 4; k++) {
+              const b2 = await card.boundingBox();
+              if (b2 && b2.y >= 0 && b2.y + b2.height <= size.height && b2.x >= 0 && b2.x + b2.width <= size.width) break;
+              await sleep(1200);
+              await page.evaluate((spec) => (window as any).__appScrollTo(spec, 0), { steps: (card as any).steps });
+              await sleep(800);
+            }
             openTap = Date.now();
             await card.tap();
             r.openedBy = inView ? 'its card on the level map' : 'its card on the level map (scrolled into view by the run)';
