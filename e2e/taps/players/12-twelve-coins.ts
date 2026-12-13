@@ -5,7 +5,7 @@ import type { Point, TapPlayer, Taps, Target, Vec3 } from '../harness';
 const traySlot = (i: number): Vec3 => [((i % 6) - 2.5) * 0.8, 0.82 + 0.13, 1.5 - 0.35 + Math.floor(i / 6) * 0.72];
 
 /** The scene's own lines of text over its buttons: "Left: 1, 5 · Right: 3", "Tap the coin you think is fake." and so on. */
-const message = (taps: Taps) => taps.page.locator('.tc-controls');
+const message = (taps: Taps) => taps.page.locator('.tc-controls, .tc-status');
 
 /** The scene's line that names the coins on each pan, as it reads for these coins (numbered from 0 here, from 1 on the screen). */
 export const pansLine = (left: number[], right: number[]) => {
