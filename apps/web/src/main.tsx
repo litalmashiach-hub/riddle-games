@@ -1,3 +1,4 @@
+import './audit/boot'; // TEST ONLY: Bold Text / Increase Contrast / Button Shapes probe (task AG1EP), never for merging
 // First: a cancelled Web Animation must let go of its screen (freeCancelledAnimations.ts).
 import './freeCancelledAnimations';
 import '@fontsource/fredoka/latin-500.css';

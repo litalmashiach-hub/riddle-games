@@ -1,0 +1,118 @@
+name: Bold Text, Increase Contrast, Button Shapes probe (test only)
+
+# TEST ONLY, not for merging (task AG1EP). Builds the app unsigned for the simulator (Release) and, on a small and a
+# large iPhone, runs the screen-by-screen probe and Apple's accessibility audit with Bold Text, Increase Contrast and
+# Button Shapes each switched on alone at the standard text size, all three at the largest size, and with none, to compare.
+# Nothing is signed or uploaded anywhere; the findings and small pictures are committed back to this test branch.
+
+on:
+  push:
+    branches: ['claude/probe-bold-contrast-*']
+    paths-ignore: ['audit-out/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bold-contrast-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+  DERIVED: build/ios
+
+jobs:
+  audit:
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 240
+    # One pass per job (its own Mac): a pass that hangs can't hold up the others, and each commits its own results.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: se, sim: small }
+          - { label: promax, sim: "iPhone 17 Pro Max" }
+    env:
+      AUDIT_LIMIT: '1500'
+      PASSES: "standard-off:large:0:0:0 standard-bold:large:1:0:0 standard-contrast:large:0:1:0 standard-shapes:large:0:0:1 largest-off:accessibility-extra-extra-extra-large:0:0:0 largest-all:accessibility-extra-extra-extra-large:1:1:1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode, and the smallest iPhone
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iPhone" || true
+          SMALL=""
+          if xcrun simctl list devices available | grep -q "iPhone SE (3rd generation)"; then SMALL="iPhone SE (3rd generation)"
+          else
+            RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(sorted(r,key=lambda x:[int(p) for p in x["version"].split(".")])[-1]["identifier"])')"
+            echo "runtime $RT"
+            if xcrun simctl create "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT"; then SMALL="iPhone SE (3rd generation)"
+            else
+              for n in "iPhone 16e" "iPhone 17" "iPhone 16" "iPhone 17 Pro"; do
+                if xcrun simctl list devices available | grep -q "$n ("; then SMALL="$n"; break; fi
+              done
+            fi
+          fi
+          echo "Small iPhone: $SMALL"
+          echo "SMALL=$SMALL" >> "$GITHUB_ENV"
+          # The 13-inch iPad, by whatever name this Xcode gives it; else the largest iPad there is.
+          xcrun simctl list devices available | grep -E "iPad" || true
+          IPAD="$(xcrun simctl list devices available | grep -E "iPad Pro 13-inch|iPad Pro \(12.9-inch\)" | head -n 1 | sed -E 's/^ +//; s/ \([0-9A-F-]{36}\).*$//')"
+          if [ -z "$IPAD" ]; then IPAD="$(xcrun simctl list devices available | grep -E "iPad Air 13-inch|iPad Pro" | head -n 1 | sed -E 's/^ +//; s/ \([0-9A-F-]{36}\).*$//')"; fi
+          echo "iPad: $IPAD"
+          echo "IPAD=$IPAD" >> "$GITHUB_ENV"
+      - name: Build the UI test (made with XcodeGen)
+        run: |
+          set -o pipefail
+          which xcodegen || brew install xcodegen
+          cd apps/mobile/ios/A11yAudit
+          xcodegen generate
+          xcodebuild build-for-testing -project A11yAudit.xcodeproj -scheme A11yAudit \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/a11yaudit" 2>&1 | tail -n 30
+      - name: Build the app content and sync Capacitor
+        run: pnpm ios:sync
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 15
+      - name: The audit pass
+        continue-on-error: true
+        timeout-minutes: 190
+        run: |
+          SIM="${{ matrix.sim }}"
+          if [ "$SIM" = small ]; then SIM="$SMALL"; fi
+          if [ "$SIM" = ipad ]; then SIM="$IPAD"; fi
+          for p in $PASSES; do
+            IFS=: read -r name size bold contrast shapes <<< "$p"
+            apps/mobile/ios/A11yAudit/audit.sh "$SIM" "${{ matrix.label }}-$name" "$size" 0 left "$bold" "$contrast" "$shapes" || true
+          done
+      - name: Commit the findings and pictures to this test branch
+        if: always()
+        run: |
+          for d in out/*/; do
+            d="${d%/}"; L="$(basename "$d")"
+            rm -rf "audit-out/$L"; mkdir -p "audit-out/$L/shots"
+            cp "$d"/*.txt "$d"/*.tsv "audit-out/$L/" 2> /dev/null || true
+            cp -R "$d/trees" "audit-out/$L/" 2> /dev/null || true
+            for f in "$d"/shots/*.png; do
+              [ -f "$f" ] || continue
+              sips -s format jpeg -s formatOptions 80 -Z 1600 "$f" --out "audit-out/$L/shots/$(basename "${f%.png}").jpg" > /dev/null
+            done
+            echo "${{ github.run_id }}" > "audit-out/$L/run-id"
+            git rev-parse HEAD > "audit-out/$L/commit"
+          done
+          git config user.name "bold-contrast probe test"
+          git config user.email "bold-contrast-probe-test@users.noreply.github.com"
+          git add -A audit-out
+          git commit -m "TEST ONLY: bold-contrast probe results, run ${{ github.run_id }} (${{ matrix.label }})" || exit 0
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }} && break; sleep $((i * 7)); done
