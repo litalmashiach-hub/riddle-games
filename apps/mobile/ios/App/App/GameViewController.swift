@@ -35,6 +35,44 @@ class GameViewController: CAPBridgeViewController {
         webView.scrollView.backgroundColor = background
         webView.isOpaque = false
         coverUntilDrawn(webView)
+        tellPageAboutBoldText()
+        boldTextWatch = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.boldTextStatusDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.tellPageAboutBoldText() }
+    }
+
+    // MARK: Bold Text
+    //
+    // iOS boldens its own system font when the player turns on Bold Text, but the game's words are in its own
+    // fonts, which the setting does not reach. So the page is told, on <html>: `data-bold-text` while the setting is
+    // on, and index.css steps up the weight of the shell's words. A script that WebKit runs at the start of every
+    // page sets it before anything is drawn, also when the page loads again; a change while the game is open is
+    // passed to the page that is up. On the website nothing sets it. See docs/bold-text.md.
+
+    private var boldTextScript: WKUserScript?
+    private var boldTextWatch: NSObjectProtocol?
+
+    /// The script that marks <html> for the Bold Text setting as it is now. Apple has a script at the start of a page
+    /// run once <html> exists; should it not exist yet, the script waits for it. e2e/boldText.ts runs the same.
+    static func boldTextSource(_ on: Bool) -> String {
+        let mark = on ? "r.setAttribute('data-bold-text','')" : "r.removeAttribute('data-bold-text')"
+        return "(function(){var m=function(){var r=document.documentElement;if(!r)return false;\(mark);return true};"
+            + "if(!m())new MutationObserver(function(_,o){if(m())o.disconnect()}).observe(document,{childList:true})})()"
+    }
+
+    private func tellPageAboutBoldText() {
+        guard let webView = webView else { return }
+        let source = Self.boldTextSource(UIAccessibility.isBoldTextEnabled)
+        // The script for pages to come: the one for the old setting is taken out, Capacitor's own scripts are kept.
+        let controller = webView.configuration.userContentController
+        let others = controller.userScripts.filter { $0 !== boldTextScript }
+        controller.removeAllUserScripts()
+        others.forEach { controller.addUserScript($0) }
+        let script = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        controller.addUserScript(script)
+        boldTextScript = script
+        // And the page that is up now, if there is one.
+        if webView.url != nil { webView.evaluateJavaScript(source, completionHandler: nil) }
     }
 
     /// The system takes its launch screen away as soon as this view exists, which is before the page
