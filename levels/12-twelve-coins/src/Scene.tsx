@@ -1028,6 +1028,35 @@ const CONTROLS_CSS = `
 }`;
 
 /**
+ * The ledger in a narrow left column (part of GROWN_CSS): on an iPhone held upright the column is about 105 points
+ * wide (30 % of 390 or 375, less the margin), and at the largest text neither "WEIGHING" (130 points), "Weighing"
+ * (107) nor a weighing's two pans side by side fit; the column cut them at its edge. Where the column is under 160
+ * points wide (an iPhone held sideways gives 188 or more, which stays as it was), so then:
+ * - The title takes its short form, "Ledger", as on a phone held sideways, with less space between its letters. Both
+ *   forms' classes are named, so that it holds whether the title is written as `<span>Weighing </span>ledger` or as
+ *   two whole forms, one shown (`tc-title-long`, `tc-title-short`).
+ * - A weighing's row puts its pans one above the other, the sign between them, beside the row's dot; each pan's coins
+ *   wrap two to a line.
+ * - The words and coins keep their grown size up to what the column holds ("Weighing", "LEDGER", two coins side by
+ *   side), and are made smaller only past it: about 16 to 17 points for the rows, 34 to 36 for a coin, at the
+ *   largest text on those iPhones (13 and 20 at the standard size). The sizes go by the column's own width (cqi), so
+ *   the rule follows the column wherever its width comes from.
+ * Only what is shown changes: each title form and each row's words stay one string, one VoiceOver stop.
+ */
+const NARROW_LEDGER_CSS = `
+.tc-left{container-type:inline-size}
+@container (max-width:159px){
+  .tc-left .tc-ledger{padding:8px}
+  .tc-left .tc-ledger>div:first-child{letter-spacing:.06em!important;font-size:min(calc(11px * var(--text-grow,1)),calc((100cqi - 18px) / 4.4))!important}
+  .tc-left .tc-title-long{display:none}
+  .tc-left .tc-title-short{display:inline}
+  .tc-left .tc-row{display:grid!important;grid-template-columns:9px minmax(0,1fr);gap:2px 4px;font-size:min(calc(13px * var(--text-grow,1)),calc((100cqi - 31px) / 4.4))!important}
+  .tc-left .tc-row>:not(:first-child){grid-column:2;justify-self:start}
+  .tc-left .tc-chips{max-width:none}
+  .tc-left .tc-chip{--chip:min(calc(20px * var(--text-grow,1)),calc((100cqi - 33px) / 2));width:var(--chip);height:var(--chip);font-size:calc(var(--chip) * .55)}
+}`;
+
+/**
  * Grown with the player's text size (GROWN_FROM, docs/larger-text.md), the ledger's and the controls' words are up to
  * twice their size, and the two panels as they stand left no room for the scene on a phone held sideways (on a 667 by
  * 375 iPhone they reached over both pans and under Hint). So then:
@@ -1042,6 +1071,7 @@ const GROWN_CSS = `
 .tc-left{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--undo-clear,170px));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;pointer-events:auto;scrollbar-width:none}
 .tc-left .tc-ledger,.tc-status{flex-shrink:0;width:auto;box-sizing:border-box}
 .tc-left.tc-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+${NARROW_LEDGER_CSS}
 .tc-chips{max-width:calc(70px * var(--text-grow,1))}
 .tc-clues{flex-shrink:0;align-self:flex-start;min-height:44px;white-space:normal!important;background:linear-gradient(180deg,#3a262e,#1e141c)!important;border-color:rgba(255,206,120,.5)!important}
 .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);padding:0;max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--hint-clear,100px));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
