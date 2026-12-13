@@ -1044,6 +1044,11 @@ const CONTROLS_CSS = `
  *   side), and are made smaller only past it: about 16 to 17 points for the rows, 34 to 36 for a coin, at the
  *   largest text on those iPhones (13 and 20 at the standard size). The sizes go by the column's own width (cqi), so
  *   the rule follows the column wherever its width comes from.
+ * - The status panels above and below the ledger (the line on what to do, the coins on each pan, the key to the
+ *   clues' marks) keep 6 points at their sides in place of 10, and their words are made smaller only where the
+ *   longest of them, "balance" in "The balance is spent. Name the fake!" (3.6 times the text size) or "heavier," in
+ *   the key (3.5), would not fit inside the panel: about 23.5 points at the largest text at 375 by 667, 25 at 390 by
+ *   844, in place of 26. Before, the words were cut at the column's edge once the weighings were spent.
  * Only what is shown changes: each title form and each row's words stay one string, one VoiceOver stop.
  */
 const NARROW_LEDGER_CSS = `
@@ -1057,6 +1062,8 @@ const NARROW_LEDGER_CSS = `
   .tc-left .tc-row>:not(:first-child){grid-column:2;justify-self:start}
   .tc-left .tc-chips{max-width:none}
   .tc-left .tc-chip{--chip:min(calc(20px * var(--text-grow,1)),calc((100cqi - 33px) / 2));width:var(--chip);height:var(--chip);font-size:calc(var(--chip) * .55)}
+  .tc-left .tc-status{padding-left:6px!important;padding-right:6px!important}
+  .tc-left .tc-pans,.tc-left .tc-message,.tc-left .tc-legend{font-size:min(calc(13px * var(--text-grow,1)),calc((100cqi - 14px) / 3.65))!important}
 }`;
 
 /**
@@ -1278,7 +1285,7 @@ function Legend(p: ControlsProps) {
   const { legend } = controlsContent(p, true);
   if (!legend) return null;
   return (
-    <div className="tc-status" style={{ ...panel, padding: '8px 10px', textAlign: 'center', fontSize: grownPx(13), color: '#ffe6b0' }}>
+    <div className="tc-status tc-legend" style={{ ...panel, padding: '8px 10px', textAlign: 'center', fontSize: grownPx(13), color: '#ffe6b0' }}>
       {legend}
     </div>
   );
