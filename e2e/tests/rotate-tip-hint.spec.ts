@@ -56,6 +56,13 @@ async function open(page: Page, level: LevelCase, size: (typeof SIZES)[number], 
  */
 const TIP_AFTER_CARD = 2000;
 
+/**
+ * How long, by the page's clock, the rules-reopen case waits after the rules' last closing before it counts the tip's
+ * comings. Longer than `TIP_AFTER_CARD`: that bounds the first tip, but a tip taken away by the rules and brought back
+ * on a delay came later: one brought back 1.5 seconds after the closing showed 1.66 to 2.42 seconds after "Let's go!".
+ */
+const TIP_BACK_AFTER_CARD = 4000;
+
 interface TipClock {
   /** When the tip first came into the page, by the page's clock (ms). */
   came: number | null;
@@ -66,6 +73,9 @@ interface TipClock {
   goings: number[];
   /** Every press of "Let's go!", which closes the rules card. */
   cardClosed: number[];
+  /** When Rules was first pressed, and whether the tip showed (above 5%) at that moment. */
+  rulesPress: number | null;
+  tipAtRules: boolean | null;
   /** When Hint was first pressed, and whether the tip and the Hint button showed (above 5%) at that moment. */
   press: number | null;
   tipAtPress: boolean | null;
@@ -80,7 +90,7 @@ interface TipClock {
  */
 async function tipClock(page: Page) {
   await page.addInitScript((tip) => {
-    const clock = { came: null, gone: null, comings: [], goings: [], cardClosed: [], press: null, tipAtPress: null, hintShownAtPress: null } as TipClock;
+    const clock = { came: null, gone: null, comings: [], goings: [], cardClosed: [], rulesPress: null, tipAtRules: null, press: null, tipAtPress: null, hintShownAtPress: null } as TipClock;
     (window as any).__tipClock = clock;
     const pill = () => [...document.querySelectorAll<HTMLElement>('[data-hud-panel]')].find((e) => e.textContent?.includes(tip));
     const shown = (el: Element) => {
@@ -103,6 +113,11 @@ async function tipClock(page: Page) {
       'click',
       (e) => {
         if ((e.target as Element | null)?.closest?.('button')?.textContent?.trim() === "Let's go!") clock.cardClosed.push(performance.now());
+        if (clock.rulesPress == null && (e.target as Element | null)?.closest?.('button[aria-label="Rules"]')) {
+          clock.rulesPress = performance.now();
+          const p = pill();
+          clock.tipAtRules = !!p && shown(p) > 0.05;
+        }
         const button = (e.target as Element | null)?.closest?.('button[aria-label="Hint"]');
         if (clock.press != null || !button) return;
         clock.press = performance.now();
@@ -313,14 +328,35 @@ test('the tip still goes by itself when the rules are opened and closed while it
   const tip = page.getByText(ROTATE_TIP);
   await expect(tip).toBeVisible();
   await page.getByRole('button', { name: 'Rules', exact: true }).filter({ visible: true }).tap();
+  // The case tests something only if the rules opened while the tip showed. Under load the tap can reach Rules after
+  // the tip went by itself: then nothing was tested, and the case says so rather than pass.
+  {
+    const c = await readTipClock(page);
+    expect(c.rulesPress, 'the tap reached Rules').not.toBeNull();
+    expect(c.tipAtRules, 'the tip still showed as Rules was pressed (else this case tested nothing)').toBe(true);
+  }
   await passRulesCard(page, level.title);
   // It came for 4.5 seconds: it is gone soon after, not held up for good by the rules' second closing, and not taken
   // away and brought back. Timed by the page's clock, from its first coming into the page to its last leaving.
   await expect(tip).toHaveCount(0, { timeout: 20_000 });
   await expect.poll(async () => (await readTipClock(page)).gone, { message: 'the tip has left the page' }).not.toBeNull();
-  // A moment more, by the page's clock, for a tip that would come back.
-  await page.waitForFunction(() => performance.now() - (window as any).__tipClock.gone > 1000, null, { timeout: 60_000 });
+  // A while more, by the page's clock, for a tip that would come back. Not counted from its last leaving alone: the
+  // rules can take it away while their card is up, so that leaving is already past as the card closes, and a tip
+  // brought back by the closing came after the read about one run in ten. So the read waits until all of these are
+  // past: 8 seconds from the tip's first coming (its 4.5 seconds, its going, and room beyond the 7 seconds asked
+  // below), `TIP_BACK_AFTER_CARD` from the rules' last closing, and 1 second from its last leaving.
+  await page.waitForFunction(
+    ([fromCame, fromCard, fromGone]) => {
+      const c = (window as any).__tipClock as TipClock;
+      const now = performance.now();
+      const closed = c.cardClosed.at(-1);
+      return c.came != null && c.gone != null && closed != null && now - c.came > fromCame && now - closed > fromCard && now - c.gone > fromGone;
+    },
+    [8000, TIP_BACK_AFTER_CARD, 1000] as const,
+    { timeout: 60_000 },
+  );
   const clock = await readTipClock(page);
   expect(clock.comings.length, 'times the tip came into the page').toBe(1);
+  expect(clock.goings.length, 'times the tip left the page: none is in it at the read').toBe(1);
   expect(clock.gone! - clock.came!, 'how long the tip stayed in the page (ms)').toBeLessThan(7000);
 });
