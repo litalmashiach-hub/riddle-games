@@ -173,7 +173,7 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
         )}
 
         {showNope && !over && (
-          <Overlay key={nope.n} position={jp(nope.jar, 2.75)}>
+          <Overlay key={nope.n} position={jp(nope.jar, 2.75)} clearOfBars>
             <Pill tone="red">{nope.text}</Pill>
           </Overlay>
         )}
@@ -209,7 +209,8 @@ function JarDonePop({ at, color }: { at: Vec3; color: Color }) {
   if (!on) return null;
   const [x, y, z] = at;
   return (
-    <Overlay position={[x, y + 2.75, z]}>
+    // Whole on the screen and clear of the top bar: grown, over level 25's end jars it ran off a small iPhone.
+    <Overlay position={[x, y + 2.75, z]} clearOfBars>
       <Pill tone="gold"><span aria-hidden="true">{EMOJI[color]}</span> Full jar of {SHAPES[color]}s!</Pill>
     </Overlay>
   );
