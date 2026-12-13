@@ -1,15 +1,15 @@
 # What's New for the first update
 
 The text for the App Store's "What's New in This Version" field when the first update (the first version after 1.0)
-is sent. It covers every pull request merged into `claude/first-update` up to #302, at head `0008e67`
+is sent. It covers every pull request merged into `claude/first-update` up to #305, at head `e3f53bf`
 (13 December 2026). Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (3,356 characters)
+## The text (3,455 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
 ```
-Thanks for playing! This update polishes taps, sounds and saving, gives words, labels and hints more room, and makes the game easier to play with larger text, with VoiceOver and for colour-blind players.
+Thanks for playing! This update polishes taps, sounds and saving, gives words, labels and hints more room, and makes the game easier to play with larger text and Bold Text, with VoiceOver and for colour-blind players.
 
 TAPS AND SOUNDS
 • Taps land where you mean them: name labels in level 5, hats in level 7, the raft in level 11, and stones in levels 19 and 28.
@@ -32,6 +32,7 @@ EASIER TO SEE
 • At the largest text, level 9's lantern note keeps clear of Undo.
 • At larger text sizes, the words over the 3D scenes grow with the rest: name tags, buttons like Row across and Cast off, jug amounts, clocks and level 12's ledger. They keep clear of each other and of the game's buttons, and the hint's close button grows too.
 • Level 12: at larger text sizes, the Clues button keeps clear of Hint.
+• With Bold Text on, most of the game's words get bolder too, as iOS's own words do.
 • Clearer words in levels 11, 20 and 30; frog hints in levels 13 and 23 say which way each frog goes.
 
 COLOURS
@@ -93,6 +94,7 @@ heard under real VoiceOver (each pull request says what it ran).
 | Level 9's lantern note | #219 | At the largest text it sits clear of every button |
 | Scene words grow with the text | #277 | The words a level writes over its 3D scene stayed at their size while the rest grew: the go buttons ("Row across", "Sail", "Fly over"), the name tags of levels 5, 9 and 11, level 5's torch clock, level 9's lantern clock, the jug amounts of levels 3 and 8, level 12's ledger and buttons, and the readouts of levels 10, 14, 16, 17, 18 and 19. They now grow up to twice their size (comic words by half), and at the standard size nothing changes. Its test plays every level at the standard and largest size on three iPhone and two iPad sizes, and checks each word grows, no two grown words overlap, and none runs under the top bar, the undo buttons or Hint, off the screen or into the safe area. Checked in a test browser, not on a device. Painted board numbers and level 19's plaque keep their size (they are drawn on the scene), so the line names words, not every number. Two places where grown words didn't keep clear yet were mended after it merged, before any player had them (#300, #301; see "Left out") |
 | Level 12's Clues keeps clear of Hint | #287, then #277 | At larger text the Hint button grows and reached up under level 12's column of buttons, so the bottom of "Clues on"'s touch area lay on Hint and a tap there could open a hint (on the 667- and 852-wide iPhones; level 12's layout and the Hint button were the same in 1.0). #287 moved Clear beside Clues; #277 then gave grown level 12 two side columns, with Clues at the head of the left one and Clear, Weigh and Name the fake on the right. That layout is what ships. #287's touch test passes on it |
+| Bold Text | #303 | In Apple's simulator, Bold Text reached only the system font: no word of the game, which uses its own fonts (Nunito and Fredoka), changed. The app now marks the page while Bold Text is on, and the words of the map, cards, menus and buttons step up a weight. Fredoka's bold words are already at its heaviest and keep it, and words a 3D scene draws with a weight of its own keep it (most are already bold), so the line says "most". Checked in a test browser (weights off and on; the map, every About page and every level's rules card still fit, with "Let's go!" in view, at the standard and largest text on three iPhone sizes) by a unit test of the app's page script, and in Apple's simulator at iPhone SE and iPhone 17 Pro Max sizes, 11 screens each (with Bold Text on, the app marks the page on every screen and the words weigh 700, 700 and 800 at the standard and largest text; Apple's accessibility audit found no clipped text). Not seen on a real iPhone, and a change of the setting while the game is open can't be played from a script |
 | Close button and Cast off grow | #238, #263 | The hint's ✕ grows with Larger Text (#238). Level 11's "Cast off" words grow up to twice their size and the button grows down into the canal, off the raft (#263) |
 | Clearer words; frog hints | #237 | Level 30's rules card and place name, level 20's move count, level 11's loss card; frog hints in 13 and 23 say "leaps right" or "hops left" |
 | Smart Invert | #259 | iOS's Smart Invert turned every level's 3D scene into a negative; now the scene keeps its true colours and the rest follows the setting |
@@ -108,11 +110,11 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Left out on purpose
 
-- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, #291 (the tip test), #292 (this text), #293 (the scene words test waits for words to settle), #296 (level 12's tap player at larger text), and the notes added straight to the branch.
+- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, #291 (the tip test), #292 (this text), #293 (the scene words test waits for words to settle), #296 (level 12's tap player at larger text), #305 (the speech bubble test counts the first-play guide's words), and the notes added straight to the branch.
 - **#289:** a larger keep-off box round Nutkin in level 33 and its test. The note's place and word size don't change, and nothing Nutkin does changes.
 - **Level 12's reading order (#290):** #287 moved Clear on screen only, so with larger text a screen reader read Clear first while it showed third. #290 mended that, and #277's two columns keep Clear first both on screen and when read. In 1.0 the order already matched the screen, so players never had it wrong.
 - **Slips #277 made and mended before it merged:** level 9 after a live text-size change, level 14's "Blub!" under a grown "SPLOOSH!", and level 12's grown Clues switch on the light wall.
-- **Upright phones only:** #299 (level 12's Weigh, Heavier and Lighter whole in the narrow right column) and #302 (level 12's ledger whole in the narrow left column) act only where level 12's columns are under 160 points wide, which is a phone held upright at the largest text, on the website. The app is always held sideways, on iPhone and iPad, so its players never see that layout.
+- **Upright phones only:** #299 (level 12's Weigh, Heavier and Lighter whole in the narrow right column), #302 (level 12's ledger whole in the narrow left column) and #304 (level 12's status words whole there) act only where level 12's columns are under 160 points wide, which is a phone held upright at the largest text, on the website. The app is always held sideways, on iPhone and iPad, so its players never see that layout.
 - **The optional age check (#236):** it ships switched off, and while off nothing changes for players.
 - **Label taps only Chrome's engine needed:** #228 and #234. The iPhone's engine takes a path they leave unchanged.
 - **Website-only fixes:** #223 and part of #237 change the "Turn your phone sideways" tip, which the app never shows; #298 keeps that tip off level 12's ledger on an upright phone.
@@ -121,16 +123,10 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Not in yet
 
-Open pull requests into `claude/first-update`, not merged at `0008e67`, and not in the text:
-
-- #303 (Bold Text, a draft). If it merges, add after "Level 12: at larger text sizes, the Clues button keeps clear of Hint." the line "• With Bold Text on, most of the game's words get bolder too, as iOS's own words do.", and in the opening write "with larger text and Bold Text, with VoiceOver" (+99 characters).
-- #304 (level 12's status words whole on an upright small iPhone, a draft). Upright only, like #299 and #302, so it needs no line.
-- #305 (the speech bubble test counts the first-play guide's words, a draft). It changes only a test, so it needs no line.
-
-Add a line for any later fix only once it merges.
+#303, #304 and #305 merged by `e3f53bf`, and their lines are in. Still open into `claude/first-update` and not in the text: #307 (Increase Contrast strengthens the game's faded and see-through colours), under a separate check. Add a line for it, or any later fix, only once it merges.
 
 ## Before pasting
 
 - If any fix is taken out of the update, cut its words from its line.
 - If the update's own look on a real device finds a line untrue, cut it.
-- If anything merges into `claude/first-update` after `0008e67`, this text needs one more look.
+- If anything merges into `claude/first-update` after `e3f53bf`, this text needs one more look.
