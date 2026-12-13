@@ -206,6 +206,39 @@ html[data-windowed] .safe-top {
   background: linear-gradient(180deg, rgb(136 19 55 / 0.96), rgb(76 5 25 / 0.97));
 }
 
+/*
+ * Increase Contrast (iPhone and iPad: Settings > Accessibility > Display & Text Size > Increase Contrast). WebKit tells
+ * the page with `prefers-contrast: more`, and Apple asks an app to strengthen its own colours then, as iOS does its own.
+ * Colour only: no size, place or layout changes, so every screen keeps its shape. With the setting off, and on a
+ * browser that is not asked for more contrast, nothing here applies. See docs/increase-contrast.md.
+ * - The frosted panels (`glass`) turn from a light, see-through white to the readout glass's deep blue, almost solid,
+ *   so their white words and icons no longer depend on the scene behind them. Every edge line gets stronger.
+ * - Faded words and controls (`contrast-more:` in the components) are drawn in their full colour.
+ * - A level's words over the scene that are faded at the standard setting use `fadedOpacity` and `offOpacity`
+ *   (@riddle/fx, moreContrast.ts): their opacity reads these two values, which only exist here.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --faded-opacity: 1;
+    --off-opacity: 0.7;
+  }
+  .glass {
+    background: linear-gradient(180deg, rgb(15 34 54 / 0.92), rgb(15 34 54 / 0.88));
+    border-color: rgb(255 255 255 / 0.7);
+  }
+  .glass-readout {
+    background: linear-gradient(180deg, rgb(15 34 54 / 0.94), rgb(15 34 54 / 0.9));
+    border-color: rgb(255 255 255 / 0.7);
+  }
+  .panel {
+    background: linear-gradient(180deg, rgb(32 58 92), rgb(15 34 54));
+    border-color: rgb(255 255 255 / 0.6);
+  }
+  .panel-red {
+    background: linear-gradient(180deg, rgb(136 19 55), rgb(76 5 25));
+  }
+}
+
 /* A calm way in for the level-loading sign (LevelGate.tsx). With Reduce Motion it is simply there (see below). */
 .fade-in {
   animation: fade-in 0.3s ease-out both;

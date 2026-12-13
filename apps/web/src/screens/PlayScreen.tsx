@@ -380,13 +380,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
             <HomeIcon />
           </Button>
           <div data-hud-panel className="glass-readout hidden rounded-2xl px-4 py-1.5 sm:block short:hidden">
-            <div className="text-2xs font-bold uppercase tracking-widest text-white/90">{`${noun} ${level.number} · ${level.placeName ?? look.name}`}</div>
+            <div className="text-2xs font-bold uppercase tracking-widest text-white/90 contrast-more:text-white">{`${noun} ${level.number} · ${level.placeName ?? look.name}`}</div>
             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
           </div>
         </div>
         <div role="img" data-hud-panel aria-label={`${moveCount} ${level.moveNoun}, best ${level.bestMoves}`} className="glass-readout pointer-events-auto rounded-2xl px-4 py-1.5 text-center short:flex short:h-[2.75rem] short:items-baseline short:gap-2 short:px-3.5 short:py-0 short:leading-[2.75rem]">
           <div className="font-display text-2xl font-bold leading-none tabular-nums short:leading-[inherit]">{moveCount}</div>
-          <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
+          <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 contrast-more:text-white short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
         </div>
         <div className="pointer-events-auto flex items-center gap-2 short:ml-auto">
           {/* The graphics switch: the word HD and a small switch, as tall as the round buttons and on their line (GraphicsSwitch.tsx). */}
@@ -483,7 +483,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
                     (`shrink-0`: the words above scroll instead). Once the scene is ready it fades and then leaves the
                     drawing (`invisible`), keeping its room so the card doesn't jump. It is also where the card measures
                     its right column, to tell whether the how-to words fit beside the rules (rulesPlace.ts). */}
-                <div ref={howToPlace.anchor} data-testid="rules-loading" className={`mt-2 flex min-h-4 shrink-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60 transition-[opacity,visibility] duration-500 ${sceneReady ? 'invisible opacity-0' : ''}`} aria-hidden={sceneReady}>
+                <div ref={howToPlace.anchor} data-testid="rules-loading" className={`mt-2 flex min-h-4 shrink-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60 contrast-more:text-white transition-[opacity,visibility] duration-500 ${sceneReady ? 'invisible opacity-0' : ''}`} aria-hidden={sceneReady}>
                   <span className="shrink-0 leading-none"><LoadingDots /></span>
                   <span>Setting the scene</span>
                 </div>
@@ -494,7 +494,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
             <h2 className="mt-1 font-display text-3xl font-bold short:text-2xl">{level.title}</h2>
             <ul className="mt-4 space-y-2 text-left short:mt-3 short:space-y-1.5 short:text-15 short:leading-snug">
               {level.instructions.map((t, i) => (
-                <li key={i} className="flex gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/20 text-sm font-bold short:mt-0">{i + 1}</span><span>{t}</span></li>
+                <li key={i} className="flex gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/20 text-sm font-bold contrast-more:ring-1 contrast-more:ring-white/70 short:mt-0">{i + 1}</span><span>{t}</span></li>
               ))}
             </ul>
             {/* Where the right column is too short for the how-to words beside "Let's go!" (the smallest resized iPad
@@ -508,12 +508,12 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
           <Modal key="won" label="Solved!" describedBy={finale ? FINALE_ID : undefined} wide={grown} aside={grown ? wonButtons : undefined}>
             <h2 className="font-display text-4xl font-bold short:text-3xl"><span aria-hidden className="block text-6xl short:mr-2 short:inline short:text-3xl">🎉</span>Solved!</h2>
             <div className="mt-3 flex justify-center short:mt-2"><Stars count={stars} size={48} animate /></div>
-            <p className="mt-3 text-white/85 short:mt-2">
+            <p className="mt-3 text-white/85 contrast-more:text-white short:mt-2">
               {`${moveCount} ${level.moveNoun}${s.hintsUsed ? ` · ${s.hintsUsed} hint${s.hintsUsed > 1 ? 's' : ''}` : ''}. ${winLine(moveCount, level.bestMoves, s.hintsUsed)}`}
             </p>
             {finale && (
               // The end of the game. VoiceOver reads it as the card opens, after the card's name.
-              <p id={FINALE_ID} className="mt-3 rounded-2xl bg-amber-300/15 px-3 py-2 font-display text-lg font-semibold leading-snug text-amber-100 ring-1 ring-amber-200/40 short:mt-2 short:py-1.5 short:text-base">
+              <p id={FINALE_ID} className="mt-3 rounded-2xl bg-amber-300/15 px-3 py-2 font-display text-lg font-semibold leading-snug text-amber-100 ring-1 ring-amber-200/40 contrast-more:ring-amber-200/80 short:mt-2 short:py-1.5 short:text-base">
                 <span aria-hidden className="mr-1.5">🏆</span>
                 {finale}
               </p>
@@ -525,7 +525,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
         {s.ended && s.status.kind === 'lost' && (
           <Modal key="lost" tone="red" label="Oh no!" returnTo={['button[aria-label="Undo"]', RULES_BUTTON]} aside={grown ? lostButtons : undefined}>
             <h2 className="font-display text-4xl font-bold short:text-3xl"><span aria-hidden className="block text-6xl short:mr-2 short:inline short:text-3xl">😱</span>Oh no!</h2>
-            <p className="mt-3 text-lg text-white/90 short:mt-2 short:text-base">{s.status.reason}</p>
+            <p className="mt-3 text-lg text-white/90 contrast-more:text-white short:mt-2 short:text-base">{s.status.reason}</p>
             {!grown && lostButtons}
           </Modal>
         )}
@@ -563,10 +563,10 @@ function HowToWords({ controls, keyControls = [], starLine }: HowToProps) {
   const keys = useKeyboardLikely();
   return (
     <>
-      <div data-how-to-box className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90">
+      <div data-how-to-box className="rounded-2xl bg-black/25 p-3 text-left text-sm text-white/90 contrast-more:bg-black/45 contrast-more:text-white">
         {(keys ? [...controls, ...keyControls] : controls).map((t, i) => (<p key={i}>{t}</p>))}
       </div>
-      <p className="mt-3 text-sm text-white/75">{starLine}</p>
+      <p className="mt-3 text-sm text-white/75 contrast-more:text-white">{starLine}</p>
     </>
   );
 }
@@ -574,7 +574,7 @@ function HowToWords({ controls, keyControls = [], starLine }: HowToProps) {
 /** The mark for "more to read" under a box that shows whole lines only (wholeLines.ts). It goes at the end of the words. */
 function MoreMark({ testid, shown, howTo }: { testid: string; shown: boolean; howTo?: boolean }) {
   return (
-    <div data-testid={testid} data-how-to={howTo ? '' : undefined} aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 transition-opacity duration-200 ${shown ? '' : 'opacity-0'}`}>
+    <div data-testid={testid} data-how-to={howTo ? '' : undefined} aria-hidden className={`pointer-events-none -mt-4 flex h-4 shrink-0 items-end justify-center text-white/60 contrast-more:text-white transition-opacity duration-200 ${shown ? '' : 'opacity-0'}`}>
       <svg width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2l7 6 7-6" /></svg>
     </div>
   );
@@ -662,7 +662,7 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
           {words.more && <MoreMark testid="card-words-more" shown={words.below} />}
         </div>
         {aside && (
-          <div className={`shrink-0 px-5 pb-5 sm:px-6 sm:pb-6 ${wide ? 'short:flex short:w-[42%] short:flex-col short:justify-center short:overflow-y-auto short:border-l short:border-white/10 short:bg-black/15 short:p-4' : ''}`}>{aside}</div>
+          <div className={`shrink-0 px-5 pb-5 sm:px-6 sm:pb-6 ${wide ? 'short:flex short:w-[42%] short:flex-col short:justify-center short:overflow-y-auto short:border-l short:border-white/10 short:bg-black/15 contrast-more:short:border-white/40 short:p-4' : ''}`}>{aside}</div>
         )}
       </motion.div>
     </motion.div>
@@ -793,7 +793,7 @@ function LoadingCurtain({ gradient, number, quiet }: { gradient: string; number:
       {/* The rules card carries its own small indicator; without the card, show one here. */}
       {!quiet && (
         <div className="absolute inset-0 grid place-items-center">
-          <div className="flex items-center gap-3 font-display text-lg font-semibold text-white/90"><LoadingDots />Setting the scene</div>
+          <div className="flex items-center gap-3 font-display text-lg font-semibold text-white/90 contrast-more:text-white"><LoadingDots />Setting the scene</div>
         </div>
       )}
     </motion.div>

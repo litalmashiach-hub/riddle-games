@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, COMPACT_FROM, easeInOut, grownPx, sfx, textGrowth, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, useTextGrowth, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, COMPACT_FROM, easeInOut, fadedOpacity, grownPx, sfx, textGrowth, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, useTextGrowth, type Vec3 } from '@riddle/fx';
 import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HintRing, HUD_PANEL, pinGoButtonBottom, RefusalMark, hudReader, hintToastBox, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -698,7 +698,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                   background: picked.includes(e) ? '#ffd166' : 'rgba(20,12,28,.8)',
                   color: picked.includes(e) ? '#3b2300' : '#fff',
                   border: '1.5px solid rgba(255,255,255,.35)',
-                  opacity: active || picked.includes(e) || over ? 1 : 0.82,
+                  opacity: active || picked.includes(e) || over ? 1 : fadedOpacity(0.82),
                   transition: 'background .2s, opacity .2s',
                 }}
               >
@@ -760,7 +760,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               color: '#1f2937',
               boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
               cursor: picked.length ? 'pointer' : 'default',
-              opacity: picked.length ? 1 : 0.85,
+              opacity: picked.length ? 1 : fadedOpacity(0.85),
             }}
           >
             {picked.length ? (
@@ -817,7 +817,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           <div style={{ fontSize: grownPx(22), fontWeight: 700, lineHeight: 1.1 }}>
             {compactClock && <span style={{ fontSize: grownPx(15) }}>🔥 </span>}
             <span ref={clockText}>0</span>
-            <span style={{ opacity: 0.85, fontSize: grownPx(15) }}> / {TORCH_MINUTES} min</span>
+            <span style={{ opacity: fadedOpacity(0.85), fontSize: grownPx(15) }}> / {TORCH_MINUTES} min</span>
           </div>
           <div style={{ marginTop: 4, height: 7, borderRadius: 9, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
             <div ref={clockBar} style={{ height: '100%', width: '100%', borderRadius: 9 }} />

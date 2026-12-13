@@ -1,4 +1,4 @@
-import { grownPx } from '@riddle/fx';
+import { fadedOpacity, grownPx } from '@riddle/fx';
 import type { CSSProperties } from 'react';
 
 /**
@@ -60,5 +60,6 @@ export const goButtonMore = (opacity?: number): CSSProperties => ({
   whiteSpace: 'nowrap',
   fontSize: grownPx(13),
   marginLeft: 6,
-  opacity,
+  // Whole with Increase Contrast (docs/increase-contrast.md).
+  opacity: opacity === undefined ? undefined : fadedOpacity(opacity),
 });
