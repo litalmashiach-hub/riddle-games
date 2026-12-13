@@ -1,26 +1,27 @@
-name: QA first update 50fd94b as the iPad app (test only, 4nNpd)
+name: QA first update 02df511 + #307 as the iPhone app with Bold Text and Increase Contrast (test only, SimS8)
 
-# TEST ONLY, never for merging. Branch claude/qa-ipad-update-4nNpd: claude/first-update at 50fd94b, with the app-play
-# test kit of claude/qa-whole-update-AAPfi on top (e2e/app, the read-only test hooks for the app build, the level 5
-# tap player's label tap). Built unsigned as the iOS app for the simulator on a hosted Mac, then the levels of
-# e2e/app/final-plan.json played to a win by real touches (Appium with XCUITest) on an iPad mini and an iPad Pro
-# 13-inch held sideways, each with its loss round, win card, replay and a look at the hint. Largest-text jobs set the
-# simulator's text size before the app starts. Results go to claude/qa-ipad-update-4nNpd-out, one folder for each
-# job. No signing, no secrets.
+# TEST ONLY, never for merging. Branch claude/qa-bold-contrast-SimS8: claude/first-update at 02df511 with pull request
+# #307 (Increase Contrast colours, head 86b709f) merged in, and the app-play test kit of the iPad play (task 4nNpd) on
+# top (e2e/app, the read-only test hooks for the app build, the level 5 tap player's label tap). Built unsigned as the
+# iOS app for the simulator on a hosted Mac, then the levels of e2e/app/final-plan.json played to a win by real touches
+# (Appium with XCUITest) on a small and a large iPhone held sideways, with the iOS settings Bold Text and Increase
+# Contrast switched on before the app starts, at the standard and the largest text size. Each level records what the
+# page sees of both settings. Results go to claude/qa-bold-contrast-SimS8-out, one folder for each job. No signing,
+# no secrets.
 
 on:
   push:
-    branches: ['claude/qa-ipad-update-4nNpd']
+    branches: ['claude/qa-bold-contrast-SimS8']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-ipad-update-4nNpd-${{ github.sha }}
+  group: qa-bold-contrast-SimS8-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: claude/qa-ipad-update-4nNpd-out
+  OUT_BRANCH: claude/qa-bold-contrast-SimS8-out
 
 jobs:
   plan:

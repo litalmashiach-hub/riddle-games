@@ -512,6 +512,18 @@ async function main() {
           }
           r.seconds.open = Math.max(r.seconds.rulesCard ?? 0, r.seconds.drawn ?? 0);
           r.quality = await page.evaluate(() => { const q = document.querySelector('[role=switch][aria-label="HD graphics"]'); return q ? `HD ${q.getAttribute('aria-checked') === 'true' ? 'on' : 'off'}` : null; });
+          // TEST ONLY (SimS8): what the page sees of Bold Text and Increase Contrast, at every level's rules card.
+          (r as any).settings = await page.evaluate(() => {
+            const root = getComputedStyle(document.documentElement);
+            return {
+              contrastMore: matchMedia('(prefers-contrast: more)').matches,
+              fadedOpacity: root.getPropertyValue('--faded-opacity').trim() || null,
+              boldMark: document.documentElement.hasAttribute('data-bold-text'),
+              bodyWeight: getComputedStyle(document.body).fontWeight,
+              textSize: root.getPropertyValue('--text-grow').trim() || null,
+            };
+          }).catch((e: unknown) => ({ error: String(e) }));
+          log(`L${nn(level.number)} settings seen by the page: ${JSON.stringify((r as any).settings)}`);
           await sleep(1500);
           r.shots.push(await look(level.number, 'rules-card'));
           // "Let's go!" by a real touch. If it lies off the screen, that is a finding, and the run scrolls it into view.

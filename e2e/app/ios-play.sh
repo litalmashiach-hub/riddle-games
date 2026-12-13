@@ -37,6 +37,21 @@ T0=$(date +%s)
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b > /dev/null
 echo "booted in $(( $(date +%s) - T0 )) s" | tee -a "$OUT/device.txt"
+# TEST ONLY (SimS8): Bold Text and Increase Contrast, written before a reboot so every process reads them at start
+# (as the bold-contrast probe of AG1EP did), then Increase Contrast also through simctl.
+if [ "${A11Y_BOLD:-0}" = 1 ] || [ "${A11Y_CONTRAST:-0}" = 1 ]; then
+  B=false; [ "${A11Y_BOLD:-0}" = 1 ] && B=true
+  C=false; [ "${A11Y_CONTRAST:-0}" = 1 ] && C=true
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool "$B" 2>&1 | tee -a "$OUT/device.txt"
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DarkenSystemColors -bool "$C" 2>&1 | tee -a "$OUT/device.txt"
+  xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+  [ "$C" = true ] && xcrun simctl ui "$UDID" increase_contrast enabled 2>&1 | tee -a "$OUT/device.txt"
+  echo "increase_contrast now: $(xcrun simctl ui "$UDID" increase_contrast 2>&1)" | tee -a "$OUT/device.txt"
+  for k in EnhancedTextLegibilityEnabled DarkenSystemColors; do
+    echo "$k now: $(xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility "$k" 2>&1)" | tee -a "$OUT/device.txt"
+  done
+  echo "rebooted with the settings in $(( $(date +%s) - T0 )) s" | tee -a "$OUT/device.txt"
+fi
 # TEST ONLY (WjoMN): the text size, set before the app starts (switching it live stalls the simulator).
 if [ -n "${TEXT_SIZE:-}" ] && [ "$TEXT_SIZE" != "-" ]; then
   xcrun simctl ui "$UDID" content_size "$TEXT_SIZE"
