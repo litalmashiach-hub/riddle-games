@@ -1,264 +1,400 @@
-2026-12-13 18:25:38:764 [Appium] Welcome to Appium v3.9.0 (REV 47e0153d0d2c2256b98f40cafa5065f24752892a)
-2026-12-13 18:25:38:798 [Appium] Non-default server args:
-2026-12-13 18:25:38:799 [Appium] { address: '127.0.0.1',
-  loglevel: 'info:debug',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-13 18:25:38:807 [Appium] The APPIUM_HOME environment variable: /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium
-2026-12-13 18:25:38:858 [Appium] Attempting to load driver xcuitest...
-2026-12-13 18:25:38:880 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-13 18:26:02:912 [Appium] XCUITestDriver has been successfully loaded in 24.052s
-2026-12-13 18:26:03:099 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-13 18:26:03:131 [Appium] Available drivers:
-2026-12-13 18:26:03:132 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-13 18:26:03:133 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-13 18:26:05:081 [HTTP] --> GET /status 
-2026-12-13 18:26:05:082 [AppiumDriver@eafc] Calling AppiumDriver.getStatus() with args: []
-2026-12-13 18:26:05:083 [AppiumDriver@eafc] Responding to client with driver.getStatus() result: {"ready":true,"message":"The server is ready to accept new connections","build":{"version":"3.9.0","git-sha":"47e0153d0d2c2256b98f40cafa5065f24752892a","built":"2026-12-13 17:42:57 +0000"}}
-2026-12-13 18:26:05:089 [HTTP] <-- GET /status 200 6 ms - 199
-2026-12-13 18:26:12:568 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"F949404A-86AD-4F01-A876-7F5A7ADF9C67","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]}}
-2026-12-13 18:26:12:569 [AppiumDriver@eafc] Calling AppiumDriver.createSession() with args: [{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"F949404A-86AD-4F01-A876-7F5A7ADF9C67","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]},{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"F949404A-86AD-4F01-A876-7F5A7ADF9C67","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appi…
-2026-12-13 18:26:12:569 [AppiumDriver@eafc] Event 'newSessionRequested' logged at 1797186372569 (18:26:12 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:26:12:571 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-13 18:26:12:572 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-13 18:26:12:572 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-13 18:26:12:593 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-13 18:26:12:593 [AppiumDriver@eafc] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-13 18:26:12:593 [AppiumDriver@eafc] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-13 18:26:12:593 [AppiumDriver@eafc] Appium's BaseDriver version is 10.8.2
-2026-12-13 18:26:12:593 [AppiumDriver@eafc] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-13 18:26:12:597 [XCUITestDriver@7b69] 
-2026-12-13 18:26:12:597 [XCUITestDriver@7b69] Creating session with W3C capabilities: {
-  "alwaysMatch": {
-    "platformName": "iOS",
-    "appium:automationName": "XCUITest",
-    "appium:udid": "F949404A-86AD-4F01-A876-7F5A7ADF9C67",
-    "appium:bundleId": "com.example.riddlegames",
-    "appium:noReset": true,
-    "appium:newCommandTimeout": 3600,
-    "appium:wdaLaunchTimeout": 1800000,
-    "appium:wdaConnectionTimeout": 1800000,
-    "appium:webviewConnectTimeout": 120000,
-    "appium:includeSafariInWebviews": false,
-    "appium:autoWebview": false,
-    "appium:nativeWebScreenshot": true,
-    "appium:showXcodeLog": false,
-    "appium:waitForIdleTimeout": 0,
-    "appium:skipLogCapture": true,
-    "appium:webviewConnectRetries": 20,
-    "appium:additionalWebviewBundleIds": [
-      "*"
-    ],
-    "appium:forceAppLaunch": true
-  },
-  "firstMatch": [
-    {}
-  ]
-}
-2026-12-13 18:26:12:600 [XCUITestDriver@7b69] The following provided capabilities were not recognized by this driver:
-2026-12-13 18:26:12:601 [XCUITestDriver@7b69]   nativeWebScreenshot
-2026-12-13 18:26:12:603 [XCUITestDriver@7b69] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-13 18:26:12:603 [b34a5163][XCUITestDriver@7b69] Session created with session id: b34a5163-55d8-410f-a530-cb05e63548c2
-2026-12-13 18:26:12:611 [b34a5163][XCUITest] Current user: 'runner'
-2026-12-13 18:26:13:281 [b34a5163][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-13 18:26:13:281 [b34a5163][XCUITestDriver@7b69] Available real devices: 
-2026-12-13 18:26:15:799 [b34a5163][XCUITestDriver@7b69] Constructing iOS simulator for Xcode version 27.2 with udid 'F949404A-86AD-4F01-A876-7F5A7ADF9C67'
-2026-12-13 18:26:15:956 [b34a5163][XCUITestDriver@7b69] No platformVersion specified. Using device version: '27.2'
-2026-12-13 18:26:15:956 [b34a5163][XCUITestDriver@7b69] Determining device to run tests on: udid: 'F949404A-86AD-4F01-A876-7F5A7ADF9C67', real device: false
-2026-12-13 18:26:15:959 [b34a5163][BaseDriver] Initialized new IPC object with max object size of 1048576 bytes and max topics of 1000
-2026-12-13 18:26:15:959 [b34a5163][BaseDriver] Subscribing 7b69f7e1-7002-4c60-aa27-9685586e24a6 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-13 18:26:15:959 [b34a5163][BaseDriver] Subscribing 7b69f7e1-7002-4c60-aa27-9685586e24a6 to topic 'xcuitest:sessionUdidContended'
-2026-12-13 18:26:15:959 [b34a5163][BaseDriver] Subscribing 7b69f7e1-7002-4c60-aa27-9685586e24a6 to topic 'xcuitest:sessionUdidReleased'
-2026-12-13 18:26:15:959 [b34a5163][BaseDriver] 7b69f7e1-7002-4c60-aa27-9685586e24a6 is publishing a message to topic xcuitest:sessionUdidClaimed
-2026-12-13 18:26:15:986 [b34a5163][BaseDriver] Unsubscribing 7b69f7e1-7002-4c60-aa27-9685586e24a6 from topic 'xcuitest:sessionUdidContended'
-2026-12-13 18:26:15:987 [b34a5163][BaseDriver] Unsubscribing 7b69f7e1-7002-4c60-aa27-9685586e24a6 from topic 'xcuitest:sessionUdidReleased'
-2026-12-13 18:26:15:987 [b34a5163][XCUITestDriver@7b69] Event 'xcodeDetailsRetrieved' logged at 1797186375987 (18:26:15 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:26:15:987 [b34a5163][XCUITestDriver@7b69] Event 'appConfigured' logged at 1797186375987 (18:26:15 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:26:15:988 [b34a5163][XCUITestDriver@7b69] Event 'resetStarted' logged at 1797186375988 (18:26:15 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:26:15:988 [b34a5163][XCUITestDriver@7b69] Reset: noReset is on. Leaving simulator as is
-2026-12-13 18:26:15:988 [b34a5163][XCUITestDriver@7b69] Event 'resetComplete' logged at 1797186375988 (18:26:15 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:26:15:988 [b34a5163][XCUITestDriver@7b69] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-13 18:26:15:988 [b34a5163][XCUITestDriver@7b69] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-13 18:26:16:152 [b34a5163][XCUITestDriver@7b69] 'skipLogCapture' is set. Skipping starting logs such as crash, system, safari console and safari network.
-2026-12-13 18:26:16:152 [b34a5163][XCUITestDriver@7b69] Setting up simulator
-2026-12-13 18:26:16:153 [b34a5163][XCUITestDriver@7b69] Setting preferences of F949404A-86AD-4F01-A876-7F5A7ADF9C67 Simulator to {"ConnectHardwareKeyboard":false}
-2026-12-13 18:26:16:153 [b34a5163][XCUITestDriver@7b69] Setting common Simulator preferences to {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false}
-2026-12-13 18:26:17:093 [b34a5163][XCUITestDriver@7b69] Updated F949404A-86AD-4F01-A876-7F5A7ADF9C67 Simulator preferences at '/Users/runner/Library/Preferences/com.apple.iphonesimulator.plist' with {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false,"DevicePreferences":{"F949404A-86AD-4F01-A876-7F5A7ADF9C67":{"ConnectHardwareKeyboard":false}}}
-2026-12-13 18:26:17:412 [b34a5163][XCUITestDriver@7b69] Updated DeviceHub preferences for F949404A-86AD-4F01-A876-7F5A7ADF9C67 with {"alwaysSimulateHardwareKeyboard":false,"DevicePreferences":{"F949404A-86AD-4F01-A876-7F5A7ADF9C67":{"pasteboardSyncEnabled":false}}}
-2026-12-13 18:26:18:021 [b34a5163][XCUITestDriver@7b69] Simulator 'F949404A-86AD-4F01-A876-7F5A7ADF9C67' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-13 18:26:23:801 [b34a5163][XCUITestDriver@7b69] Starting UI client: open -Fn /Applications/Xcode_27.2.app/Contents/Applications/DeviceHub.app
-2026-12-13 18:26:27:488 [b34a5163][XCUITestDriver@7b69] Got UI client PID: 5881
-2026-12-13 18:28:31:575 [b34a5163][XCUITestDriver@7b69] Simulator with UDID F949404A-86AD-4F01-A876-7F5A7ADF9C67 booted in 130.188s
-2026-12-13 18:28:37:026 [b34a5163][XCUITestDriver@7b69] Event 'simStarted' logged at 1797186515686 (18:28:35 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:29:20:500 [b34a5163][XCUITestDriver@7b69] Requesting connection for device F949404A-86AD-4F01-A876-7F5A7ADF9C67 on local port 8100
-2026-12-13 18:29:20:500 [b34a5163][XCUITestDriver@7b69] Cached connections count: 0
-2026-12-13 18:29:20:500 [b34a5163][XCUITestDriver@7b69] Successfully requested the connection for F949404A-86AD-4F01-A876-7F5A7ADF9C67:8100
-2026-12-13 18:29:55:204 [b34a5163][XCUITestDriver@7b69] Starting WebDriverAgent initialization with the synchronization key '/Users/runner/Library/Developer/Xcode/DerivedData/WebDriverAgent-evjinxhtujyojpbxghptdwxeqgzq'
-2026-12-13 18:29:55:210 [b34a5163][WD Proxy] NoSessionProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":3000}
-2026-12-13 18:29:55:234 [b34a5163][WD Proxy] Matched '/status' to command name 'getStatus'
-2026-12-13 18:29:55:234 [b34a5163][WD Proxy] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:29:55:336 [b34a5163][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:29:55:337 [b34a5163][XCUITestDriver@7b69] WDA is not listening at 'http://127.0.0.1:8100/'. Original error:: Could not proxy command to the remote server. Original error: connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:29:55:337 [b34a5163][XCUITestDriver@7b69] WDA is currently not running. There is nothing to cache
-2026-12-13 18:29:55:352 [b34a5163][XCUITestDriver@7b69] Trying to start WebDriverAgent 2 times with 10000ms interval
-2026-12-13 18:29:55:352 [b34a5163][XCUITestDriver@7b69] These values can be customized by changing wdaStartupRetries/wdaStartupRetryInterval capabilities
-2026-12-13 18:29:55:352 [b34a5163][XCUITestDriver@7b69] Event 'wdaStartAttempted' logged at 1797186595352 (18:29:55 GMT+0000 (Coordinated Universal Time))
-2026-12-13 18:29:55:353 [b34a5163][XCUITestDriver@7b69] Selected 'simulator' WebDriverAgent startup strategy
-2026-12-13 18:29:55:355 [b34a5163][XCUITestDriver@7b69] Launching WebDriverAgent on the device
-2026-12-13 18:29:55:356 [b34a5163][XCUITestDriver@7b69] JWProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":1800000,"keepAlive":true}
-2026-12-13 18:29:55:356 [b34a5163][XCUITestDriver@7b69] NoSessionProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":1800000,"keepAlive":true}
-2026-12-13 18:29:55:371 [b34a5163][XCUITestDriver@7b69] There is no need to perform the project cleanup. A fresh install has been detected
-2026-12-13 18:29:55:373 [b34a5163][WebDriverAgent] Killing running processes 'xcodebuild.*F949404A-86AD-4F01-A876-7F5A7ADF9C67, F949404A-86AD-4F01-A876-7F5A7ADF9C67.*XCTRunner, xctest.*F949404A-86AD-4F01-A876-7F5A7ADF9C67' for the device F949404A-86AD-4F01-A876-7F5A7ADF9C67...
-2026-12-13 18:29:55:507 [b34a5163][WebDriverAgent] 'pgrep -if F949404A-86AD-4F01-A876-7F5A7ADF9C67.*XCTRunner' didn't detect any matching processes. Return code: 1
-2026-12-13 18:29:55:507 [b34a5163][WebDriverAgent] 'pgrep -if xcodebuild.*F949404A-86AD-4F01-A876-7F5A7ADF9C67' didn't detect any matching processes. Return code: 1
-2026-12-13 18:29:55:546 [b34a5163][WebDriverAgent] 'pgrep -if xctest.*F949404A-86AD-4F01-A876-7F5A7ADF9C67' didn't detect any matching processes. Return code: 1
-2026-12-13 18:29:55:547 [b34a5163][XCUITestDriver@7b69] Beginning test with command 'xcodebuild build-for-testing test-without-building -project /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination id=F949404A-86AD-4F01-A876-7F5A7ADF9C67 IPHONEOS_DEPLOYMENT_TARGET=27.2 GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO APPIUM_XCODEBUILD_WDA_MARKER=1' in directory '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-13 18:29:55:548 [b34a5163][XCUITestDriver@7b69] Output from xcodebuild will not be logged. To change this, use 'showXcodeLog' desired capability
-2026-12-13 18:29:58:374 [b34a5163][XCUITestDriver@7b69] Waiting up to 1800000ms for WebDriverAgent to start
-2026-12-13 18:29:58:375 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:29:58:376 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:29:58:397 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:29:59:428 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:29:59:428 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:29:59:434 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:00:435 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:00:436 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:00:454 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:01:467 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:01:467 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:01:470 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:02:471 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:02:471 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:02:473 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:03:476 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:03:476 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:03:479 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:04:482 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:04:482 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:04:492 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:05:495 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:05:496 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:05:503 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:06:509 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:06:510 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:06:522 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:07:535 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:07:541 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:07:559 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:08:561 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:08:561 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:08:564 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:09:567 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:09:568 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:09:573 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:10:583 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:10:584 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:10:603 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:11:606 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:11:606 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:11:613 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:12:617 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:12:618 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:12:663 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:13:666 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:13:666 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:13:668 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:14:676 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:14:676 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:14:679 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:15:685 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:15:686 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:15:691 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:16:693 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:16:693 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:16:700 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:17:704 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:17:704 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:17:712 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:18:719 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:18:719 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:18:727 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:19:729 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:19:740 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:19:760 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:20:764 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:20:765 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:20:770 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:21:774 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:21:775 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:21:778 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:22:790 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:22:791 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:22:798 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:23:812 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:23:812 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:23:818 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:24:839 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:24:840 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:24:845 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:25:855 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:25:856 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:25:901 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:26:907 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:26:907 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:26:923 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:27:925 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:27:926 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:27:943 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:28:966 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:28:967 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:28:970 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:29:975 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:29:976 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:30:034 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:31:037 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:31:037 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:31:039 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:32:041 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:32:041 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:32:047 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:33:053 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:33:055 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:33:076 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:34:091 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:34:093 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:34:113 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:35:129 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:35:130 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:35:131 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:36:146 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:36:147 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:36:164 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:37:177 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:37:177 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:37:193 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:38:195 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:38:195 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:38:206 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:39:213 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:39:213 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:39:224 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:40:228 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:40:228 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:40:230 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:41:233 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:41:234 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:41:236 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:42:253 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:42:253 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:42:255 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:43:258 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:43:258 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:43:259 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:44:277 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:44:279 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:44:289 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:45:294 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:45:295 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:45:299 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:46:299 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:46:299 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:46:318 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-13 18:30:47:323 [b34a5163][XCUITestDriver@7b69] Matched '/status' to command name 'getStatus'
-2026-12-13 18:30:47:323 [b34a5163][XCUITestDriver@7b69] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-13 18:30:47:331 [b34a5163][XCUITestDriver@7b69] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-13 18:35:49:106 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:49:106 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[-1.9000000000000001,0.06,-0.76]]]; frames='
+2026-12-13 18:35:49:106 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:49:107 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:49:107 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 574): 'Runtime.evaluate'
+2026-12-13 18:35:49:120 [b34a5163][RemoteDebugger] Received data response from send (id: 574): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"x\":261.3329038973678,\"y\":145.33861013982596,\"behind\":false}}}"'
+2026-12-13 18:35:49:120 [b34a5163][RemoteDebugger] Sending to Web Inspector took 13ms
+2026-12-13 18:35:49:121 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"x":261.3329038973678,"y":145.33861013982596,"behind":false}}
+2026-12-13 18:35:49:121 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"x":261.3329038973678,"y":145.33861013982596,"behind":false}}
+2026-12-13 18:35:49:124 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 19 ms - 87
+2026-12-13 18:35:49:130 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:49:132 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:49:132 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:49:132 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:49:133 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:49:133 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:49:135 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:49:136 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 576): 'Runtime.evaluate'
+2026-12-13 18:35:49:140 [b34a5163][RemoteDebugger] Received data response from send (id: 576): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:49:141 [b34a5163][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-13 18:35:49:141 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:49:141 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-0.76],"screen":{"x":253.73636746551185,"y":145.33861013982596},"drawn":{"x0":252.00950701159078,"y0":143.63705459549044,"x1":255.58344827310208,"y1":146.57886409239686},"box":{"x0":237.50915358748608,"y0":129.87644383097302,"x1":269.0012501022059,"y1":160.87656025075816}},{"uuid":"896ed42f-6fe0-475b-ad10-06ee05d75a3c","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,0.76],"screen":{"x":247.7…
+2026-12-13 18:35:49:151 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 19 ms - 1714
+2026-12-13 18:35:49:258 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:49:314 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:49:315 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:49:315 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:49:316 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:49:316 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:49:318 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:49:318 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 578): 'Runtime.evaluate'
+2026-12-13 18:35:49:321 [b34a5163][RemoteDebugger] Received data response from send (id: 578): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:49:321 [b34a5163][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-13 18:35:49:321 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:49:322 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-0.76],"screen":{"x":253.73636746551185,"y":145.33861013982596},"drawn":{"x0":251.25799196095844,"y0":142.34341283838884,"x1":256.5071316220595,"y1":146.66208503859994},"box":{"x0":237.50915358748608,"y0":129.87644383097302,"x1":269.0012501022059,"y1":160.87656025075816}},{"uuid":"896ed42f-6fe0-475b-ad10-06ee05d75a3c","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,0.76],"screen":{"x":247.76…
+2026-12-13 18:35:49:322 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 8 ms - 1713
+2026-12-13 18:35:49:478 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:49:478 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:49:478 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:49:479 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:49:479 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:49:481 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:49:481 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 580): 'Runtime.evaluate'
+2026-12-13 18:35:49:484 [b34a5163][RemoteDebugger] Received data response from send (id: 580): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:49:484 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:49:485 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:49:485 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-0.76],"screen":{"x":253.73636746551185,"y":145.33861013982596},"drawn":{"x0":250.4875328692684,"y0":141.2007340840892,"x1":257.40939494176826,"y1":146.8936044986293},"box":{"x0":237.50915358748608,"y0":129.87644383097302,"x1":269.0012501022059,"y1":160.87656025075816}},{"uuid":"896ed42f-6fe0-475b-ad10-06ee05d75a3c","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,0.76],"screen":{"x":247.7628…
+2026-12-13 18:35:49:485 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 7 ms - 1709
+2026-12-13 18:35:49:652 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:49:655 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:49:655 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:49:655 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:49:655 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:49:675 [b34a5163][RemoteDebugger] Waited 19.011625ms until the page 1@PID:13637 is initialized
+2026-12-13 18:35:49:675 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:49:675 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 582): 'Runtime.evaluate'
+2026-12-13 18:35:49:679 [b34a5163][RemoteDebugger] Received data response from send (id: 582): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:49:679 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:49:679 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:49:679 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-0.76],"screen":{"x":253.73636746551185,"y":145.33861013982596},"drawn":{"x0":249.65126314453457,"y0":140.5616746447105,"x1":258.24990666296304,"y1":147.63398290424092},"box":{"x0":237.50915358748608,"y0":129.87644383097302,"x1":269.0012501022059,"y1":160.87656025075816}},{"uuid":"896ed42f-6fe0-475b-ad10-06ee05d75a3c","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,0.76],"screen":{"x":247.76…
+2026-12-13 18:35:49:680 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 27 ms - 1715
+2026-12-13 18:35:49:937 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:49:938 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:49:938 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:49:938 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:49:938 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:49:940 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:49:941 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 584): 'Runtime.evaluate'
+2026-12-13 18:35:49:947 [b34a5163][RemoteDebugger] Received data response from send (id: 584): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:49:948 [b34a5163][RemoteDebugger] Sending to Web Inspector took 7ms
+2026-12-13 18:35:49:948 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:49:949 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-0.76],"screen":{"x":253.73636746551185,"y":145.33861013982596},"drawn":{"x0":246.98227812280558,"y0":139.75191365481444,"x1":260.63458988224767,"y1":150.9926074910199},"box":{"x0":237.50915358748608,"y0":129.87644383097302,"x1":269.0012501022059,"y1":160.87656025075816}},{"uuid":"896ed42f-6fe0-475b-ad10-06ee05d75a3c","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,0.76],"screen":{"x":247.76…
+2026-12-13 18:35:49:950 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 12 ms - 1713
+2026-12-13 18:35:50:131 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:50:132 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:50:132 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:50:132 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:50:132 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:50:133 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:50:133 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 586): 'Runtime.evaluate'
+2026-12-13 18:35:50:137 [b34a5163][RemoteDebugger] Received data response from send (id: 586): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:50:137 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:50:138 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:50:138 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-0.76],"screen":{"x":253.73636746551185,"y":145.33861013982596},"drawn":{"x0":246.05860400606585,"y0":139.68722123762612,"x1":261.4043544093828,"y1":152.3287154685373},"box":{"x0":237.50915358748608,"y0":129.87644383097302,"x1":269.0012501022059,"y1":160.87656025075816}},{"uuid":"896ed42f-6fe0-475b-ad10-06ee05d75a3c","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,0.76],"screen":{"x":247.762…
+2026-12-13 18:35:50:139 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 8 ms - 1711
+2026-12-13 18:35:50:157 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (({x,y})=>{const el=document.elementsFromPoint(x,y).find(e=>!e.dataset?.touchPad)??null;const onTop=!el?\"nothing\":el.tagName===\"CANVAS\"?\"CANVAS\":`${el.tagName.toLowerCase()} \"${(el.textContent??\"\").trim().slice(0,40)}\"`;return{onTop,firstHit:window.__taps.firstHit(x,y)}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[{"x":253.7314792077243,"y":146.0079683530817}]}
+2026-12-13 18:35:50:159 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (({x,y})=>{const el=document.elementsFromPoint(x,y).find(e=>!e.dataset?.touchPad)??null;const onTop=!el?\"nothing\":el.tagName===\"CANVAS\"?\"CANVAS\":`${el.tagName.toLowerCase()} \"${(el.textContent??\"\").trim().slice(0,40)}\"`;return{onTop,firstHit:window.__taps.firstHit(x,y)}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[{"x":253.7314792077243,"y":146.0079683530817}],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:50:159 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:50:159 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (({x,y})=>{const el=document.elementsFromPoint(x,y).find(e=>!e.dataset?.touchPad)??null;const onTop=!el?\"nothing\":el.tagName===\"CANVAS\"?\"CANVAS\":`${el.tagName.toLowerCase()} \"${(el.textContent??\"\").trim().slice(0,40)}\"`;return{onTop,firstHit:window.__taps.firstHit(x,y)}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[{"x":253.7314792077243,"y":146.0079683530817}]]; frames='
+2026-12-13 18:35:50:159 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:50:184 [b34a5163][RemoteDebugger] Waited 23.555375ms until the page 1@PID:13637 is initialized
+2026-12-13 18:35:50:184 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:50:184 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 588): 'Runtime.evaluate'
+2026-12-13 18:35:50:195 [b34a5163][RemoteDebugger] Received data response from send (id: 588): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"onTop\":\"CANVAS\",\"firstHit\":{\"uuid\":\"8d7ecc9c-0227-4547-b588-ff53fb55e1e1\",\"world\":[-2.1,0.06,-0.76],\"distance\":11.879122360769536}}}}"'
+2026-12-13 18:35:50:195 [b34a5163][RemoteDebugger] Sending to Web Inspector took 11ms
+2026-12-13 18:35:50:195 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"onTop":"CANVAS","firstHit":{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","world":…
+2026-12-13 18:35:50:195 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"onTop":"CANVAS","firstHit":{"uuid":"8d7ecc9c-0227-4547-b588-ff53fb55e1e1","world":[-2.1,0.06,-0.76],"distance":11.879122360769536}}}
+2026-12-13 18:35:50:196 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 46 ms - 159
+2026-12-13 18:35:50:201 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"mobile: tap","args":[{"x":254,"y":146}]}
+2026-12-13 18:35:50:202 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":254,"y":146}],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:50:202 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:50:203 [b34a5163][XCUITestDriver@7b69] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-13 18:35:50:203 [b34a5163][XCUITestDriver@7b69] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/DC5AD12D-4BE9-4C8A-B4D5-800D2509B54A/wda/tap] with body: {"x":254,"y":146}
+2026-12-13 18:35:50:352 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:50:705 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:50:870 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:50:953 [b34a5163][XCUITestDriver@7b69] Got response with status 200: {"value":null,"sessionId":"DC5AD12D-4BE9-4C8A-B4D5-800D2509B54A"}
+2026-12-13 18:35:50:953 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: null
+2026-12-13 18:35:50:953 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 752 ms - 14
+2026-12-13 18:35:50:957 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (n=>window.__riddle.getState().moves.length>=n)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[7]}
+2026-12-13 18:35:50:958 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (n=>window.__riddle.getState().moves.length>=n)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[7],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:50:958 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:50:958 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (n=>window.__riddle.getState().moves.length>=n)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[7]]; frames='
+2026-12-13 18:35:50:958 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:50:960 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:50:960 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 590): 'Runtime.evaluate'
+2026-12-13 18:35:50:968 [b34a5163][RemoteDebugger] Received data response from send (id: 590): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-13 18:35:50:968 [b34a5163][RemoteDebugger] Sending to Web Inspector took 9ms
+2026-12-13 18:35:50:968 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-13 18:35:50:969 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-13 18:35:50:970 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 12 ms - 30
+2026-12-13 18:35:50:974 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (([prev,want])=>{const s=window.__riddle.getState();const ru=s.level.rules;return{count:s.moves.length,played:s.moves[s.moves.length-1],same:ru.key(s.history[s.history.length-1])===ru.key(ru.apply(prev,want))}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[[{"x":1,"y":3},{"dir":"up"}]]}
+2026-12-13 18:35:50:974 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (([prev,want])=>{const s=window.__riddle.getState();const ru=s.level.rules;return{count:s.moves.length,played:s.moves[s.moves.length-1],same:ru.key(s.history[s.history.length-1])===ru.key(ru.apply(prev,want))}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[{"x":1,"y":3},{"dir":"up"}]],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:50:974 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:50:975 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (([prev,want])=>{const s=window.__riddle.getState();const ru=s.level.rules;return{count:s.moves.length,played:s.moves[s.moves.length-1],same:ru.key(s.history[s.history.length-1])===ru.key(ru.apply(prev,want))}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[{"x":1,"y":3},{"dir":"up"}]]]; frames='
+2026-12-13 18:35:50:975 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:50:977 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:50:978 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 592): 'Runtime.evaluate'
+2026-12-13 18:35:50:982 [b34a5163][RemoteDebugger] Received data response from send (id: 592): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"count\":7,\"played\":{\"dir\":\"up\"},\"same\":true}}}"'
+2026-12-13 18:35:50:982 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:50:982 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"count":7,"played":{"dir":"up"},"same":true}}
+2026-12-13 18:35:50:982 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"count":7,"played":{"dir":"up"},"same":true}}
+2026-12-13 18:35:50:983 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 9 ms - 71
+2026-12-13 18:35:50:986 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:50:987 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:50:987 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:50:987 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:50:987 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:50:989 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:50:990 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 594): 'Runtime.evaluate'
+2026-12-13 18:35:50:994 [b34a5163][RemoteDebugger] Received data response from send (id: 594): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":false}}"'
+2026-12-13 18:35:50:994 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:50:994 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":false}
+2026-12-13 18:35:50:995 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":false}
+2026-12-13 18:35:50:999 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 10 ms - 31
+2026-12-13 18:35:51:219 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:51:223 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:51:223 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:51:225 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:51:226 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:51:250 [b34a5163][RemoteDebugger] Waited 22.994333ms until the page 1@PID:13637 is initialized
+2026-12-13 18:35:51:250 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:51:251 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 596): 'Runtime.evaluate'
+2026-12-13 18:35:51:254 [b34a5163][RemoteDebugger] Received data response from send (id: 596): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":false}}"'
+2026-12-13 18:35:51:254 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:51:254 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":false}
+2026-12-13 18:35:51:254 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":false}
+2026-12-13 18:35:51:254 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 37 ms - 31
+2026-12-13 18:35:51:461 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:51:463 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:51:463 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:51:463 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:51:464 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:51:466 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:51:466 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 598): 'Runtime.evaluate'
+2026-12-13 18:35:51:472 [b34a5163][RemoteDebugger] Received data response from send (id: 598): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":false}}"'
+2026-12-13 18:35:51:474 [b34a5163][RemoteDebugger] Sending to Web Inspector took 7ms
+2026-12-13 18:35:51:475 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":false}
+2026-12-13 18:35:51:475 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":false}
+2026-12-13 18:35:51:478 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 15 ms - 31
+2026-12-13 18:35:51:768 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:51:769 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:51:769 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:51:769 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:51:769 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:51:773 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:51:773 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 600): 'Runtime.evaluate'
+2026-12-13 18:35:51:777 [b34a5163][RemoteDebugger] Received data response from send (id: 600): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":false}}"'
+2026-12-13 18:35:51:777 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:51:777 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":false}
+2026-12-13 18:35:51:777 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":false}
+2026-12-13 18:35:51:777 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 9 ms - 31
+2026-12-13 18:35:51:865 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:52:006 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:009 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:009 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:010 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:011 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:025 [b34a5163][RemoteDebugger] Waited 12.911833ms until the page 1@PID:13637 is initialized
+2026-12-13 18:35:52:025 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:025 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 602): 'Runtime.evaluate'
+2026-12-13 18:35:52:029 [b34a5163][RemoteDebugger] Received data response from send (id: 602): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":false}}"'
+2026-12-13 18:35:52:029 [b34a5163][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-13 18:35:52:029 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":false}
+2026-12-13 18:35:52:029 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":false}
+2026-12-13 18:35:52:031 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 24 ms - 31
+2026-12-13 18:35:52:192 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:52:239 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:240 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:240 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:241 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:241 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:254 [b34a5163][RemoteDebugger] Waited 13.113333ms until the page 1@PID:13637 is initialized
+2026-12-13 18:35:52:258 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:270 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 604): 'Runtime.evaluate'
+2026-12-13 18:35:52:277 [b34a5163][RemoteDebugger] Received data response from send (id: 604): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":false}}"'
+2026-12-13 18:35:52:277 [b34a5163][RemoteDebugger] Sending to Web Inspector took 9ms
+2026-12-13 18:35:52:277 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":false}
+2026-12-13 18:35:52:277 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":false}
+2026-12-13 18:35:52:279 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 40 ms - 31
+2026-12-13 18:35:52:304 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:52:525 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:525 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:525 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:525 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return s.status.kind!==\"playing\"||!s.busy})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:525 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:526 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:526 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 606): 'Runtime.evaluate'
+2026-12-13 18:35:52:528 [b34a5163][RemoteDebugger] Received data response from send (id: 606): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-13 18:35:52:528 [b34a5163][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-13 18:35:52:529 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-13 18:35:52:529 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-13 18:35:52:530 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 4 ms - 30
+2026-12-13 18:35:52:532 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return{state:s.history[s.history.length-1],moves:s.moves,kind:s.status.kind,busy:s.busy,ended:s.ended,hintsUsed:s.hintsUsed}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:532 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return{state:s.history[s.history.length-1],moves:s.moves,kind:s.status.kind,busy:s.busy,ended:s.ended,hintsUsed:s.hintsUsed}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:532 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:532 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>{const s=window.__riddle.getState();return{state:s.history[s.history.length-1],moves:s.moves,kind:s.status.kind,busy:s.busy,ended:s.ended,hintsUsed:s.hintsUsed}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:532 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:533 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:533 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 608): 'Runtime.evaluate'
+2026-12-13 18:35:52:535 [b34a5163][RemoteDebugger] Received data response from send (id: 608): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"state\":{\"x\":1,\"y\":0},\"moves\":[{\"dir\":\"up\"},{\"dir\":\"left\"},{\"dir\":\"up\"},{\"dir\":\"right\"},{\"dir\":\"up\"},{\"dir\":\"left\"},{\"dir…'
+2026-12-13 18:35:52:536 [b34a5163][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-13 18:35:52:536 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"state":{"x":1,"y":0},"moves":[{"dir":"up"},{"dir":"left"},{"dir":"up"},{"dir":"rig…
+2026-12-13 18:35:52:536 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"state":{"x":1,"y":0},"moves":[{"dir":"up"},{"dir":"left"},{"dir":"up"},{"dir":"right"},{"dir":"up"},{"dir":"left"},{"dir":"up"}],"kind":"playing","busy":false,"ended":false,"hintsUsed":0}}
+2026-12-13 18:35:52:536 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 4 ms - 215
+2026-12-13 18:35:52:539 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[[-1.54,0.06,-3.1500000000000004]]}
+2026-12-13 18:35:52:539 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[-1.54,0.06,-3.1500000000000004]],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:539 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:539 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[-1.54,0.06,-3.1500000000000004]]]; frames='
+2026-12-13 18:35:52:539 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:543 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:550 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 610): 'Runtime.evaluate'
+2026-12-13 18:35:52:566 [b34a5163][RemoteDebugger] Received data response from send (id: 610): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"x\":280.78193097251835,\"y\":80.97165801065712,\"behind\":false}}}"'
+2026-12-13 18:35:52:566 [b34a5163][RemoteDebugger] Sending to Web Inspector took 23ms
+2026-12-13 18:35:52:566 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"x":280.78193097251835,"y":80.97165801065712,"behind":false}}
+2026-12-13 18:35:52:566 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"x":280.78193097251835,"y":80.97165801065712,"behind":false}}
+2026-12-13 18:35:52:568 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 28 ms - 87
+2026-12-13 18:35:52:570 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[[-1.1400000000000001,0.06,-3.1500000000000004]]}
+2026-12-13 18:35:52:570 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[-1.1400000000000001,0.06,-3.1500000000000004]],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:570 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:570 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (w=>window.__taps.project(w))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[-1.1400000000000001,0.06,-3.1500000000000004]]]; frames='
+2026-12-13 18:35:52:570 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:571 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:571 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 612): 'Runtime.evaluate'
+2026-12-13 18:35:52:573 [b34a5163][RemoteDebugger] Received data response from send (id: 612): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"x\":294.47493591472136,\"y\":80.97165801065712,\"behind\":false}}}"'
+2026-12-13 18:35:52:573 [b34a5163][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-13 18:35:52:573 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"x":294.47493591472136,"y":80.97165801065712,"behind":false}}
+2026-12-13 18:35:52:573 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"x":294.47493591472136,"y":80.97165801065712,"behind":false}}
+2026-12-13 18:35:52:574 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 4 ms - 87
+2026-12-13 18:35:52:576 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:577 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:577 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:577 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:577 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:579 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:580 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 614): 'Runtime.evaluate'
+2026-12-13 18:35:52:586 [b34a5163][RemoteDebugger] Received data response from send (id: 614): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:52:588 [b34a5163][RemoteDebugger] Sending to Web Inspector took 8ms
+2026-12-13 18:35:52:588 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:52:589 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":257.5171909513043,"y0":99.85248637705365,"x1":260.82492664850963,"y1":102.47778943775359},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.1500000000…
+2026-12-13 18:35:52:589 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 13 ms - 1301
+2026-12-13 18:35:52:768 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:769 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:769 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:769 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:769 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:772 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:772 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 616): 'Runtime.evaluate'
+2026-12-13 18:35:52:775 [b34a5163][RemoteDebugger] Received data response from send (id: 616): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:52:775 [b34a5163][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-13 18:35:52:775 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:52:775 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":256.7179365552506,"y0":99.49517934412378,"x1":261.5834323031389,"y1":103.35777643562878},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.15000000000…
+2026-12-13 18:35:52:776 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 8 ms - 1299
+2026-12-13 18:35:52:936 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:52:937 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:52:937 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:52:937 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:52:937 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:52:938 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:52:938 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 618): 'Runtime.evaluate'
+2026-12-13 18:35:52:941 [b34a5163][RemoteDebugger] Received data response from send (id: 618): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:52:941 [b34a5163][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-13 18:35:52:941 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:52:941 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":255.97369166391812,"y0":98.69535159593386,"x1":262.39251307074613,"y1":103.79037197176305},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.150000000…
+2026-12-13 18:35:52:942 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 5 ms - 1304
+2026-12-13 18:35:53:100 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:53:101 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:53:101 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:53:101 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:53:101 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:53:105 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:53:105 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 620): 'Runtime.evaluate'
+2026-12-13 18:35:53:110 [b34a5163][RemoteDebugger] Received data response from send (id: 620): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:53:110 [b34a5163][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-13 18:35:53:110 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:53:110 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":255.26920477875728,"y0":97.58634319726445,"x1":263.23506707213136,"y1":103.90675216110183},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.150000000…
+2026-12-13 18:35:53:111 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 10 ms - 1304
+2026-12-13 18:35:53:345 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:53:352 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:53:352 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:53:352 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:53:352 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:53:372 [b34a5163][RemoteDebugger] Waited 18.455583ms until the page 1@PID:13637 is initialized
+2026-12-13 18:35:53:372 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:53:373 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 622): 'Runtime.evaluate'
+2026-12-13 18:35:53:380 [b34a5163][RemoteDebugger] Received data response from send (id: 622): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:53:381 [b34a5163][RemoteDebugger] Sending to Web Inspector took 8ms
+2026-12-13 18:35:53:381 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:53:381 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":253.83937989443973,"y0":95.53287955760086,"x1":264.89203694043243,"y1":104.29640288791268},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.150000000…
+2026-12-13 18:35:53:382 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 38 ms - 1302
+2026-12-13 18:35:53:544 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:53:544 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:53:544 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:53:544 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:53:544 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:53:549 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:53:549 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 624): 'Runtime.evaluate'
+2026-12-13 18:35:53:551 [b34a5163][RemoteDebugger] Received data response from send (id: 624): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:53:552 [b34a5163][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-13 18:35:53:552 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:53:552 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":253.0503412388843,"y0":95.05433666398639,"x1":265.65452882208814,"y1":105.04926786880488},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.1500000000…
+2026-12-13 18:35:53:553 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 9 ms - 1302
+2026-12-13 18:35:53:682 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:53:753 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-13 18:35:53:754 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:53:754 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:53:754 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (()=>window.__taps.targets())(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-13 18:35:53:755 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:53:757 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:53:757 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 626): 'Runtime.evaluate'
+2026-12-13 18:35:53:762 [b34a5163][RemoteDebugger] Received data response from send (id: 626): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":[{\"uuid\":\"1749940c-63b4-4db6-9ea3-7b3de9937456\",\"handlers\":[\"onPointerDown\",\"onPointerUp\",\"onClick\"],\"visible\":true,\"world\":[0,0,0],\"scree…'
+2026-12-13 18:35:53:762 [b34a5163][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-13 18:35:53:762 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPoint…
+2026-12-13 18:35:53:763 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":[{"uuid":"1749940c-63b4-4db6-9ea3-7b3de9937456","handlers":["onPointerDown","onPointerUp","onClick"],"visible":true,"world":[0,0,0],"screen":{"x":333.5,"y":170.23403665617803},"drawn":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198},"box":{"x0":150.53570721279692,"y0":66.57076402839716,"x1":516.464292787203,"y1":319.6745784133198}},{"uuid":"095ea71a-7a3c-4992-b223-627a554816a3","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-2.1,0.06,-2.3900000000000006],"screen":{"x":259.2815250025699,"y":100.01686683185972},"drawn":{"x0":251.39001149398177,"y0":94.65280030992048,"x1":267.1136918985246,"y1":107.13039733578523},"box":{"x0":244.37772231405341,"y0":85.73004724084511,"x1":273.36122564469343,"y1":114.36883046908656}},{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","handlers":["onPointerDown","onPointerUp","onClick","onPointerOver","onPointerOut"],"visible":true,"world":[-1.34,0.06,-3.1500000000…
+2026-12-13 18:35:53:764 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 10 ms - 1301
+2026-12-13 18:35:53:769 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (({x,y})=>{const el=document.elementsFromPoint(x,y).find(e=>!e.dataset?.touchPad)??null;const onTop=!el?\"nothing\":el.tagName===\"CANVAS\"?\"CANVAS\":`${el.tagName.toLowerCase()} \"${(el.textContent??\"\").trim().slice(0,40)}\"`;return{onTop,firstHit:window.__taps.firstHit(x,y)}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[{"x":288.0424777098656,"y":81.52035806547826}]}
+2026-12-13 18:35:53:770 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (({x,y})=>{const el=document.elementsFromPoint(x,y).find(e=>!e.dataset?.touchPad)??null;const onTop=!el?\"nothing\":el.tagName===\"CANVAS\"?\"CANVAS\":`${el.tagName.toLowerCase()} \"${(el.textContent??\"\").trim().slice(0,40)}\"`;return{onTop,firstHit:window.__taps.firstHit(x,y)}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[{"x":288.0424777098656,"y":81.52035806547826}],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:53:770 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:53:771 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (({x,y})=>{const el=document.elementsFromPoint(x,y).find(e=>!e.dataset?.touchPad)??null;const onTop=!el?\"nothing\":el.tagName===\"CANVAS\"?\"CANVAS\":`${el.tagName.toLowerCase()} \"${(el.textContent??\"\").trim().slice(0,40)}\"`;return{onTop,firstHit:window.__taps.firstHit(x,y)}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[{"x":288.0424777098656,"y":81.52035806547826}]]; frames='
+2026-12-13 18:35:53:772 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:53:774 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:53:775 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 628): 'Runtime.evaluate'
+2026-12-13 18:35:53:782 [b34a5163][RemoteDebugger] Received data response from send (id: 628): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"onTop\":\"CANVAS\",\"firstHit\":{\"uuid\":\"18c17a83-0382-47ff-9fa7-65eeabf192ed\",\"world\":[-1.34,0.06,-3.1500000000000004],\"distance\":13.3420546849…'
+2026-12-13 18:35:53:782 [b34a5163][RemoteDebugger] Sending to Web Inspector took 7ms
+2026-12-13 18:35:53:782 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"onTop":"CANVAS","firstHit":{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","world":…
+2026-12-13 18:35:53:782 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"onTop":"CANVAS","firstHit":{"uuid":"18c17a83-0382-47ff-9fa7-65eeabf192ed","world":[-1.34,0.06,-3.1500000000000004],"distance":13.342054684905962}}}
+2026-12-13 18:35:53:783 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 14 ms - 174
+2026-12-13 18:35:53:786 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"mobile: tap","args":[{"x":288,"y":82}]}
+2026-12-13 18:35:53:786 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["mobile: tap",[{"x":288,"y":82}],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:53:786 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:53:787 [b34a5163][XCUITestDriver@7b69] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-13 18:35:53:787 [b34a5163][XCUITestDriver@7b69] Proxying [POST /wda/tap] to [POST http://127.0.0.1:8100/session/DC5AD12D-4BE9-4C8A-B4D5-800D2509B54A/wda/tap] with body: {"x":288,"y":82}
+2026-12-13 18:35:53:911 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:54:050 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:54:233 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:54:405 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:54:406 [b34a5163][RemoteDebugger] Web Inspector garbage collected
+2026-12-13 18:35:54:508 [b34a5163][XCUITestDriver@7b69] Got response with status 200: {"value":null,"sessionId":"DC5AD12D-4BE9-4C8A-B4D5-800D2509B54A"}
+2026-12-13 18:35:54:509 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: null
+2026-12-13 18:35:54:510 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 724 ms - 14
+2026-12-13 18:35:54:513 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (n=>window.__riddle.getState().moves.length>=n)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[8]}
+2026-12-13 18:35:54:514 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (n=>window.__riddle.getState().moves.length>=n)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[8],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:54:514 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:54:514 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (n=>window.__riddle.getState().moves.length>=n)(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[8]]; frames='
+2026-12-13 18:35:54:514 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:54:515 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:54:515 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 630): 'Runtime.evaluate'
+2026-12-13 18:35:54:518 [b34a5163][RemoteDebugger] Received data response from send (id: 630): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":true}}"'
+2026-12-13 18:35:54:518 [b34a5163][RemoteDebugger] Sending to Web Inspector took 3ms
+2026-12-13 18:35:54:518 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":true}
+2026-12-13 18:35:54:518 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":true}
+2026-12-13 18:35:54:519 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 5 ms - 30
+2026-12-13 18:35:54:521 [b34a5163][HTTP] --> POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (([prev,want])=>{const s=window.__riddle.getState();const ru=s.level.rules;return{count:s.moves.length,played:s.moves[s.moves.length-1],same:ru.key(s.history[s.history.length-1])===ru.key(ru.apply(prev,want))}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[[{"x":1,"y":0},{"dir":"right"}]]}
+2026-12-13 18:35:54:522 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (([prev,want])=>{const s=window.__riddle.getState();const ru=s.level.rules;return{count:s.moves.length,played:s.moves[s.moves.length-1],same:ru.key(s.history[s.history.length-1])===ru.key(ru.apply(prev,want))}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[{"x":1,"y":0},{"dir":"right"}]],"b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:54:522 [b34a5163][XCUITestDriver@7b69] Executing command 'execute'
+2026-12-13 18:35:54:522 [b34a5163][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (([prev,want])=>{const s=window.__riddle.getState();const ru=s.level.rules;return{count:s.moves.length,played:s.moves[s.moves.length-1],same:ru.key(s.history[s.history.length-1])===ru.key(ru.apply(prev,want))}})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[[{"x":1,"y":0},{"dir":"right"}]]]; frames='
+2026-12-13 18:35:54:531 [b34a5163][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-13 18:35:54:532 [b34a5163][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-13 18:35:54:533 [b34a5163][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:13637', page '1', target 'page-8' (id: 632): 'Runtime.evaluate'
+2026-12-13 18:35:54:554 [b34a5163][RemoteDebugger] Received data response from send (id: 632): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"count\":8,\"played\":{\"dir\":\"right\"},\"same\":true}}}"'
+2026-12-13 18:35:54:554 [b34a5163][RemoteDebugger] Sending to Web Inspector took 22ms
+2026-12-13 18:35:54:554 [b34a5163][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"count":8,"played":{"dir":"right"},"same":true}}
+2026-12-13 18:35:54:554 [b34a5163][XCUITestDriver@7b69] Responding to client with driver.execute() result: {"ok":true,"v":{"count":8,"played":{"dir":"right"},"same":true}}
+2026-12-13 18:35:54:555 [b34a5163][HTTP] <-- POST /session/b34a5163-55d8-410f-a530-cb05e63548c2/execute/sync 200 33 ms - 74
+2026-12-13 18:35:55:397 [b34a5163][HTTP] --> GET /session/b34a5163-55d8-410f-a530-cb05e63548c2/screenshot 
+2026-12-13 18:35:55:407 [b34a5163][XCUITestDriver@7b69] Calling AppiumDriver.getScreenshot() with args: ["b34a5163-55d8-410f-a530-cb05e63548c2"]
+2026-12-13 18:35:55:408 [b34a5163][XCUITestDriver@7b69] Executing command 'getScreenshot'
+2026-12-13 18:35:55:410 [b34a5163][XCUITestDriver@7b69] Taking screenshot with WDA
+2026-12-13 18:35:55:413 [b34a5163][XCUITestDriver@7b69] Matched '/screenshot' to command name 'getScreenshot'
+2026-12-13 18:35:55:413 [b34a5163][XCUITestDriver@7b69] Proxying [GET /screenshot] to [GET http://127.0.0.1:8100/session/DC5AD12D-4BE9-4C8A-B4D5-800D2509B54A/screenshot] with no body
