@@ -19,6 +19,8 @@ concurrency:
 env:
   OUT_BRANCH: test/save-close-launch-WSbWh-out
   LAUNCH_SHA: 27fabe0f5d0b63e45477be4047ec53fd22ecbd66
+  # Run 2: the fix for the launch version (branch claude/launch-keep-win-at-close), built the same way.
+  FIX_SHA: 9f784352d7534535b11fce622b416e2088495420
   KIT_BASE_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
 
 jobs:
@@ -55,18 +57,34 @@ jobs:
           xcodebuild -project "$RUNNER_TEMP/launch/apps/mobile/ios/App/App.xcodeproj" -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/launch/build/ios" CODE_SIGNING_ALLOWED=NO build | tail -n 5
-          tar -czf app.tgz -C "$RUNNER_TEMP/launch/build/ios/Build/Products/Release-iphonesimulator" App.app
+          tar -czf app-launch.tgz -C "$RUNNER_TEMP/launch/build/ios/Build/Products/Release-iphonesimulator" App.app
+      - name: The fix, with the same two hook lines
+        run: |
+          set -o pipefail
+          git fetch --depth=1 origin "$FIX_SHA"
+          git worktree add "$RUNNER_TEMP/fix" "$FIX_SHA"
+          git -C "$RUNNER_TEMP/fix" apply "$RUNNER_TEMP/hooks.patch"
+          git -C "$RUNNER_TEMP/fix" log -1 --format='fix build from %H %s'
+          (cd "$RUNNER_TEMP/fix" && pnpm install --frozen-lockfile && VITE_APP_TEST_HOOKS=1 pnpm build:app)
+          APP_DIST="$RUNNER_TEMP/fix/apps/web/dist-app" npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          (cd "$RUNNER_TEMP/fix" && CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios)
+          xcodebuild -project "$RUNNER_TEMP/fix/apps/mobile/ios/App/App.xcodeproj" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/fix/build/ios" CODE_SIGNING_ALLOWED=NO build | tail -n 5
+          tar -czf app.tgz -C "$RUNNER_TEMP/fix/build/ios/Build/Products/Release-iphonesimulator" App.app
       - uses: actions/upload-artifact@v4
         with:
           name: apps
-          path: app.tgz
+          path: |
+            app.tgz
+            app-launch.tgz
 
   probe:
     needs: [build]
     runs-on: macos-26
     timeout-minutes: 180
     env:
-      PLAN: '{ "label": "iphone-pro-max-save-close", "sim": "iPhone 17 Pro Max|iPhone 16 Pro Max", "orient": "-", "levels": "none", "flags": "fps=6 save-close-probe" }'
+      PLAN: '{ "label": "iphone-pro-max-save-close-2", "sim": "iPhone 17 Pro Max|iPhone 16 Pro Max", "orient": "-", "levels": "none", "flags": "fps=6 save-close-probe plan=second probe-apps=launch=build/ios-launch/App.app+fix=build/ios/Build/Products/Release-iphonesimulator/App.app" }'
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
@@ -81,12 +99,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apps
+      - name: The launch build beside the fix
+        run: mkdir -p build/ios-launch && tar -xzf app-launch.tgz -C build/ios-launch && ls build/ios-launch
       - name: Probe in the simulator
         timeout-minutes: 170
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -h "save-close probe\|ERROR\|run stopped" "out/iphone-pro-max-save-close/run-log.txt" | cut -c1-700 || true
+        run: grep -h "save-close probe\|ERROR\|run stopped" "out/iphone-pro-max-save-close-2/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: e2e/app/ipad-job.sh publish

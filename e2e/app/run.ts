@@ -880,7 +880,10 @@ async function main() {
     const root = join(import.meta.dirname, '..', '..');
     const app = resolve(root, String(args['probe-app'] ?? 'build/ios/Build/Products/Release-iphonesimulator/App.app'));
     try {
-      await saveCloseProbe({ page, backend, log, out, udid: args.udid, bundleId, app, only: args.only ? String(args.only).split('+') : undefined, waitIdle, waitMap, look });
+      const apps = args['probe-apps']
+        ? String(args['probe-apps']).split('+').map((x) => { const [name, path] = x.split('='); return { name, path: resolve(root, path) }; })
+        : undefined;
+      await saveCloseProbe({ page, backend, log, out, udid: args.udid, bundleId, app, apps, plan: args.plan ? String(args.plan) : undefined, only: args.only ? String(args.only).split('+') : undefined, waitIdle, waitMap, look });
     } catch (e) {
       log(`save-close probe stopped: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
     }

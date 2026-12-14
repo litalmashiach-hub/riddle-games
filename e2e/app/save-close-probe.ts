@@ -35,18 +35,24 @@ interface Ctx {
   udid: string;
   bundleId: string;
   app: string;
+  /** Builds to try, in turn (run 2: the launch version and the fix). Defaults to `app` alone, as "launch". */
+  apps?: { name: string; path: string }[];
+  /** The trial list: "first" (run 1, the launch version alone) or "second" (run 2, both builds). */
+  plan?: string;
   only?: string[];
   waitIdle(page: FakePage, timeout?: number): Promise<void>;
   waitMap(timeout?: number): Promise<void>;
   look(level: number, moment: string): Promise<string>;
 }
 
-type Kind = 'card-later' | 'card-first' | 'move' | 'setting' | 'home-gap' | 'home-card';
+type Kind = 'card-later' | 'card-first' | 'move' | 'setting' | 'home-gap' | 'home-card' | 'win-move' | 'card-pred';
 type Method = 'kill9' | 'xctest';
 interface Trial {
   kind: Kind;
   delay: number;
   method: Method;
+  /** Only for this build (run 2). */
+  app?: string;
 }
 
 /** Most telling first, so that a run cut short still covers each kind. */
@@ -80,9 +86,44 @@ export const TRIALS: Trial[] = [
   { kind: 'setting', delay: 0, method: 'kill9' },
 ];
 
+/**
+ * Run 2. "win-move": level 2 as a later win, closed `delay` ms after the winning move was sent (no read in between),
+ * on both builds: the launch version keeps the stars only at the card, the fix at the move. "card-pred": the launch
+ * version alone, closed at the card's own stars write plus `delay`, timed from the gap between the winning move and
+ * that write as measured in the page on the trial before (a read of the write is too slow over Appium: about 0.5 s).
+ */
+export const TRIALS_2: Trial[] = [
+  { kind: 'win-move', delay: 0, method: 'kill9', app: 'launch' },
+  { kind: 'win-move', delay: 0, method: 'kill9', app: 'fix' },
+  { kind: 'card-later', delay: 3000, method: 'kill9', app: 'launch' },
+  { kind: 'card-pred', delay: -150, method: 'kill9', app: 'launch' },
+  { kind: 'card-pred', delay: 0, method: 'kill9', app: 'launch' },
+  { kind: 'win-move', delay: 150, method: 'kill9', app: 'fix' },
+  { kind: 'win-move', delay: 1000, method: 'kill9', app: 'launch' },
+  { kind: 'win-move', delay: 1000, method: 'kill9', app: 'fix' },
+  { kind: 'card-pred', delay: 100, method: 'kill9', app: 'launch' },
+  { kind: 'card-pred', delay: -100, method: 'kill9', app: 'launch' },
+  { kind: 'win-move', delay: 0, method: 'xctest', app: 'fix' },
+  { kind: 'win-move', delay: 3000, method: 'kill9', app: 'launch' },
+  { kind: 'win-move', delay: 3000, method: 'kill9', app: 'fix' },
+  { kind: 'home-gap', delay: 0, method: 'kill9', app: 'fix' },
+  { kind: 'card-pred', delay: 200, method: 'kill9', app: 'launch' },
+  { kind: 'card-pred', delay: -50, method: 'kill9', app: 'launch' },
+  { kind: 'win-move', delay: 0, method: 'kill9', app: 'fix' },
+  { kind: 'win-move', delay: 400, method: 'kill9', app: 'fix' },
+  { kind: 'move', delay: 250, method: 'kill9', app: 'launch' },
+  { kind: 'move', delay: 250, method: 'kill9', app: 'fix' },
+  { kind: 'move', delay: 100, method: 'kill9', app: 'launch' },
+  { kind: 'move', delay: 100, method: 'kill9', app: 'fix' },
+  { kind: 'move', delay: 0, method: 'kill9', app: 'fix' },
+  { kind: 'setting', delay: 0, method: 'kill9', app: 'fix' },
+  { kind: 'move', delay: 250, method: 'kill9', app: 'launch' },
+  { kind: 'move', delay: 250, method: 'kill9', app: 'fix' },
+];
+
 export async function saveCloseProbe(c: Ctx) {
   const { page, backend, log } = c;
-  const found: any = { app: c.app, trials: [] };
+  const found: any = { apps: c.apps ?? [{ name: 'launch', path: c.app }], plan: c.plan ?? 'first', trials: [] };
   const save = () => writeFileSync(join(c.out, 'save-close-probe.json'), JSON.stringify(found, null, 1));
   const reopen = async () => {
     await sleep(2000);
@@ -101,10 +142,11 @@ export async function saveCloseProbe(c: Ctx) {
     if (method === 'kill9' && pid) await sh(`kill -9 ${pid}`, 30_000);
     else await backend.terminate(c.bundleId);
   };
-  const fresh = async () => {
+  const apps = c.apps ?? [{ name: 'launch', path: c.app }];
+  const fresh = async (appPath: string) => {
     await backend.terminate(c.bundleId).catch(() => undefined);
     await sh(`xcrun simctl uninstall ${c.udid} ${c.bundleId}`, 120_000).catch((e) => log(`uninstall: ${e}`));
-    await sh(`xcrun simctl install ${c.udid} '${c.app}'`, 300_000);
+    await sh(`xcrun simctl install ${c.udid} '${appPath}'`, 300_000);
     await backend.activate(c.bundleId);
     await sleep(5000);
     await backend.toWebview(240_000);
@@ -195,15 +237,44 @@ export async function saveCloseProbe(c: Ctx) {
     return Math.round(w.age + (Date.now() - w.seenAt));
   };
 
-  const list = c.only ? TRIALS.filter((t) => c.only!.includes(t.kind)) : TRIALS;
+  const all = c.plan === 'second' ? TRIALS_2 : TRIALS;
+  const list = c.only ? all.filter((t) => c.only!.includes(t.kind)) : all;
+  /** The page's own gap from the winning move to the card's stars write, by build, from the last card trial. */
+  const cardGap: Record<string, number> = {};
   for (const plan of list) {
-    const t: any = { ...plan };
+    const app = apps.find((a) => a.name === (plan.app ?? apps[0].name));
+    if (!app) continue;
+    const t: any = { ...plan, app: app.name };
     found.trials.push(t);
     try {
-      await fresh();
+      await fresh(app.path);
       const pid = await pidOf();
       t.pid = pid;
-      if (plan.kind === 'card-later' || plan.kind === 'card-first' || plan.kind === 'home-gap' || plan.kind === 'home-card') {
+      if (plan.kind === 'win-move' || plan.kind === 'card-pred') {
+        await winLevel1ThenNext();
+        const n = 2;
+        await letsGo();
+        const level = await play(n, 0, LEVELS.find((l) => l.number === n)!.moves.length - 1);
+        await c.waitIdle(page);
+        await sleep(1500);
+        await watchWrites();
+        const before = await cr.snap();
+        t.before = { stars: before.local.stars, copyStars: before.copy?.stars ?? null };
+        const gap = cardGap[app.name];
+        if (plan.kind === 'card-pred' && gap === undefined) throw new Error('no card gap measured yet on this build');
+        await page.evaluate((m) => { (window as any).__movedAt = performance.now(); (window as any).__riddle.getState().play(m); return true; }, level.moves[level.moves.length - 1]);
+        const sentAt = Date.now();
+        const wait = plan.kind === 'card-pred' ? gap! + plan.delay : plan.delay;
+        if (wait - (Date.now() - sentAt) > 0) await sleep(wait - (Date.now() - sentAt));
+        t.closedAfterMoveMs = Date.now() - sentAt;
+        if (plan.kind === 'card-pred') t.predictedAgeAtClose = t.closedAfterMoveMs - gap!;
+        await close(plan.method, pid);
+        const after = await reopenAndRead(n);
+        t.after = { screen: after.map ? 'map' : after.hash, session: after.session, stars: after.local.stars?.[level.id] ?? null, copyStars: after.copy?.stars?.[level.id] ?? null, allStars: after.local.stars, copyAllStars: after.copy?.stars ?? null, save: after.local.save, copySave: after.copy?.save ?? null, copyError: after.copyError };
+        t.kept = t.after.stars === 3;
+        t.verdict = `level ${n}: stars ${t.after.stars} (copy ${t.after.copyStars}), ${t.after.screen}${after.session ? ` at ${after.session.moves} moves` : ''}`;
+        t.ageAtClose = plan.kind === 'card-pred' ? t.predictedAgeAtClose : undefined;
+      } else if (plan.kind === 'card-later' || plan.kind === 'card-first' || plan.kind === 'home-gap' || plan.kind === 'home-card') {
         let n = 1;
         if (plan.kind === 'card-later') {
           await winLevel1ThenNext();
@@ -217,7 +288,7 @@ export async function saveCloseProbe(c: Ctx) {
         const n0 = (await writes(PROGRESS)).n;
         const before = await cr.snap();
         t.before = { stars: before.local.stars, save: before.local.save, copyStars: before.copy?.stars ?? null };
-        await page.evaluate((m) => (window as any).__riddle.getState().play(m), level.moves[level.moves.length - 1]);
+        await page.evaluate((m) => { (window as any).__movedAt = performance.now(); (window as any).__riddle.getState().play(m); return true; }, level.moves[level.moves.length - 1]);
         const movedAt = Date.now();
         if (plan.kind === 'home-gap') {
           await sleep(300);
@@ -228,6 +299,11 @@ export async function saveCloseProbe(c: Ctx) {
         } else {
           const w = await nextWrite(PROGRESS, n0, 20_000);
           t.cardAfterMoveMs = Date.now() - movedAt;
+          const g = await page.evaluate(() => { const w = window as any; return w.__movedAt !== undefined && w.__wr?.['riddle-games:progress:v1'] ? w.__wr['riddle-games:progress:v1'].t - w.__movedAt : null; }).catch(() => null);
+          if (typeof g === 'number' && plan.kind === 'card-later') {
+            t.pageGapMs = Math.round(g);
+            cardGap[app.name] = g;
+          }
           if (plan.kind === 'home-card') {
             t.ageAtClose = await holdThenAge(0, w);
             await backend.driver.execute('mobile: backgroundApp', { seconds: -1 });
@@ -278,7 +354,7 @@ export async function saveCloseProbe(c: Ctx) {
         t.kept = t.after.sound === true;
         t.verdict = `sound ${t.after.sound} (copy ${t.after.copySound}); wanted on, was off before the change`;
       }
-      log(`save-close probe: ${plan.kind} ${plan.method} target ${plan.delay} ms, save ${t.ageAtClose ?? '?'} ms old at the close: ${t.kept ? 'KEPT' : 'LOST'}: ${t.verdict}`);
+      log(`save-close probe: [${app.name}] ${plan.kind} ${plan.method} target ${plan.delay} ms, save ${t.ageAtClose ?? '?'} ms old at the close: ${t.kept ? 'KEPT' : 'LOST'}: ${t.verdict}`);
     } catch (e) {
       t.error = String(e instanceof Error ? e.message : e).slice(0, 600);
       log(`save-close probe: ${plan.kind} ${plan.method} ${plan.delay}: ERROR ${t.error}`);
@@ -286,7 +362,7 @@ export async function saveCloseProbe(c: Ctx) {
     save();
   }
   const sum: Record<string, string[]> = {};
-  for (const t of found.trials) (sum[t.kind] ??= []).push(`${t.method} ${t.delay}->${t.ageAtClose ?? '?'}ms: ${t.error ? 'error' : t.kept ? 'kept' : 'LOST'}`);
+  for (const t of found.trials) (sum[`${t.app} ${t.kind}`] ??= []).push(`${t.method} ${t.delay}->${t.ageAtClose ?? '?'}ms: ${t.error ? 'error' : t.kept ? 'kept' : 'LOST'}`);
   found.summary = sum;
   save();
   log(`save-close probe summary: ${JSON.stringify(sum)}`);
