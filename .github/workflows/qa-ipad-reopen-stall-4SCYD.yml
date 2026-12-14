@@ -1,0 +1,84 @@
+name: QA iPad reopen stall (test only, 4SCYD)
+
+# TEST ONLY, never for merging. Branch test/ipad-reopen-stall-4SCYD: the launch version (40f7e21), unchanged but for
+# an inspectable web view in this test build. Built for the simulator with Xcode 27.2, then on two iPadOS 27 iPads
+# (e2e/reopen-stall/run.sh): the web page's process is ended on purpose on the map, with and without the inspector
+# attached, and at a cold start before the page loads; then 30 closes and reopens with memory logged. Results go to
+# the branch test/ipad-reopen-stall-4SCYD-out. No signing, nothing published.
+
+on:
+  push:
+    branches: ['test/ipad-reopen-stall-4SCYD']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-ipad-reopen-stall-4SCYD
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/ipad-reopen-stall-4SCYD-out
+  XCODE_VERSION: "27.2"
+
+jobs:
+  stall:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { label: mini, sim: "iPad mini (A17 Pro)", runtime: "27" }
+          - { label: pro13, sim: "iPad Pro 13-inch (M5)", runtime: "27" }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - run: git log -3 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode
+        run: |
+          if [ ! -d "$DEVELOPER_DIR" ]; then
+            echo "Xcode $XCODE_VERSION missing here:"; ls -d /Applications/Xcode* || true
+            PICK=$(ls -d /Applications/Xcode_27*.app 2> /dev/null | grep -viE "beta|release_candidate|_rc" | sort -V | tail -n 1)
+            [ -z "$PICK" ] && exit 1
+            echo "DEVELOPER_DIR=$PICK/Contents/Developer" >> "$GITHUB_ENV"; export DEVELOPER_DIR="$PICK/Contents/Developer"
+          fi
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content (the app build of the launch version), synced with an inspectable web view
+        run: |
+          pnpm build:app
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          grep -n "webContentsDebuggingEnabled" apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "error:|BUILD" | sort | uniq -c | head -n 40
+      - name: Appium
+        run: |
+          npm --prefix e2e/reopen-stall install --no-audit --no-fund
+          APPIUM_HOME="$PWD/e2e/reopen-stall/.appium" e2e/reopen-stall/node_modules/.bin/appium driver install xcuitest@12.22.8
+      - name: End the page process on purpose, and reopen 30 times
+        timeout-minutes: 90
+        run: e2e/reopen-stall/run.sh "${{ matrix.label }}" "${{ matrix.sim }}" "${{ matrix.runtime }}"
+      - name: What happened
+        if: always()
+        run: cat "out/${{ matrix.label }}/run-log.txt" || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/reopen-stall/publish.sh "out/${{ matrix.label }}" "${{ matrix.label }}"
