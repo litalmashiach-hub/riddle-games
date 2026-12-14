@@ -2,9 +2,9 @@ name: QA iPad reopen stall (test only, 4SCYD)
 
 # TEST ONLY, never for merging. Branch test/ipad-reopen-stall-4SCYD: the launch version (40f7e21), unchanged but for
 # an inspectable web view in this test build. Built for the simulator with Xcode 27.2, then on the iPad mini on
-# iPadOS 27 (e2e/reopen-stall/run.sh): the web page's process is ended on purpose at a cold start before the page
-# loads (3 tries), then 10 closes and reopens with memory logged. Two builds side by side: the launch version as it
-# is (c-launch), and with the proposed wrapper change applied (c-fix, e2e/reopen-stall/page-restart.patch).
+# iPadOS 27 (e2e/reopen-stall/run.sh): the page is sent to an outside address, which Capacitor's navigation handler
+# must keep out of the game and hand to Safari. Two builds side by side: the launch version as it is (c-launch),
+# and with the proposed wrapper change applied (c-fix, e2e/reopen-stall/page-restart.patch).
 # Results go to the branch test/ipad-reopen-stall-4SCYD-out. No signing, nothing published.
 
 on:
@@ -79,10 +79,10 @@ jobs:
         run: |
           npm --prefix e2e/reopen-stall install --no-audit --no-fund
           APPIUM_HOME="$PWD/e2e/reopen-stall/.appium" e2e/reopen-stall/node_modules/.bin/appium driver install xcuitest@12.22.8
-      - name: End the page process on purpose at a cold start, and reopen 10 times
+      - name: An outside address from the page
         timeout-minutes: 40
         env:
-          PHASES: seed C D
+          PHASES: N
           REOPENS: "10"
         run: e2e/reopen-stall/run.sh "${{ matrix.label }}" "${{ matrix.sim }}" "${{ matrix.runtime }}"
       - name: What happened

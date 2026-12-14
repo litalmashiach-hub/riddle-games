@@ -2,6 +2,8 @@
 //   node look.mjs seed            stars for three levels in both stores, then the Music switch turned by a real touch
 //   node look.mjs look [--tap]    a NEW inspector link to the page as it is now; with --tap, a real touch opens a level
 //   node look.mjs attached        with the inspector attached, the page process is ended (KILL_CMD); does the link recover?
+//   node look.mjs outside         the page goes to an outside address: does Capacitor's navigation handler still get it,
+//                                 keep the game's page and hand the address to the system (Safari comes to the front)?
 // Env: OUT (results folder), UDID, BUNDLE, TAG (name of this look), KILL_CMD (for "attached").
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -222,8 +224,34 @@ async function attached() {
   }
 }
 
+/** An outside address must reach Capacitor's navigation handler: it cancels it in the game's web view and hands it to
+ * the system. If the wrapper's watch stopped forwarding that callback, WebKit would go there inside the game. The host
+ * ends in .invalid, which never resolves: nothing leaves the Mac. */
+async function outside() {
+  await start();
+  await toWebview();
+  await state('before the outside address');
+  const q = (id) => driver.execute('mobile: queryAppState', { bundleId: id }).catch((e) => `error ${String(e).slice(0, 80)}`);
+  result.safariBefore = await q('com.apple.mobilesafari');
+  log(`Safari's state before: ${result.safariBefore} (1 = not running, 3 = behind, 4 = in front)`);
+  await exec("() => { setTimeout(() => { location.href = 'https://riddle-games-test.invalid/outside'; }, 50); return true; }");
+  log('the page was sent to https://riddle-games-test.invalid/outside');
+  await sleep(10_000);
+  result.safariAfter = await q('com.apple.mobilesafari');
+  result.gameAfter = await q(process.env.BUNDLE);
+  log(`10 s later: Safari's state ${result.safariAfter}, the game's state ${result.gameAfter}`);
+  await driver.execute('mobile: activateApp', { bundleId: process.env.BUNDLE }).catch((e) => log(`activateApp: ${String(e).slice(0, 120)}`));
+  await sleep(5000);
+  await driver.switchContext('NATIVE_APP');
+  await toWebview(120_000);
+  const s = await state('the game again');
+  result.pageKept = s.href.startsWith('capacitor://localhost');
+  log(`the game's page kept: ${result.pageKept ? 'yes' : 'NO'}; outside address handed to the system: ${result.safariAfter === 4 ? 'yes' : 'NO'}`);
+}
+
 try {
   if (cmd === 'seed') await seed();
+  else if (cmd === 'outside') await outside();
   else if (cmd === 'look') await look(flags.includes('--tap'));
   else if (cmd === 'attached') await attached();
   else throw new Error(`unknown command ${cmd}`);

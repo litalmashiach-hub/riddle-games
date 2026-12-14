@@ -4,6 +4,7 @@
 #      with its stars and settings, and does a real touch then open a level?
 #   B  the same with Appium's inspector attached, as in the earlier play: does the inspector's link recover?
 #   C  the page process is ended the moment it appears at a cold start, before the page can load (3 tries)
+#   N  the page goes to an outside address: Capacitor's handler keeps the page and hands the address to Safari
 #   D  REOPENS (30) closes and reopens on the map with no inspector attached: memory of the app, its page process, WebKit's GPU
 #      process and the simulator's renderer after each, and whether a page process ends by itself
 #   run.sh <label> <device name> <runtime prefix>
@@ -119,6 +120,15 @@ for TRY in 1 2 3; do
   log "C$TRY: at 60 s, page processes: $(P web); app process $(P app)"
   look "C$TRY-look" look 120000
 done
+fi
+
+# N: an outside address from the page, after a normal start (Capacitor's navigation handler must still get it).
+if has N; then
+  term; sleep 3
+  log "N: start: $(launch)"
+  sleep 30
+  look N-outside outside 240000
+  shot N-after
 fi
 
 # D: closes and reopens on the map, no inspector attached.
