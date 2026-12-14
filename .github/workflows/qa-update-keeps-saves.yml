@@ -1,7 +1,7 @@
 name: QA update keeps saves, 1.0 then 1.1 installed over it (test only)
 
 # TEST ONLY, never for merging. Branch test/update-keeps-saves-KeVhs. Builds the launch version (40f7e21) and the
-# first update (c82a9df) as the iPhone app, each unchanged but for two test settings (web inspector on, so the test
+# first update with #313 (796f26c) as the iPhone app, each unchanged but for two test settings (web inspector on, so the test
 # can press the game's buttons; and 1.1 numbered 1.1 (2), as its App Store upload must be), then installs 1.0, plays
 # it, installs 1.1 over it and checks the saves (.github/qa/update-keeps-saves.sh).
 # Results go to the branches test/update-keeps-saves-KeVhs-out-<device>. No signing, no secrets.
@@ -24,7 +24,7 @@ jobs:
             ref: 40f7e2112dfa468b00077be319034aaf3615767e
             numbers: ''
           - name: v11
-            ref: c82a9df95d4dc55c3bb2ee4e88f986645a60dcd0
+            ref: 796f26ce8400c0dbbd6fde4f5d9974e2cbd6cad7
             numbers: 'APP_VERSION=1.1 APP_BUILD=2'
     steps:
       - uses: actions/checkout@v4
@@ -88,4 +88,4 @@ jobs:
           cd "$RUNNER_TEMP/out" || exit 0
           git init -q -b main . && git add -A
           git -c user.name=qa -c user.email=qa@example.invalid commit -qm "update-keeps-saves results ${{ matrix.device }} ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/update-keeps-saves-KeVhs-out-${{ matrix.slug }}
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/update-keeps-saves-KeVhs-out-313-${{ matrix.slug }}
