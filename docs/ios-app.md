@@ -294,10 +294,10 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
 - Every save writes both (`packages/engine/src/backup.ts`, called by `progress.ts`, `levelSave.ts` and `fx/src/settings.ts`).
   Reset progress saves the empty progress, so the stars are gone from both. The game itself reads only
   `localStorage`.
-- At start (`apps/web/src/backup.ts`, from `main.tsx`), an entry missing from `localStorage` is put back from the
-  copy before the first screen is drawn, and an entry the copy lacks or holds differently is copied to it.
-  The start waits for the copy only when an entry is missing, or when an unfinished level is saved (the first
-  screen opens that level, and the copy may show that its save was cleared); the launch picture stays up meanwhile.
+- At start (`apps/web/src/backup.ts`, from `main.tsx`), before the first screen is drawn, an entry missing from
+  `localStorage` is put back from the copy, an entry the copy lacks is copied to it, and an entry both hold
+  differently is settled (below). The start always waits for the copy, so that the first screen reads what was
+  settled; a read answers in milliseconds, and the launch picture stays up meanwhile.
 - It waits at most a second (`RESTORE_WAIT_MS`). A read of the copy that hasn't answered by then doesn't keep the
   player on the launch picture: the game starts with what `localStorage` has. The copy is never written over
   with less than it holds: until the copy of an entry has been read in this run of the app, saves of that entry
@@ -319,19 +319,29 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   while 0, never shown to the game): the side reset more often is newer and wins whole; with the same count, each
   level keeps its best stars from either side, and every guide seen in either. A damaged side gives way to a good
   one. The launch version reads all of this as before (it keeps unknown fields), but its own Reset progress stores
-  no count. The settings and an unfinished level's moves still go by the web storage when it has them, with one
-  exception below.
-- An app ended within a fraction of a second of a winning move (or a restart, or leaving a level) can find the web
-  view's storage still holding the level's moves while the app's copy holds them cleared: the clearing write reached
-  the copy, but not yet the web view's storage (seen on the simulator 11 to 166 ms after a winning move, which then
-  reopened one move short of the win). The copy's cleared entry wins (`newerLevelSaveText`). The one way the copy can
-  lack a later save is a save made while it was unread; such a save carries a mark (`heldFromCopy`, kept across a
-  quit, ignored by the game's reader), and then the web storage wins and the read takes the mark off.
+  no count.
+- The settings and an unfinished level's save go by the copy when both hold them differently (`newerStoredText`):
+  every save writes both in one call, and the copy reaches the device at once, while the web view's storage reaches
+  it a moment later. So an app ended in that moment comes back with `localStorage` one save behind the copy: seen
+  in the simulator for a move closed up to about 255 ms after it was made, which came back one move short, and for
+  a winning move (or a restart, or leaving a level) 11 to 166 ms before the close, which reopened the level one move
+  short of a win the player had already made. The copy wins: the last setting, the last move, or the level cleared.
+  The launch version does the same (#311).
+- The one way the copy can lack a later save of these two is a save made while it was unread (a start whose read
+  took over a second, or never answered). Such a save carries a mark (`heldFromCopy`, kept across a quit, ignored by
+  the game's readers; a level save cleared meanwhile is stored as the mark alone), and then the web storage wins and
+  the read takes the mark off. The launch version has no hold: its start lets the web storage win for both once it
+  has drawn without the copy.
+- A win's stars are saved at the winning move itself (`keepLevelSaved`'s `onWon` in the engine, `keepWin` in
+  `apps/web/src/rating.ts`), not when the "Solved!" card comes up after the level's celebration (0.8 to 6.6 s by
+  level). A game closed in that time, or ended by iOS in the background, where the card's timer never runs, keeps
+  the win. The App Store rating request still waits for the card.
 - The website build holds none of it: no plugin is loaded, and its storage is as before.
 
 `packages/engine/src/backup.test.ts` checks the logic, a slow read and one that never answers included;
 `packages/engine/src/backupNewer.test.ts` checks which copy the start keeps, in every mix of missing, damaged,
-launch-version and newer copies;
+launch-version and newer copies; `packages/engine/src/closeAfterSave.test.ts` and `levelSaveCopy.test.ts` check a
+close right after a save, and saves held while the copy was unread;
 `e2e/tests/progress-backup.spec.ts` checks the app build with a stand-in for the native store, also with a read
 that never answers and one that answers late. In the built app on a simulator: win a level, end the
 app, delete the web view's `localStorage` file (`Library/WebKit/<bundle id>/WebsiteData/Default/…/LocalStorage`),

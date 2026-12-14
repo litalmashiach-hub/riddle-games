@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  HELD_CLEARED,
   LEVEL_HELD_MARK,
   STORED_KEYS,
   endHoldWithoutCopy,
   holdBackupUntilRead,
-  levelSaveStored,
   newerLevelSaveText,
   reconcileStored,
   setBackup,
@@ -17,8 +17,9 @@ import type { RiddleLevel, RiddleRules } from './types';
 /**
  * An app ended within a fraction of a second of a level's winning move. The win's clearing write reaches the app's
  * own copy (one bridge message) but not yet the web view's storage, which stores a little later: the next start
- * found the level saved one move short of the win in localStorage, which won, and reopened it. Now the copy's cleared
- * entry wins over moves in localStorage, unless those were saved while the copy was unread.
+ * found the level saved one move short of the win in localStorage, which won, and reopened it. Now the copy wins
+ * over localStorage for the level save, its cleared entry over moves as much as later moves over earlier ones, unless
+ * localStorage holds a save made while the copy was unread (closeAfterSave.test.ts has the same for the settings).
  */
 
 class MemoryStorage {
@@ -103,8 +104,7 @@ describe('a close right after a winning move', () => {
     else local.setItem(PROGRESS, progressBefore);
     setBackup(null);
 
-    // The next start: the level save makes it read the copy before the first screen.
-    expect(levelSaveStored(local)).toBe(true);
+    // The next start reads the copy before the first screen.
     holdBackupUntilRead(local);
     await reconcileStored({ local, get: prefs.get, set: prefs.set });
     expect(savedLevelId()).toBeNull();
@@ -151,11 +151,12 @@ describe('which level save the start keeps', () => {
   it('both the same: unchanged', () => {
     expect(newerLevelSaveText(saveOf([1]), saveOf([1]))).toBe(saveOf([1]));
   });
-  it('localStorage cleared, the copy with moves: localStorage, as before', () => {
-    expect(newerLevelSaveText('', saveOf([1]))).toBe('');
+  it('localStorage cleared, the copy with moves: the copy (localStorage missed a first move\'s write)', () => {
+    expect(newerLevelSaveText('', saveOf([1]))).toBe(saveOf([1]));
   });
-  it('both with moves, different: localStorage, as before', () => {
-    expect(newerLevelSaveText(saveOf([1, 1]), saveOf([1]))).toBe(saveOf([1, 1]));
+  it('both with moves, different: the copy, either way (localStorage missed the last move\'s write, or an Undo\'s)', () => {
+    expect(newerLevelSaveText(saveOf([1]), saveOf([1, 1]))).toBe(saveOf([1, 1]));
+    expect(newerLevelSaveText(saveOf([1, 1]), saveOf([1]))).toBe(saveOf([1]));
   });
   it('no copy of the entry (an install from before the copy): localStorage', () => {
     expect(newerLevelSaveText(saveOf([1]), null)).toBe(saveOf([1]));
@@ -165,8 +166,17 @@ describe('which level save the start keeps', () => {
     expect(JSON.parse(newerLevelSaveText(held, ''))).toEqual(JSON.parse(saveOf([1])));
     expect(JSON.parse(newerLevelSaveText(held, null))).toEqual(JSON.parse(saveOf([1])));
   });
-  it('a damaged entry in localStorage gives way to the copy\'s cleared one', () => {
+  it('a clear made while the copy was unread wins over the copy\'s moves, and is stored as cleared', () => {
+    expect(newerLevelSaveText(HELD_CLEARED, saveOf([1]))).toBe('');
+    expect(newerLevelSaveText(HELD_CLEARED, null)).toBe('');
+  });
+  it('a damaged entry in localStorage gives way to the copy\'s cleared one, or its moves', () => {
     expect(newerLevelSaveText('{oops', '')).toBe('');
+    expect(newerLevelSaveText('{oops', saveOf([1]))).toBe(saveOf([1]));
+  });
+  it('a damaged copy gives way to localStorage', () => {
+    expect(newerLevelSaveText(saveOf([1]), '{oops')).toBe(saveOf([1]));
+    expect(newerLevelSaveText('', '[1]')).toBe('');
   });
 });
 
@@ -193,14 +203,43 @@ describe('a level saved while the copy is unread', () => {
     expect(resumeLevel(level)?.moves).toEqual([{ add: 1 }]);
   });
 
-  it('a clear made while unread is written as before, unmarked', () => {
+  it('a clear made while unread carries the mark alone, reads as no save, and the read keeps it cleared over the copy\'s moves', async () => {
     local.setItem(LEVEL, saveOf([1]));
+    const prefs = preferences({ [LEVEL]: saveOf([1]) });
     holdBackupUntilRead(local);
+    setBackup({ set: (k, v) => void prefs.set(k, v) });
+    const s = createSession(level, resumeLevel(level));
+    const stop = keepLevelSaved(s);
+    s.getState().restart();
+    stop();
+    expect(local.getItem(LEVEL)).toBe(HELD_CLEARED);
+    expect(prefs.data.get(LEVEL), 'held from the copy').toBe(saveOf([1]));
+    expect(readLevelSave()).toBeNull();
+    expect(savedLevelId()).toBeNull();
+    expect(resumeLevel(level)).toBeNull();
+    setBackup(null);
+
+    // The app was ended before the read answered. At the next start the copy still holds the moves, but the clear
+    // is newer: the level stays cleared in both stores.
+    holdBackupUntilRead(local);
+    await reconcileStored({ local, get: prefs.get, set: prefs.set });
+    expect(local.getItem(LEVEL)).toBe('');
+    expect(prefs.data.get(LEVEL)).toBe('');
+    expect(resumeLevel(level)).toBeNull();
+  });
+
+  it('a clear made once the copy has been read is written as before, as the empty entry, to both', async () => {
+    local.setItem(LEVEL, saveOf([1]));
+    const prefs = preferences({ [LEVEL]: saveOf([1]) });
+    holdBackupUntilRead(local);
+    setBackup({ set: (k, v) => void prefs.set(k, v) });
+    await reconcileStored({ local, get: prefs.get, set: prefs.set });
     const s = createSession(level, resumeLevel(level));
     const stop = keepLevelSaved(s);
     s.getState().restart();
     stop();
     expect(local.getItem(LEVEL)).toBe('');
+    expect(prefs.data.get(LEVEL)).toBe('');
   });
 
   it('with no copy after all, the mark is taken off', () => {
@@ -213,14 +252,16 @@ describe('a level saved while the copy is unread', () => {
     endHoldWithoutCopy(local);
     expect(JSON.parse(local.getItem(LEVEL)!)).toEqual(JSON.parse(saveOf([1])));
   });
-});
 
-describe('whether the start reads the copy first', () => {
-  it('only when a level is saved (besides an entry missing)', () => {
-    expect(levelSaveStored(local)).toBe(false);
-    local.setItem(LEVEL, '');
-    expect(levelSaveStored(local)).toBe(false);
+  it('with no copy after all, a clear held so is stored as the empty entry', () => {
     local.setItem(LEVEL, saveOf([1]));
-    expect(levelSaveStored(local)).toBe(true);
+    holdBackupUntilRead(local);
+    const s = createSession(level, resumeLevel(level));
+    const stop = keepLevelSaved(s);
+    s.getState().restart();
+    stop();
+    expect(local.getItem(LEVEL)).toBe(HELD_CLEARED);
+    endHoldWithoutCopy(local);
+    expect(local.getItem(LEVEL)).toBe('');
   });
 });

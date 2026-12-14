@@ -130,6 +130,61 @@ test('the app build: an unfinished level comes back from the app\'s copy, when t
   expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe(saved);
 });
 
+test('the app build: web storage one save behind the copy, as after a close right after a save, keeps the newer stars', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two, three] = LEVELS;
+  const total = LEVELS.length * 3;
+  await openAppBuild(page);
+  await page.goto('app-build/index.html');
+  // The web view's storage lost the last save (level 2's win and a guide seen), the app's copy kept it; and the
+  // copy lacks a star that only the web storage holds. Nothing either side holds may be lost.
+  const older = { stars: { [one.id]: 3, [three.id]: 1 }, guidesSeen: [one.id] };
+  const newer = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id, two.id] };
+  await page.evaluate(
+    ([pk, sk, a, b]) => {
+      localStorage.setItem(pk, a);
+      sessionStorage.setItem('stand-in-userdefaults:' + pk, b);
+      // Every entry in place, as on a usual start: the start doesn't need the copy to fill a gap, and must still
+      // wait for it before the map reads the stars.
+      for (const [k, v] of [[sk, '{"quality":"low","sound":true,"music":true}'], ['riddle-games:level:v1', '']]) {
+        localStorage.setItem(k, v);
+        sessionStorage.setItem('stand-in-userdefaults:' + k, v);
+      }
+    },
+    [PROGRESS_KEY, SETTINGS_KEY, JSON.stringify(older), JSON.stringify(newer)] as const,
+  );
+  await page.reload();
+  await expect(page.getByText(`6 / ${total}`)).toBeVisible();
+  const merged = { stars: { [one.id]: 3, [three.id]: 1, [two.id]: 2 }, guidesSeen: [one.id, two.id] };
+  expect(JSON.parse((await local(page)).progress!)).toEqual(merged);
+  await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual(merged);
+  // Kept after another start, with nothing rewritten.
+  await page.reload();
+  await expect(page.getByText(`6 / ${total}`)).toBeVisible();
+});
+
+test("the app build: a level save the copy holds as cleared wins over the web storage's older moves", async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one] = LEVELS;
+  const LEVEL_KEY = 'riddle-games:level:v1';
+  // Two moves of level 1 on the website build, to have a real save.
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  for (const [i, move] of one.moves.slice(0, 2).entries()) await playMove(page, move, i + 1);
+  const saved = await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY);
+  expect(saved).toContain(one.id);
+  // The level was then left, won or restarted, and the app ended at once: the copy holds the save as cleared, the
+  // web storage still the moves.
+  await page.evaluate((k) => sessionStorage.setItem('stand-in-userdefaults:' + k, ''), LEVEL_KEY);
+  await page.goto('about:blank');
+  await openAppBuild(page);
+  await page.goto('app-build/index.html');
+  await expect(page.getByRole('button', { name: 'About and settings' }).first()).toBeVisible();
+  expect(page.url()).not.toContain('#/level/');
+  expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe('');
+});
+
 test('the website asks no native store and keeps its storage as before', async ({ page }) => {
   await page.goto('');
   await expect(page.getByRole('heading', { name: 'Riddle Games' })).toBeVisible();
@@ -196,7 +251,7 @@ test('the app build: a read of the copy that answers late puts the stars and set
   await wipedWithCopy(page, { [PROGRESS_KEY]: JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), [SETTINGS_KEY]: '{"quality":"low","sound":false}' }, 4000);
 
   await page.reload();
-  // The start doesn't wait for the slow read: the map, with what the web storage has.
+  // The start waits for the slow read about a second at most: then the map, with what the web storage has.
   await expect(page.getByText(`0 / ${total}`)).toBeVisible({ timeout: 3000 });
   await expect(page.getByRole('button', { name: 'Sound', pressed: true })).toBeVisible();
   // Then the read answers, and the map shows the stars, and the sound choice, as they were.
@@ -247,8 +302,8 @@ test('the app build: a copy that answers late with the newer stars puts them on 
   await openAppBuild(page);
   await bothWith(page, JSON.stringify({ stars: { [one.id]: 1 } }), JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), 2500);
   await page.goto('app-build/index.html#/');
-  // Nothing is missing, so the start doesn't wait: the map first shows what the web storage has.
-  await expect(page.getByText(`1 / ${total}`)).toBeVisible({ timeout: 2000 });
+  // The start waits for the slow read about a second at most: the map first shows what the web storage has.
+  await expect(page.getByText(`1 / ${total}`)).toBeVisible({ timeout: 2500 });
   await expect(page.getByText(`5 / ${total}`)).toBeVisible({ timeout: 10_000 });
   expect(JSON.parse((await local(page)).progress!).stars).toEqual({ [one.id]: 3, [two.id]: 2 });
 });
@@ -332,4 +387,83 @@ test('the app build: a close right after a winning move opens on the map, with t
   await passRulesCard(page, one.title);
   await expectCounter(page, one.moves.length - 1, one.moves.length);
   expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe(oneShort);
+});
+
+/**
+ * The app ended within a moment of a setting changed or a move made: both reached the app's own copy (one bridge
+ * message), but the web view had not yet stored them, so its storage comes back one save behind (a move closed
+ * 255 ms after it was made, in the simulator). The copy wins for the settings and the level save, as in the launch
+ * version (#311). A save the copy can't have, one made while its read had not answered, still wins over it.
+ */
+test('the app build: a setting and a move the web storage lost come back from the copy; a setting changed before the read answered stays', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one] = LEVELS;
+  const total = LEVELS.length * 3;
+  const LEVEL_KEY = 'riddle-games:level:v1';
+  const SOUND_ON = '{"quality":"low","sound":true,"music":true}';
+  const SOUND_OFF = '{"quality":"low","sound":false,"music":true}';
+  // Level 1 on the website build (same address, so the same storage): a save after one move, and after two.
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  await playMove(page, one.moves[0], 1);
+  const oneMove = await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY);
+  await playMove(page, one.moves[1], 2);
+  const twoMoves = await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY);
+  expect(oneMove).toContain(one.id);
+  expect(twoMoves).toContain(one.id);
+  expect(twoMoves).not.toBe(oneMove);
+  await openAppBuild(page);
+
+  const startWith = async (web: Record<string, string>, kept: Record<string, string>, read = '') => {
+    await page.goto('about:blank');
+    await page.goto('app-build/index.html#/');
+    await page.evaluate(
+      ([w, k, how]) => {
+        localStorage.clear();
+        sessionStorage.clear();
+        for (const [key, v] of Object.entries(w)) localStorage.setItem(key, v);
+        for (const [key, v] of Object.entries(k)) sessionStorage.setItem('stand-in-userdefaults:' + key, v);
+        if (how) sessionStorage.setItem('stand-in-read', how);
+      },
+      [web, kept, read] as const,
+    );
+    await page.goto('about:blank');
+    // As iOS opens the app again: no address.
+    await page.goto('app-build/index.html');
+  };
+  const stored = (key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+  const kept = (key: string) => page.evaluate((k) => sessionStorage.getItem('stand-in-userdefaults:' + k), key);
+
+  // The web storage missed the second move and the sound switched off; the copy has both. Every entry is in place.
+  await startWith({ [PROGRESS_KEY]: '{"stars":{}}', [SETTINGS_KEY]: SOUND_ON, [LEVEL_KEY]: oneMove! }, { [PROGRESS_KEY]: '{"stars":{}}', [SETTINGS_KEY]: SOUND_OFF, [LEVEL_KEY]: twoMoves! });
+  await expect(page).toHaveURL(new RegExp(`#/level/${one.id}$`));
+  await passRulesCard(page, one.title);
+  await expectCounter(page, 2, one.moves.length);
+  expect(await stored(LEVEL_KEY)).toBe(twoMoves);
+  expect(await stored(SETTINGS_KEY)).toBe(SOUND_OFF);
+
+  // The same for the sound alone, with no level saved: the map draws it as the copy holds it.
+  await startWith({ [PROGRESS_KEY]: '{"stars":{}}', [SETTINGS_KEY]: SOUND_ON, [LEVEL_KEY]: '' }, { [PROGRESS_KEY]: '{"stars":{}}', [SETTINGS_KEY]: SOUND_OFF, [LEVEL_KEY]: '' });
+  await expect(page.getByText(`0 / ${total}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
+  expect(await stored(SETTINGS_KEY)).toBe(SOUND_OFF);
+
+  // A read that never answers: the map draws after about a second, and the player switches the sound off. That save
+  // can't reach the copy, which still holds the sound on, so it is marked.
+  await startWith({ [PROGRESS_KEY]: '{"stars":{}}', [SETTINGS_KEY]: SOUND_ON, [LEVEL_KEY]: '' }, { [PROGRESS_KEY]: '{"stars":{}}', [SETTINGS_KEY]: SOUND_ON, [LEVEL_KEY]: '' }, 'never');
+  await expect(page.getByText(`0 / ${total}`)).toBeVisible({ timeout: 3000 });
+  await page.getByRole('button', { name: 'Sound', pressed: true }).tap();
+  await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
+  expect(JSON.parse((await stored(SETTINGS_KEY))!)).toEqual({ ...JSON.parse(SOUND_OFF), heldFromCopy: true });
+  expect(await kept(SETTINGS_KEY)).toBe(SOUND_ON);
+
+  // The app is ended, and started again; now the copy answers. The sound stays off, in both stores, unmarked.
+  await page.evaluate(() => sessionStorage.removeItem('stand-in-read'));
+  await page.goto('about:blank');
+  await page.goto('app-build/index.html');
+  await expect(page.getByText(`0 / ${total}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
+  expect(await stored(SETTINGS_KEY)).toBe(SOUND_OFF);
+  await expect.poll(() => kept(SETTINGS_KEY)).toBe(SOUND_OFF);
 });
