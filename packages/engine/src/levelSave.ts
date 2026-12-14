@@ -1,5 +1,6 @@
 import { readStored, writeStored } from './backup';
-import type { RiddleLevel, RiddleRules } from './types';
+import { starsFor } from './stars';
+import type { RiddleLevel, RiddleRules, RiddleStatus } from './types';
 
 /**
  * The level the player is in the middle of, kept on the device so that it comes back as they left it when the
@@ -10,6 +11,9 @@ import type { RiddleLevel, RiddleRules } from './types';
  * holds the key of the state those moves led to. A replay that doesn't reach that same state (a level whose
  * rules changed since), a move the rules no longer take, a save that can't be read, one of another format, or
  * one that would open into a won or lost level: each is dropped, and the level starts fresh, as before.
+ *
+ * A win's stars are kept at the winning move itself, before the save is cleared (`keepLevelSaved`, `onWon`), so a
+ * game closed in the level's end scene, before the "Solved!" card, keeps them.
  *
  * There is at most one save, of one level. It is cleared on a win, a loss, a restart, and when the player
  * leaves the level for the map or another level. It is kept beside the stars and settings, in localStorage and,
@@ -177,13 +181,30 @@ export function resumeLevel<S, M>(level: RiddleLevel<S, M>): Resume<S, M> | null
  * Keeps the save in step with a session, from now on: after every move, undo, redo, restart, hint, win and loss.
  * Returns the function that stops it. A change of `busy` or `ended` alone writes nothing, so a timer that
  * fires after the player has left the level never brings its save back.
+ *
+ * `onWon` is called at the winning move itself (a move or a Redo that wins), with the run's stars, before the save
+ * is cleared: the place to keep the win. The level's own end scene lasts 0.8 to 6.6 s before the "Solved!" card
+ * (`ended`), and a game closed in it (a swipe-away, or iOS ending the app in the background, where the card's timer
+ * never runs) kept no stars when they were kept only with the card, and its save was already cleared. Called once
+ * for each move that wins: again only after an Undo of the win and another winning move, which a keeper of the
+ * best stars counts once.
  */
-export function keepLevelSaved<S, M>(session: {
-  getState(): SessionLike<S, M>;
-  subscribe(listener: (now: SessionLike<S, M>, before: SessionLike<S, M>) => void): () => void;
-}): () => void {
+export function keepLevelSaved<S, M>(
+  session: {
+    getState(): SessionLike<S, M>;
+    subscribe(listener: (now: SessionLike<S, M>, before: SessionLike<S, M>) => void): () => void;
+  },
+  opts: { onWon?(stars: number): void } = {},
+): () => void {
   return session.subscribe((now, before) => {
     if (now.moves === before.moves && now.future === before.future && now.hintsUsed === before.hintsUsed && now.status === before.status) return;
+    if (now.status.kind === 'won' && before.status.kind !== 'won' && now.moves.length > before.moves.length) {
+      try {
+        opts.onWon?.(starsFor(now.moves.length, now.level.bestMoves, now.hintsUsed));
+      } catch {
+        /* keeping the win must never stop the save below */
+      }
+    }
     writeLevelSave(now.level, now);
   });
 }
@@ -194,5 +215,5 @@ interface SessionLike<S, M> {
   moves: M[];
   future: { state: S; move: M }[];
   hintsUsed: number;
-  status: unknown;
+  status: RiddleStatus;
 }

@@ -8,5 +8,8 @@ OUT="$1"; LABEL="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 while :; do
   sleep 300
+  # TEST ONLY (JzjaS): crash reports of the app or WebKit so far, so a Mac that is lost still leaves them.
+  mkdir -p "$OUT/crashes"
+  find ~/Library/Logs/DiagnosticReports -newer "$OUT/device.txt" \( -name 'App*' -o -name '*WebKit*' -o -name '*WebContent*' -o -name 'SimRender*' \) -exec cp {} "$OUT/crashes/" \; 2> /dev/null
   "$HERE/publish-out.sh" "$OUT" "$LABEL" "checkpoint $(date -u +%H:%M:%S)" > /dev/null 2>&1
 done

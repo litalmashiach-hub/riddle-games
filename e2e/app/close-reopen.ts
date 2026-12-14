@@ -131,11 +131,16 @@ export function closeReopen(c: Ctx) {
   const short = (s: Snap) =>
     `screen ${s.map ? 'map' : s.hash || '?'}; session ${s.session ? `${s.session.level} ${s.session.moves} moves ${s.session.status}` : '-'}; local: stars ${Object.keys(s.local.stars ?? {}).length} levels, save ${JSON.stringify(s.local.save)}, settings ${settingsOf(s.local.settings)}; copy: ${s.copy ? `stars ${Object.keys(s.copy.stars ?? {}).length} levels, save ${JSON.stringify(s.copy.save)}, settings ${settingsOf(s.copy.settings)}` : `unread (${s.copyError})`}${s.card !== undefined ? `; card "${s.card}"` : ''}`;
 
+  let reopens = 0;
   /** Ends the app and opens it again; waits for its first screen (the map, or a level's rules card). */
   const cycle = async () => {
     await c.drainFaults().catch((e) => log(`close: could not read the page's faults first: ${String(e).slice(0, 200)}`));
     const t0 = Date.now();
+    // TEST ONLY (JzjaS, iOS 26): every reopen is logged with its time before it starts, so a stall shows when it began.
+    reopens += 1;
+    log(`close-reopen #${reopens}: closing and reopening the app now`);
     await c.relaunch();
+    log(`close-reopen #${reopens}: the app answered the reopen after ${((Date.now() - t0) / 1000).toFixed(1)} s; waiting for its first screen`);
     await page.waitForFunction(
       () => !!document.querySelector('[aria-label="About and settings"]') || Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === "Let's go!" && b.getBoundingClientRect().width > 0),
       undefined,
