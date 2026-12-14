@@ -1,5 +1,5 @@
 import type { FirstPlayGuide, GuideStep, SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Sheep, Wolf, groundHeight, type Mood, useRefusal, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -166,8 +166,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false });
 
   const nope = useRefusal();
-  const toggle = (a: Animal) => {
+  const seatTaps = useSeatTaps<Animal>();
+  const toggle = (a: Animal, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a figure: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(a, loaded === a, tap)) return;
     // The last crossing has finished. Stop treating its riders as riding, or the new selection would
     // replay their ride and put them back in the boat (one tap looked like two animals boarding).
     dir.current.forward = false;
@@ -182,6 +185,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setLoaded(null);
     } else {
       sfx.hop();
+      seatTaps.seated(a, tap);
       setLoaded(a);
     }
   };
@@ -255,7 +259,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           disabled={busy || over}
           busy={busy}
           boat={boat}
-          onClick={() => toggle(a)}
+          onClick={(tap) => toggle(a, tap)}
         />
       ))}
 
@@ -306,7 +310,7 @@ interface ActorProps {
   disabled: boolean;
   busy: boolean;
   boat: RefObject<THREE.Group | null>;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
 function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {

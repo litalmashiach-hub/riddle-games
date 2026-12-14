@@ -15,6 +15,7 @@ export * from './cartoon';
 export { restartView, restingPose, viewTurned, type OrbitLimits } from './focusView';
 export * from './Sparkles';
 export * from './heldTaps';
+export * from './seatTaps';
 export * from './music';
 export * from './textGrow';
 export * from './moreContrast';

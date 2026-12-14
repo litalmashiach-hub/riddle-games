@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, sfx, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, sfx, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Bubble, HintHalo, HintRing, liftApart, type Mood, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -78,8 +78,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     : [{ to: balloonPos(state.balloon), durationMs: 450, height: 0.3 }];
   usePath(balloon, balloonSegs, `${moveCount}|${resetCount}`, { face: false });
 
-  const toggle = (b: Bird) => {
+  const seatTaps = useSeatTaps<Bird>();
+  const toggle = (b: Bird, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a bird: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(b, loaded.includes(b), tap)) return;
     // The last crossing has finished. Stop treating its riders as riding, or the new selection would
     // replay their ride and put them back in the boat (one tap looked like two animals boarding).
     dir.current.forward = false;
@@ -96,6 +99,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setNotice('Only two fit in the basket!');
     } else {
       sfx.hop();
+      seatTaps.seated(b, tap);
       setLoaded([...loaded, b]);
     }
   };
@@ -174,7 +178,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           won={won}
           busy={busy}
           disabled={busy || over}
-          onClick={() => toggle(b)}
+          onClick={(tap) => toggle(b, tap)}
         />
       ))}
 
@@ -266,7 +270,7 @@ interface ActorProps {
   won: boolean;
   busy: boolean;
   disabled: boolean;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
 function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, seatIndex, animKey, fault, won, busy, disabled, onClick }: ActorProps) {
