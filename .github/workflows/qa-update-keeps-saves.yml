@@ -1,0 +1,91 @@
+name: QA update keeps saves, 1.0 then 1.1 installed over it (test only)
+
+# TEST ONLY, never for merging. Branch test/update-keeps-saves-SkFQX. Builds the launch version (7b571d7) and the
+# first update with #313 (67a2e73) as the iPhone app, each unchanged but for two test settings (web inspector on, so the test
+# can press the game's buttons; and 1.1 numbered 1.1 (2), as its App Store upload must be), then runs three trials (calm close; close within a second
+# of a move; close within a second of Music off), each installing 1.1 over a played 1.0, and checks the saves (.github/qa/update-keeps-saves.sh).
+# Results go to the branches test/update-keeps-saves-SkFQX-out-<device>. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/update-keeps-saves-SkFQX']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - name: v10
+            ref: 7b571d7110b924a71bb8b5a7033e5c60923e2634
+            numbers: ''
+          - name: v11
+            ref: 67a2e73ead27067e31fd51ef422343cf45d42cb2
+            numbers: 'APP_VERSION=1.1 APP_BUILD=2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build as the iPhone app
+        run: |
+          set -eo pipefail
+          git log -1 --format='%H %s'
+          pnpm build:app
+          pnpm --filter @riddle/mobile exec cap sync ios
+          python3 -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c.setdefault("ios",{})["webContentsDebuggingEnabled"]=True; json.dump(c,open(p,"w"),indent=1); print(json.dumps(c))' apps/mobile/ios/App/App/capacitor.config.json
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO ${{ matrix.numbers }} build | tail -n 5
+          tar -C build/ios/Build/Products/Release-iphonesimulator -czf app-${{ matrix.name }}.tgz App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.name }}
+          path: app-${{ matrix.name }}.tgz
+          retention-days: 3
+
+  update:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: 'iPhone 17 Pro'
+            slug: iphone-17-pro
+          - device: 'iPhone 16e'
+            slug: iphone-16e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: app-*
+          merge-multiple: true
+      - name: Tools
+        run: |
+          brew install ios-webkit-debug-proxy || true
+          which ios_webkit_debug_proxy || true
+          mkdir -p a10 a11 && tar -C a10 -xzf app-v10.tgz && tar -C a11 -xzf app-v11.tgz
+      - name: Install 1.0, play, install 1.1 over it
+        timeout-minutes: 90
+        run: .github/qa/update-keeps-saves.sh a10/App.app a11/App.app "$RUNNER_TEMP/out/${{ matrix.slug }}" "${{ matrix.device }}"
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out" || exit 0
+          git init -q -b main . && git add -A
+          git -c user.name=qa -c user.email=qa@example.invalid commit -qm "update-keeps-saves results ${{ matrix.device }} ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/update-keeps-saves-SkFQX-out-${{ matrix.slug }}
