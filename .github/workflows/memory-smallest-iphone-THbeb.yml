@@ -1,0 +1,99 @@
+name: Memory on the smallest iPhone (test only)
+
+# TEST ONLY, never for merging. Branch test/memory-smallest-iphone-THbeb: the launch head 40f7e21 plus the memory
+# harness of test/page-growth-run (e2e/memtest), and one test-only line in appShell.ts that gives the harness's
+# director the ?debug hooks in the app build. The iPhone app is built unsigned for the simulator, then plays all 35
+# levels by itself (a director script in its page, nothing attached) on the iPhone SE simulator (the screen of the
+# iPhone 8, the oldest iPhone iOS 16.4 runs on), while a sampler on the Mac reads the footprint of the app, WebKit's
+# page (WebContent) and GPU processes and the simulator's render server. Two Macs at once: iOS 26 (SD in one sitting,
+# then HD with reopens) and iOS 18.6 (SD with reopens). Results go to test/memory-smallest-iphone-THbeb-out/<job>.
+# No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/memory-smallest-iphone-THbeb']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memory-smallest-iphone-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: git log -1 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+      - name: App content with the director, synced into the iOS project
+        run: |
+          pnpm build:app
+          npm --prefix e2e/memtest install --no-audit --no-fund
+          e2e/memtest/node_modules/.bin/tsx e2e/memtest/prepare.ts
+          pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist | grep -E "DTSDK|DTXcode|MinimumOS"
+          grep -c memtest.js build/ios/Build/Products/Release-iphonesimulator/App.app/public/index.html
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  measure:
+    needs: build
+    name: ${{ matrix.job }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: se-ios26
+            runner: macos-26
+            runtime: '26.'
+          - job: se-ios18
+            runner: macos-15
+            runtime: '18.6'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: The built app
+        run: |
+          mkdir -p build/ios/Build/Products/Release-iphonesimulator
+          tar -xzf app.tgz -C build/ios/Build/Products/Release-iphonesimulator
+          xcodebuild -version; sw_vers; sysctl -n hw.memsize; xcrun simctl list runtimes
+      - name: The runs in the simulator
+        timeout-minutes: 285
+        env:
+          RENDER_MB: '3000'
+          SAMPLE_SECS: '3'
+          NOHEAP: '1'
+          RUNTIME_PREFIX: ${{ matrix.runtime }}
+          GH_TOKEN: ${{ github.token }}
+        run: e2e/memtest/job.sh "${{ matrix.job }}" "e2e/memtest/parts/${{ matrix.job }}.txt"
+      - name: What happened
+        if: always()
+        run: cat out/*/events.txt || true; grep -h WATCHDOG out/*/usage.txt || true

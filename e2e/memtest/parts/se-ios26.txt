@@ -1,0 +1,6 @@
+# label|device|fall-back device|mode|limit seconds|director config
+# TEST ONLY (THbeb). The smallest iPhone screen (iPhone SE, 667 x 375 points at 2x, the iPhone 8's screen) on iOS 26.
+# 1: SD (the setting small touch screens start in), levels 1 to 35 in one sitting, then the end's memory warning.
+# 2: HD, levels 1 to 35, the app closed and opened again after the 12th and the 24th.
+A1-sd-one-sitting|iPhone SE (3rd generation)|iPhone SE (2nd generation)|none|6600|{"name":"A1","levels":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35],"fps":6,"music":true,"rest":10,"quality":"low","endHoldSecs":600}
+A2-hd-reopens|iPhone SE (3rd generation)|iPhone SE (2nd generation)|none|6600|{"name":"A2","levels":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35],"fps":6,"music":true,"rest":10,"quality":"high","reopenAfter":[12,24],"endHoldSecs":600}
