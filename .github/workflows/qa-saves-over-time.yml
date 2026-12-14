@@ -1,0 +1,45 @@
+name: QA saves over time, launch version as the iPhone app (test only)
+
+# TEST ONLY, never for merging. Branch test/saves-over-time-DYC2X: the launch version (40f7e21) built as the
+# iPhone app, unchanged, in the simulator: where its saves sit, whether they are excluded from backup, and whether
+# the app's own copy brings them back when the web view's storage is gone (.github/qa/saves-over-time.sh).
+# Results go to the branch test/saves-over-time-DYC2X-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/saves-over-time-DYC2X']
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the launch version as the iPhone app
+        run: |
+          set -o pipefail
+          git log -2 --format='%H %s'
+          pnpm build:app
+          pnpm --filter @riddle/mobile exec cap sync ios
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 5
+      - name: Probe in the simulator
+        timeout-minutes: 30
+        run: .github/qa/saves-over-time.sh build/ios/Build/Products/Release-iphonesimulator/App.app "$RUNNER_TEMP/out"
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out" || exit 0
+          git init -q -b main . && git add -A
+          git -c user.name=qa -c user.email=qa@example.invalid commit -qm "saves-over-time results ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/saves-over-time-DYC2X-out
