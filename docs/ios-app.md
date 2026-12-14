@@ -219,11 +219,13 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
 - At start (`apps/web/src/backup.ts`, from `main.tsx`), before the first screen is drawn, an entry missing from
   `localStorage` is put back from the copy, and an entry the copy lacks is copied to it. An entry both hold
   differently is settled: the stars are merged, each level keeping its best from either side, with every guide
-  seen in either (`mergeProgressText`); a level save that the copy holds as cleared wins over older moves in
-  `localStorage` (`newerLevelSaveText`); the settings and any other level save go by `localStorage`, as before.
+  seen in either (`mergeProgressText`); the settings and an unfinished level's save go by the copy
+  (`newerStoredText`), which is written in the same call and reaches the device at once. Only if the start had to
+  draw without the copy (its read took over a second) does `localStorage` win for those two, as before, bar a level
+  save that the copy holds as cleared.
   Why they can differ: in the app the web view's storage reaches the device a moment after the page writes it,
   so an app ended in that moment comes back with `localStorage` one save behind, while the copy has the save (seen
-  in the simulator for closes up to about 170 ms after a save). The start always waits for the copy: as long as the
+  in the simulator for closes up to about 255 ms after a save). The start always waits for the copy: as long as the
   read takes when an entry is missing, else at most `RESTORE_WAIT_MS` (1 s); a read answers in milliseconds, and
   the launch picture stays up meanwhile.
 - A win's stars are saved at the winning move itself (`keepLevelSaved`'s `onWon` in the engine, `keepWin` in

@@ -11,10 +11,14 @@ import { APP_SHELL } from './appShell';
  * - Every save writes both (packages/engine/src/backup.ts). Reset progress saves the empty progress, so it
  *   clears both too.
  * - At start, before the first screen is drawn, an entry missing from localStorage is put back from the copy, and
- *   an entry both hold differently is settled (the stars merged, a cleared level save kept): see restoreBackup.
+ *   an entry both hold differently is settled (the stars merged; the settings and an unfinished level from the
+ *   copy, which reaches the device at once while localStorage can lag): see restoreBackup.
  * - Only in the app build (`APP_SHELL`), and only where Capacitor runs natively. The website build drops all
  *   of this at build time: it loads no plugin, and its storage is exactly as before.
  */
+
+/** True once the start has drawn without waiting for the copy (its read took over RESTORE_WAIT_MS). */
+let drawnWithoutCopy = false;
 
 /** Set up the copy. Resolves with the keys that were put back into localStorage. */
 async function startBackup(): Promise<StoredKey[]> {
@@ -27,6 +31,9 @@ async function startBackup(): Promise<StoredKey[]> {
     local: localStorage,
     get: async (key) => (await Preferences.get({ key })).value,
     set: (key, value) => Preferences.set({ key, value }),
+    // Before the first screen nothing has been saved but through both stores, so the copy may win; after a start
+    // that drew without it, saves may have reached localStorage alone (engine backup.ts, newerStoredText).
+    copyMayWin: () => !drawnWithoutCopy,
   });
 }
 
@@ -50,5 +57,13 @@ export function restoreBackup(): Promise<StoredKey[]> | null {
   if (!APP_SHELL) return null;
   const done = startBackup().catch(() => [] as StoredKey[]);
   if (anyStoredMissing()) return done;
-  return Promise.race([done, new Promise<StoredKey[]>((r) => setTimeout(() => r([]), RESTORE_WAIT_MS))]);
+  return Promise.race([
+    done,
+    new Promise<StoredKey[]>((r) =>
+      setTimeout(() => {
+        drawnWithoutCopy = true;
+        r([]);
+      }, RESTORE_WAIT_MS),
+    ),
+  ]);
 }

@@ -61,6 +61,12 @@ export interface RestoreSides {
   get(key: string): Promise<string | null>;
   /** Writes the second copy. */
   set(key: string, value: string): Promise<unknown>;
+  /**
+   * True while the copy may win for the settings and an unfinished level (the default): the start hasn't drawn
+   * yet, so nothing has been saved since it read the copy but through both stores. Once the start has drawn
+   * without waiting for the copy (a read that hung), saves may have reached localStorage alone, and it wins again.
+   */
+  copyMayWin?(): boolean;
 }
 
 /**
@@ -68,12 +74,14 @@ export interface RestoreSides {
  * - an entry missing from localStorage but held in the second copy is put back into localStorage;
  * - an entry in localStorage that the second copy lacks is copied to it (an install from before the second copy);
  * - an entry that both hold differently: for the stars, both are merged so that no star either holds is lost
- *   (`mergeProgressText`); for an unfinished level, a save the copy holds as cleared wins over moves in
- *   localStorage (`newerLevelSaveText`); else localStorage wins, and the copy is brought into line.
+ *   (`mergeProgressText`); for the settings and an unfinished level, the copy wins (`newerStoredText`), as it is
+ *   written in the same call as localStorage and reaches the device at once, while localStorage may lag. Once the
+ *   start has drawn without the copy (`copyMayWin`), localStorage wins for those two, as before, and a level save
+ *   the copy holds as cleared still wins over moves in localStorage.
  * Why both sides can differ: every save writes both, but in the app the web view's storage reaches the device a
  * moment after the page writes it, so an app ended within that moment (a swipe-away, or iOS ending it) can come
  * back with localStorage one save behind, while the app's copy kept the save. Taken from a simulator: closes made up
- * to about 170 ms after a save came back without it in localStorage, and with it in the copy.
+ * to about 255 ms after a save came back without it in localStorage, and with it in the copy.
  * Resolves with the keys whose localStorage entry was put back or changed. Never rejects.
  */
 export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]> {
@@ -96,8 +104,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
       } else if (kept === null) {
         await sides.set(key, local);
       } else if (kept !== local) {
-        const text =
-          key === 'riddle-games:progress:v1' ? mergeProgressText(local, kept) : key === 'riddle-games:level:v1' ? newerLevelSaveText(local, kept) : local;
+        const text = key === 'riddle-games:progress:v1' ? mergeProgressText(local, kept) : newerStoredText(key, local, kept, sides.copyMayWin?.() ?? true);
         if (text !== local) {
           sides.local.setItem(key, text);
           restored.push(key);
@@ -178,12 +185,15 @@ export function mergeProgressText(local: string, kept: string): string {
 }
 
 /**
- * An unfinished level's save when localStorage and the app's copy hold it differently: a save that the copy holds
- * as cleared ('') wins over moves in localStorage, so a level won, restarted or left just before the app was
- * ended doesn't come back with its old moves. Any other difference: localStorage, as before.
+ * The settings or an unfinished level's save when localStorage and the app's copy hold them differently. Every save
+ * writes localStorage and then, in the same call, the copy; the copy reaches the device at once, while the web
+ * view's storage can lag (a move closed 255 ms after it was made came back one move short in the simulator). So the
+ * copy wins while `copyMayWin`. Else localStorage wins, but a level save that the copy holds as cleared ('') still
+ * wins over moves, so a level won, restarted or left just before the app was ended doesn't come back.
  */
-export function newerLevelSaveText(local: string, kept: string): string {
-  return kept === '' && local !== '' ? '' : local;
+export function newerStoredText(key: StoredKey, local: string, kept: string, copyMayWin: boolean): string {
+  if (copyMayWin) return kept;
+  return key === 'riddle-games:level:v1' && kept === '' && local !== '' ? '' : local;
 }
 
 /** True when an entry is missing from localStorage, so that the start must first ask the second copy. */

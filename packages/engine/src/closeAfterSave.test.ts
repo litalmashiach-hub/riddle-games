@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORED_KEYS, mergeProgressText, newerLevelSaveText, reconcileStored, setBackup } from './backup';
+import { STORED_KEYS, mergeProgressText, newerStoredText, reconcileStored, setBackup } from './backup';
 import { keepLevelSaved, readLevelSave } from './levelSave';
 import { createSession } from './session';
 import type { RiddleLevel, RiddleRules } from './types';
@@ -9,7 +9,7 @@ import type { RiddleLevel, RiddleRules } from './types';
  * - a win's stars are kept at the winning move itself, not only when the "Solved!" card comes up after the level's
  *   end scene (keepLevelSaved's onWon);
  * - at the next start, web storage that came back one save behind the app's copy loses nothing the copy holds
- *   (reconcileStored, mergeProgressText, newerLevelSaveText).
+ *   (reconcileStored, mergeProgressText, newerStoredText).
  */
 
 class MemoryStorage {
@@ -160,15 +160,24 @@ describe('the start, after the app was ended right after a save', () => {
     const prefs = preferences({ [LEVEL]: '' });
     expect(await reconcileStored({ local, get: prefs.get, set: prefs.set })).toEqual([LEVEL]);
     expect(local.getItem(LEVEL)).toBe('');
-    expect(newerLevelSaveText('{"moves":[1]}', '')).toBe('');
   });
-  it('any other difference in a level save or the settings: web storage wins, as before', async () => {
+  it('a move or a setting web storage lost comes back from the copy (both written in one call; the copy lands at once)', async () => {
+    local.setItem(LEVEL, '{"moves":[1]}');
+    local.setItem(SETTINGS, '{"sound":false}');
+    const prefs = preferences({ [LEVEL]: '{"moves":[1,1]}', [SETTINGS]: '{"sound":true}' });
+    expect(await reconcileStored({ local, get: prefs.get, set: prefs.set })).toEqual([SETTINGS, LEVEL]);
+    expect(local.getItem(LEVEL)).toBe('{"moves":[1,1]}');
+    expect(local.getItem(SETTINGS)).toBe('{"sound":true}');
+  });
+  it('once the start has drawn without the copy, web storage wins for the settings and the level, bar a cleared save', async () => {
     local.setItem(LEVEL, '{"moves":[1,1]}');
     local.setItem(SETTINGS, '{"sound":true}');
     const prefs = preferences({ [LEVEL]: '{"moves":[1]}', [SETTINGS]: '{"sound":false}' });
-    expect(await reconcileStored({ local, get: prefs.get, set: prefs.set })).toEqual([]);
+    expect(await reconcileStored({ local, get: prefs.get, set: prefs.set, copyMayWin: () => false })).toEqual([]);
     expect(prefs.data.get(LEVEL)).toBe('{"moves":[1,1]}');
     expect(prefs.data.get(SETTINGS)).toBe('{"sound":true}');
-    expect(newerLevelSaveText('', '{"moves":[1]}')).toBe('');
+    expect(newerStoredText(LEVEL, '{"moves":[1]}', '', false)).toBe('');
+    expect(newerStoredText(LEVEL, '', '{"moves":[1]}', false)).toBe('');
+    expect(newerStoredText(SETTINGS, '{"a":1}', '{"a":2}', true)).toBe('{"a":2}');
   });
 });
