@@ -590,7 +590,8 @@ async function main() {
         const m = await crX.midLevel(level.id, made, settingsWant);
         part.check = m;
         part.kill = pk!.last();
-        res.faults.push(...m.faults.map((f: string) => `${key} (${label}): ${f}`));
+        if (part.kill?.verdict && !part.kill.verdict.startsWith('came back by itself')) res.faults.push(`${key} (${label}), the reload itself: ${part.kill.verdict}`);
+        res.faults.push(...m.faults.map((f: string) => `${key} (${label}), after the tool's restart: ${f}`));
         r.shots.push(await look(level.number, `${key}-mid-${label}-back`));
         const touches = await goByTouch(level, `level back after the page process ended (${label})`);
         const afterGo = await st();
@@ -636,7 +637,8 @@ async function main() {
     const res: Record<string, any> = { faults: [] as string[] };
     killTag = `L${nn(level.number)}-c-after-win`;
     const k = await pk!.kill('fg', killTag);
-    res.msAfterWinningMove = Date.parse(k.at) - wonAt;
+    res.msAfterWinningMove = (k.killedAt ?? Date.parse(k.at)) - wonAt;
+    if (k.verdict && !k.verdict.startsWith('came back by itself')) res.faults.push(`c (after the win), the reload itself: ${k.verdict}`);
     res.kill = k;
     await page.waitForFunction(
       () => !!document.querySelector('[aria-label="About and settings"]') || Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === "Let's go!" && b.getBoundingClientRect().width > 0),
@@ -660,6 +662,8 @@ async function main() {
     try {
       const d = await crFg!.afterWin(level.id, level.number, 'on the map, page process ended', settingsWant, 0);
       res.map = { ...d, kill: pk!.last() };
+      const kv = pk!.last()?.verdict;
+      if (kv && !kv.startsWith('came back by itself')) res.faults.push(`d (map), the reload itself: ${kv}`);
       res.faults.push(...d.faults.map((f: string) => `d (map): ${f}`));
     } catch (e) {
       res.map = { error: String(e instanceof Error ? e.message : e).slice(0, 600), kill: pk!.last() };
