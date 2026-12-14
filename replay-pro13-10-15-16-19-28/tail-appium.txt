@@ -1,206 +1,400 @@
-2026-12-14 01:06:34:414 [Appium] Welcome to Appium v3.9.0 (REV 7638c0f2cca91964ddbf79f96d2b2649ac40e0bd)
-2026-12-14 01:06:34:416 [Appium] Non-default server args:
-2026-12-14 01:06:34:417 [Appium] { address: '127.0.0.1',
-  loglevel: 'info:debug',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-14 01:06:34:417 [Appium] The APPIUM_HOME environment variable: /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium
-2026-12-14 01:06:34:489 [Appium] Attempting to load driver xcuitest...
-2026-12-14 01:06:34:502 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-14 01:09:00:863 [Appium] XCUITestDriver has been successfully loaded in 146.048s
-2026-12-14 01:09:02:239 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-14 01:09:02:239 [Appium] Available drivers:
-2026-12-14 01:09:02:240 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-14 01:09:02:240 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-14 01:09:04:106 [HTTP] --> GET /status 
-2026-12-14 01:09:04:111 [AppiumDriver@0b19] Calling AppiumDriver.getStatus() with args: []
-2026-12-14 01:09:04:113 [AppiumDriver@0b19] Responding to client with driver.getStatus() result: {"ready":true,"message":"The server is ready to accept new connections","build":{"version":"3.9.0","git-sha":"7638c0f2cca91964ddbf79f96d2b2649ac40e0bd","built":"2026-12-13 23:53:35 +0000"}}
-2026-12-14 01:09:04:169 [HTTP] <-- GET /status 200 59 ms - 199
-2026-12-14 01:09:18:931 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"263B2025-F5CD-4CF6-9497-A790ABB4F5A3","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]}}
-2026-12-14 01:09:18:933 [AppiumDriver@0b19] Calling AppiumDriver.createSession() with args: [{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"263B2025-F5CD-4CF6-9497-A790ABB4F5A3","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]},{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"263B2025-F5CD-4CF6-9497-A790ABB4F5A3","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appi…
-2026-12-14 01:09:18:933 [AppiumDriver@0b19] Event 'newSessionRequested' logged at 1797210558933 (01:09:18 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:09:18:936 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-14 01:09:18:936 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-14 01:09:18:936 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-14 01:09:18:939 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-14 01:09:18:939 [AppiumDriver@0b19] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-14 01:09:18:939 [AppiumDriver@0b19] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-14 01:09:18:939 [AppiumDriver@0b19] Appium's BaseDriver version is 10.8.2
-2026-12-14 01:09:18:940 [AppiumDriver@0b19] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-14 01:09:18:945 [XCUITestDriver@e8c9] 
-2026-12-14 01:09:18:945 [XCUITestDriver@e8c9] Creating session with W3C capabilities: {
-  "alwaysMatch": {
-    "platformName": "iOS",
-    "appium:automationName": "XCUITest",
-    "appium:udid": "263B2025-F5CD-4CF6-9497-A790ABB4F5A3",
-    "appium:bundleId": "com.example.riddlegames",
-    "appium:noReset": true,
-    "appium:newCommandTimeout": 3600,
-    "appium:wdaLaunchTimeout": 1800000,
-    "appium:wdaConnectionTimeout": 1800000,
-    "appium:webviewConnectTimeout": 120000,
-    "appium:includeSafariInWebviews": false,
-    "appium:autoWebview": false,
-    "appium:nativeWebScreenshot": true,
-    "appium:showXcodeLog": false,
-    "appium:waitForIdleTimeout": 0,
-    "appium:skipLogCapture": true,
-    "appium:webviewConnectRetries": 20,
-    "appium:additionalWebviewBundleIds": [
-      "*"
-    ],
-    "appium:forceAppLaunch": true
-  },
-  "firstMatch": [
-    {}
-  ]
-}
-2026-12-14 01:09:18:951 [XCUITestDriver@e8c9] The following provided capabilities were not recognized by this driver:
-2026-12-14 01:09:18:954 [XCUITestDriver@e8c9]   nativeWebScreenshot
-2026-12-14 01:09:18:955 [XCUITestDriver@e8c9] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-14 01:09:18:956 [d175f64a][XCUITestDriver@e8c9] Session created with session id: d175f64a-b8f3-4860-acf2-ff002c86396f
-2026-12-14 01:09:19:201 [d175f64a][XCUITest] Current user: 'runner'
-2026-12-14 01:09:21:259 [d175f64a][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-14 01:09:21:259 [d175f64a][XCUITestDriver@e8c9] Available real devices: 
-2026-12-14 01:09:24:403 [d175f64a][XCUITestDriver@e8c9] Constructing iOS simulator for Xcode version 27.2 with udid '263B2025-F5CD-4CF6-9497-A790ABB4F5A3'
-2026-12-14 01:09:24:413 [d175f64a][XCUITestDriver@e8c9] No platformVersion specified. Using device version: '27.2'
-2026-12-14 01:09:24:415 [d175f64a][XCUITestDriver@e8c9] Determining device to run tests on: udid: '263B2025-F5CD-4CF6-9497-A790ABB4F5A3', real device: false
-2026-12-14 01:09:24:418 [d175f64a][BaseDriver] Initialized new IPC object with max object size of 1048576 bytes and max topics of 1000
-2026-12-14 01:09:24:418 [d175f64a][BaseDriver] Subscribing e8c9560d-6078-4d7f-907a-7ce0c4b3688a to topic 'xcuitest:sessionUdidClaimed'
-2026-12-14 01:09:24:418 [d175f64a][BaseDriver] Subscribing e8c9560d-6078-4d7f-907a-7ce0c4b3688a to topic 'xcuitest:sessionUdidContended'
-2026-12-14 01:09:24:418 [d175f64a][BaseDriver] Subscribing e8c9560d-6078-4d7f-907a-7ce0c4b3688a to topic 'xcuitest:sessionUdidReleased'
-2026-12-14 01:09:24:418 [d175f64a][BaseDriver] e8c9560d-6078-4d7f-907a-7ce0c4b3688a is publishing a message to topic xcuitest:sessionUdidClaimed
-2026-12-14 01:09:24:431 [d175f64a][BaseDriver] Unsubscribing e8c9560d-6078-4d7f-907a-7ce0c4b3688a from topic 'xcuitest:sessionUdidContended'
-2026-12-14 01:09:24:432 [d175f64a][BaseDriver] Unsubscribing e8c9560d-6078-4d7f-907a-7ce0c4b3688a from topic 'xcuitest:sessionUdidReleased'
-2026-12-14 01:09:24:432 [d175f64a][XCUITestDriver@e8c9] Event 'xcodeDetailsRetrieved' logged at 1797210564432 (01:09:24 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:09:24:433 [d175f64a][XCUITestDriver@e8c9] Event 'appConfigured' logged at 1797210564433 (01:09:24 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:09:24:434 [d175f64a][XCUITestDriver@e8c9] Event 'resetStarted' logged at 1797210564434 (01:09:24 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:09:24:434 [d175f64a][XCUITestDriver@e8c9] Reset: noReset is on. Leaving simulator as is
-2026-12-14 01:09:24:434 [d175f64a][XCUITestDriver@e8c9] Event 'resetComplete' logged at 1797210564434 (01:09:24 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:09:24:435 [d175f64a][XCUITestDriver@e8c9] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-14 01:09:24:435 [d175f64a][XCUITestDriver@e8c9] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-14 01:09:24:446 [d175f64a][XCUITestDriver@e8c9] 'skipLogCapture' is set. Skipping starting logs such as crash, system, safari console and safari network.
-2026-12-14 01:09:24:446 [d175f64a][XCUITestDriver@e8c9] Setting up simulator
-2026-12-14 01:09:24:448 [d175f64a][XCUITestDriver@e8c9] Setting preferences of 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 Simulator to {"ConnectHardwareKeyboard":false}
-2026-12-14 01:09:24:448 [d175f64a][XCUITestDriver@e8c9] Setting common Simulator preferences to {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false}
-2026-12-14 01:09:24:651 [d175f64a][XCUITestDriver@e8c9] Updated 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 Simulator preferences at '/Users/runner/Library/Preferences/com.apple.iphonesimulator.plist' with {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false,"DevicePreferences":{"263B2025-F5CD-4CF6-9497-A790ABB4F5A3":{"ConnectHardwareKeyboard":false}}}
-2026-12-14 01:09:24:700 [d175f64a][XCUITestDriver@e8c9] Updated DeviceHub preferences for 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 with {"alwaysSimulateHardwareKeyboard":false,"DevicePreferences":{"263B2025-F5CD-4CF6-9497-A790ABB4F5A3":{"pasteboardSyncEnabled":false}}}
-2026-12-14 01:09:24:914 [d175f64a][XCUITestDriver@e8c9] Simulator '263B2025-F5CD-4CF6-9497-A790ABB4F5A3' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-14 01:09:29:400 [d175f64a][XCUITestDriver@e8c9] Starting UI client: open -Fn /Applications/Xcode_27.2.app/Contents/Applications/DeviceHub.app
-2026-12-14 01:09:37:311 [d175f64a][XCUITestDriver@e8c9] Got UI client PID: 6767
-2026-12-14 01:09:57:338 [d175f64a][XCUITestDriver@e8c9] Error: Condition unmet after 10063 ms. Timing out.
-    at spin (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/asyncbox/build/esm/lib/wait-for-condition.js:44:15)
-    at async waitForCondition (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/asyncbox/build/esm/lib/wait-for-condition.js:46:12)
-    at async SimulatorXcode27.boot (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/lifecycle.js:94:5)
-    at async SimulatorXcode27.launchWindow (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/ui-client.js:100:5)
-    at async file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/ui-client.js:207:13
-    at async /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/@appium/support/build/lib/util.js:655:20
-2026-12-14 01:09:57:420 [d175f64a][BaseDriver] Unsubscribing e8c9560d-6078-4d7f-907a-7ce0c4b3688a from topic 'xcuitest:sessionUdidClaimed'
-2026-12-14 01:09:58:009 [d175f64a][XCUITestDriver@e8c9] Not clearing log files. Use `clearSystemFiles` capability to turn on.
-2026-12-14 01:09:58:010 [d175f64a][XCUITestDriver@e8c9] Releasing connections for 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 device on any port number
-2026-12-14 01:09:58:011 [d175f64a][XCUITestDriver@e8c9] No cached connections have been found
-2026-12-14 01:09:58:760 [d175f64a][AppiumDriver@0b19] Event 'newSessionStarted' logged at 1797210598759 (01:09:58 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:09:59:601 [d175f64a][AppiumDriver@0b19] Encountered internal error running command: Error: Condition unmet after 10063 ms. Timing out.
-    at spin (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/asyncbox/build/esm/lib/wait-for-condition.js:44:15)
-    at async waitForCondition (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/asyncbox/build/esm/lib/wait-for-condition.js:46:12)
-    at async SimulatorXcode27.boot (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/lifecycle.js:94:5)
-    at async SimulatorXcode27.launchWindow (file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/ui-client.js:100:5)
-    at async file:///Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/ui-client.js:207:13
-    at async /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/@appium/support/build/lib/util.js:655:20
-2026-12-14 01:10:02:907 [HTTP] <-- POST /session 500 41606 ms - 1729
-2026-12-14 01:11:04:353 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"263B2025-F5CD-4CF6-9497-A790ABB4F5A3","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]}}
-2026-12-14 01:11:05:436 [AppiumDriver@0b19] Calling AppiumDriver.createSession() with args: [{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"263B2025-F5CD-4CF6-9497-A790ABB4F5A3","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appium:autoWebview":false,"appium:nativeWebScreenshot":true,"appium:showXcodeLog":false,"appium:waitForIdleTimeout":0,"appium:skipLogCapture":true,"appium:webviewConnectRetries":20,"appium:additionalWebviewBundleIds":["*"],"appium:forceAppLaunch":true},"firstMatch":[{}]},{"alwaysMatch":{"platformName":"iOS","appium:automationName":"XCUITest","appium:udid":"263B2025-F5CD-4CF6-9497-A790ABB4F5A3","appium:bundleId":"com.example.riddlegames","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1800000,"appium:wdaConnectionTimeout":1800000,"appium:webviewConnectTimeout":120000,"appium:includeSafariInWebviews":false,"appi…
-2026-12-14 01:11:05:437 [AppiumDriver@0b19] Event 'newSessionRequested' logged at 1797210665437 (01:11:05 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:11:06:283 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-14 01:11:06:284 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-14 01:11:06:284 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-14 01:11:22:634 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-14 01:11:24:863 [AppiumDriver@0b19] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-14 01:11:24:948 [AppiumDriver@0b19] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-14 01:11:24:948 [AppiumDriver@0b19] Appium's BaseDriver version is 10.8.2
-2026-12-14 01:11:26:065 [AppiumDriver@0b19] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-14 01:11:28:228 [XCUITestDriver@f9f6] 
-2026-12-14 01:11:28:309 [XCUITestDriver@f9f6] Creating session with W3C capabilities: {
-  "alwaysMatch": {
-    "platformName": "iOS",
-    "appium:automationName": "XCUITest",
-    "appium:udid": "263B2025-F5CD-4CF6-9497-A790ABB4F5A3",
-    "appium:bundleId": "com.example.riddlegames",
-    "appium:noReset": true,
-    "appium:newCommandTimeout": 3600,
-    "appium:wdaLaunchTimeout": 1800000,
-    "appium:wdaConnectionTimeout": 1800000,
-    "appium:webviewConnectTimeout": 120000,
-    "appium:includeSafariInWebviews": false,
-    "appium:autoWebview": false,
-    "appium:nativeWebScreenshot": true,
-    "appium:showXcodeLog": false,
-    "appium:waitForIdleTimeout": 0,
-    "appium:skipLogCapture": true,
-    "appium:webviewConnectRetries": 20,
-    "appium:additionalWebviewBundleIds": [
-      "*"
-    ],
-    "appium:forceAppLaunch": true
-  },
-  "firstMatch": [
-    {}
-  ]
-}
-2026-12-14 01:11:54:142 [XCUITestDriver@f9f6] The following provided capabilities were not recognized by this driver:
-2026-12-14 01:11:58:227 [XCUITestDriver@f9f6]   nativeWebScreenshot
-2026-12-14 01:11:58:227 [XCUITestDriver@f9f6] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-14 01:11:58:228 [6b9c3b92][XCUITestDriver@f9f6] Session created with session id: 6b9c3b92-b296-4523-9111-523f4dad5d3f
-2026-12-14 01:11:58:229 [6b9c3b92][XCUITest] Current user: 'runner'
-2026-12-14 01:12:11:254 [6b9c3b92][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-14 01:12:11:401 [6b9c3b92][XCUITestDriver@f9f6] Available real devices: 
-2026-12-14 01:12:15:278 [6b9c3b92][XCUITestDriver@f9f6] Constructing iOS simulator for Xcode version 27.2 with udid '263B2025-F5CD-4CF6-9497-A790ABB4F5A3'
-2026-12-14 01:12:15:593 [6b9c3b92][XCUITestDriver@f9f6] No platformVersion specified. Using device version: '27.2'
-2026-12-14 01:12:15:593 [6b9c3b92][XCUITestDriver@f9f6] Determining device to run tests on: udid: '263B2025-F5CD-4CF6-9497-A790ABB4F5A3', real device: false
-2026-12-14 01:12:15:593 [6b9c3b92][BaseDriver] Subscribing f9f634d3-fe37-4aed-a727-0b0dc88e1552 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-14 01:12:15:594 [6b9c3b92][BaseDriver] Subscribing f9f634d3-fe37-4aed-a727-0b0dc88e1552 to topic 'xcuitest:sessionUdidContended'
-2026-12-14 01:12:15:594 [6b9c3b92][BaseDriver] Subscribing f9f634d3-fe37-4aed-a727-0b0dc88e1552 to topic 'xcuitest:sessionUdidReleased'
-2026-12-14 01:12:15:594 [6b9c3b92][BaseDriver] f9f634d3-fe37-4aed-a727-0b0dc88e1552 is publishing a message to topic xcuitest:sessionUdidClaimed
-2026-12-14 01:12:15:608 [6b9c3b92][BaseDriver] Unsubscribing f9f634d3-fe37-4aed-a727-0b0dc88e1552 from topic 'xcuitest:sessionUdidContended'
-2026-12-14 01:12:15:608 [6b9c3b92][BaseDriver] Unsubscribing f9f634d3-fe37-4aed-a727-0b0dc88e1552 from topic 'xcuitest:sessionUdidReleased'
-2026-12-14 01:12:15:608 [6b9c3b92][XCUITestDriver@f9f6] Event 'xcodeDetailsRetrieved' logged at 1797210735608 (01:12:15 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:12:15:609 [6b9c3b92][XCUITestDriver@f9f6] Event 'appConfigured' logged at 1797210735609 (01:12:15 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:12:15:609 [6b9c3b92][XCUITestDriver@f9f6] Event 'resetStarted' logged at 1797210735609 (01:12:15 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:12:15:609 [6b9c3b92][XCUITestDriver@f9f6] Reset: noReset is on. Leaving simulator as is
-2026-12-14 01:12:15:609 [6b9c3b92][XCUITestDriver@f9f6] Event 'resetComplete' logged at 1797210735609 (01:12:15 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:12:15:609 [6b9c3b92][XCUITestDriver@f9f6] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-14 01:12:15:609 [6b9c3b92][XCUITestDriver@f9f6] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-14 01:12:17:221 [6b9c3b92][XCUITestDriver@f9f6] 'skipLogCapture' is set. Skipping starting logs such as crash, system, safari console and safari network.
-2026-12-14 01:12:17:222 [6b9c3b92][XCUITestDriver@f9f6] Setting up simulator
-2026-12-14 01:12:17:223 [6b9c3b92][XCUITestDriver@f9f6] Setting preferences of 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 Simulator to {"ConnectHardwareKeyboard":false}
-2026-12-14 01:12:17:223 [6b9c3b92][XCUITestDriver@f9f6] Setting common Simulator preferences to {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false}
-2026-12-14 01:12:23:150 [6b9c3b92][XCUITestDriver@f9f6] Updated 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 Simulator preferences at '/Users/runner/Library/Preferences/com.apple.iphonesimulator.plist' with {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false,"DevicePreferences":{"263B2025-F5CD-4CF6-9497-A790ABB4F5A3":{"ConnectHardwareKeyboard":false}}}
-2026-12-14 01:12:23:324 [6b9c3b92][XCUITestDriver@f9f6] Updated DeviceHub preferences for 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 with {"alwaysSimulateHardwareKeyboard":false,"DevicePreferences":{"263B2025-F5CD-4CF6-9497-A790ABB4F5A3":{"pasteboardSyncEnabled":false}}}
-2026-12-14 01:12:23:860 [6b9c3b92][XCUITestDriver@f9f6] Got UI client PID: 6767
-2026-12-14 01:12:23:860 [6b9c3b92][XCUITestDriver@f9f6] Both Simulator with UDID '263B2025-F5CD-4CF6-9497-A790ABB4F5A3' and the UI client are currently running
-2026-12-14 01:12:23:870 [6b9c3b92][XCUITestDriver@f9f6] Refreshing 'com.apple.dt.Devices' preferences of '263B2025-F5CD-4CF6-9497-A790ABB4F5A3' by renaming it temporarily
-2026-12-14 01:12:24:798 [6b9c3b92][XCUITestDriver@f9f6] Event 'simStarted' logged at 1797210744798 (01:12:24 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:12:25:227 [6b9c3b92][XCUITestDriver@f9f6] Requesting connection for device 263B2025-F5CD-4CF6-9497-A790ABB4F5A3 on local port 8100
-2026-12-14 01:12:25:227 [6b9c3b92][XCUITestDriver@f9f6] Cached connections count: 0
-2026-12-14 01:12:25:228 [6b9c3b92][XCUITestDriver@f9f6] Successfully requested the connection for 263B2025-F5CD-4CF6-9497-A790ABB4F5A3:8100
-2026-12-14 01:14:18:723 [6b9c3b92][XCUITestDriver@f9f6] Starting WebDriverAgent initialization with the synchronization key '/Users/runner/Library/Developer/Xcode/DerivedData/WebDriverAgent-evjinxhtujyojpbxghptdwxeqgzq'
-2026-12-14 01:14:18:742 [6b9c3b92][WD Proxy] NoSessionProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":3000}
-2026-12-14 01:14:18:766 [6b9c3b92][WD Proxy] Matched '/status' to command name 'getStatus'
-2026-12-14 01:14:18:779 [6b9c3b92][WD Proxy] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
-2026-12-14 01:14:18:933 [6b9c3b92][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-14 01:14:18:950 [6b9c3b92][XCUITestDriver@f9f6] WDA is not listening at 'http://127.0.0.1:8100/'. Original error:: Could not proxy command to the remote server. Original error: connect ECONNREFUSED 127.0.0.1:8100
-2026-12-14 01:14:18:951 [6b9c3b92][XCUITestDriver@f9f6] WDA is currently not running. There is nothing to cache
-2026-12-14 01:14:18:985 [6b9c3b92][XCUITestDriver@f9f6] Trying to start WebDriverAgent 2 times with 10000ms interval
-2026-12-14 01:14:18:986 [6b9c3b92][XCUITestDriver@f9f6] These values can be customized by changing wdaStartupRetries/wdaStartupRetryInterval capabilities
-2026-12-14 01:14:18:987 [6b9c3b92][XCUITestDriver@f9f6] Event 'wdaStartAttempted' logged at 1797210858987 (01:14:18 GMT+0000 (Coordinated Universal Time))
-2026-12-14 01:14:18:989 [6b9c3b92][XCUITestDriver@f9f6] Selected 'simulator' WebDriverAgent startup strategy
-2026-12-14 01:14:18:989 [6b9c3b92][XCUITestDriver@f9f6] Launching WebDriverAgent on the device
-2026-12-14 01:14:18:990 [6b9c3b92][XCUITestDriver@f9f6] JWProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":1800000,"keepAlive":true}
-2026-12-14 01:14:18:990 [6b9c3b92][XCUITestDriver@f9f6] NoSessionProxy options: {"scheme":"http","server":"127.0.0.1","port":8100,"base":"","reqBasePath":"","sessionId":null,"timeout":1800000,"keepAlive":true}
-2026-12-14 01:14:19:047 [6b9c3b92][XCUITestDriver@f9f6] There is no need to perform the project cleanup. A fresh install has been detected
-2026-12-14 01:14:19:086 [6b9c3b92][WebDriverAgent] Killing running processes 'xcodebuild.*263B2025-F5CD-4CF6-9497-A790ABB4F5A3, 263B2025-F5CD-4CF6-9497-A790ABB4F5A3.*XCTRunner, xctest.*263B2025-F5CD-4CF6-9497-A790ABB4F5A3' for the device 263B2025-F5CD-4CF6-9497-A790ABB4F5A3...
-2026-12-14 01:14:19:275 [6b9c3b92][WebDriverAgent] 'pgrep -if 263B2025-F5CD-4CF6-9497-A790ABB4F5A3.*XCTRunner' didn't detect any matching processes. Return code: 1
-2026-12-14 01:14:19:275 [6b9c3b92][WebDriverAgent] 'pgrep -if xcodebuild.*263B2025-F5CD-4CF6-9497-A790ABB4F5A3' didn't detect any matching processes. Return code: 1
-2026-12-14 01:14:19:289 [6b9c3b92][WebDriverAgent] 'pgrep -if xctest.*263B2025-F5CD-4CF6-9497-A790ABB4F5A3' didn't detect any matching processes. Return code: 1
-2026-12-14 01:14:19:290 [6b9c3b92][XCUITestDriver@f9f6] Beginning test with command 'xcodebuild build-for-testing test-without-building -project /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination id=263B2025-F5CD-4CF6-9497-A790ABB4F5A3 IPHONEOS_DEPLOYMENT_TARGET=27.2 GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO APPIUM_XCODEBUILD_WDA_MARKER=1' in directory '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-14 01:14:19:293 [6b9c3b92][XCUITestDriver@f9f6] Output from xcodebuild will not be logged. To change this, use 'showXcodeLog' desired capability
+2026-12-14 01:16:36:332 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:37:336 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:37:336 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:37:340 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:38:341 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:38:341 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:38:342 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:39:344 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:39:344 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:39:345 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:40:348 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:40:348 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:40:352 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:41:355 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:41:356 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:41:358 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:42:360 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:42:361 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:42:362 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:43:363 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:43:363 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:43:368 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:44:369 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:44:369 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:44:370 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:45:373 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:45:373 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:45:374 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:46:374 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:46:375 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:46:376 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:47:378 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:47:379 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:47:381 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:48:383 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:48:383 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:48:402 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:49:406 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:49:406 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:49:412 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:50:416 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:50:417 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:50:420 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:51:423 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:51:423 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:51:444 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:52:445 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:52:445 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:52:447 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:53:449 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:53:449 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:53:452 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:54:455 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:54:456 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:54:457 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:55:458 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:55:458 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:55:459 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:56:462 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:56:462 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:56:465 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:57:466 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:57:466 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:57:467 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:58:471 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:58:471 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:58:494 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:16:59:503 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:16:59:504 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:16:59:506 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:00:512 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:00:514 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:00:521 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:01:523 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:01:523 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:01:524 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:02:529 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:02:530 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:02:532 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:03:534 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:03:534 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:03:542 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:04:545 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:04:545 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:04:546 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:05:547 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:05:547 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:05:549 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:06:552 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:06:552 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:06:555 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:07:556 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:07:556 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:07:557 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:08:559 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:08:559 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:08:560 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:09:572 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:09:572 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:09:574 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:10:576 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:10:577 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:10:580 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:11:582 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:11:583 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:11:585 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:12:587 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:12:587 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:12:592 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:13:593 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:13:593 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:13:594 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:14:596 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:14:596 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:14:598 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:15:599 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:15:599 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:15:602 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:16:603 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:16:605 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:16:609 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:17:610 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:17:610 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:17:613 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:18:617 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:18:618 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:18:619 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:19:624 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:19:625 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:19:631 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:20:634 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:20:634 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:20:636 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:21:639 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:21:641 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:21:642 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:22:650 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:22:652 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:22:666 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:23:667 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:23:671 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:23:673 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:24:675 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:24:676 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:24:677 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:25:678 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:25:679 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:25:681 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:26:693 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:26:693 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:26:695 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:27:696 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:27:697 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:27:699 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:28:701 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:28:702 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:28:705 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:29:722 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:29:723 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:29:726 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:30:727 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:30:729 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:30:734 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:31:746 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:31:747 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:31:753 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:32:755 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:32:755 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:32:756 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:33:758 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:33:758 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:33:762 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:34:764 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:34:765 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:34:766 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:35:770 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:35:771 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:35:779 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:36:781 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:36:782 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:36:790 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:37:790 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:37:790 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:37:792 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:38:793 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:38:793 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:38:794 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:39:798 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:39:799 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:39:805 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:40:806 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:40:806 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:40:807 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:41:814 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:41:814 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:41:829 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:42:833 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:42:833 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:42:835 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:43:836 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:43:836 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:43:837 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:44:839 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:44:839 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:44:844 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:45:844 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:45:845 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:45:846 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:46:848 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:46:848 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:46:849 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:47:850 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:47:850 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:47:851 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:48:853 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:48:853 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:48:854 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:49:856 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:49:857 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:49:858 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:50:868 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:50:870 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:50:896 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:51:919 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:51:919 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:51:921 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:52:922 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:52:922 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:52:925 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:53:926 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:53:926 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:53:929 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:54:950 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:54:952 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:54:990 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:55:993 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:55:993 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:55:995 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:57:139 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:57:139 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:57:386 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:58:401 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:58:401 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:58:411 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:17:59:480 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:17:59:482 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:17:59:489 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:00:493 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:00:493 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:00:502 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:01:526 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:01:526 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:01:531 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:02:535 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:02:535 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:02:609 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:03:625 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:03:626 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:03:627 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:04:631 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:04:632 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:04:638 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:05:639 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:05:639 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:05:640 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:06:641 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:06:644 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:06:651 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:07:653 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:07:654 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:07:668 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:08:674 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:08:675 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:08:677 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:09:679 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:09:679 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:09:681 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:10:689 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:10:690 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:10:695 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:11:808 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:11:808 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:11:812 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:12:902 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:12:902 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:12:958 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:13:966 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:13:967 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:13:972 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:15:029 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:15:045 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:15:141 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:16:176 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:16:176 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:16:190 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:17:327 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:17:344 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:17:370 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:18:424 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:18:425 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:18:669 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:19:812 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:19:891 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:20:237 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:21:576 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:21:576 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:21:660 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:22:901 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:22:979 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:24:042 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:25:134 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:25:297 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:25:300 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:26:455 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:26:455 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:27:768 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:29:529 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:29:529 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:30:127 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:31:397 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:31:397 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:31:399 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:32:597 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:32:597 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:32:603 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:33:626 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:33:627 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:33:823 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:34:848 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:34:848 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:34:894 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:35:933 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:35:934 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:35:943 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:37:078 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:37:082 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:37:086 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:38:142 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:38:142 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:38:143 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:39:204 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:39:205 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:39:206 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:40:464 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:40:465 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:40:906 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:42:219 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:42:220 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:42:384 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:43:389 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:43:389 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:43:391 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:44:889 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:45:048 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:45:050 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:46:143 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:46:144 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:46:603 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:47:681 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:47:681 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:51:350 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:52:452 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:52:453 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:53:853 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:18:56:055 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:18:56:055 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:18:58:826 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:19:01:851 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:19:01:852 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:19:07:013 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:19:09:141 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:19:09:142 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:19:09:316 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:19:10:642 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:19:11:755 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:19:19:103 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:19:23:817 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:19:24:315 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:19:25:146 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:19:26:979 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:19:26:980 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:19:31:883 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:19:34:479 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:19:39:422 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:20:44:161 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:20:46:518 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:20:46:519 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:20:47:049 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:20:48:052 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:20:48:052 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:20:48:321 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:20:49:342 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:20:49:352 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:20:49:370 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:20:50:584 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:20:51:744 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:20:51:870 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-14 01:20:53:160 [6b9c3b92][XCUITestDriver@f9f6] Matched '/status' to command name 'getStatus'
+2026-12-14 01:20:53:160 [6b9c3b92][XCUITestDriver@f9f6] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-14 01:20:53:786 [6b9c3b92][XCUITestDriver@f9f6] connect ECONNREFUSED 127.0.0.1:8100
