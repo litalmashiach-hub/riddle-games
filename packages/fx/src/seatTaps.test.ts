@@ -58,20 +58,29 @@ describe('a quick second tap on a figure that has just boarded', () => {
     expect(taps.sameTouch('guard', true, tap(1980, 100, 100))).toBe(false);
   });
 
-  it('with no place known (a press from VoiceOver or a key) is judged by figure and time alone', () => {
+  it('from a press with no finger (VoiceOver, a switch, a key) is meant, and acts as usual', () => {
+    const taps = new SeatTaps<string>();
+    taps.seated('sonA', tap(performance.now()));
+    expect(taps.sameTouch('sonA', true)).toBe(false);
+    expect(taps.sameTouch('sonB', false)).toBe(false);
+  });
+
+  it('with no place known is judged by figure and time alone', () => {
     const taps = new SeatTaps<string>();
     taps.seated('sonA', tap(1000));
     expect(taps.sameTouch('sonB', false, { at: 1100, x: NaN, y: NaN })).toBe(false);
-    const pressed = new SeatTaps<string>();
-    pressed.seated('sonA');
-    expect(pressed.sameTouch('sonB', false, tap(performance.now()))).toBe(false);
+    expect(taps.sameTouch('sonA', true, { at: 1100, x: NaN, y: NaN })).toBe(true);
   });
 
-  it('lets a tap through if the clock went back, and before any seating', () => {
+  it('stamped before the tap that seated (whose stamp came late) is the same burst of touches', () => {
     const taps = new SeatTaps<string>();
+    taps.seated('wolf', tap(1600));
+    expect(taps.sameTouch('wolf', true, tap(1120))).toBe(true);
     expect(taps.sameTouch('wolf', true, tap(1000))).toBe(false);
-    taps.seated('wolf', tap(1000));
-    expect(taps.sameTouch('wolf', true, tap(900))).toBe(false);
+  });
+
+  it('lets a tap through before any seating', () => {
+    expect(new SeatTaps<string>().sameTouch('wolf', true, tap(1000))).toBe(false);
   });
 });
 

@@ -309,7 +309,7 @@ function handOn(press: PointerEvent, to: HTMLElement) {
 
 /** The same pointer event, to send on to another element at the same place on the screen. */
 function copyPointer(e: PointerEvent): PointerEvent {
-  return new PointerEvent(e.type, {
+  const copy = new PointerEvent(e.type, {
     bubbles: true,
     cancelable: true,
     composed: true,
@@ -326,6 +326,9 @@ function copyPointer(e: PointerEvent): PointerEvent {
     button: e.button,
     buttons: e.buttons,
   });
+  // When the finger made it, not when it was handed on: the scene times a quick second tap by it (seatTaps.ts in @riddle/fx).
+  Object.defineProperty(copy, 'timeStamp', { value: e.timeStamp });
+  return copy;
 }
 
 const BUTTON: CSSProperties = {

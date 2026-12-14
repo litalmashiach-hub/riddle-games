@@ -60,34 +60,43 @@ class DoubleTaps extends Taps {
   double: { index: number; gap: number } | null = null;
   doubled: string | null = null;
 
-  private async once(at: Point, what: string) {
-    const i = this.touchInStep++;
-    if (this.double && this.double.index === i) {
-      this.doubled = what;
-      await doubleAt(this.cdp, at, this.double.gap);
-      // A second tap the page takes late must still have had its say before the player looks.
-      await this.page.waitForTimeout(600);
-    } else {
-      await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(at.x), y: Math.round(at.y), id: 1 }] });
-      await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    }
+  /** Whether the next touch of this move is the one to make twice; counts it either way. */
+  private next(): boolean {
+    return !!this.double && this.double.index === this.touchInStep++;
+  }
+
+  private async twice(at: Point, what: string) {
+    this.doubled = what;
+    await doubleAt(this.cdp, at, this.double!.gap);
+    // A second tap the page takes late must still have had its say before the player looks.
+    await this.page.waitForTimeout(600);
   }
 
   override async tapAt(at: Point, what: string): Promise<TapRecord> {
+    if (!this.next()) return super.tapAt(at, what);
     // As Taps.tapAt: a finger on a page element over the scene would press that, not the scene.
     const seen = await (this as any).look(at, what);
     const rec: TapRecord = { step: this.step, what, kind: 'tap', at, ...seen };
     this.log.push(rec);
     if (seen.onTop !== 'CANVAS') throw new TapFault('covered', this.step, `${what} lies under ${seen.onTop}`);
-    await this.once(at, what);
+    await this.twice(at, what);
     return rec;
   }
 
   override async tapButton(button: Locator, what: string, timeout = 15_000): Promise<void> {
+    if (!this.next()) return super.tapButton(button, what, timeout);
+    // A name label (level 11) slides aside for a moment: as Taps.tapButton, aim once it stands still.
     await button.waitFor({ state: 'visible', timeout });
-    const b = await button.boundingBox();
-    if (!b) throw new Error(`${what} has no box`);
-    await this.once({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, what);
+    let at: Point | null = null;
+    for (let last: Point | null = null, end = Date.now() + timeout; !at && Date.now() < end; await this.page.waitForTimeout(80)) {
+      const b = await button.boundingBox();
+      const mid = b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+      if (mid && last && Math.abs(mid.x - last.x) < 0.5 && Math.abs(mid.y - last.y) < 0.5) at = mid;
+      last = mid;
+    }
+    if (!at) throw new TapFault('no-response', this.step, `${what} did not stand still`);
+    this.log.push({ step: this.step, what, kind: 'button', at, onTop: 'button', firstHit: null });
+    await this.twice(at, what);
   }
 }
 
@@ -142,6 +151,8 @@ for (const number of [...new Set(CASES.map((c) => c.level))]) {
         await player.move(taps, level.moves[c.step], (await taps.snapshot()).state, c.step);
         taps.double = null;
         expect(taps.doubled, `move ${c.step + 1} has a touch number ${c.touch + 1}`).not.toBeNull();
+        // The touch made twice is a figure (or its name label), never the go button.
+        expect(taps.doubled, `move ${c.step + 1}: touch number ${c.touch + 1} is a figure`).not.toMatch(/Row|Sail|Fly|Cast off|button/);
         await page.waitForFunction((k) => window.__riddle!.getState().moves.length >= k, c.step + 1, { timeout: 30_000 });
         await waitIdle(page);
         await page.waitForTimeout(800);

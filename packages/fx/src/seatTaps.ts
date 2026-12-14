@@ -55,16 +55,18 @@ export class SeatTaps<K> {
 
   /**
    * Whether a tap on `who` is the second touch of the double tap that seated a figure, and is let go. `seated`
-   * says whether `who` sits in the boat now, so the tap would take it out.
+   * says whether `who` sits in the boat now, so the tap would take it out. A press with no finger (`tap` left
+   * out: VoiceOver, a switch, a key) is meant, and never let go.
    */
   sameTouch(who: K, seated: boolean, tap?: SceneTap): boolean {
     const last = this.last;
-    if (!last) return false;
-    const since = (tap?.at ?? performance.now()) - last.at;
-    // A clock that went back (it never should) lets the tap through.
-    if (since < 0 || since >= SEAT_SETTLE_MS) return false;
+    if (!last || !tap) return false;
+    // A tap stamped before the one that seated (that one's stamp came late, as a click's can on a busy iPhone)
+    // belongs to the same burst of touches. Half a second either way.
+    const since = Math.abs(tap.at - last.at);
+    if (since >= SEAT_SETTLE_MS) return false;
     if (who === last.who) return seated;
-    return !!tap && !!last.tap && Math.hypot(tap.x - last.tap.x, tap.y - last.tap.y) <= PRESS_SLOP;
+    return !!last.tap && Math.hypot(tap.x - last.tap.x, tap.y - last.tap.y) <= PRESS_SLOP;
   }
 }
 
