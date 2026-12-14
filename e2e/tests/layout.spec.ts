@@ -18,14 +18,20 @@ interface Box {
   right: number;
   bottom: number;
   /**
-   * The note it is part of, if any: 'hint' for the hint toast and what lies inside it (its own Close button, put in
-   * the toast's padding by design). Parts of one note may lie over each other; each still keeps apart from all else.
+   * The note it belongs to, if any: 'hint' for the hint toast and what lies inside it (its own Close button, put in
+   * the toast's padding by design, and each line of its words).
    */
   note?: string;
+  /**
+   * The note's own box (the hint toast's whole pill). Only it may lie over the note's parts, as it holds them: the
+   * parts still keep apart from each other (Close never over the words) and from all else on the screen.
+   */
+  whole?: boolean;
 }
 
 /**
- * Every button on the screen, the move counter, the hint text and level 3's jug labels, each with its place.
+ * Every button on the screen, the move counter, the hint toast and each line of its words, and level 3's jug labels,
+ * each with its place.
  * Buttons that belong to a level's own scene (Row across, a jug's menu) are page elements too, so they are in.
  */
 async function boxes(page: Page): Promise<Box[]> {
@@ -40,11 +46,12 @@ async function boxes(page: Page): Promise<Box[]> {
       return true;
     };
     const out: Box[] = [];
+    const toast = document.querySelector('#root [data-testid="hint-toast"]');
     const add = (e: Element, name: string) => {
       if (!seen(e)) return;
       const r = e.getBoundingClientRect();
       const note = e.closest('[data-testid="hint-toast"]') ? 'hint' : undefined;
-      out.push({ name, x: r.left, y: r.top, right: r.right, bottom: r.bottom, ...(note ? { note } : {}) });
+      out.push({ name, x: r.left, y: r.top, right: r.right, bottom: r.bottom, ...(note ? { note } : {}), ...(e === toast ? { whole: true } : {}) });
     };
     for (const b of document.querySelectorAll('#root button')) add(b, `button "${(b.getAttribute('aria-label') || b.textContent || '').trim()}"`);
     const counter = document.querySelector('#root .tabular-nums')?.parentElement;
@@ -55,11 +62,30 @@ async function boxes(page: Page): Promise<Box[]> {
       // Level 3: what each jug holds, written over it ("0 / 5 L").
       if (/^\d+ \/ \d+ L$/.test(e.textContent!.trim()) && !e.querySelector('div')) add(e, `jug label "${e.textContent!.trim()}"`);
     }
+    // The hint's words themselves (the bulb with them), one box per line as drawn: everything in the toast before its
+    // Close button. The toast's box holds its Close too, so only these say whether the Close lies over a word.
+    if (toast && seen(toast)) {
+      const range = document.createRange();
+      range.selectNodeContents(toast);
+      const close = toast.querySelector('button');
+      if (close) range.setEndBefore(close);
+      const lines: { x: number; y: number; right: number; bottom: number }[] = [];
+      for (const r of range.getClientRects()) {
+        if (r.width < 1 || r.height < 1) continue;
+        const line = lines.find((l) => Math.min(l.bottom, r.bottom) - Math.max(l.y, r.top) > Math.min(l.bottom - l.y, r.height) / 2);
+        if (line) Object.assign(line, { x: Math.min(line.x, r.left), y: Math.min(line.y, r.top), right: Math.max(line.right, r.right), bottom: Math.max(line.bottom, r.bottom) });
+        else lines.push({ x: r.left, y: r.top, right: r.right, bottom: r.bottom });
+      }
+      lines.forEach((l, i) => out.push({ name: `hint words (line ${i + 1})`, ...l, note: 'hint' }));
+    }
     return out;
   });
 }
 
-/** What lies over what, or partly off the screen. Two parts of one note (the hint toast and its Close) are not counted. */
+/**
+ * What lies over what, or partly off the screen. A note's whole box over one of its own parts (the hint toast over its
+ * Close or its words) is not counted; two parts (its Close and a line of its words) are, like anything else.
+ */
 function apartFaults(all: Box[], size: { width: number; height: number }): string[] {
   const faults: string[] = [];
   for (const a of all) {
@@ -68,7 +94,7 @@ function apartFaults(all: Box[], size: { width: number; height: number }): strin
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const [a, b] = [all[i], all[j]];
-      if (a.note && a.note === b.note) continue;
+      if (a.note && a.note === b.note && (a.whole || b.whole)) continue;
       const w = Math.min(a.right, b.right) - Math.max(a.x, b.x);
       const h = Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y);
       if (w > 1 && h > 1) faults.push(`${a.name} and ${b.name} overlap by ${Math.round(w)} by ${Math.round(h)}`);
@@ -112,6 +138,7 @@ async function hintApart(page: Page, size: { width: number; height: number }, wh
   await page.waitForTimeout(600);
   const all = await boxes(page);
   expect(all.map((b) => b.name), 'the hint text is on the screen').toContain('hint text');
+  expect(all.filter((b) => /^hint words/.test(b.name)).length, "the hint's words are measured").toBeGreaterThan(0);
   expectApart(all, size, when);
 }
 
@@ -157,7 +184,8 @@ for (const jug of ['big', 'small'] as const) {
 /**
  * The test still sees a real overlap with the hint up: an overlap is planted on level 1, and the check must name it.
  * First the whole hint toast is moved over Undo; then, with the toast back, only its Close button is moved over Hint,
- * so the toast's own parts are let off only with each other, never with the rest of the screen.
+ * so the toast's own parts are let off only with the toast, never with the rest of the screen; last, the Close is
+ * moved back into the toast but over the start of its words, which must be caught too.
  */
 test('level 1: an overlap planted with the hint up is still caught', async ({ page }) => {
   const one = LEVELS[0];
@@ -187,4 +215,20 @@ test('level 1: an overlap planted with the hint up is still caught', async ({ pa
   expect(all.find((b) => b.name === 'button "Close"')?.note, "the Close button is known as the hint's own").toBe('hint');
   const closeMoved = apartFaults(all, size);
   expect(closeMoved.some((f) => /button "Close"/.test(f) && /button "Hint"/.test(f)), `faults found: ${JSON.stringify(closeMoved)}`).toBe(true);
+
+  // The Close inside the toast again, but over the start of its words (as if the toast's padding no longer kept it clear).
+  await page.evaluate(() => {
+    const toast = document.querySelector<HTMLElement>('[data-testid="hint-toast"]')!;
+    const close = toast.querySelector<HTMLElement>('button[aria-label="Close"]')!;
+    close.style.cssText = '';
+    const pad = parseFloat(getComputedStyle(toast).paddingLeft);
+    Object.assign(close.style, { left: `${pad + 6}px`, right: 'auto' });
+  });
+  const overWords = await boxes(page);
+  const close = overWords.find((b) => b.name === 'button "Close"')!;
+  const pill = overWords.find((b) => b.name === 'hint text')!;
+  expect(close.x >= pill.x && close.right <= pill.right && close.y >= pill.y && close.bottom <= pill.bottom, 'the Close is still within the toast').toBe(true);
+  const wordFaults = apartFaults(overWords, size);
+  expect(wordFaults.some((f) => /button "Close"/.test(f) && /hint words/.test(f)), `faults found: ${JSON.stringify(wordFaults)}`).toBe(true);
+  expect(wordFaults.some((f) => /button "Close"/.test(f) && /hint text/.test(f)), 'the toast itself is still not counted against its Close').toBe(false);
 });
