@@ -1,4 +1,4 @@
-name: QA launch version on iOS 26 (test only)
+name: QA launch version on iOS 26, replays and open probe (test only)
 
 # TEST ONLY, never for merging. Branch test/ios26-launch-JzjaS: the iPadOS 27 play kit of test/ipados27-launch-LLgHd
 # (#206's and #243's build tools, Xcode 27.2, the read-only test hooks) with the game code of the launch head 40f7e21
@@ -11,7 +11,7 @@ name: QA launch version on iOS 26 (test only)
 
 on:
   push:
-    branches: ['test/ios26-launch-JzjaS']
+    branches: ['test/ios26-launch-JzjaS-b']
   workflow_dispatch:
 
 permissions:
@@ -35,8 +35,8 @@ jobs:
       - uses: actions/checkout@v4
       - id: read
         run: |
-          echo "matrix=$(jq -c '.' e2e/app/ios26-launch-plan.json)" >> "$GITHUB_OUTPUT"
-          cat e2e/app/ios26-launch-plan.json
+          echo "matrix=$(jq -c '.' e2e/app/ios26-launch-b-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/ios26-launch-b-plan.json
 
   build:
     runs-on: xcode-27

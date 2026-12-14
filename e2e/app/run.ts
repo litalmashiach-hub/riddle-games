@@ -382,6 +382,125 @@ async function main() {
     }
     saveCloseLog();
   }
+  // TEST ONLY (JzjaS, iOS 26): --open-probe N. N times: the map comes back (after a close and reopen, a reload, or
+  // "Back to levels"), then after a short wait a real touch on an open level's card; did the level open, and what did
+  // the page see of the touch. A touch that opens nothing is touched again once. Results in open-probe.json.
+  if (args['open-probe']) {
+    const N = Number(args['open-probe']);
+    const probe: any[] = [];
+    const save = () => writeFileSync(join(out, 'open-probe.json'), JSON.stringify(probe, null, 1));
+    try {
+      await seedAndReload(LEVELS[13]);
+    } catch (e) {
+      log(`open probe: seeding failed: ${String(e).slice(0, 300)}`);
+    }
+    const waits = [500, 2500, 8000];
+    const modes = ['close and reopen', 'reload', 'back to levels'];
+    const opened = async (ms: number) => {
+      const end = Date.now() + ms;
+      while (Date.now() < end) {
+        const st = await page.evaluate(() => ({
+          go: !!Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.trim() === "Let's go!" && b.getBoundingClientRect().width > 0),
+          session: (window as any).__riddle?.getState().level.id ?? null,
+          hash: location.hash,
+        })).catch(() => ({ go: false, session: null, hash: '?' }));
+        if (st.go || st.session || /level/.test(st.hash)) return st;
+        await sleep(300);
+      }
+      return null;
+    };
+    const seenSince = (since: number) => page.evaluate((t) => ((window as any).__appEvents ?? []).filter((e: any) => e.t >= t - 300).map((e: any) => `${e.type}@${e.t - t}ms ${e.on} (${e.x},${e.y})${e.prevented ? ' prevented' : ''}`), since).catch((e) => [`unread: ${String(e).slice(0, 120)}`]);
+    let lostN = 0;
+    for (let i = 0; i < N; i++) {
+      const mode = modes[i % 3];
+      const wait = waits[Math.floor(i / 3) % 3];
+      // Every other round of nine takes a card already on the screen (no scroll), as when level 16 opened nothing.
+      const onScreen = Math.floor(i / 9) % 2 === 1;
+      let lv = LEVELS[i % 13];
+      const rec: any = { i: i + 1, at: new Date().toISOString(), mode, waitMs: wait, level: lv.number, pick: onScreen ? 'a card on the screen' : 'the next card in turn' };
+      probe.push(rec);
+      try {
+        const t1 = Date.now();
+        if (mode === 'close and reopen') {
+          log(`open probe #${i + 1}: closing and reopening the app now`);
+          await run.relaunch();
+          await waitMap(240_000);
+        } else if (mode === 'reload') {
+          await run.reload();
+          await waitMap();
+        } else {
+          await waitMap();
+        }
+        rec.mapMs = Date.now() - t1;
+        if (onScreen) {
+          await sleep(600);
+          for (const l of LEVELS.slice(0, 13)) {
+            const b = await page.getByRole('button', { name: new RegExp(`^Level ${l.number}: `) }).boundingBox().catch(() => null);
+            if (b && b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width && b.y + b.height <= size.height + 2) { lv = l; break; }
+          }
+          rec.level = lv.number;
+        }
+        const card = page.getByRole('button', { name: new RegExp(`^Level ${lv.number}: `) });
+        await card.waitFor({ state: 'attached', timeout: 30_000 });
+        const box = await card.boundingBox();
+        const inView = !!box && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height;
+        rec.scrolled = !inView;
+        if (!inView) {
+          await page.evaluate((spec) => (window as any).__appScrollTo(spec, 0), { steps: (card as any).steps });
+          await sleep(1500);
+        }
+        await sleep(wait);
+        const tap = Date.now();
+        await card.tap();
+        let st = await opened(20_000);
+        rec.events = await seenSince(tap);
+        if (st) {
+          rec.opened = 'first touch';
+          rec.openMs = Date.now() - tap;
+        } else {
+          lostN++;
+          rec.shot = await shot(`probe-${String(i + 1).padStart(2, '0')}-L${nn(lv.number)}-touch-opened-nothing`);
+          log(`open probe #${i + 1}: LOST TAP? L${nn(lv.number)} card, ${mode}, touched ${wait} ms after the map; nothing opened in 20 s; the page saw: ${JSON.stringify(rec.events).slice(0, 1200)}`);
+          const t2 = Date.now();
+          await card.tap();
+          st = await opened(20_000);
+          rec.events2 = await seenSince(t2);
+          rec.opened = st ? 'second touch' : 'never';
+        }
+        log(`open probe #${i + 1}: L${nn(lv.number)} (${mode}, ${rec.scrolled ? 'scrolled, ' : ''}touch ${wait} ms after the map): opened by the ${rec.opened}${rec.openMs ? ` in ${rec.openMs} ms` : ''}; page events ${rec.events.length}`);
+        save();
+        if (st) {
+          // Back to the map by touches: "Let's go!" on the rules card, then the level's own "Back to levels".
+          const go = page.getByRole('button', { name: "Let's go!" });
+          await go.waitFor({ state: 'visible', timeout: 120_000 });
+          await sleep(1200);
+          await go.tap();
+          await go.waitFor({ state: 'hidden', timeout: 30_000 }).catch(async () => { await go.tap(); await go.waitFor({ state: 'hidden', timeout: 30_000 }); });
+          const back = page.getByRole('button', { name: 'Back to levels' });
+          await back.waitFor({ state: 'visible', timeout: 60_000 });
+          await sleep(1200);
+          await back.tap();
+          await waitMap(60_000);
+          await sleep(800);
+        } else {
+          await run.relaunch();
+          await waitMap(240_000);
+        }
+      } catch (e) {
+        rec.error = String(e).slice(0, 400);
+        log(`open probe #${i + 1} failed: ${rec.error}`);
+        save();
+        try {
+          await run.relaunch();
+          await waitMap(240_000);
+        } catch (e2) {
+          log(`open probe: relaunch failed: ${String(e2).slice(0, 300)}`);
+        }
+      }
+    }
+    log(`open probe done: ${probe.filter((p) => p.opened === 'first touch').length} of ${probe.length} opened by the first touch, ${lostN} opened nothing, ${probe.filter((p) => p.error).length} probe errors`);
+    save();
+  }
   /** "Let's go!" by touch on a rules card that is up or coming (after a reopen); then the scene ready. */
   const goByTouch = async (level: LevelCase, why: string) => {
     const go = page.getByRole('button', { name: "Let's go!" });
@@ -492,6 +611,8 @@ async function main() {
           // Open the level: by the win card's "Next level" when the last level was just won, else from the map.
           const next = page.getByRole('button', { name: 'Next level' });
           let openTap = Date.now();
+          // TEST ONLY (JzjaS): what the first touch was on, so that a touch that opens nothing can be told and made again.
+          let touchAgain: () => Promise<void> = async () => { await next.tap(); };
           if (onWinCardOf === level.number - 1 && (await next.isVisible())) {
             openTap = Date.now();
             await next.tap();
@@ -518,6 +639,7 @@ async function main() {
               await sleep(800);
             }
             openTap = Date.now();
+            touchAgain = async () => { await card.tap(); };
             await card.tap();
             r.openedBy = inView ? 'its card on the level map' : 'its card on the level map (scrolled into view by the run)';
           }
@@ -538,6 +660,23 @@ async function main() {
             if (st.mark && !sawMark) {
               sawMark = true;
               r.shots.push(await shot(`L${nn(level.number)}-loading-mark`));
+            }
+            // TEST ONLY (JzjaS, iOS 26): two map cards opened nothing in 180 s. If nothing at all shows 20 s after the
+            // touch, log what the page saw of it (every pointer, touch and click event since), and touch again once,
+            // as a player would; the level then plays on. Both touches are counted in the result.
+            if (!(r as any).openLost && !st.mark && !st.go && !st.session && Date.now() - openTap > 20_000) {
+              const seen = await page.evaluate((since) => ({ hash: location.hash, events: ((window as any).__appEvents ?? []).filter((e: any) => e.t >= since - 300).map((e: any) => `${e.type}@${e.t - since}ms ${e.on} (${e.x},${e.y})${e.prevented ? ' prevented' : ''}`), down: ((window as any).__appTouches ?? []).filter((e: any) => e.t >= since - 300).length }), openTap).catch((e) => ({ error: String(e).slice(0, 200) }));
+              const lost: any = { afterMs: Date.now() - openTap, seen };
+              (r as any).openLost = lost;
+              r.shots.push(await shot(`L${nn(level.number)}-first-touch-opened-nothing`));
+              log(`L${nn(level.number)}: LOST TAP? the first touch (${r.openedBy}) opened nothing in 20 s; the page saw: ${JSON.stringify(seen).slice(0, 1500)}`);
+              const again = Date.now();
+              await touchAgain();
+              lost.secondAt = again - openTap;
+              await sleep(1500);
+              const seen2 = await page.evaluate((since) => ({ hash: location.hash, events: ((window as any).__appEvents ?? []).filter((e: any) => e.t >= since - 300).map((e: any) => `${e.type}@${e.t - since}ms ${e.on} (${e.x},${e.y})`) }), again).catch((e) => ({ error: String(e).slice(0, 200) }));
+              lost.seen2 = seen2;
+              log(`L${nn(level.number)}: touched it a second time; the page saw: ${JSON.stringify(seen2).slice(0, 1000)}`);
             }
             if (st.go && r.seconds.rulesCard === null) r.seconds.rulesCard = (Date.now() - openTap) / 1000;
             if (st.ready && !st.mark && st.session === level.id && r.seconds.drawn === null) r.seconds.drawn = (Date.now() - openTap) / 1000;
