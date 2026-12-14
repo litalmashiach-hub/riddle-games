@@ -701,6 +701,110 @@
    },
    "kept": true,
    "verdict": "sound true (copy true); wanted on, was off before the change"
+  },
+  {
+   "kind": "move",
+   "delay": 250,
+   "method": "kill9",
+   "app": "launch",
+   "pid": 429,
+   "before": {
+    "level": "wolf-two-sheep",
+    "moves": 3
+   },
+   "ageAtClose": 253,
+   "after": {
+    "screen": "#/level/wolf-two-sheep",
+    "session": {
+     "level": "wolf-two-sheep",
+     "moves": 3,
+     "status": "playing"
+    },
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 3
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 3
+    }
+   },
+   "kept": false,
+   "verdict": "reopened at 3 moves (4 made)"
+  },
+  {
+   "kind": "move",
+   "delay": 250,
+   "method": "kill9",
+   "app": "fix",
+   "pid": 2589,
+   "before": {
+    "level": "wolf-two-sheep",
+    "moves": 3
+   },
+   "ageAtClose": 269,
+   "after": {
+    "screen": "#/level/wolf-two-sheep",
+    "session": {
+     "level": "wolf-two-sheep",
+     "moves": 4,
+     "status": "playing"
+    },
+    "save": {
+     "level": "wolf-two-sheep",
+     "moves": 4
+    },
+    "copySave": {
+     "level": "wolf-two-sheep",
+     "moves": 4
+    }
+   },
+   "kept": true,
+   "verdict": "reopened at 4 moves (4 made)"
   }
- ]
+ ],
+ "summary": {
+  "launch win-move": [
+   "kill9 0->?ms: LOST",
+   "kill9 1000->?ms: LOST",
+   "kill9 3000->?ms: LOST"
+  ],
+  "fix win-move": [
+   "kill9 0->?ms: kept",
+   "kill9 150->?ms: kept",
+   "kill9 1000->?ms: error",
+   "xctest 0->?ms: kept",
+   "kill9 3000->?ms: kept",
+   "kill9 0->?ms: kept",
+   "kill9 400->?ms: kept"
+  ],
+  "launch card-later": [
+   "kill9 3000->3002ms: kept"
+  ],
+  "launch card-pred": [
+   "kill9 -150->-147ms: LOST",
+   "kill9 0->?ms: error",
+   "kill9 100->?ms: error",
+   "kill9 -100->-73ms: LOST",
+   "kill9 200->247ms: LOST",
+   "kill9 -50->-45ms: kept"
+  ],
+  "fix home-gap": [
+   "kill9 0->?ms: kept"
+  ],
+  "launch move": [
+   "kill9 250->254ms: LOST",
+   "kill9 100->107ms: kept",
+   "kill9 250->253ms: LOST"
+  ],
+  "fix move": [
+   "kill9 250->252ms: kept",
+   "kill9 100->136ms: kept",
+   "kill9 0->?ms: error",
+   "kill9 250->269ms: kept"
+  ],
+  "fix setting": [
+   "kill9 0->1258ms: kept"
+  ]
+ }
 }
