@@ -43,7 +43,9 @@ const bridgeAndTorch: TapPlayer<State, Move> = {
       const fig = await until(() => taps.targetNear(slot(e, state.torch), { handler: 'onClick', within: 0.1 }));
       if (!fig) return taps.fault('no-response', `no figure that listens came to stand at ${NAMES[e]}'s place`);
       figure[e] = fig.uuid;
-      await taps.tapTarget(fig, NAMES[e]);
+      // TEST ONLY (branch test/app-play-1d07f0b-MLamb, never for merging): where name labels cover the figure, as on
+      // the small iPhone on the far side, tap the part of it that shows, or its own name label, as a person would.
+      await taps.tapSeenOrLabel(fig, NAMES[e], taps.page.getByRole('button', { name: `${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ? 'minute' : 'minutes'}`, exact: true }));
       const want = EXPLORERS.filter((x) => picked.includes(x) || x === e);
       const lit = await until(async () => {
         const now = await pickedNow(taps);
