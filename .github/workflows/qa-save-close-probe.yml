@@ -1,0 +1,92 @@
+name: QA save-close probe, launch version 27fabe0 as the iPhone app (test only)
+
+# TEST ONLY, never for merging. Branch test/save-close-launch-WSbWh: the launch version (27fabe0), built as the
+# iPhone app with the same two read-only TEST ONLY hook lines as the earlier probes, closed 0 to 3 s after it saved
+# a win's stars, a move or a setting (e2e/app/save-close-probe.ts), on a fresh install each time. Results go to the
+# branch test/save-close-launch-WSbWh-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/save-close-launch-WSbWh']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-save-close-probe-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/save-close-launch-WSbWh-out
+  LAUNCH_SHA: 27fabe0f5d0b63e45477be4047ec53fd22ecbd66
+  KIT_BASE_SHA: 4402ee9286342e6aa5d99dcc356e27c3b7fa88ee
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Launch version 27fabe0, with the two read-only hook lines
+        run: |
+          set -o pipefail
+          git fetch --depth=1 origin "$LAUNCH_SHA"
+          git worktree add "$RUNNER_TEMP/launch" "$LAUNCH_SHA"
+          git fetch --depth=1 origin "$KIT_BASE_SHA"
+          git diff "$KIT_BASE_SHA" HEAD -- apps/mobile/capacitor.config.ts apps/web/src/appShell.ts > "$RUNNER_TEMP/hooks.patch"
+          cat "$RUNNER_TEMP/hooks.patch"
+          test -s "$RUNNER_TEMP/hooks.patch"
+          git -C "$RUNNER_TEMP/launch" apply "$RUNNER_TEMP/hooks.patch"
+          git -C "$RUNNER_TEMP/launch" diff --stat
+          git -C "$RUNNER_TEMP/launch" log -1 --format='launch build from %H %s'
+          (cd "$RUNNER_TEMP/launch" && pnpm install --frozen-lockfile && VITE_APP_TEST_HOOKS=1 pnpm build:app)
+          APP_DIST="$RUNNER_TEMP/launch/apps/web/dist-app" npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          (cd "$RUNNER_TEMP/launch" && CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios)
+          xcodebuild -project "$RUNNER_TEMP/launch/apps/mobile/ios/App/App.xcodeproj" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/launch/build/ios" CODE_SIGNING_ALLOWED=NO build | tail -n 5
+          tar -czf app.tgz -C "$RUNNER_TEMP/launch/build/ios/Build/Products/Release-iphonesimulator" App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps
+          path: app.tgz
+
+  probe:
+    needs: [build]
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      PLAN: '{ "label": "iphone-pro-max-save-close", "sim": "iPhone 17 Pro Max|iPhone 16 Pro Max", "orient": "-", "levels": "none", "flags": "fps=6 save-close-probe" }'
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps
+      - name: Probe in the simulator
+        timeout-minutes: 170
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -h "save-close probe\|ERROR\|run stopped" "out/iphone-pro-max-save-close/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/app/ipad-job.sh publish

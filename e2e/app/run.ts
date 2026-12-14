@@ -23,6 +23,7 @@ import { cardPlay } from './card-play';
 import { levelRules } from '../loss-paths';
 import { closeReopen } from './close-reopen';
 import { winCloseProbe } from './win-close-probe';
+import { saveCloseProbe } from './save-close-probe';
 
 void READ_SCENE;
 const PROGRESS_KEY = 'riddle-games:progress:v1';
@@ -872,6 +873,16 @@ async function main() {
       await winCloseProbe({ page, backend, log, out, udid: args.udid, bundleId, apps, delays, waitIdle, waitMap, look });
     } catch (e) {
       log(`win-close probe stopped: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
+    }
+  }
+  if (args['save-close-probe'] && backend instanceof AppiumBackend) {
+    // TEST ONLY (WSbWh): the launch version closed 0 to 3 s after a save (save-close-probe.ts).
+    const root = join(import.meta.dirname, '..', '..');
+    const app = resolve(root, String(args['probe-app'] ?? 'build/ios/Build/Products/Release-iphonesimulator/App.app'));
+    try {
+      await saveCloseProbe({ page, backend, log, out, udid: args.udid, bundleId, app, only: args.only ? String(args.only).split('+') : undefined, waitIdle, waitMap, look });
+    } catch (e) {
+      log(`save-close probe stopped: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
     }
   }
   if (cr) {
