@@ -23,6 +23,10 @@ export interface KillRecord {
   appAfter?: string;
   /** The app process once the new Appium session was up: must still be appBefore. */
   appAfterSession?: string;
+  /** How the tool found the page again, with the app's process at each step. */
+  renew?: string;
+  /** The page's own notes (app-test:loads) of every load that began after the kill (or the return). */
+  loads?: unknown[];
   ended: string;
   /** Seconds after the kill (fg) or after the app was brought back (bg) when a new page process was first seen. */
   newPageProcess?: number | null;
@@ -107,7 +111,8 @@ export function pageKill(o: { backend: AppiumBackend; udid: string; bundleId: st
       await watch(rec, from, old, [1, 3, 6, 10, 20], `${tag}-after`);
       rec.appAfter = await procs('app');
       const t = Date.now();
-      await b.renew();
+      rec.renew = await b.renew(() => procs('app'));
+      o.log(`page kill ${tag}: finding the page again: ${rec.renew}`);
       rec.session = Math.round((Date.now() - t) / 100) / 10;
       // The tool must not have restarted the app: then what is read next is a fresh start, not the page's own reload.
       rec.appAfterSession = await procs('app');
@@ -116,6 +121,10 @@ export function pageKill(o: { backend: AppiumBackend; udid: string; bundleId: st
         "() => ({ origin: performance.timeOrigin, fcp: (performance.getEntriesByType('paint').find((e) => e.name === 'first-contentful-paint') || {}).startTime ?? null, href: location.href })",
       );
       rec.href = p.href;
+      // What each load since the kill showed, by its own notes: also a load the tool never reached.
+      const loads = await b.exec<any[]>("() => JSON.parse(localStorage.getItem('app-test:loads') || '[]')").catch(() => []);
+      rec.loads = loads.filter((l) => l.origin >= from - 2000).map((l) => ({ ...l, began: Math.round((l.origin - from) / 100) / 10 }));
+      o.log(`page kill ${tag}: the page's own notes since then: ${JSON.stringify(rec.loads.map((l: any) => ({ began: l.began, after: l.after, hash: l.hash, level: l.level, moves: l.moves, status: l.status, rulesCard: l.rulesCard, map: l.map, drawn: l.drawn, starLevels: l.starLevels, stars3: l.stars3, music: l.music, save: l.save })))}`);
       rec.loadBegan = Math.round((p.origin - from) / 100) / 10;
       rec.firstDrew = p.fcp === null ? null : Math.round((p.origin + p.fcp - from) / 100) / 10;
       o.log(

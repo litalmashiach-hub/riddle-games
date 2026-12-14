@@ -286,25 +286,34 @@ export class AppiumBackend implements Backend {
   }
 
   /**
-   * TEST ONLY (YHsV8, page-process kills). After the page's process was ended, Appium's link to the old page stays tied
-   * to it (seen on iPadOS 27, task 4SCYD: 20 minutes and more). So the session is ended, never waiting more than 60 s,
-   * and a new one is started on the running app, which it must not relaunch or end. The touch transform is kept.
+   * TEST ONLY (YHsV8, page-process kills). After the page's process was ended (the session was on the native side at
+   * the time), first the same session looks for the new page for up to 120 s. Only if it doesn't find it is the session
+   * ended, never waiting more than 60 s, and a new one started on the running app. `pid` reads the app's process, so
+   * the log says at which step, if any, the app was restarted (the first runs saw the app restarted every time).
    */
-  async renew() {
-    const old = this.driver;
+  async renew(pid: () => Promise<string>): Promise<string> {
+    const steps: string[] = [`app ${await pid()} before`];
     try {
-      await old?.switchContext('NATIVE_APP');
-    } catch {
-      /* the old link may be gone */
+      await this.toWebview(120_000);
+      steps.push(`same session found the page; app ${await pid()}`);
+      return steps.join('; ');
+    } catch (e) {
+      steps.push(`same session did not find the page in 120 s (${String(e).slice(0, 160)}); app ${await pid()}`);
     }
-    await Promise.race([old?.deleteSession().catch((e: unknown) => this.log(`renew: ending the old session: ${String(e).slice(0, 160)}`)), sleep(60_000)]);
+    const old = this.driver;
+    await old?.switchContext('NATIVE_APP').catch(() => undefined);
+    await Promise.race([old?.deleteSession().catch((e: unknown) => steps.push(`ending the old session: ${String(e).slice(0, 120)}`)), sleep(60_000)]);
+    steps.push(`old session ended; app ${await pid()}`);
     const keep = this.transform;
     const caps = { ...this.caps, 'appium:forceAppLaunch': false, 'appium:shouldTerminateApp': false };
     const { remote } = await import('webdriverio');
     this.driver = await remote({ hostname: '127.0.0.1', port: 4723, path: '/', logLevel: 'warn', connectionRetryTimeout: 10 * 60_000, connectionRetryCount: 1, capabilities: caps as any });
+    steps.push(`new session started; app ${await pid()}`);
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch(() => undefined);
     await this.toWebview(600_000);
+    steps.push(`new session found the page; app ${await pid()}`);
     this.transform = keep;
+    return steps.join('; ');
   }
 }
 
