@@ -22,6 +22,7 @@ import { firstFocusable, placeFocus, returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
 import { fitFor } from '../cameraFit';
 import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLeave';
+import { forgetLostPointers } from '../lostPointers';
 import { currentTextGrowth, useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { useHowToPlace } from '../rulesPlace';
@@ -842,6 +843,10 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__camera = { camera, controls };
   }, [camera]);
+
+  // A finger whose lift the page never heard (a notification, a system gesture) is forgotten by the controls when
+  // the next first finger comes down, so a one-finger slide turns the camera again and doesn't zoom (lostPointers.ts).
+  useEffect(() => forgetLostPointers(() => controls.current?.domElement), []);
 
   // Wider lens on narrow screens. After the fly-in, a turned screen keeps the player's angle but refits the distance.
   useEffect(() => {
