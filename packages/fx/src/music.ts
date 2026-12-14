@@ -1,7 +1,7 @@
 import { MusicPlayer } from './music/player';
 import type { MusicScene } from './music/pieces';
 import { useSettings } from './settings';
-import { gameAudio } from './sfx';
+import { gameAudio, soundSafe } from './sfx';
 import { keepThroughTakeBack, onSoundCut, onSoundStart, soundsHeard } from './soundLife';
 
 export { PIECES, type MusicScene, type Piece } from './music/pieces';
@@ -55,17 +55,17 @@ export function startMusic(expose = false) {
     if (now.sound !== before.sound || now.music !== before.music) p.update();
   });
   document.addEventListener('visibilitychange', () => p.update());
-  onSoundStart((node) => p.heardSound(node));
-  onSoundCut((ctx) => p.soundCut(ctx));
+  onSoundStart(soundSafe((node: AudioScheduledSourceNode) => p.heardSound(node)));
+  onSoundCut(soundSafe((ctx?: BaseAudioContext) => p.soundCut(ctx)));
   if (expose) (window as unknown as { __music: MusicPlayer }).__music = p;
 }
 
-/** The screen shows the level map (or About), or a level of this world. */
-export function setMusicScene(scene: MusicScene) {
+/** The screen shows the level map (or About), or a level of this world. A sound engine that throws stops no screen. */
+export const setMusicScene = soundSafe((scene: MusicScene) => {
   player?.setScene(scene);
-}
+});
 
-/** A level ended: the music dips under the win or loss card's sound. */
-export function musicLevelEnded() {
+/** A level ended: the music dips under the win or loss card's sound. A sound engine that throws stops no win. */
+export const musicLevelEnded = soundSafe(() => {
   player?.levelEnded();
-}
+});

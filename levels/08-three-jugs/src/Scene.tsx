@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, fadedOpacity, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, fadedOpacity, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth, soundSafe } from '@riddle/fx';
 import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon, useHudClear } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -94,7 +94,7 @@ function useShownLevels(state: State, anim: MutableRefObject<Anim | null>) {
 }
 
 // ---- Sound: a bubbly glug while potion flows, on the game's one sound engine ----
-function glug(durationMs: number) {
+const glug = soundSafe(function glug(durationMs: number) {
   if (!useSettings.getState().sound || typeof window === 'undefined') return;
   const a = gameAudio();
   if (!a) return;
@@ -114,7 +114,7 @@ function glug(durationMs: number) {
     o.start(t);
     o.stop(t + 0.1);
   }
-}
+});
 
 /** The flask's glass outline, turned on a lathe: straight body, sloped shoulder, neck and lip. */
 function flaskGeometry(f: Flask) {
