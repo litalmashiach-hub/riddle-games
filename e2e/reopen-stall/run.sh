@@ -4,10 +4,13 @@
 #      with its stars and settings, and does a real touch then open a level?
 #   B  the same with Appium's inspector attached, as in the earlier play: does the inspector's link recover?
 #   C  the page process is ended the moment it appears at a cold start, before the page can load (3 tries)
-#   D  30 closes and reopens on the map with no inspector attached: memory of the app, its page process, WebKit's GPU
+#   D  REOPENS (30) closes and reopens on the map with no inspector attached: memory of the app, its page process, WebKit's GPU
 #      process and the simulator's renderer after each, and whether a page process ends by itself
 #   run.sh <label> <device name> <runtime prefix>
+#   PHASES (default "seed A B C D") picks the parts to run; REOPENS (default 30) is the number of reopens in D.
 set -u
+PHASES="${PHASES:-seed A B C D}"; REOPENS="${REOPENS:-30}"
+has() { case " $PHASES " in *" $1 "*) return 0;; esac; return 1; }
 LABEL="$1"; NAME="$2"; RTWANT="$3"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$ROOT/e2e/reopen-stall"
@@ -61,8 +64,9 @@ log "first start: $(launch)"
 sleep 30
 log "app process $(P app); its page processes: $(appweb)"
 ps -axo pid,ppid,etime,rss,command | grep -E "launchd_sim|App\.app/App|WebKit" | grep -v grep | cut -c1-300 > "$OUT/procs-at-start.txt"
-look seed seed 240000
+has seed && look seed seed 240000
 
+if has A; then
 # A: a normal start on the map, then the page process ends with no inspector attached.
 term; sleep 3
 log "A: start: $(launch)"
@@ -84,35 +88,42 @@ done
 log "A: app process $(P app) (was $APID)"
 look A-look look 240000 --tap
 shot A-3-after-look
+fi
 
+if has B; then
 # B: the same with Appium's inspector attached to the page.
 export KILL_CMD="bash $HERE/kill-page.sh $UDID"
 look B-attached attached
 shot B-after
 sleep 20
 look B-look look 240000 --tap
+fi
 
-# C: the page process ended as soon as it appears at a cold start, before the page can load.
+# C: the page process ended as soon as it appears at a cold start, before the page can load. The helper watches
+# the simulator's processes every 20 ms and ends the first new page process on sight.
+if has C; then
 for TRY in 1 2 3; do
   term; sleep 3
-  BEFORE=" $(P web) "
+  BEFORE="$(P web)"
   L=$(now)
-  launch > /dev/null &
-  GOT=""
-  for i in $(seq 1 600); do
-    for p in $(P web); do case "$BEFORE" in *" $p "*) ;; *) kill -9 "$p" && GOT="$GOT $p";; esac; done
-    [ -n "$GOT" ] && break
-    sleep 0.05
+  launch > "$OUT/C$TRY-launch.txt" 2>&1 &
+  LPID=$!
+  K=$(P killnew "$BEFORE")
+  wait "$LPID"
+  log "C$TRY: start request answered: $(tail -n 1 "$OUT/C$TRY-launch.txt"); page process ended on sight: $K (s after the watch began); before the start: ${BEFORE:-none}"
+  for s in 2 5 10 30 60; do
+    while [ "$(python3 -c "print(int($(now)-$L))")" -lt "$s" ]; do sleep 0.5; done
+    shot "C$TRY-after-${s}s"
+    [ "$s" = 10 ] && log "C$TRY: at 10 s, page processes: $(P web); app process $(P app)"
   done
-  wait
-  log "C$TRY: page process(es)$GOT ended $(python3 -c "print(round($(now)-$L,2))") s after the start request; app process $(P app)"
-  sleep 10; shot "C$TRY-after-10s"; sleep 20; shot "C$TRY-after-30s"; sleep 30; shot "C$TRY-after-60s"
-  log "C$TRY: page processes now: $(P web) (before the start: $BEFORE); app process $(P app)"
-  look "C$TRY-look" look 90000
+  log "C$TRY: at 60 s, page processes: $(P web); app process $(P app)"
+  look "C$TRY-look" look 120000
 done
+fi
 
-# D: 30 closes and reopens on the map, no inspector attached.
-for i in $(seq 1 30); do
+# D: closes and reopens on the map, no inspector attached.
+if has D; then
+for i in $(seq 1 "$REOPENS"); do
   term; sleep 2
   L=$(now); launch > /dev/null
   sleep 8; S1=$(appweb)
@@ -122,6 +133,7 @@ for i in $(seq 1 30); do
   log "D$i: app $A, page processes at 8 s: $S1, at 20 s: $S2${GONE:+, ENDED:$GONE}"
   [ $((i % 10)) -eq 0 ] && shot "D-$i"
 done
+fi
 sleep 10
 look final look 240000 --tap
 shot final

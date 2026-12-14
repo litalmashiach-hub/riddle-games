@@ -1,10 +1,11 @@
 name: QA iPad reopen stall (test only, 4SCYD)
 
 # TEST ONLY, never for merging. Branch test/ipad-reopen-stall-4SCYD: the launch version (40f7e21), unchanged but for
-# an inspectable web view in this test build. Built for the simulator with Xcode 27.2, then on two iPadOS 27 iPads
-# (e2e/reopen-stall/run.sh): the web page's process is ended on purpose on the map, with and without the inspector
-# attached, and at a cold start before the page loads; then 30 closes and reopens with memory logged. Results go to
-# the branch test/ipad-reopen-stall-4SCYD-out. No signing, nothing published.
+# an inspectable web view in this test build. Built for the simulator with Xcode 27.2, then on the iPad mini on
+# iPadOS 27 (e2e/reopen-stall/run.sh): the web page's process is ended on purpose at a cold start before the page
+# loads (3 tries), then 10 closes and reopens with memory logged. Two builds side by side: the launch version as it
+# is (c-launch), and with the proposed wrapper change applied (c-fix, e2e/reopen-stall/page-restart.patch).
+# Results go to the branch test/ipad-reopen-stall-4SCYD-out. No signing, nothing published.
 
 on:
   push:
@@ -25,14 +26,14 @@ env:
 jobs:
   stall:
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         include:
-          - { label: mini, sim: "iPad mini (A17 Pro)", runtime: "27" }
-          - { label: pro13, sim: "iPad Pro 13-inch (M5)", runtime: "27" }
+          - { label: c-launch, sim: "iPad mini (A17 Pro)", runtime: "27", fix: "0" }
+          - { label: c-fix, sim: "iPad mini (A17 Pro)", runtime: "27", fix: "1" }
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
@@ -58,6 +59,11 @@ jobs:
           sudo xcode-select -s "$DEVELOPER_DIR"
           xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           xcrun simctl list runtimes
+      - name: The proposed wrapper change (c-fix only)
+        if: matrix.fix == '1'
+        run: |
+          git apply e2e/reopen-stall/page-restart.patch
+          git diff --stat
       - name: App content (the app build of the launch version), synced with an inspectable web view
         run: |
           pnpm build:app
@@ -73,8 +79,11 @@ jobs:
         run: |
           npm --prefix e2e/reopen-stall install --no-audit --no-fund
           APPIUM_HOME="$PWD/e2e/reopen-stall/.appium" e2e/reopen-stall/node_modules/.bin/appium driver install xcuitest@12.22.8
-      - name: End the page process on purpose, and reopen 30 times
-        timeout-minutes: 90
+      - name: End the page process on purpose at a cold start, and reopen 10 times
+        timeout-minutes: 40
+        env:
+          PHASES: seed C D
+          REOPENS: "10"
         run: e2e/reopen-stall/run.sh "${{ matrix.label }}" "${{ matrix.sim }}" "${{ matrix.runtime }}"
       - name: What happened
         if: always()

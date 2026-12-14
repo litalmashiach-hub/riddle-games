@@ -4,6 +4,8 @@
     procs.py <udid> app                    pid of the game's app process ("-" if none)
     procs.py <udid> web                    page processes (WebContent) of this simulator, oldest first
     procs.py <udid> appweb                 the page processes started after the app's own start (1 s granularity)
+    procs.py <udid> killnew "<pids>"       watches every 20 ms (90 s at most) and ends (kill -9) the first page process
+                                           not in <pids>; prints "<pid> <seconds>", or "- <seconds>" if none came
     procs.py <udid> mem                    one JSON line: memory (MB) of the app, its page processes, WebKit's GPU
                                            process, the simulator's render server and Metal host, load and swap
 """
@@ -28,6 +30,28 @@ def ps():
         rows.append(dict(pid=pid, ppid=ppid, age=secs, rss=rss // 1024, cmd=cmd))
     return rows
 
+
+def web_pids(rows):
+    sims = [r['pid'] for r in rows if 'launchd_sim' in r['cmd'] and UDID in r['cmd']]
+    return [r['pid'] for r in rows if r['ppid'] in sims and 'com.apple.WebKit.WebContent' in r['cmd']]
+
+
+if WHAT == 'killnew':
+    before = {int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '').split()}
+    t0 = time.time()
+    while time.time() - t0 < 90:
+        new = [p for p in web_pids(ps()) if p not in before]
+        if new:
+            for p in new:
+                try:
+                    os.kill(p, 9)
+                except OSError:
+                    pass
+            print(' '.join(map(str, new)), f"{time.time() - t0:.2f}")
+            sys.exit(0)
+        time.sleep(0.02)
+    print('-', f"{time.time() - t0:.2f}")
+    sys.exit(0)
 
 rows = ps()
 sims = [r['pid'] for r in rows if 'launchd_sim' in r['cmd'] and UDID in r['cmd']]
