@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, fadedOpacity, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, fadedOpacity, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Bubble, HintHalo, HintRing, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -113,8 +113,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     w.dangerSide = danger && settled ? sign(danger) : 0;
   });
 
-  const toggle = (w: Who) => {
+  const seatTaps = useSeatTaps<Who>();
+  const toggle = (w: Who, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a figure: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(w, loaded.includes(w), tap)) return;
     if (state[w] !== state.boat) {
       sfx.denied();
       setTip('The barge is on the other side');
@@ -128,6 +131,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setTip('The barge only holds two');
     } else {
       sfx.hop();
+      seatTaps.seated(w, tap);
       setLoaded([...loaded, w]);
     }
   };
@@ -187,7 +191,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Cavern ref={water} low={low} won={won && settled} danger={danger && settled ? (sign(danger) as -1 | 1) : 0} />
 
       <group ref={barge}>
-        <Clickable onClick={sail} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || sail()} disabled={busy || over} hoverScale={1.03}>
           <group raycast={bargeHits}>
             <Barge sailing={sailing} />
           </group>
@@ -241,7 +246,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           won={won}
           settled={settled}
           disabled={busy || over}
-          onClick={() => toggle(w)}
+          onClick={(tap) => toggle(w, tap)}
         />
       ))}
 
@@ -277,7 +282,7 @@ interface ActorProps {
   won: boolean;
   settled: boolean;
   disabled: boolean;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
 function Actor(p: ActorProps) {

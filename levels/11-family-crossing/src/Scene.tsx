@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, DizzyStars, fadedOpacity, FocusCam, grownPx, Shake, textGrowth, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, DizzyStars, fadedOpacity, FocusCam, grownPx, Shake, textGrowth, sfx, useChangedAt, useFaceYaw, usePath, usePhases, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Bubble, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -395,8 +395,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const raftKey = `${moveCount}|${resetCount}`;
   usePath(raft, raftSegs, raftKey, { face: false, startedAt: useChangedAt(raftKey) });
 
-  const toggle = (p: Person) => {
+  const seatTaps = useSeatTaps<Person>();
+  const toggle = (p: Person, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a person: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(p, loaded.includes(p), tap)) return;
     // The last crossing has finished. Stop treating its riders as riding, or the new selection would
     // replay their ride and put them back in the boat (one tap looked like two animals boarding).
     seen.current.forward = false;
@@ -416,6 +419,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       return;
     }
     sfx.hop();
+    seatTaps.seated(p, tap);
     setLoaded([...loaded, p]);
     setWarning(null);
   };
@@ -444,7 +448,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Canal />
 
       <group ref={raft}>
-        <Clickable onClick={castOff} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || castOff()} disabled={busy || over} hoverScale={1.03}>
           <Raft moving={crossing} dir={state.raft === 'R' ? 1 : -1} />
           {/*
             Bigger invisible hit box; anyone standing on the raft is picked before it. It reaches over the whole sweep
@@ -518,7 +523,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           disabled={busy || over}
           showLabel={!over}
           hinted={!busy && !over && hinted.includes(p) && !loaded.includes(p)}
-          onClick={() => toggle(p)}
+          onClick={(tap) => toggle(p, tap)}
           spread={spread}
           taps={labelTaps}
           register={(o) => (figures.current[p] = o ?? undefined)}
@@ -559,7 +564,7 @@ interface ActorProps {
   showLabel: boolean;
   /** Hint points at this person: their name label wears the hint's gold band. */
   hinted: boolean;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
   spread: LabelSpread;
   taps: LabelTaps<Person>;
   register(o: THREE.Object3D | null): void;

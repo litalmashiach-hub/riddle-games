@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Wolf, groundHeight, toon, type Mood, useRefusal, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -151,8 +151,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false });
 
   const nope = useRefusal();
-  const toggle = (a: Item) => {
+  const seatTaps = useSeatTaps<Item>();
+  const toggle = (a: Item, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a figure: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(a, loaded === a, tap)) return;
     if (state[a] !== state.farmer) {
       sfx.denied();
       const at = slot(a, state[a]);
@@ -164,6 +167,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setLoaded(null);
     } else {
       sfx.hop();
+      seatTaps.seated(a, tap);
       setLoaded(a);
     }
   };
@@ -183,7 +187,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Farmyard />
 
       <group ref={boat}>
-        <Clickable onClick={row} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || row()} disabled={busy || over} hoverScale={1.03}>
           <group raycast={boatHits}>
             <Boat rowing={rowing}>
               <FarmerInBoat side={state.farmer} rowing={rowing} won={won && !busy} />
@@ -235,7 +240,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           boat={boat}
           phase={phase}
           bites={bites}
-          onClick={() => toggle(a)}
+          onClick={(tap) => toggle(a, tap)}
         />
       ))}
       {danger && <FailGag danger={danger} phase={phase} bits={bits} />}
@@ -291,7 +296,7 @@ interface ActorProps {
   boat: RefObject<THREE.Group | null>;
   phase: FailPhase | null;
   bites: number;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
 /** Where the eater ends its lunge, and the middle of the action. */

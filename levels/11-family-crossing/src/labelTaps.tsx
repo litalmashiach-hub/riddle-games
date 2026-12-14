@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { madeAt, type SceneTap } from '@riddle/fx';
 
 /**
  * Name labels that take taps, as level 5's do (see levels/05-bridge-and-torch/src/Scene.tsx; level 9 has the same file).
@@ -25,9 +26,9 @@ export interface LabelTaps<K extends string> {
   /**
    * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger, also of one drawn but
    * still switched off; off every label's drawing, the figure drawn under the finger, or else the owner of the label
-   * nearest the finger.
+   * nearest the finger. `at` is when the finger lifted (the event's time stamp), passed on with the pick.
    */
-  tap(id: K, x: number, y: number): void;
+  tap(id: K, x: number, y: number, at?: number): void;
   /**
    * For a touch at (x, y) that came to a label: the scene's canvas, if the touch is the scene's, or null if it is
    * the label's. The browser can move a touch that lands on the scene beside a label onto that label ("touch
@@ -39,7 +40,8 @@ export interface LabelTaps<K extends string> {
 
 export function useLabelTaps<K extends string>(
   ids: readonly K[],
-  pick: (id: K) => void,
+  /** `tap`: when and where the finger made the tap, for a tap (none for a press with no finger). */
+  pick: (id: K, tap?: SceneTap) => void,
   /** Each one's figure in the scene, for a touch on a pad that lands on a figure. */
   figures: { current: Partial<Record<K, THREE.Object3D>> },
 ): LabelTaps<K> {
@@ -115,7 +117,7 @@ export function useLabelTaps<K extends string>(
       press(id) {
         pickNow.current(id);
       },
-      tap(id, x, y) {
+      tap(id, x, y, at) {
         // The label that took the tap keeps it when the finger is on its drawing: where two labels overlap, it is
         // the one drawn on top, the one the player sees. But a label that has only just come back, or moved, since
         // the last frame is no aim yet: where its drawing lies over one that stood still, the player aimed at that
@@ -155,7 +157,7 @@ export function useLabelTaps<K extends string>(
           const { camera, gl } = getThree();
           best = figureAt(gl.domElement, camera, figures.current, x, y) ?? best;
         }
-        pickNow.current(best);
+        pickNow.current(best, at === undefined ? undefined : { at, x, y });
       },
       scene(x, y) {
         // On a label's drawing, switched on or off, the finger aims at that label: `tap` sorts out which. A label
@@ -307,7 +309,7 @@ function handOn(press: PointerEvent, to: HTMLElement) {
 
 /** The same pointer event, to send on to another element at the same place on the screen. */
 function copyPointer(e: PointerEvent): PointerEvent {
-  return new PointerEvent(e.type, {
+  const copy = new PointerEvent(e.type, {
     bubbles: true,
     cancelable: true,
     composed: true,
@@ -324,6 +326,9 @@ function copyPointer(e: PointerEvent): PointerEvent {
     button: e.button,
     buttons: e.buttons,
   });
+  // When the finger made it, not when it was handed on: the scene times a quick second tap by it (seatTaps.ts in @riddle/fx).
+  Object.defineProperty(copy, 'timeStamp', { value: e.timeStamp });
+  return copy;
 }
 
 const BUTTON: CSSProperties = {
@@ -362,7 +367,7 @@ export function LabelButton<K extends string>({
   children: ReactNode;
 }) {
   // Where the finger came down on this label, and when it lifted (none yet while it is held).
-  const down = useRef<{ x: number; y: number; up: number | null } | null>(null);
+  const down = useRef<{ x: number; y: number; at: number; up: number | null } | null>(null);
   return (
     <button
       type="button"
@@ -385,11 +390,12 @@ export function LabelButton<K extends string>({
         }
         // Where the finger came down. The browser may move a tap's click towards the middle of the nearest
         // button ("touch adjustment"), so the click's own place is not where the finger was.
-        down.current = { x: ev.clientX, y: ev.clientY, up: null };
+        down.current = { x: ev.clientX, y: ev.clientY, at: madeAt(ev.nativeEvent), up: null };
       }}
       onPointerUp={(ev) => {
         ev.stopPropagation();
-        if (down.current) down.current.up = performance.now();
+        // The tap's moment is the lift, as for a tap on the scene (Clickable in @riddle/fx).
+        if (down.current) Object.assign(down.current, { up: performance.now(), at: madeAt(ev.nativeEvent) });
       }}
       // A touch that the browser took over (a scroll, a slide off): no click will follow, so it is forgotten.
       onPointerCancel={() => {
@@ -401,7 +407,7 @@ export function LabelButton<K extends string>({
         down.current = null;
         // A tap: its click comes right after the finger lifts, however long it was held. A touch that lifted long
         // ago and brought no click is stale, and its place is not used.
-        if (d && d.up != null && performance.now() - d.up < 1000) taps.tap(id, d.x, d.y);
+        if (d && d.up != null && performance.now() - d.up < 1000) taps.tap(id, d.x, d.y, d.at);
         // A click with no fresh touch before it (VoiceOver, a switch, a key) is a press of this label.
         else if (ev.detail === 0) taps.press(id);
         // A tap's click with no finger down on this label: the browser moved a touch on the scene nearby onto
