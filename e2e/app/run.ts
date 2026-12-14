@@ -579,6 +579,49 @@ async function main() {
     saveCloseLog();
     return res;
   };
+  /**
+   * TEST ONLY (C2zzr): --sound-away. Right after the touches of a move (its sound starting), the app goes to the
+   * background for 5 s and comes back by itself, with Music on. The move must land, the level must take the next tap,
+   * and the music and the sound engine are read before and after. At the winning move too: the win card and its
+   * stars must still come.
+   */
+  const soundState = () =>
+    page
+      .evaluate(() => {
+        const w = window as any;
+        const s = w.__riddle?.getState?.();
+        const m = w.__music;
+        let settings = null;
+        try { settings = JSON.parse(localStorage.getItem('riddle-games:settings:v1') || '{}'); } catch {}
+        return { moves: s?.moves?.length ?? null, kind: s?.status?.kind ?? null, busy: s?.busy ?? null, music: m ? { playing: m.playing, ticking: m.ticking, engine: m.musicEngine?.ctx?.state ?? null } : null, visible: document.visibilityState, sound: settings?.sound ?? null, musicOn: settings?.music ?? null };
+      })
+      .catch((e: unknown) => ({ error: String(e).slice(0, 200) }));
+  const soundAwayLog: any[] = [];
+  const soundAway = async (level: LevelCase, i: number, when: string) => {
+    const rec: Record<string, any> = { level: level.number, move: i + 1, when, faults: [] as string[] };
+    soundAwayLog.push(rec);
+    try {
+      rec.before = await soundState();
+      const t = Date.now();
+      if (backend instanceof AppiumBackend) await backend.background(5);
+      await sleep(1500);
+      if (backend instanceof AppiumBackend) await backend.toWebview();
+      rec.awaySeconds = (Date.now() - t) / 1000;
+      rec.backAt1s = await soundState();
+      await sleep(4000);
+      rec.backAt5s = await soundState();
+      const a = rec.backAt5s as any;
+      if (a.moves !== null && a.moves < i + 1) rec.faults.push(`the move did not land: ${a.moves} moves after the return, wanted ${i + 1}`);
+      if (a.busy === true) rec.faults.push('the level was still busy 5 s after the return');
+      if (when === 'mid' && a.kind !== 'playing') rec.faults.push(`level is ${a.kind} after the return`);
+      log(`L${nn(level.number)}: sound-away (${when}, move ${i + 1}): before ${JSON.stringify(rec.before)}; 1 s after ${JSON.stringify(rec.backAt1s)}; 5 s after ${JSON.stringify(rec.backAt5s)}${rec.faults.length ? '; FAULT: ' + rec.faults.join(' | ') : '; all well'}`);
+      rec.shot = await look(level.number, `sound-away-${when}-back`);
+    } catch (e) {
+      rec.error = String(e instanceof Error ? e.message : e).slice(0, 600);
+      log(`L${nn(level.number)}: sound-away (${when}) stopped: ${rec.error}`);
+    }
+    writeFileSync(join(out, 'sound-away.json'), JSON.stringify(soundAwayLog, null, 1));
+  };
   /** TEST ONLY (YHsV8): after `made` moves by taps, (a) the page process ended in the foreground, then (b) with the app in the background. */
   const killMid = async (level: LevelCase, made: number, taps: AppTaps, r: LevelResult) => {
     const res: Record<string, any> = { made, faults: [] as string[] };
@@ -909,6 +952,7 @@ async function main() {
               const before = await taps.snapshot();
               if (before.moves.length !== i) throw new TapFault('wrong-move', i + 1, `${before.moves.length} moves made before step ${i + 1}`);
               await player.move(taps, move, before.state, i);
+              if (args['sound-away'] && (i === midStepOf(level) || i === level.moves.length - 1)) await soundAway(level, i, i === level.moves.length - 1 ? 'winning' : 'mid');
               try {
                 await page.waitForFunction((n) => (window as any).__riddle.getState().moves.length >= n, i + 1, { timeout: 30_000 });
               } catch {
