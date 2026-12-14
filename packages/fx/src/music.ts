@@ -14,6 +14,9 @@ export { MusicPlayer } from './music/player';
  */
 let player: MusicPlayer | null = null;
 
+/** Runs the player's work so that a sound engine that throws stops nothing else: a switch, a touch, a return. */
+const safely = soundSafe((work: () => void) => work());
+
 /**
  * Call once at start, after startSoundLife. Safe to call again, and where there is no sound engine at all.
  * `expose` hands the player to the page's tests as `window.__music` (the website's `?debug` only).
@@ -46,15 +49,16 @@ export function startMusic(expose = false) {
     // Shift, Control, Alt and Meta alone don't count as the player's act: a browser starts no sound for them.
     if (e instanceof KeyboardEvent && ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
     for (const type of FIRST) window.removeEventListener(type, first, true);
-    p.unlock();
+    safely(() => p.unlock());
   };
   const FIRST = ['pointerdown', 'touchend', 'keydown'];
   for (const type of FIRST) window.addEventListener(type, first, { capture: true, passive: true });
 
+  // A switch is saved after its listeners have run (settings.ts): a sound engine that throws here must not stop it.
   useSettings.subscribe((now, before) => {
-    if (now.sound !== before.sound || now.music !== before.music) p.update();
+    if (now.sound !== before.sound || now.music !== before.music) safely(() => p.update());
   });
-  document.addEventListener('visibilitychange', () => p.update());
+  document.addEventListener('visibilitychange', () => safely(() => p.update()));
   onSoundStart(soundSafe((node: AudioScheduledSourceNode) => p.heardSound(node)));
   onSoundCut(soundSafe((ctx?: BaseAudioContext) => p.soundCut(ctx)));
   if (expose) (window as unknown as { __music: MusicPlayer }).__music = p;

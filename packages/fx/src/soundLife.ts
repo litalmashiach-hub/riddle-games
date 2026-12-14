@@ -77,7 +77,11 @@ function wake(c: AudioContext) {
   const state = stateOf(c);
   if (state === 'running' || state === 'closed') return;
   wakingUntil.set(c, performance.now() + WAKE_MS);
-  void c.resume().catch(() => {});
+  try {
+    void c.resume().catch(() => {});
+  } catch {
+    // An engine that can't even be asked stays silent; the return, the touch and the game go on.
+  }
 }
 
 function unheard(c: BaseAudioContext) {

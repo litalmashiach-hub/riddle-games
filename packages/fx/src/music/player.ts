@@ -202,7 +202,13 @@ export class MusicPlayer {
         engine.stop(CUT_FADE_S);
       }
     } catch {
-      // The sound engine refused a note: this turn plays nothing more, and the next turn tries again.
+      // The sound engine refused a note: this run of the music ends here, so that no bar is planned twice, and the
+      // next turn starts it again.
+      try {
+        if (engine.playing) engine.stop();
+      } catch {
+        // Nothing more to stop.
+      }
     }
     this.timer = this.deps.setTimer(this.tick, TICK_MS);
   };
