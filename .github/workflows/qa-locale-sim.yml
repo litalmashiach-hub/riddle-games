@@ -1,0 +1,71 @@
+name: QA launch version under other languages and regions (test only, 8Z2ug)
+
+# TEST ONLY, never for merging. Branch test/locale-sim-8Z2ug: the launch version 7b571d7, unchanged but for the web
+# inspector switched on (so the test can press the game's buttons), built as the iPhone app for the simulator, then
+# played under five device languages and regions (.github/qa/locale-sim.sh). Results go to the branch
+# test/locale-sim-8Z2ug-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/locale-sim-8Z2ug']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7b571d7110b924a71bb8b5a7033e5c60923e2634
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build as the iPhone app
+        run: |
+          set -eo pipefail
+          git log -1 --format='%H %s'
+          pnpm build:app
+          pnpm --filter @riddle/mobile exec cap sync ios
+          python3 -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c.setdefault("ios",{})["webContentsDebuggingEnabled"]=True; json.dump(c,open(p,"w"),indent=1); print(json.dumps(c))' apps/mobile/ios/App/App/capacitor.config.json
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 5
+          tar -C build/ios/Build/Products/Release-iphonesimulator -czf app.tgz App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+          retention-days: 3
+
+  play:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Tools
+        run: |
+          brew install ios-webkit-debug-proxy || true
+          mkdir -p a && tar -C a -xzf app.tgz
+      - name: Play under five languages and regions
+        timeout-minutes: 105
+        run: .github/qa/locale-sim.sh a/App.app "$RUNNER_TEMP/out/iphone-16e" "iPhone 16e"
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out" || exit 0
+          git init -q -b main . && git add -A
+          git -c user.name=qa -c user.email=qa@example.invalid commit -qm "locale-sim results ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/locale-sim-8Z2ug-out
