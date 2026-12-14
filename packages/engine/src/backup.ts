@@ -30,12 +30,22 @@ export function setBackup(b: Backup | null): void {
   backup = b;
 }
 
+/**
+ * Entries that localStorage refused to take (a full device: WebKit throws QuotaExceededError), held on the page so that
+ * the game reads what it last saved, or what the start put back from the second copy, and not an older entry or none.
+ * Without this, a start that could not put the copy's stars back into a full localStorage showed none, and the next
+ * save wrote that lesser progress over the copy's stars.
+ */
+const held = new Map<StoredKey, string>();
+
 /** Writes an entry to localStorage, and to the second copy when there is one. */
 export function writeStored(key: StoredKey, value: string): void {
   try {
     localStorage.setItem(key, value);
+    held.delete(key);
   } catch {
-    /* private mode or blocked storage: the second copy below still keeps it */
+    /* private mode or a full device: the page holds it for this visit, and the second copy below still keeps it */
+    held.set(key, value);
   }
   try {
     backup?.set(key, value);
@@ -44,8 +54,10 @@ export function writeStored(key: StoredKey, value: string): void {
   }
 }
 
-/** Reads an entry from localStorage. The game reads only this; the second copy is read back once, at start. */
+/** Reads an entry: one that localStorage refused this visit from the page (`held`), else from localStorage. The game reads only this; the second copy is read back once, at start. */
 export function readStored(key: StoredKey): string | null {
+  const kept = held.get(key);
+  if (kept !== undefined) return kept;
   try {
     return localStorage.getItem(key);
   } catch {
@@ -98,7 +110,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
       }
       if (local === null) {
         if (kept !== null) {
-          sides.local.setItem(key, kept);
+          putLocal(sides, key, kept);
           restored.push(key);
         }
       } else if (kept === null) {
@@ -106,7 +118,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
       } else if (kept !== local) {
         const text = key === 'riddle-games:progress:v1' ? mergeProgressText(local, kept) : newerStoredText(key, local, kept, sides.copyMayWin?.() ?? true);
         if (text !== local) {
-          sides.local.setItem(key, text);
+          putLocal(sides, key, text);
           restored.push(key);
         }
         if (text !== kept) await sides.set(key, text);
@@ -116,6 +128,16 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
     }
   }
   return restored;
+}
+
+/** Puts an entry back into localStorage at start; on a full device the page holds it, as `writeStored` does. */
+function putLocal(sides: RestoreSides, key: StoredKey, text: string) {
+  try {
+    sides.local.setItem(key, text);
+    held.delete(key);
+  } catch {
+    held.set(key, text);
+  }
 }
 
 type ProgressLike = { stars: Record<string, number>; guidesSeen?: unknown; firstWin?: unknown; ratingAsked?: unknown; [k: string]: unknown };
