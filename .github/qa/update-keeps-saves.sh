@@ -6,9 +6,13 @@
 #   normal       play, close >= 1.5 s after the last save, update, go on in 1.1 (the KeVhs test)
 #   fastmove     play, then one more move and the app ended within a second of it, update
 #   fastsetting  play, then Music turned off and the app ended within a second of it, update
-# Usage: update-keeps-saves.sh <1.0 App.app> <1.1 App.app> <out dir> <device name prefix>
+#   lagged       play 1.0 calmly, then set the web view's storage one save behind the app's copy (stars, settings
+#                and level each), as when iOS ends the app within ~255 ms of a save, update, check the copy's values win
+#   control      the same "lagged" trial with the first update before #313 (A11OLD), which should lose them
+# Usage: update-keeps-saves.sh <1.0 App.app> <1.1 App.app> <out dir> <device name prefix> [<1.1 before #313 App.app>]
+# TRIALS (env) picks trials, default "normal fastmove fastsetting".
 set -uo pipefail
-A10="$1"; A11="$2"; OUT="$3"; WANT="$4"
+A10="$1"; A11="$2"; OUT="$3"; WANT="$4"; A11OLD="${5:-}"; TRIALS="${TRIALS:-normal fastmove fastsetting}"
 QA="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
 log() { echo "== $*" | tee -a "$OUT/log.txt"; }
@@ -105,6 +109,7 @@ update11() {
   step load 120; step read 60; step look 60
 }
 
+if [[ " $TRIALS " == *" normal "* ]]; then
 T=normal
 log "TRIAL normal: play 1.0, close calmly, update, go on in 1.1"
 fresh10
@@ -122,7 +127,8 @@ log "[$T] Stars on the map and the settings screen in 1.1"
 step toMap 120; shot e1-v11-map
 step toAbout 120; shot e2-v11-settings
 quit; show "end"
-
+fi
+if [[ " $TRIALS " == *" fastmove "* ]]; then
 T=fastmove
 log "TRIAL fastmove: play 1.0, one more move and the app ended within a second, update"
 fresh10
@@ -133,7 +139,8 @@ update11
 step toMap 120; shot e1-v11-map
 step toAbout 120; shot e2-v11-settings
 quit; show "end"
-
+fi
+if [[ " $TRIALS " == *" fastsetting "* ]]; then
 T=fastsetting
 log "TRIAL fastsetting: play 1.0, Music turned off and the app ended within a second, update"
 fresh10
@@ -144,7 +151,50 @@ update11
 step toAbout 120; shot e2-v11-settings
 step toMap 120; shot e1-v11-map
 quit; show "end"
+fi
 
+behind() { # puts the web view's storage one save behind the app's copy, with the app ended
+  local D; D=$(data)
+  python3 - "$D" "$OUT/lag-before.json" <<'PY2' | tee -a "$OUT/log.txt"
+import glob,json,sqlite3,sys
+D,before=sys.argv[1:3]
+old=json.load(open(before))["ok"]["stored"]          # the stores after the second move, a calm save earlier
+files=glob.glob(f"{D}/Library/WebKit/**/localstorage.sqlite3",recursive=True)
+for f in files:
+  c=sqlite3.connect(f)
+  cur={k:(v.decode("utf-16-le") if isinstance(v,bytes) else v) for k,v in c.execute("select key,value from ItemTable")}
+  p=json.loads(cur["riddle-games:progress:v1"]); p["stars"]={}            # the win not yet written
+  s=json.loads(cur["riddle-games:settings:v1"]); s["music"]=True          # Music off not yet written
+  new={"riddle-games:progress:v1":json.dumps(p,separators=(",",":")),
+       "riddle-games:settings:v1":json.dumps(s,separators=(",",":")),
+       "riddle-games:level:v1":old["level"]}                              # the third move not yet written
+  for k,v in new.items(): c.execute("update ItemTable set value=? where key=?",(v.encode("utf-16-le"),k))
+  c.commit(); c.execute("pragma wal_checkpoint(TRUNCATE)"); c.close()
+  print("web storage set one save behind in", f[len(D)+1:], json.dumps(new))
+PY2
+}
+lagtrial() { # lagtrial <1.1 app>
+  local APP="$1"
+  fresh10
+  step settings 240 && step winLevel1 400 && step halfLevel2 300 && cp "$OUT/step-$((N-1))-$T-halfLevel2.json" "$OUT/lag-before.json"
+  step oneMoreMove 240
+  quit; show "after playing 1.0 (3 stars, Music off, level 2 at 3 moves) and closing it calmly"
+  behind; show "web view storage set one save behind the copy"
+  A11_SAVE="$A11"; A11="$APP"; update11; A11="$A11_SAVE"
+  step toAbout 120; shot e2-v11-settings
+  step toMap 120; shot e1-v11-map
+  quit; show "end"
+}
+if [[ " $TRIALS " == *" lagged "* ]]; then
+T=lagged
+log "TRIAL lagged: 1.0 played, web storage one save behind its copy, then 1.1 with #313"
+lagtrial "$A11"
+fi
+if [[ " $TRIALS " == *" control "* ]] && [ -n "$A11OLD" ]; then
+T=control
+log "TRIAL control: the same, then 1.1 before #313 (expected to lose the last saves)"
+lagtrial "$A11OLD"
+fi
 [ -n "$IWDP" ] && kill "$IWDP" 2>/dev/null
 $S shutdown "$UDID" > /dev/null 2>&1
 log "done"

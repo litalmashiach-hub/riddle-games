@@ -4,7 +4,8 @@ name: QA update keeps saves, 1.0 then 1.1 installed over it (test only)
 # first update with #313 (67a2e73) as the iPhone app, each unchanged but for two test settings (web inspector on, so the test
 # can press the game's buttons; and 1.1 numbered 1.1 (2), as its App Store upload must be), then runs three trials (calm close; close within a second
 # of a move; close within a second of Music off), each installing 1.1 over a played 1.0, and checks the saves (.github/qa/update-keeps-saves.sh).
-# Results go to the branches test/update-keeps-saves-SkFQX-out-<device>. No signing, no secrets.
+# Second run: trials fastmove, lagged, control (1.1 before #313, c82a9df). Results go to the branches
+# test/update-keeps-saves-SkFQX-out2-<device> (first run: -out-<device>). No signing, no secrets.
 
 on:
   push:
@@ -25,6 +26,9 @@ jobs:
             numbers: ''
           - name: v11
             ref: 67a2e73ead27067e31fd51ef422343cf45d42cb2
+            numbers: 'APP_VERSION=1.1 APP_BUILD=2'
+          - name: v11old
+            ref: c82a9df95d4dc55c3bb2ee4e88f986645a60dcd0
             numbers: 'APP_VERSION=1.1 APP_BUILD=2'
     steps:
       - uses: actions/checkout@v4
@@ -78,14 +82,16 @@ jobs:
         run: |
           brew install ios-webkit-debug-proxy || true
           which ios_webkit_debug_proxy || true
-          mkdir -p a10 a11 && tar -C a10 -xzf app-v10.tgz && tar -C a11 -xzf app-v11.tgz
+          mkdir -p a10 a11 a11old && tar -C a10 -xzf app-v10.tgz && tar -C a11 -xzf app-v11.tgz && tar -C a11old -xzf app-v11old.tgz
       - name: Install 1.0, play, install 1.1 over it
         timeout-minutes: 90
-        run: .github/qa/update-keeps-saves.sh a10/App.app a11/App.app "$RUNNER_TEMP/out/${{ matrix.slug }}" "${{ matrix.device }}"
+        env:
+          TRIALS: 'fastmove lagged control'
+        run: .github/qa/update-keeps-saves.sh a10/App.app a11/App.app "$RUNNER_TEMP/out/${{ matrix.slug }}" "${{ matrix.device }}" a11old/App.app
       - name: Keep the results on the results branch
         if: always()
         run: |
           cd "$RUNNER_TEMP/out" || exit 0
           git init -q -b main . && git add -A
           git -c user.name=qa -c user.email=qa@example.invalid commit -qm "update-keeps-saves results ${{ matrix.device }} ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/update-keeps-saves-SkFQX-out-${{ matrix.slug }}
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/test/update-keeps-saves-SkFQX-out2-${{ matrix.slug }}

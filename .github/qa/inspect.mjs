@@ -29,7 +29,15 @@ ws.onmessage = (ev) => {
 };
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('websocket error')); });
 await sleep(1500);
-function evaluate(expression) {
+// The page target can be announced a moment after the socket opens; until then WebKit answers
+// "'Runtime' domain was not found". Retry such answers for up to 15 s.
+async function evaluate(expression) {
+  for (let i = 0; ; i++) {
+    try { return await evaluateOnce(expression); }
+    catch (e) { if (i >= 15 || !/domain was not found/.test(String(e))) throw e; await sleep(1000); }
+  }
+}
+function evaluateOnce(expression) {
   const id = nextId++;
   const msg = { id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } };
   ws.send(JSON.stringify(targetId ? { id: nextId++, method: 'Target.sendMessageToTarget', params: { targetId, message: JSON.stringify(msg) } } : msg));
