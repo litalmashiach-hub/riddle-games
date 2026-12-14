@@ -125,18 +125,22 @@ export function setBackup(b: Backup | null): void {
 }
 
 /**
+ * Entries that localStorage refused to take (a full device: WebKit throws QuotaExceededError), held on the page so that
+ * the game reads what it last saved, or what the start put back from the second copy, and not an older entry or none.
+ * Without this, a start that could not put the copy's stars back into a full localStorage showed none, and the next
+ * save wrote that lesser progress over the copy's stars. An entry is held as it was meant for localStorage, marks
+ * and all, so that the start's read of the copy (`reconcileStored`) settles it as it would the stored one.
+ */
+const held = new Map<StoredKey, string>();
+
+/**
  * Called once at the app's start, before the first screen and before any save: from now on, a save of an entry
  * goes to the copy only once the copy of that entry has been read back (`reconcileStored`). So a start that
  * stops waiting for a slow read never writes over the copy with less than it holds.
  */
 export function holdBackupUntilRead(local: { getItem(key: string): string | null } = localStorage): void {
   for (const key of STORED_KEYS) unread.add(key);
-  let progress: string | null = null;
-  try {
-    progress = local.getItem(PROGRESS_KEY);
-  } catch {
-    /* blocked storage counts as missing */
-  }
+  const progress = readLocal(local, PROGRESS_KEY);
   replaceProgressOnRead = progress !== null && hasMark(progress, REPLACE_MARK);
   mergeProgressOnRead = !replaceProgressOnRead && (progress === null || hasMark(progress, MERGE_MARK));
   // A mark kept from before a quit keeps its name, so that the read can tell whether it was settled already.
@@ -158,11 +162,11 @@ export function endHoldWithoutCopy(local: { getItem(key: string): string | null;
   replaceProgressOnRead = false;
   progressMarkId = null;
   try {
-    const progress = local.getItem(PROGRESS_KEY);
-    if (progress !== null && hasAnyMark(progress)) local.setItem(PROGRESS_KEY, withoutMarks(progress));
+    const progress = readLocal(local, PROGRESS_KEY);
+    if (progress !== null && hasAnyMark(progress)) putLocal(local, PROGRESS_KEY, withoutMarks(progress));
     for (const key of [SETTINGS_KEY, LEVEL_KEY]) {
-      const text = local.getItem(key);
-      if (text && hasMark(text, LEVEL_HELD_MARK)) local.setItem(key, newerStoredText(key, text, null));
+      const text = readLocal(local, key);
+      if (text && hasMark(text, LEVEL_HELD_MARK)) putLocal(local, key, newerStoredText(key, text, null));
     }
   } catch {
     /* ignore */
@@ -208,8 +212,10 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
   }
   try {
     localStorage.setItem(key, text);
+    held.delete(key);
   } catch {
-    /* private mode or blocked storage: the second copy below still keeps it */
+    /* private mode or a full device: the page holds it for this visit, and the second copy below still keeps it */
+    held.set(key, text);
   }
   if (unread.has(key)) return;
   try {
@@ -219,8 +225,10 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
   }
 }
 
-/** Reads an entry from localStorage. The game reads only this; the second copy is read back once, at start. */
+/** Reads an entry: one that localStorage refused this visit from the page (`held`), else from localStorage. The game reads only this; the second copy is read back once, at start. */
 export function readStored(key: StoredKey): string | null {
+  const kept = held.get(key);
+  if (kept !== undefined) return kept;
   try {
     return localStorage.getItem(key);
   } catch {
@@ -290,12 +298,9 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
       }
       try {
         // Read after the wait, so that a save the game made meanwhile is the one compared and copied.
-        let local: string | null = null;
-        try {
-          local = sides.local.getItem(key);
-        } catch {
-          /* blocked storage counts as missing */
-        }
+        // An entry localStorage refused this visit (a full device) is the one the game has: compared with the copy
+        // in place of the older one localStorage kept, so that a save made while the read was out isn't dropped.
+        const local = readLocal(sides.local, key);
         let next = local;
         if (local === null) {
           if (kept !== null) {
@@ -308,7 +313,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
           next = newerStoredText(key, local, kept);
         }
         if (next !== local && next !== null) {
-          sides.local.setItem(key, next);
+          putLocal(sides.local, key, next);
           changes++;
         }
         // From here on, saves of this entry go to the copy too.
@@ -327,7 +332,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
             // run, so that the next start keeps them over the copy, as it would have before this read.
             if (local !== null && next !== local && key !== PROGRESS_KEY && hasMark(local, LEVEL_HELD_MARK)) {
               unread.add(key);
-              if (sides.local.getItem(key) === next) sides.local.setItem(key, local);
+              if (readLocal(sides.local, key) === next) putLocal(sides.local, key, local);
             }
             throw e;
           }
@@ -338,6 +343,27 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
     }),
   );
   return restored;
+}
+
+/** Reads an entry at start: one that localStorage refused this visit from the page (`held`), else from `local`. */
+function readLocal(local: { getItem(key: string): string | null }, key: StoredKey): string | null {
+  const kept = held.get(key);
+  if (kept !== undefined) return kept;
+  try {
+    return local.getItem(key);
+  } catch {
+    return null; /* blocked storage counts as missing */
+  }
+}
+
+/** Puts an entry into localStorage at start; on a full device the page holds it, as `writeStored` does. */
+function putLocal(local: { setItem(key: string, value: string): void }, key: StoredKey, text: string): void {
+  try {
+    local.setItem(key, text);
+    held.delete(key);
+  } catch {
+    held.set(key, text);
+  }
 }
 
 /**
@@ -380,7 +406,7 @@ export function newerLevelSaveText(local: string, kept: string | null): string {
 /** True when an entry is missing from localStorage, so that the start must first ask the second copy. */
 export function anyStoredMissing(local: { getItem(key: string): string | null } = localStorage): boolean {
   try {
-    return STORED_KEYS.some((k) => local.getItem(k) === null);
+    return STORED_KEYS.some((k) => readLocal(local, k) === null);
   } catch {
     return true;
   }
@@ -457,7 +483,7 @@ function withSettledFrom(text: string, stored: string | null): string {
 
 function readStoredQuietly(key: StoredKey): string | null {
   try {
-    return localStorage.getItem(key);
+    return readLocal(localStorage, key);
   } catch {
     return null;
   }
