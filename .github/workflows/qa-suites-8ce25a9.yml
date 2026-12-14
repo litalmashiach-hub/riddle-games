@@ -1,0 +1,55 @@
+# TEST ONLY: the final check's browser suites on 8ce25a9, spread over GitHub's machines.
+name: qa-suites-8ce25a9
+on:
+  push:
+    branches: [test/suites-8ce25a9-QtRuM]
+concurrency:
+  group: qa-suites-8ce25a9
+  cancel-in-progress: false
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: pt, project: iphone-small-landscape, shard: 1/6, art: pt-667-1of6 }
+          - { kind: pt, project: iphone-small-landscape, shard: 2/6, art: pt-667-2of6 }
+          - { kind: pt, project: iphone-small-landscape, shard: 3/6, art: pt-667-3of6 }
+          - { kind: pt, project: iphone-small-landscape, shard: 4/6, art: pt-667-4of6 }
+          - { kind: pt, project: iphone-small-landscape, shard: 5/6, art: pt-667-5of6 }
+          - { kind: pt, project: iphone-small-landscape, shard: 6/6, art: pt-667-6of6 }
+          - { kind: taps, project: iphone-landscape, shard: 1/2, art: taps-852-1of2 }
+          - { kind: taps, project: iphone-landscape, shard: 2/2, art: taps-852-2of2 }
+          - { kind: taps, project: iphone-small-landscape, shard: 1/2, art: taps-667-1of2 }
+          - { kind: taps, project: iphone-small-landscape, shard: 2/2, art: taps-667-2of2 }
+    name: ${{ matrix.art }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm build:app
+      - name: Run
+        env:
+          KIND: ${{ matrix.kind }}
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [ "$KIND" = pt ]; then CFG=e2e/playwright.config.ts; else CFG=e2e/taps/playwright.config.ts; fi
+          pnpm exec playwright test --config "$CFG" --project="$PROJECT" --shard="$SHARD" --trace off
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.art }}
+          path: |
+            playwright-report/results.json
+            playwright-report/taps/results.json
+            test-results/
+          retention-days: 14
