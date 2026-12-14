@@ -191,7 +191,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Cavern ref={water} low={low} won={won && settled} danger={danger && settled ? (sign(danger) as -1 | 1) : 0} />
 
       <group ref={barge}>
-        <Clickable onClick={sail} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || sail()} disabled={busy || over} hoverScale={1.03}>
           <group raycast={bargeHits}>
             <Barge sailing={sailing} />
           </group>

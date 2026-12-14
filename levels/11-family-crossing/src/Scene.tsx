@@ -448,7 +448,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Canal />
 
       <group ref={raft}>
-        <Clickable onClick={castOff} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || castOff()} disabled={busy || over} hoverScale={1.03}>
           <Raft moving={crossing} dir={state.raft === 'R' ? 1 : -1} />
           {/*
             Bigger invisible hit box; anyone standing on the raft is picked before it. It reaches over the whole sweep

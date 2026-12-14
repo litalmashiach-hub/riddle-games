@@ -84,6 +84,30 @@ describe('a quick second tap on a figure that has just boarded', () => {
   });
 });
 
+describe('a quick second tap that lands on the boat behind a figure that has just hopped in', () => {
+  it('is let go at 80, 200 and 400 ms: the boat does not set off with the figure', () => {
+    const taps = new SeatTaps<string>();
+    taps.seated('guardian', tap(1000));
+    for (const gap of [80, 200, 400]) expect(taps.onBoat(tap(1000 + gap))).toBe(true);
+  });
+
+  it('sets off once the seating tap is about half a second old, or from somewhere else, as a calm tap', () => {
+    const taps = new SeatTaps<string>();
+    taps.seated('guardian', tap(1000));
+    expect(taps.onBoat(tap(1000 + SEAT_SETTLE_MS))).toBe(false);
+    expect(taps.onBoat({ at: 1100, x: 400, y: 120 })).toBe(false);
+  });
+
+  it('sets off from a press with no finger, before any seating, or after a seating with no finger', () => {
+    const taps = new SeatTaps<string>();
+    expect(taps.onBoat(tap(1000))).toBe(false);
+    taps.seated('guardian', tap(1000));
+    expect(taps.onBoat()).toBe(false);
+    taps.seated('explorer');
+    expect(taps.onBoat(tap(performance.now()))).toBe(false);
+  });
+});
+
 describe("an event's own time", () => {
   it('is its time stamp on the page clock', () => {
     expect(madeAt({ timeStamp: 1234.5 }, 2000)).toBe(1234.5);

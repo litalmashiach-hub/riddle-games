@@ -126,7 +126,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <SkyIslands />
 
       <group ref={balloon}>
-        <Clickable onClick={fly} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the balloon behind a bird that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || fly()} disabled={busy || over} hoverScale={1.03}>
           <group scale={BALLOON_SCALE} raycast={balloonHits}>
             <Balloon burning={flying || (won && !busy)} />
           </group>

@@ -13,8 +13,9 @@ import { PRESS_SLOP } from './pressOnLift';
  *
  * So the second touch of a fast double tap is let go: a tap on a figure that comes less than SEAT_SETTLE_MS after
  * a tap that seated a figure, if it would take that same figure back out, or if it lands where that tap landed
- * (within PRESS_SLOP) on another figure. It is the same touch again. A later tap acts as before, and so does a
- * quick tap on another figure somewhere else (a player seating two riders briskly).
+ * (within PRESS_SLOP) on another figure, or on the boat (which would set off at once, the figure having hopped
+ * out from under the finger). It is the same touch again. A later tap acts as before, and so does a quick tap on
+ * another figure somewhere else (a player seating two riders briskly).
  *
  * Time is when the finger made the tap (the event's own time stamp), not when the game got round to it: a busy
  * phone, or the held-tap queue (heldTaps.tsx), can hand the second tap over well after half a second, and it
@@ -66,7 +67,23 @@ export class SeatTaps<K> {
     const since = Math.abs(tap.at - last.at);
     if (since >= SEAT_SETTLE_MS) return false;
     if (who === last.who) return seated;
-    return !!last.tap && Math.hypot(tap.x - last.tap.x, tap.y - last.tap.y) <= PRESS_SLOP;
+    return this.where(tap);
+  }
+
+  /**
+   * Whether a tap on the boat itself is the second touch of the double tap that seated a figure, and is let go.
+   * The figure hops out from under the finger, and the second touch lands on the boat behind it, which would send
+   * the boat off at once. A press with no finger is meant, and never let go; a calm tap on the boat sets off.
+   */
+  onBoat(tap?: SceneTap): boolean {
+    const last = this.last;
+    return !!last && !!tap && Math.abs(tap.at - last.at) < SEAT_SETTLE_MS && this.where(tap);
+  }
+
+  /** Whether a tap lands where the seating tap landed. */
+  private where(tap: SceneTap): boolean {
+    const t = this.last?.tap;
+    return !!t && Math.hypot(tap.x - t.x, tap.y - t.y) <= PRESS_SLOP;
   }
 }
 
