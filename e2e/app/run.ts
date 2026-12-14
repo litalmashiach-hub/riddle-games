@@ -383,6 +383,9 @@ async function main() {
           // (at most three), and each one is written down: a card that needs a second touch is a finding.
           const CARD_MS = Number(args['card-seconds'] ?? 30) * 1000;
           const GO_LOOK = `() => { const b = Array.from(document.querySelectorAll('button')).find((x) => (x.textContent || '').trim() === "Let's go!"); if (!b) return { there: false, touches: (window.__appTouches || []).slice(-3) }; const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { there: true, box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], screen: [innerWidth, innerHeight], onTop: top ? top.tagName + (top === b || b.contains(top) ? ' (the button)' : ' (NOT the button: ' + String(top.className).slice(0, 60) + ')') : 'nothing', disabled: b.disabled, touches: (window.__appTouches || []).slice(-3), now: Date.now() }; }`;
+          // TEST ONLY (QtRuM): every press, lift, cancel and click the page got since the touch, so a touch on
+          // "Let's go!" that did nothing shows whether the system cancelled it.
+          const GO_EVENTS = (since: number) => `() => (window.__appEvents || []).filter((e) => e.t >= ${since} && /^(pointer(down|up|cancel)|click|touch(start|end|cancel))$/.test(e.type)).map((e) => e.type + '@' + (e.t - ${since}) + ':' + e.on + '(' + e.x + ',' + e.y + ')').join(' ')`;
           let closed = false;
           for (let n = 1; n <= 3 && !closed; n++) {
             log(`L${nn(level.number)}: before touch ${n} on "Let's go!": ${JSON.stringify(await backend.exec(GO_LOOK).catch((e) => String(e)))}`);
@@ -394,8 +397,10 @@ async function main() {
               closed = true;
               log(`L${nn(level.number)}: rules card closed ${((Date.now() - tapAt) / 1000).toFixed(1)} s after touch ${n}`);
               if (n > 1) r.error = `the rules card closed only at touch ${n} on "Let's go!"`;
+              log(`L${nn(level.number)}: page events after touch ${n} on "Let's go!": ${await backend.exec<string>(GO_EVENTS(tapAt - 300)).catch((e) => String(e))}`);
             } catch {
               log(`L${nn(level.number)}: rules card still up ${CARD_MS / 1000} s after touch ${n}: ${JSON.stringify(await backend.exec(GO_LOOK).catch((e) => String(e)))}`);
+              log(`L${nn(level.number)}: page events after touch ${n} on "Let's go!": ${await backend.exec<string>(GO_EVENTS(tapAt - 300)).catch((e) => String(e))}`);
               r.shots.push(await shot(`L${nn(level.number)}-card-still-up-${n}`));
             }
           }
