@@ -8,6 +8,11 @@ class GameViewController: CAPBridgeViewController {
     /// The launch screen's picture, kept on top of the web view until the game has drawn.
     private var launchCover: UIImageView?
     private var loadingWatch: NSKeyValueObservation?
+    /// Stands between the web view and Capacitor's own navigation handler (see `PageProcessWatch`). Kept here because
+    /// the web view holds its navigation delegate weakly.
+    private var pageWatch: PageProcessWatch?
+    /// How many times the game was loaded again from the start after its page's process ended before it had loaded.
+    private var freshStarts = 0
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -39,6 +44,24 @@ class GameViewController: CAPBridgeViewController {
         boldTextWatch = NotificationCenter.default.addObserver(
             forName: UIAccessibility.boldTextStatusDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.tellPageAboutBoldText() }
+        watchPageProcess(webView)
+    }
+
+    /// The page runs in a process of its own (WebKit's WebContent), which can end while the app goes on: WebKit
+    /// crashes, or iOS takes the memory back. Capacitor's handler then reloads the page, and the game comes back
+    /// with its saves, which live outside that process. But when the process ends before the page has loaded for
+    /// the first time, there is nothing to reload yet: WebKit's reload does nothing, and the player would be left
+    /// with an empty dark screen until they closed the app. In that case the game is loaded again from the start,
+    /// as at launch. At most three times, so that a page that can never start doesn't load over and over.
+    private func watchPageProcess(_ webView: WKWebView) {
+        guard pageWatch == nil, let capacitor = webView.navigationDelegate else { return }
+        let watch = PageProcessWatch(next: capacitor) { [weak self] webView in
+            guard let self = self, webView.backForwardList.currentItem == nil, self.freshStarts < 3 else { return }
+            self.freshStarts += 1
+            self.loadWebView()
+        }
+        pageWatch = watch
+        webView.navigationDelegate = watch
     }
 
     // MARK: Bold Text
@@ -149,7 +172,8 @@ class GameViewController: CAPBridgeViewController {
 
     /// What the page was last told, so that it is told again only when that changes.
     private var toldPage = WindowRoom.unmarked
-    private var pageWatch: NSKeyValueObservation?
+    /// Tells the page about the window again whenever it has loaded (again).
+    private var windowLoadWatch: NSKeyValueObservation?
 
     private struct WindowRoom: Equatable {
         var windowed: Bool
@@ -183,9 +207,9 @@ class GameViewController: CAPBridgeViewController {
     /// Tells the page about the window, when it has changed, or always with `again` (a page that has just loaded).
     private func tellPageAboutWindow(again: Bool = false) {
         guard let webView = webView else { return }
-        if pageWatch == nil {
+        if windowLoadWatch == nil {
             // A page that loads again (after WebKit's process was ended, say) starts with a plain <html>.
-            pageWatch = webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
+            windowLoadWatch = webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
                 guard !webView.isLoading else { return }
                 DispatchQueue.main.async { self?.tellPageAboutWindow(again: true) }
             }
@@ -223,4 +247,33 @@ class GameViewController: CAPBridgeViewController {
     // bars above and below; a resized window keeps the sideways shape. Info.plist says the same, and
     // apps/mobile/src/shellSettings.test.ts keeps the two in step. See docs/ios-app.md.
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
+}
+
+/// Hands every navigation callback on to Capacitor's own handler, unchanged. Only when the page's process has ended
+/// does it also run `afterProcessEnded`, once Capacitor has handled it (Capacitor resets its bridge and reloads).
+private final class PageProcessWatch: NSObject, WKNavigationDelegate {
+    /// Capacitor's handler. Held strongly here, as the web view holds its navigation delegate weakly.
+    private let next: WKNavigationDelegate
+    private let afterProcessEnded: (WKWebView) -> Void
+
+    init(next: WKNavigationDelegate, afterProcessEnded: @escaping (WKWebView) -> Void) {
+        self.next = next
+        self.afterProcessEnded = afterProcessEnded
+        super.init()
+    }
+
+    // WebKit asks which callbacks the delegate has when it is set: answer for Capacitor's handler too, and send it
+    // every callback this class doesn't have itself.
+    override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || next.responds(to: aSelector)
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        next.responds(to: aSelector) ? next : super.forwardingTarget(for: aSelector)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        next.webViewWebContentProcessDidTerminate?(webView)
+        afterProcessEnded(webView)
+    }
 }

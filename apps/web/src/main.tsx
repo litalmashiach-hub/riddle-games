@@ -36,7 +36,7 @@ const draw = () =>
 
 // In the app, progress lost from the web view's storage comes back from the app's own copy before the first
 // screen (backup.ts), or, if the copy is slow to answer, as soon as it does: settings here, stars in App.tsx.
-// On the website, and on a usual app start, this draws at once, as before.
+// On the website this draws at once, as before.
 onStoredRestored((key) => {
   if (key === 'riddle-games:settings:v1') reloadSettings();
 });
