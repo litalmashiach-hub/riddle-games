@@ -62,6 +62,8 @@ export APPIUM_HOME="$ROOT/e2e/app/.appium"
 APPIUMPID=$!
 for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
 
+# TEST ONLY (YHsV8): shouldTerminateApp off, so that ending a session (page-kill.ts renews it after each kill)
+# never ends the app: the first run of this kit did, and the new session then relaunched it.
 CAPS=$(python3 -c "
 import json
 print(json.dumps({
@@ -69,7 +71,8 @@ print(json.dumps({
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1800000,'appium:wdaConnectionTimeout':1800000,
  'appium:webviewConnectTimeout':120000,'appium:includeSafariInWebviews':False,'appium:autoWebview':False,
  'appium:nativeWebScreenshot':True,'appium:showXcodeLog':False,'appium:waitForIdleTimeout':0,'appium:skipLogCapture':True,
- 'appium:webviewConnectRetries':20,'appium:additionalWebviewBundleIds':['*'],'appium:forceAppLaunch':True
+ 'appium:webviewConnectRetries':20,'appium:additionalWebviewBundleIds':['*'],'appium:forceAppLaunch':True,
+ 'appium:shouldTerminateApp':False
 }))")
 ARGS=(--backend appium --device "$LABEL" --levels "$LEVELS" --out "$OUT" --caps "$CAPS" --bundle-id "$BUNDLE" --level-minutes 30 --udid "$UDID")
 [ "$ORIENT" != "-" ] && ARGS+=(--orientation "$ORIENT")

@@ -21,6 +21,8 @@ export interface KillRecord {
   at: string;
   appBefore: string;
   appAfter?: string;
+  /** The app process once the new Appium session was up: must still be appBefore. */
+  appAfterSession?: string;
   ended: string;
   /** Seconds after the kill (fg) or after the app was brought back (bg) when a new page process was first seen. */
   newPageProcess?: number | null;
@@ -107,6 +109,9 @@ export function pageKill(o: { backend: AppiumBackend; udid: string; bundleId: st
       const t = Date.now();
       await b.renew();
       rec.session = Math.round((Date.now() - t) / 100) / 10;
+      // The tool must not have restarted the app: then what is read next is a fresh start, not the page's own reload.
+      rec.appAfterSession = await procs('app');
+      if (rec.appAfterSession !== rec.appBefore) o.log(`page kill ${tag}: TOOL FAULT: the app process changed while the new Appium session started (${rec.appBefore} -> ${rec.appAfterSession}); what follows is a fresh start, not the reload`);
       const p = await b.exec<{ origin: number; fcp: number | null; href: string }>(
         "() => ({ origin: performance.timeOrigin, fcp: (performance.getEntriesByType('paint').find((e) => e.name === 'first-contentful-paint') || {}).startTime ?? null, href: location.href })",
       );
