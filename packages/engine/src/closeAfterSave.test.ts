@@ -5,6 +5,7 @@ import {
   STORED_KEYS,
   endHoldWithoutCopy,
   holdBackupUntilRead,
+  isHeldFromCopy,
   mergeProgressText,
   newerProgressText,
   newerStoredText,
@@ -289,6 +290,32 @@ describe('the first update\'s hold, with the copy winning', () => {
     local.setItem(SETTINGS, before);
     expect(await start(prefs)).toEqual([SETTINGS]);
     expect(local.getItem(SETTINGS)).toBe('{"quality":"high","sound":true,"music":true}');
+  });
+
+  it('a held save whose write to the copy fails at the read keeps its mark, and stays held, for the next start', async () => {
+    local.setItem(SETTINGS, '{"quality":"low","sound":true,"music":true}');
+    local.setItem(LEVEL, '');
+    const prefs = preferences({ [SETTINGS]: '{"quality":"low","sound":true,"music":true}', [LEVEL]: '{"moves":[1]}' });
+    holdBackupUntilRead(local);
+    writeStored(SETTINGS, '{"quality":"low","sound":false,"music":true}');
+    writeStored(LEVEL, '');
+    expect(local.getItem(LEVEL)).toBe(HELD_CLEARED);
+    const marked = { settings: local.getItem(SETTINGS), level: local.getItem(LEVEL) };
+    // The read answers, but the copy refuses every write.
+    await reconcileStored({ local, get: prefs.get, set: async () => Promise.reject(new Error('full')) });
+    expect(local.getItem(SETTINGS)).toBe(marked.settings);
+    expect(local.getItem(LEVEL)).toBe(marked.level);
+    expect(isHeldFromCopy(SETTINGS)).toBe(true);
+    expect(isHeldFromCopy(LEVEL)).toBe(true);
+    // A setting saved later in this run is held and marked too.
+    writeStored(SETTINGS, '{"quality":"high","sound":false,"music":true}');
+    expect(JSON.parse(local.getItem(SETTINGS)!)[SETTINGS_HELD_MARK]).toBe(true);
+    // The next start, with a copy that takes writes: the held saves win.
+    expect(await start(prefs)).toEqual([SETTINGS, LEVEL].sort());
+    expect(local.getItem(SETTINGS)).toBe('{"quality":"high","sound":false,"music":true}');
+    expect(prefs.data.get(SETTINGS)).toBe('{"quality":"high","sound":false,"music":true}');
+    expect(local.getItem(LEVEL)).toBe('');
+    expect(prefs.data.get(LEVEL)).toBe('');
   });
 
   it('the settings\' reader ignores the mark', async () => {

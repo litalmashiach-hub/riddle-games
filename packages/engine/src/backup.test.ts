@@ -234,7 +234,7 @@ describe('a read of the copy that is slow, or never answers', () => {
     recordStars(loadProgress(), 'c', 2);
     await settle();
     expect(first.data.get(PROGRESS)).toBe(OLD[PROGRESS]);
-    // The app is ended. At the next start localStorage has progress, so the start doesn't wait; the copy answers.
+    // The app is ended. At the next start the copy answers.
     endHoldWithoutCopy({ getItem: () => null, setItem: () => {} }); // only clears this module's run state, as a quit does
     setBackup(null);
     expect(anyStoredMissing(local)).toBe(true); // the settings are still missing from the web storage

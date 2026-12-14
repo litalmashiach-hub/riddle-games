@@ -318,7 +318,20 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
           progressMarkId = null;
         }
         if (next !== local) for (const l of [...listeners]) l(key);
-        if (next !== null && next !== kept) await sides.set(key, next);
+        if (next !== null && next !== kept) {
+          try {
+            await sides.set(key, next);
+          } catch (e) {
+            // A save held from the copy won over it, but the copy didn't take it: localStorage keeps its mark (unless
+            // the game saved this entry again meanwhile), and saves of the entry are held again for the rest of the
+            // run, so that the next start keeps them over the copy, as it would have before this read.
+            if (local !== null && next !== local && key !== PROGRESS_KEY && hasMark(local, LEVEL_HELD_MARK)) {
+              unread.add(key);
+              if (sides.local.getItem(key) === next) sides.local.setItem(key, local);
+            }
+            throw e;
+          }
+        }
       } catch {
         /* one entry that can't be read or written doesn't stop the other */
       }
@@ -339,8 +352,13 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
  *   restarted or left just before the app was ended came back with its moves). A copy that isn't a stored object
  *   (nor, for the level save, its cleared entry) is damaged, and gives way;
  * - with no copy of the entry (an install from before the copy), localStorage, which is then copied to it.
- * The one save this can't keep: one whose write to the copy failed, or that the app was ended before it reached
- * the copy (one bridge message, much sooner than the web view stores), when localStorage kept it.
+ * What this can't tell:
+ * - a save whose write to the copy failed, or that the app was ended before it reached the copy (one bridge message,
+ *   much sooner than the web view stores), when localStorage kept it: the copy's older one wins;
+ * - a marked save that comes back after it was settled: if the web view's storage loses the read's own write that
+ *   took the mark off, and the saves after it, the old marked save wins over the copy's newer one. Progress guards
+ *   against this with its marks' names (`MARK_ID`, `SETTLED`); these two keep no such list. It takes a read slower
+ *   than the start's wait (a second), then a save and a close within the web view's lag after it.
  * Returns `local` itself when nothing changes. Exported for tests.
  */
 export function newerStoredText(key: StoredKey, local: string, kept: string | null): string {

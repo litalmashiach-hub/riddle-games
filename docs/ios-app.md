@@ -330,8 +330,11 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
 - The one way the copy can lack a later save of these two is a save made while it was unread (a start whose read
   took over a second, or never answered). Such a save carries a mark (`heldFromCopy`, kept across a quit, ignored by
   the game's readers; a level save cleared meanwhile is stored as the mark alone), and then the web storage wins and
-  the read takes the mark off. The launch version has no hold: its start lets the web storage win for both once it
-  has drawn without the copy.
+  the read takes the mark off. If the copy then refuses the write, the mark stays and the entry is held again. The
+  launch version has no hold: its start lets the web storage win for both once it has drawn without the copy.
+  Unlike progress, these two keep no list of settled marks: should the web view's storage lose the read's write
+  that took a mark off, and the saves after it, the old marked save comes back and wins over the copy's newer one.
+  That takes a read slower than the start's wait, then a save and a close within the web view's lag after it.
 - A win's stars are saved at the winning move itself (`keepLevelSaved`'s `onWon` in the engine, `keepWin` in
   `apps/web/src/rating.ts`), not when the "Solved!" card comes up after the level's celebration (0.8 to 6.6 s by
   level). A game closed in that time, or ended by iOS in the background, where the card's timer never runs, keeps

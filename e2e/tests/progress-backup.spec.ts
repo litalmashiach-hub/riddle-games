@@ -300,10 +300,10 @@ test('the app build: a copy that answers late with the newer stars puts them on 
   const [one, two] = LEVELS;
   const total = LEVELS.length * 3;
   await openAppBuild(page);
-  await bothWith(page, JSON.stringify({ stars: { [one.id]: 1 } }), JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), 2500);
+  await bothWith(page, JSON.stringify({ stars: { [one.id]: 1 } }), JSON.stringify({ stars: { [one.id]: 3, [two.id]: 2 } }), 4000);
   await page.goto('app-build/index.html#/');
   // The start waits for the slow read about a second at most: the map first shows what the web storage has.
-  await expect(page.getByText(`1 / ${total}`)).toBeVisible({ timeout: 2500 });
+  await expect(page.getByText(`1 / ${total}`)).toBeVisible({ timeout: 3000 });
   await expect(page.getByText(`5 / ${total}`)).toBeVisible({ timeout: 10_000 });
   expect(JSON.parse((await local(page)).progress!).stars).toEqual({ [one.id]: 3, [two.id]: 2 });
 });
