@@ -178,17 +178,34 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // held a little long (or one that a busy device stretches out), and a click also needs the very object
   // that was pressed to be under the finger still. The press is kept here by direction, so an arrow that is
   // drawn again between press and lift still takes it.
-  const press = useRef<{ dir: Dir; id: number; x: number; y: number } | null>(null);
+  // As everywhere else in the scenes (pressOnLift.ts), a press that a second finger joins is a two-finger camera
+  // gesture, not a tap, whichever finger lifts first; and a press that the system cancelled is over.
+  const press = useRef<{ dir: Dir; id: number; x: number; y: number; two: boolean } | null>(null);
   const pressedAt = useRef(-Infinity);
+  useEffect(() => {
+    const joined = (e: PointerEvent) => {
+      const p = press.current;
+      if (p && p.id !== e.pointerId) p.two = true;
+    };
+    const cancelled = (e: PointerEvent) => {
+      if (press.current?.id === e.pointerId) press.current = null;
+    };
+    window.addEventListener('pointerdown', joined, true);
+    window.addEventListener('pointercancel', cancelled, true);
+    return () => {
+      window.removeEventListener('pointerdown', joined, true);
+      window.removeEventListener('pointercancel', cancelled, true);
+    };
+  }, []);
   const arrowDown = (d: Dir, e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    press.current = { dir: d, id: e.pointerId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
+    press.current = { dir: d, id: e.pointerId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, two: e.nativeEvent.isPrimary === false };
   };
   const arrowUp = (d: Dir, e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     const p = press.current;
     press.current = null;
-    if (!p || p.dir !== d || p.id !== e.pointerId) return;
+    if (!p || p.dir !== d || p.id !== e.pointerId || p.two) return;
     if (Math.hypot(e.nativeEvent.clientX - p.x, e.nativeEvent.clientY - p.y) > PRESS_SLOP) return;
     pressedAt.current = performance.now();
     // The click that may follow for this touch is no tap on the ice: the pad is gone by then, so the click
