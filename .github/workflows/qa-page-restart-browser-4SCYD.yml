@@ -1,0 +1,48 @@
+name: Browser tests at both iPhone sizes (test only, 4SCYD)
+
+# TEST ONLY, never for merging. Branch test/ipad-page-restart-4SCYD-browser: the pull request's commit (the iOS shell
+# loads the game again when its page's process ends before the first load) plus this file. The play-through browser
+# tests at both sideways iPhone sizes, in the website build and the app build, split over eight Linux machines.
+# Nothing is published.
+
+on:
+  push:
+    branches: ['test/ipad-page-restart-4SCYD-browser']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-page-restart-browser-4SCYD
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      E2E_WORKERS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - run: git log -2 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Both builds
+        run: pnpm build && pnpm build:app
+      - name: Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser tests, shard ${{ matrix.shard }} of 8
+        run: >
+          pnpm exec playwright test --config e2e/playwright.config.ts
+          --project=iphone-landscape --project=iphone-small-landscape
+          --project=app-iphone-landscape --project=app-iphone-small-landscape
+          --shard=${{ matrix.shard }}/8 --trace off --reporter=list
