@@ -216,10 +216,22 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
 - Every save writes both (`packages/engine/src/backup.ts`, called by `progress.ts`, `levelSave.ts` and `fx/src/settings.ts`).
   Reset progress saves the empty progress, so the stars are gone from both. The game itself reads only
   `localStorage`.
-- At start (`apps/web/src/backup.ts`, from `main.tsx`), an entry missing from `localStorage` is put back from the
-  copy before the first screen is drawn, and an entry the copy lacks or holds differently is copied to it.
-  The start waits for the copy only when an entry is missing, which on a usual start it isn't; the launch
-  picture stays up meanwhile.
+- At start (`apps/web/src/backup.ts`, from `main.tsx`), before the first screen is drawn, an entry missing from
+  `localStorage` is put back from the copy, and an entry the copy lacks is copied to it. An entry both hold
+  differently is settled: the stars are merged, each level keeping its best from either side, with every guide
+  seen in either (`mergeProgressText`); the settings and an unfinished level's save go by the copy
+  (`newerStoredText`), which is written in the same call and reaches the device at once. Only if the start had to
+  draw without the copy (its read took over a second) does `localStorage` win for those two, as before, bar a level
+  save that the copy holds as cleared.
+  Why they can differ: in the app the web view's storage reaches the device a moment after the page writes it,
+  so an app ended in that moment comes back with `localStorage` one save behind, while the copy has the save (seen
+  in the simulator for closes up to about 255 ms after a save). The start always waits for the copy: as long as the
+  read takes when an entry is missing, else at most `RESTORE_WAIT_MS` (1 s); a read answers in milliseconds, and
+  the launch picture stays up meanwhile.
+- A win's stars are saved at the winning move itself (`keepLevelSaved`'s `onWon` in the engine, `keepWin` in
+  `apps/web/src/rating.ts`), not when the "Solved!" card comes up after the level's end scene (0.8 to 6.6 s by
+  level). A game closed in that time, or ended by iOS in the background, where the card's timer never runs, keeps
+  the win. The App Store rating request still waits for the card.
 - The website build holds none of it: no plugin is loaded, and its storage is as before.
 
 `packages/engine/src/backup.test.ts` checks the logic. In the built app on a simulator: win a level, end the

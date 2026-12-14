@@ -122,6 +122,61 @@ test('the app build: an unfinished level comes back from the app\'s copy, when t
   expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe(saved);
 });
 
+test('the app build: web storage one save behind the copy, as after a close right after a save, keeps the newer stars', async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one, two, three] = LEVELS;
+  const total = LEVELS.length * 3;
+  await openAppBuild(page);
+  await page.goto('app-build/index.html');
+  // The web view's storage lost the last save (level 2's win and a guide seen), the app's copy kept it; and the
+  // copy lacks a star that only the web storage holds. Nothing either side holds may be lost.
+  const older = { stars: { [one.id]: 3, [three.id]: 1 }, guidesSeen: [one.id] };
+  const newer = { stars: { [one.id]: 3, [two.id]: 2 }, guidesSeen: [one.id, two.id] };
+  await page.evaluate(
+    ([pk, sk, a, b]) => {
+      localStorage.setItem(pk, a);
+      sessionStorage.setItem('stand-in-userdefaults:' + pk, b);
+      // Every entry in place, as on a usual start: the start doesn't need the copy to fill a gap, and must still
+      // wait for it before the map reads the stars.
+      for (const [k, v] of [[sk, '{"quality":"low","sound":true,"music":true}'], ['riddle-games:level:v1', '']]) {
+        localStorage.setItem(k, v);
+        sessionStorage.setItem('stand-in-userdefaults:' + k, v);
+      }
+    },
+    [PROGRESS_KEY, SETTINGS_KEY, JSON.stringify(older), JSON.stringify(newer)] as const,
+  );
+  await page.reload();
+  await expect(page.getByText(`6 / ${total}`)).toBeVisible();
+  const merged = { stars: { [one.id]: 3, [three.id]: 1, [two.id]: 2 }, guidesSeen: [one.id, two.id] };
+  expect(JSON.parse((await local(page)).progress!)).toEqual(merged);
+  await expect.poll(async () => JSON.parse((await copy(page)).progress!)).toEqual(merged);
+  // Kept after another start, with nothing rewritten.
+  await page.reload();
+  await expect(page.getByText(`6 / ${total}`)).toBeVisible();
+});
+
+test("the app build: a level save the copy holds as cleared wins over the web storage's older moves", async ({ page }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes it)');
+  const [one] = LEVELS;
+  const LEVEL_KEY = 'riddle-games:level:v1';
+  // Two moves of level 1 on the website build, to have a real save.
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  for (const [i, move] of one.moves.slice(0, 2).entries()) await playMove(page, move, i + 1);
+  const saved = await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY);
+  expect(saved).toContain(one.id);
+  // The level was then left, won or restarted, and the app ended at once: the copy holds the save as cleared, the
+  // web storage still the moves.
+  await page.evaluate((k) => sessionStorage.setItem('stand-in-userdefaults:' + k, ''), LEVEL_KEY);
+  await page.goto('about:blank');
+  await openAppBuild(page);
+  await page.goto('app-build/index.html');
+  await expect(page.getByRole('button', { name: 'About and settings' }).first()).toBeVisible();
+  expect(page.url()).not.toContain('#/level/');
+  expect(await page.evaluate((k) => localStorage.getItem(k), LEVEL_KEY)).toBe('');
+});
+
 test('the website asks no native store and keeps its storage as before', async ({ page }) => {
   await page.goto('');
   await expect(page.getByRole('heading', { name: 'Riddle Games' })).toBeVisible();
