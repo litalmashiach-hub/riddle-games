@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafeAll } from '@riddle/fx';
 
 /**
  * Extra cartoon sounds for this level (WebAudio, no files). They play on the game's one sound engine
@@ -32,7 +32,7 @@ function tone(freq: number, dur: number, type: OscillatorType, gain: number, del
   o.stop(t + dur + 0.05);
 }
 
-export const frogSfx = {
+export const frogSfx = soundSafeAll({
   /** Short frog croak. */
   ribbit: (pitch = 1) => {
     tone(260 * pitch, 0.09, 'square', 0.05, 0, 180 * pitch);
@@ -57,4 +57,4 @@ export const frogSfx = {
     tone(260, 0.08, 'sine', 0.08, 0.14, 560);
     tone(320, 0.08, 'sine', 0.08, 0.3, 700);
   },
-};
+});

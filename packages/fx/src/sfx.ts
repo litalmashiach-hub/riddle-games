@@ -10,11 +10,47 @@ const audio = () => {
   if (!ctx) {
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    try {
+      ctx = new AC();
+    } catch {
+      // No engine to be had now (a page that isn't fully shown may be refused one): the game plays on in silence,
+      // and asks again at the next sound.
+      return null;
+    }
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // A refused restart (iOS may refuse one until the player's next touch) is only silence: nobody waits for it.
+  if (ctx.state === 'suspended') {
+    try {
+      void Promise.resolve(ctx.resume()).catch(() => {});
+    } catch {
+      // As above.
+    }
+  }
   return ctx;
 };
+
+/**
+ * Wraps a function that plays a sound, so that whatever the sound engine does can never reach the game: an error
+ * thrown while a sound is built or started is swallowed, and the move, the save or the win that asked for the
+ * sound goes on as if it had sounded. Every sound helper of the game is wrapped so: the effects below, and each
+ * level's own (apps/web/src/soundFailure.test.ts plays them all on an engine that throws at every call).
+ */
+export function soundSafe<A extends unknown[]>(play: (...args: A) => unknown): (...args: A) => void {
+  return (...args: A) => {
+    try {
+      play(...args);
+    } catch {
+      // A sound that can't be made is not heard; nothing else changes.
+    }
+  };
+}
+
+/** soundSafe for each sound of a set, such as `sfx` or a level's own. */
+export function soundSafeAll<T extends Record<keyof T, (...args: never) => unknown>>(sounds: T): { [K in keyof T]: (...args: Parameters<T[K]>) => void } {
+  const safe = {} as { [K in keyof T]: (...args: Parameters<T[K]>) => void };
+  for (const key of Object.keys(sounds) as (keyof T)[]) safe[key] = soundSafe(sounds[key] as unknown as (...args: Parameters<T[typeof key]>) => unknown);
+  return safe;
+}
 
 /**
  * The game's one AudioContext, made on first use and asked to run: the only sound engine of a whole sitting.
@@ -66,7 +102,7 @@ function noise(dur: number, gain = 0.12, filterFreq = 900, delay = 0) {
 
 const on = () => useSettings.getState().sound;
 
-export const sfx = {
+export const sfx = soundSafeAll({
   click: () => on() && tone(660, 0.08, 'triangle', 0.08),
   select: () => on() && tone(520, 0.12, 'sine', 0.1, 0, 780),
   deselect: () => on() && tone(600, 0.12, 'sine', 0.08, 0, 400),
@@ -125,4 +161,4 @@ export const sfx = {
   poof: () => on() && noise(0.35, 0.12, 700),
   /** A tiny embarrassed squeak. */
   squeak: () => on() && tone(900, 0.15, 'sine', 0.07, 0, 1400),
-};
+});

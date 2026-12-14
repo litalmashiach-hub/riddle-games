@@ -190,13 +190,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   // End-of-level sounds and saving.
   useEffect(() => {
     if (!s.ended) return;
+    // The win is kept first, before any sound: nothing the sound engine does can come between a win and its stars.
+    if (s.status.kind === 'won') onSolved(stars);
     // The music dips under the card's fanfare or trombone, and the level's own end scene.
     musicLevelEnded();
-    if (s.status.kind === 'won') {
-      // Kept, not dropped, when the level ends in the first moment after the player comes back to the game.
-      playWhenHeard(sfx.win);
-      onSolved(stars);
-    } else if (s.status.kind === 'lost') playWhenHeard(sfx.lose);
+    // Kept, not dropped, when the level ends in the first moment after the player comes back to the game.
+    if (s.status.kind === 'won') playWhenHeard(sfx.win);
+    else if (s.status.kind === 'lost') playWhenHeard(sfx.lose);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.ended]);
 

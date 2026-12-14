@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafeAll } from '@riddle/fx';
 import * as THREE from 'three';
 
 /** Gold coin face with an engraved number, drawn on a canvas (no image files). */
@@ -127,7 +127,7 @@ function hiss(dur: number, gain: number, freq: number, delay = 0) {
   src.start(t);
 }
 
-export const vaultSfx = {
+export const vaultSfx = soundSafeAll({
   clink: () => ping([2350 + Math.random() * 300, 3520 + Math.random() * 200], 0.25, 0.05),
   clank: () => {
     ping([180, 271, 433], 0.5, 0.08, 'triangle');
@@ -162,4 +162,4 @@ export const vaultSfx = {
     ping([622], 0.32, 0.09, 'sine', delay + 0.24);
   },
   giggle: () => [990, 1170, 990, 1250].forEach((f, i) => ping([f], 0.12, 0.05, 'square', i * 0.09)),
-};
+});

@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { gameAudio, reducedMotion, useSettings } from '@riddle/fx';
+import { gameAudio, reducedMotion, useSettings, soundSafeAll } from '@riddle/fx';
 import { toon } from '@riddle/props';
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -47,14 +47,14 @@ function voice(a: AudioContext, type: OscillatorType, f0: number, f1: number, du
   o.start(t);
   o.stop(t + dur + 0.05);
 }
-export const gagSound = {
+export const gagSound = soundSafeAll({
   /** One tiny drop. */
   plip() {
     const a = audio();
     if (!a) return;
     voice(a, 'sine', 900, 1700, 0.09, 0.12, EMPTY_DROP_AT / 1000 + 0.32);
   },
-};
+});
 
 const SPRAY = 22;
 const PUFF = 9;

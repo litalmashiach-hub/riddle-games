@@ -105,7 +105,9 @@ export const PIECES_GOING_BACK: Record<string, RegExp> = {
   // Named from the scene's frame loop (`current`) or from a sound function of its own, by how the build names them.
   'firefly-jars': /(^|<)onLand\b/,
   'firefly-rainbow': /(^|<)onLand\b/,
-  // A tile sliding back: its poof as it starts, its click as it lands.
-  'picture-tiles': /^(poof<current|click<onEnd)\b/,
-  'family-portrait': /^(poof<current|(click|select)<onEnd)\b/,
+  // A tile sliding back: its poof as it starts, its click as it lands. A sound kept safe from a failing engine
+  // (soundSafe in packages/fx/src/sfx.ts) is asked for through one more function, which the browser names after
+  // the call that reached it: `poof<onStart<current`, `click<click<onEnd`.
+  'picture-tiles': /^(poof<(onStart<)?current|click<(click<)?onEnd)\b/,
+  'family-portrait': /^(poof<(onStart<)?current|(click|select)<((click|select)<)?onEnd)\b/,
 };
