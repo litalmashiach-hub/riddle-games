@@ -268,6 +268,15 @@ async function main() {
       },
       [PROGRESS_KEY, stars] as const,
     );
+    // TEST ONLY: since the launch fix "the copy wins for the settings and an unfinished level at start", the app's own
+    // copy (Preferences) must be cleared too, or the reload reopens a level that a faulted replay left unfinished.
+    const cleared = await page.evaluate(async () => {
+      const p = (window as any).Capacitor?.Plugins?.Preferences;
+      if (!p) return 'no Preferences plugin';
+      await p.set({ key: 'riddle-games:level:v1', value: '' });
+      return 'cleared';
+    }).catch((e: unknown) => `failed: ${String(e).slice(0, 200)}`);
+    log(`L${nn(level.number)}: the app's copy of the unfinished level: ${cleared}`);
     await run.reload();
     await waitMap();
   };
