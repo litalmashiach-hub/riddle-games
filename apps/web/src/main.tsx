@@ -17,9 +17,12 @@ import { hasTestFlag } from './appShell';
 import { restoreBackup } from './backup';
 import './index.css';
 import { startNativeFeel } from './nativeFeel';
+import { guardPressOrigin } from './pressOrigin';
 import { lockZoom, registerPwa } from './pwa/register';
 import { startTextSize } from './textSize';
 
+// First of the page's listeners: a button is pressed only by a touch that began on it or beside it (pressOrigin.ts).
+guardPressOrigin();
 lockZoom();
 registerPwa();
 startNativeFeel();

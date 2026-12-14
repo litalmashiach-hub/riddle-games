@@ -288,3 +288,19 @@ press Chromium moves onto a label, then checks: a tap there and a quick tap on a
 picks only the second; a thumb held there while the other taps the same label, or another, leaves a one-finger drag
 turning the view; and (level 5) after a tap beside a label that the scene took, a no-finger press with a click count
 of 1 on that label still picks its owner.
+
+## A finger held while the window changes size
+
+`e2e/taps/tests/held-press-resize.spec.ts` (three tests, under a minute; one size is enough, as it sets its own
+window sizes). A browser sends a tap's click to whatever is under the finger when it lifts. On level 20 a finger
+held on the board at the iPad Pro's full size (1376 by 1032), while the window shrank to the largest iPhone's held
+sideways (956 by 440), lifted over the Hint button that the short layout puts in that corner, and Chromium pressed
+Hint: a hint was counted and the win gave 2 stars (8 times in 8, in the launch version's window check). A page
+control (a button, a switch, a tab, a link) now takes a finger's or a mouse's click only if its press began on it
+or within 32 points of it, as the page was drawn when the finger went down (`apps/web/src/pressOrigin.ts`); the
+32 points keep a tap just beside a small button, which iOS moves onto it, the player's own. Clicks that no finger
+pressed (Enter, Space, VoiceOver, a switch, a script) and clicks on the scene are let be. The file presses the
+scene where the short layout's Hint will be, shrinks the window while the finger is held, and lifts: three tries,
+no hint may be counted. Then a tap on Hint, and Enter and Space on it, must still show the hint. The rules, with
+the cases a browser here can't make (a click with no pointer number, as iOS before 18.2 sends, a click long after
+its lift, two fingers), are held in `apps/web/src/pressOrigin.test.ts`.
