@@ -76,6 +76,14 @@ team's workspace, so this run is how a change to the iOS project is proven.
 - Launch screen: `Base.lproj/LaunchScreen.storyboard` showing the `Splash` image on the game's dark blue.
   `GameViewController.swift` keeps the same picture over the web view until the game has drawn its first screen, then fades it
   out, so the launch screen goes straight into the game with no empty frame between.
+- When the page's own process ends (WebKit runs the page in a process of its own, which can crash, or which iOS
+  can end to take its memory back), Capacitor reloads the page and the game comes back with its saves. If that
+  process ends before the page has loaded for the first time, there is nothing to reload, so
+  `GameViewController.swift` loads the game again from the start, as at launch, at most three times; without
+  that, the app would stay on an empty dark screen until it was closed. `apps/mobile/src/pageProcess.test.ts`
+  checks the code. To see it in a simulator, end the simulator's `com.apple.WebKit.WebContent` process on the Mac
+  (`kill -9`) the moment it appears as the app starts: the map should come back within seconds, stars and settings
+  kept.
 - Icon: one opaque 1024 pixel PNG, plus a dark and a tinted version for players who set their home screen
   icons to Dark or Tinted (iOS 18 and later; older iOS ignores them). The dark one is the same art without the
   sky, on a transparent background that iOS fills with its own dark backdrop; the tinted one is the same art in
