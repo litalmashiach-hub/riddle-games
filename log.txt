@@ -1,0 +1,201 @@
+== 1. Fresh install. Seed only the app's copy (as if the web storage had been wiped), then start the app.
+== 1a. before start
+-- app copy (UserDefaults plist):
+   CapacitorStorage.riddle-games:level:v1 = 
+   CapacitorStorage.riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   CapacitorStorage.riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+-- web storage (LocalStorage sqlite):
+   (no localStorage file)
+== 1b. after start: the copy should have been put back into web storage
+-- app copy (UserDefaults plist):
+   CapacitorStorage.riddle-games:level:v1 = 
+   CapacitorStorage.riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   CapacitorStorage.riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+-- web storage (LocalStorage sqlite):
+   file: Library/WebKit/com.example.riddlegames/WebsiteData/Default/MSIWUZD6d1gKElJ6b5YL_QHBmlz-I-f8-xGHj0yseNQ/MSIWUZD6d1gKElJ6b5YL_QHBmlz-I-f8-xGHj0yseNQ/LocalStorage/localstorage.sqlite3
+   riddle-games:level:v1 = 
+   riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+== 2. Delete the app's copy; web storage alone holds the saves. Start again.
+== 2b. after start: web storage kept across starts, and the copy rebuilt from it
+-- app copy (UserDefaults plist):
+   CapacitorStorage.riddle-games:level:v1 = 
+   CapacitorStorage.riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   CapacitorStorage.riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+-- web storage (LocalStorage sqlite):
+   file: Library/WebKit/com.example.riddlegames/WebsiteData/Default/MSIWUZD6d1gKElJ6b5YL_QHBmlz-I-f8-xGHj0yseNQ/MSIWUZD6d1gKElJ6b5YL_QHBmlz-I-f8-xGHj0yseNQ/LocalStorage/localstorage.sqlite3
+   riddle-games:level:v1 = 
+   riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+== 3. Delete the whole web data folder (Library/WebKit), as an eviction would. Start again.
+==    Library tree before:
+.
+./Caches
+./Caches/com.apple.WebKit.GPU
+./Caches/com.apple.WebKit.GPU/functions.data
+./Caches/com.apple.WebKit.GPU/functions.list
+./Caches/com.apple.WebKit.GPU/libraries.data
+./Caches/com.apple.WebKit.GPU/libraries.list
+./Caches/com.apple.WebKit.Networking
+./Caches/com.example.riddlegames
+./Caches/com.example.riddlegames/WebKit
+./Caches/com.example.riddlegames/WebKit/AlternativeServices
+./Caches/com.example.riddlegames/WebKit/CacheStorage
+./Caches/com.example.riddlegames/WebKit/HSTS
+./Caches/com.example.riddlegames/WebKit/NetworkCache
+./Cookies
+./kvstore
+./kvstore/standard
+./kvstore/standard/lastBinaryVersionCode
+./kvstore/standard/lastBinaryVersionName
+./Preferences
+./Preferences/com.example.riddlegames.plist
+./Saved Application State
+./Saved Application State/com.example.riddlegames.savedState
+./Saved Application State/com.example.riddlegames.savedState/KnownSceneSessions
+./Saved Application State/com.example.riddlegames.savedState/KnownSceneSessions/data.data
+./WebKit
+./WebKit/com.example.riddlegames
+./WebKit/com.example.riddlegames/WebsiteData
+./WebKit/com.example.riddlegames/WebsiteData/Default
+./WebKit/com.example.riddlegames/WebsiteData/DeviceIdHashSalts
+./WebKit/com.example.riddlegames/WebsiteData/EnhancedSecurity
+./WebKit/com.example.riddlegames/WebsiteData/IndexedDB
+./WebKit/com.example.riddlegames/WebsiteData/LocalStorage
+./WebKit/com.example.riddlegames/WebsiteData/MediaKeys
+./WebKit/com.example.riddlegames/WebsiteData/MediaKeysHashSalts
+./WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics
+./WebKit/com.example.riddlegames/WebsiteData/ResourceMonitorThrottler
+./WebKit/com.example.riddlegames/WebsiteData/SearchHistory
+== 3b. after start: saves back from the copy
+-- app copy (UserDefaults plist):
+   CapacitorStorage.riddle-games:level:v1 = 
+   CapacitorStorage.riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   CapacitorStorage.riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+-- web storage (LocalStorage sqlite):
+   file: Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/LocalStorage/localstorage.sqlite3
+   riddle-games:level:v1 = 
+   riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+== 4. Backup exclusion: every item in the data container that is marked excluded from backup
+  EXCLUDED: Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA
+  EXCLUDED: Library/Caches/com.example.riddlegames/WebKit/NetworkCache/Version 17
+  excluded items: 2
+  Library: exists=true excludedFromBackup=Optional(true)
+  Library/Preferences: exists=true excludedFromBackup=Optional(true)
+  Library/WebKit: exists=true excludedFromBackup=Optional(true)
+  Library/Caches: exists=true excludedFromBackup=Optional(true)
+  Documents: exists=true excludedFromBackup=Optional(true)
+  tmp: exists=true excludedFromBackup=Optional(true)
+  WebKit excluded: /Library/WebKit/com.example.riddlegames
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/SearchHistory
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/IndexedDB
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/MediaKeysHashSalts
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/MediaKeys
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/MediaKeys/v1
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/MediaKeys/v1/salt
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/DeviceIdHashSalts
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/salt
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/LocalStorage
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/LocalStorage/localstorage.sqlite3-wal
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/LocalStorage/localstorage.sqlite3-shm
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/LocalStorage/localstorage.sqlite3
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/origin
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/ResourceMonitorThrottler
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/LocalStorage
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db-wal
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db-shm
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db
+  WebKit excluded: /Library/WebKit/com.example.riddlegames/WebsiteData/EnhancedSecurity
+==    Library tree after:
+.
+./Caches
+./Caches/com.apple.WebKit.GPU
+./Caches/com.apple.WebKit.GPU/functions.data
+./Caches/com.apple.WebKit.GPU/functions.list
+./Caches/com.apple.WebKit.GPU/libraries.data
+./Caches/com.apple.WebKit.GPU/libraries.list
+./Caches/com.apple.WebKit.Networking
+./Caches/com.example.riddlegames
+./Caches/com.example.riddlegames/WebKit
+./Caches/com.example.riddlegames/WebKit/AlternativeServices
+./Caches/com.example.riddlegames/WebKit/CacheStorage
+./Caches/com.example.riddlegames/WebKit/CacheStorage/salt
+./Caches/com.example.riddlegames/WebKit/HSTS
+./Caches/com.example.riddlegames/WebKit/NetworkCache
+./Caches/com.example.riddlegames/WebKit/NetworkCache/Version 17
+./Caches/com.example.riddlegames/WebKit/NetworkCache/Version 17/Blobs
+./Caches/com.example.riddlegames/WebKit/NetworkCache/Version 17/salt
+./Cookies
+./kvstore
+./kvstore/standard
+./kvstore/standard/lastBinaryVersionCode
+./kvstore/standard/lastBinaryVersionName
+./Preferences
+./Preferences/com.example.riddlegames.plist
+./Saved Application State
+./Saved Application State/com.example.riddlegames.savedState
+./Saved Application State/com.example.riddlegames.savedState/KnownSceneSessions
+./Saved Application State/com.example.riddlegames.savedState/KnownSceneSessions/data.data
+./WebKit
+./WebKit/com.example.riddlegames
+./WebKit/com.example.riddlegames/WebsiteData
+./WebKit/com.example.riddlegames/WebsiteData/Default
+./WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA
+./WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA
+./WebKit/com.example.riddlegames/WebsiteData/Default/salt
+./WebKit/com.example.riddlegames/WebsiteData/DeviceIdHashSalts
+./WebKit/com.example.riddlegames/WebsiteData/EnhancedSecurity
+./WebKit/com.example.riddlegames/WebsiteData/IndexedDB
+./WebKit/com.example.riddlegames/WebsiteData/LocalStorage
+./WebKit/com.example.riddlegames/WebsiteData/MediaKeys
+./WebKit/com.example.riddlegames/WebsiteData/MediaKeys/v1
+./WebKit/com.example.riddlegames/WebsiteData/MediaKeys/v1/salt
+./WebKit/com.example.riddlegames/WebsiteData/MediaKeysHashSalts
+./WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics
+./WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db
+./WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db-shm
+./WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db-wal
+./WebKit/com.example.riddlegames/WebsiteData/ResourceMonitorThrottler
+./WebKit/com.example.riddlegames/WebsiteData/SearchHistory
+== 5. Tracking prevention's own records (ResourceLoadStatistics), if any
+   file: Library/WebKit/com.example.riddlegames/WebsiteData/ResourceLoadStatistics/observations.db
+   table ObservedDomains: 0 rows (first 20)
+   table TopLevelDomains: 0 rows (first 20)
+   table StorageAccessUnderTopFrameDomains: 0 rows (first 20)
+   table TopFrameUniqueRedirectsTo: 0 rows (first 20)
+   table TopFrameUniqueRedirectsToSinceSameSiteStrictEnforcement: 0 rows (first 20)
+   table TopFrameUniqueRedirectsFrom: 0 rows (first 20)
+   table TopFrameLinkDecorationsFrom: 0 rows (first 20)
+   table TopFrameLoadedThirdPartyScripts: 0 rows (first 20)
+   table SubframeUnderTopFrameDomains: 0 rows (first 20)
+   table SubresourceUnderTopFrameDomains: 0 rows (first 20)
+   table SubresourceUniqueRedirectsTo: 0 rows (first 20)
+   table SubresourceUniqueRedirectsFrom: 0 rows (first 20)
+   table OperatingDates: 1 rows (first 20)
+      (2026, 11, 14)
+== 6. Install the same build again over it (as an update, or a re-download after Offload App keeps the data)
+== 6b. after reinstall over
+-- app copy (UserDefaults plist):
+   CapacitorStorage.riddle-games:level:v1 = 
+   CapacitorStorage.riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   CapacitorStorage.riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+-- web storage (LocalStorage sqlite):
+   file: Library/WebKit/com.example.riddlegames/WebsiteData/Default/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/lOpgWysCB8LJK4ND9gRmS1j0yfIG09xwke0Y_QA6zzA/LocalStorage/localstorage.sqlite3
+   riddle-games:level:v1 = 
+   riddle-games:progress:v1 = {"stars":{"level-01":3,"level-02":2,"level-03":1},"guidesSeen":["level-01"]}
+   riddle-games:settings:v1 = {"quality":"low","sound":false,"music":false}
+== 7. Delete the app, then install again
+== 7a. deleted
+app not installed
+== 7b. after delete and install
+-- app copy (UserDefaults plist):
+   (no plist)
+-- web storage (LocalStorage sqlite):
+   (no localStorage file)
+== done
