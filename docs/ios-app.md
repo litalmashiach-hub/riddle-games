@@ -228,6 +228,11 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   in the simulator for closes up to about 255 ms after a save). The start always waits for the copy: as long as the
   read takes when an entry is missing, else at most `RESTORE_WAIT_MS` (1 s); a read answers in milliseconds, and
   the launch picture stays up meanwhile.
+- On a full device, `localStorage.setItem` throws (QuotaExceededError). Every write catches it and the game plays on.
+  An entry `localStorage` refused, from a save or from the start's putting back, is held on the page for the rest of
+  the visit (`held` in `packages/engine/src/backup.ts`), and the game reads it from there. Without that, a start
+  that couldn't put the copy's stars back showed none, and the next save wrote that lesser progress over the copy.
+  `e2e/tests/save-write-fails.spec.ts` plays with every write failing.
 - A win's stars are saved at the winning move itself (`keepLevelSaved`'s `onWon` in the engine, `keepWin` in
   `apps/web/src/rating.ts`), not when the "Solved!" card comes up after the level's end scene (0.8 to 6.6 s by
   level). A game closed in that time, or ended by iOS in the background, where the card's timer never runs, keeps
