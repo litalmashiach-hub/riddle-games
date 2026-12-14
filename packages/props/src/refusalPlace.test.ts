@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, noteBox, overlap, pick, room, spots, type Box } from './refusalPlace';
+import { EDGE, noteBox, overlap, pick, room, shapes, spots, type Box } from './refusalPlace';
 
 const covers = (things: Box[], w: number, h: number) => (s: { x: number; y: number }) => things.reduce((sum, t) => sum + overlap(noteBox(s, w, h), t), 0);
 
@@ -115,6 +115,54 @@ describe('where a refusal note goes', () => {
     expect(box.t).toBeGreaterThanOrEqual(58);
     expect(box.b).toBeLessThanOrEqual(158);
     expect(box.l).toBeGreaterThanOrEqual(312);
+  });
+
+  it('has a one-line shape that finds room where two lines find none (level 9, largest text, 852 by 393, after its tags spread apart)', () => {
+    // Read from the page on the first update (each box already grown by the clearance): the grown time tags,
+    // Cross, the top bar, Undo's column, Hint and the hint's words with its close button.
+    const W = 852;
+    const H = 393;
+    const things: Box[] = [
+      { l: 532, t: 142, r: 668, b: 184 }, // Zip's tag
+      { l: 138, t: 109, r: 295, b: 151 }, // Mira's tag
+      { l: 117, t: 67, r: 251, b: 109 }, // Bo's tag
+      { l: 207, t: 18, r: 449, b: 60 }, // Granny Elm's tag
+      { l: 283, t: 156, r: 439, b: 198 }, // Tuk's tag
+      { l: 276, t: 253, r: 576, b: 312 }, // Cross
+      { l: 8, t: 7, r: 62, b: 59 }, // home
+      { l: 62, t: 8, r: 209, b: 60 }, // the score card
+      { l: 650, t: 7, r: 844, b: 59 }, // HD, sound, about
+      { l: 15, t: 235, r: 69, b: 383 }, // Undo, Redo, Restart
+      { l: 716, t: 305, r: 844, b: 389 }, // Hint
+      { l: 110, t: 325, r: 719, b: 385 }, // the hint's words and its close button
+    ];
+    const top = { x: 208, y: 187 };
+    const piece: Box = { l: 192, t: 183, r: 228, b: 235 };
+    // Two lines (426 by 96) and three (286 by 140): no free place anywhere.
+    for (const [w, h] of [
+      [426, 96],
+      [286, 140],
+    ])
+      expect(room(top, piece, w, h, W, H, things)).toEqual([]);
+    // One line (571 by 53): the band between the tags and Cross, right of the piece.
+    const free = room(top, piece, 571, 53, W, H, things);
+    expect(free.length).toBeGreaterThan(0);
+    const box = noteBox(free[0], 571, 53);
+    for (const t of [...things, piece]) expect(overlap(box, t)).toBe(0);
+  });
+
+  it('lists the note\'s own shape first, then one line, then narrower ones', () => {
+    expect(shapes(true, 426)).toEqual([
+      { wrap: 'normal', max: 426 },
+      { wrap: 'nowrap', max: null },
+      { wrap: 'normal', max: 341 },
+      { wrap: 'normal', max: 277 },
+      { wrap: 'normal', max: 213 },
+    ]);
+    // At the standard size the note is one line: the others wrap it.
+    const plain = shapes(false, 426);
+    expect(plain[0]).toEqual({ wrap: 'nowrap', max: null });
+    expect(plain.slice(1).every((s) => s.wrap === 'normal' && s.max !== null && s.max < 426)).toBe(true);
   });
 
   it('finds no room when the screen has none', () => {
