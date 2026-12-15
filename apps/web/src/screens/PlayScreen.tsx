@@ -15,6 +15,7 @@ import { GraphicsSwitch } from '../components/GraphicsSwitch';
 import { ReleaseOnLeave } from '../components/ReleaseOnLeave';
 import { SceneCanvas } from '../components/SceneCanvas';
 import { SceneGuard, sceneWaitMs } from '../components/SceneGuard';
+import { visibleTimeout } from '../visibleTimeout';
 import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, UndoIcon } from '../components/Icons';
 import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
@@ -692,6 +693,9 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
  * or when the app is sent away as a level opens. The compile is then made again once the context is back, and
  * only that one lifts the curtain. Before, a compile that threw on the lost context was never waited for again,
  * and the level stayed behind the "can't be shown" card although the context came back a moment later.
+ *
+ * The long wait counts only the time the page is shown (visibleTimeout.ts). Counting the time away too, it ran out
+ * the moment a player came back after half a minute in another app, and the card flashed before the scene drew.
  */
 /** Inside the canvas: hands the scene, the camera and the canvas to the play screen, which reads what the hint names from them (hintNamed.ts). */
 /**
@@ -772,11 +776,12 @@ function FirstFrames({ onReady, onStuck }: { onReady(): void; onStuck(): void })
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
     compile();
-    const giveUp = setTimeout(() => done.current || stuck.current(), sceneWaitMs());
+    // Only time on screen counts: a player who leaves while the level loads finds the loading sign on return, not the card.
+    const giveUp = visibleTimeout(() => done.current || stuck.current(), sceneWaitMs());
     return () => {
       live = false;
       cancelAnimationFrame(raf);
-      clearTimeout(giveUp);
+      giveUp();
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
     };
