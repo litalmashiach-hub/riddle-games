@@ -15,6 +15,7 @@ export const CONTEXT_LOST_GRACE_MS = 2500;
  * How long a scene may take for its first drawing before the player is told. A slow device may need
  * well over ten seconds, and until then the loading sign beats the card. The play-through tests
  * (`?debug`, never in the app build) may set another wait, so that they do not hang on the test machine's speed.
+ * Only time on screen counts toward it (visibleTimeout.ts): time spent in another app is no waiting.
  */
 export const SCENE_WAIT_MS = 30000;
 export const sceneWaitMs = (): number => (hasTestFlag('debug') && (window as any).__sceneWaitMs) || SCENE_WAIT_MS;
