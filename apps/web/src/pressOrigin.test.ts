@@ -228,6 +228,36 @@ describe('clicks with no pointer number (iOS 16.4 to 18.1): a late click is matc
     expect(p.click(tap(undefined), hint, 160)).toBe(true);
   });
 
+  it('two fingers near one button: each late click goes to the press that lifted first, so neither tap is lost', () => {
+    // Press 1 beside Redo and Home, press 2 beside Home only; press 2 lifts first. Clicks follow lift order: Home's
+    // click is press 2's, Redo's is press 1's. Taking the press that went down first would spend press 1 on Home,
+    // and then Redo's click, with no unspent press beside it, would be judged by press 2 and stopped.
+    const redo = { name: 'Redo' };
+    const home = { name: 'Home' };
+    const p = new PressOrigins<C>();
+    p.press(1, on(redo, home));
+    p.press(2, on(home));
+    p.lift(2, 354);
+    p.lift(1, 366);
+    expect(p.click(tap(undefined), home, 370)).toBe(true);
+    expect(p.click(tap(undefined), redo, 375)).toBe(true);
+    expect(p.size).toBe(0);
+  });
+
+  it('two earlier presses on Hint, the later one lifting first: its click spends that press, not the other', () => {
+    const p = new PressOrigins<C>();
+    p.press(5, on(hint));
+    p.press(6, on(hint, undo));
+    p.lift(6, 100);
+    p.lift(5, 120);
+    p.press(7, none);
+    p.lift(7, 125);
+    expect(p.click(tap(undefined), hint, 130)).toBe(true);
+    // Press 5 is still unspent and beside Hint; press 6, beside Undo, was spent, so an Undo click is judged by press 7.
+    expect(p.click(tap(undefined), undo, 135)).toBe(false);
+    expect(p.click(tap(undefined), hint, 140)).toBe(true);
+  });
+
   it('level 20 stays stopped: held on the board, lifted over Hint, after an earlier tap on Undo was spent', () => {
     const p = new PressOrigins<C>();
     p.press(4, on(undo));
