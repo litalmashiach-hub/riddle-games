@@ -3,13 +3,11 @@ import { hasTestFlag } from '../appShell';
 import { returnFocus } from '../focusReturn';
 import { Button } from './Button';
 import { HomeIcon, RestartIcon } from './Icons';
+import { watchContextLoss, waitOutLoss } from './contextLoss';
 import { stageLost, whenStageBack } from './sceneStage';
 
-/**
- * How long a lost 3D context may stay lost before the player is told. The browser often hands it
- * back within a moment (iOS does so when the app returns from the background), and then nothing shows.
- */
-export const CONTEXT_LOST_GRACE_MS = 2500;
+/** How long a lost 3D context may stay lost, on screen, before the player is told (contextLoss.ts). */
+export { CONTEXT_LOST_GRACE_MS } from './contextLoss';
 
 /**
  * How long a scene may take for its first drawing before the player is told. A slow device may need
@@ -55,26 +53,12 @@ export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) 
   const [failedWhileLost, setFailedWhileLost] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  // These two events do not bubble, but they can be caught on the way down to the canvas.
+  // These two events do not bubble, but they can be caught on the way down to the canvas. Only time on screen counts
+  // toward the grace: an iPhone takes the context while the app is away and hands it back a moment after its return.
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onLost = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => setLost(true), CONTEXT_LOST_GRACE_MS);
-    };
-    const onRestored = () => {
-      clearTimeout(timer);
-      setLost(false);
-    };
-    el.addEventListener('webglcontextlost', onLost, true);
-    el.addEventListener('webglcontextrestored', onRestored, true);
-    return () => {
-      clearTimeout(timer);
-      el.removeEventListener('webglcontextlost', onLost, true);
-      el.removeEventListener('webglcontextrestored', onRestored, true);
-    };
+    return watchContextLoss(el, setLost);
   }, [attempt]);
 
   const onError = useCallback(() => (stageLost() ? setFailedWhileLost(true) : setFailed(true)), []);
@@ -89,13 +73,13 @@ export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) 
   retryNow.current = retry;
 
   // The canvas has left with the failed scene, so its events no longer pass through the box: the stage tells.
-  // The card comes after the same grace as for any lost context, and goes by itself if the context comes back later.
+  // The card comes after the same grace as for any lost context, on screen, and goes by itself if the context comes back later.
   useEffect(() => {
     if (!failedWhileLost) return;
-    const timer = setTimeout(() => setLost(true), CONTEXT_LOST_GRACE_MS);
+    const stopWait = waitOutLoss(() => setLost(true));
     const stop = whenStageBack(() => retryNow.current());
     return () => {
-      clearTimeout(timer);
+      stopWait();
       stop();
     };
   }, [failedWhileLost]);
