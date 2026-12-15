@@ -62,6 +62,93 @@ describe('liftApart', () => {
     expect(lift[0]).toBeGreaterThan(0);
     expect(lift[3]).toBe(0);
   });
+
+  /** Where the bubbles lie after liftApart. */
+  const settled = (boxes: { x: number; y: number; w: number; h: number }[], top = 6) => {
+    const lift = liftApart(boxes, BUBBLE_GAP, top);
+    return boxes.map((b, i) => ({ ...b, y: b.y + lift[i] }));
+  };
+  /** Every pair that comes nearer than the gap (less a hair for rounding), by their places in `boxes`. */
+  const meeting = (after: { x: number; y: number; w: number; h: number }[]) => {
+    const out: string[] = [];
+    for (let i = 0; i < after.length; i++) for (let j = i + 1; j < after.length; j++) if (meet(after[i], after[j], BUBBLE_GAP - 0.01)) out.push(`${i} meets ${j}`);
+    return out;
+  };
+
+  it('keeps four bubbles stacked near the top apart, also from one that none of them stepped over', () => {
+    // A separate check's case: the bubble at 54 went down by what the top one lacked, onto the one at 100.
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 40 },
+      { x: 100, y: 54, w: 80, h: 40 },
+      { x: 100, y: 30, w: 80, h: 40 },
+      { x: 100, y: 20, w: 80, h: 40 },
+    ];
+    const after = settled(boxes);
+    expect(meeting(after)).toEqual([]);
+    expect(Math.min(...after.map((a) => a.y))).toBeGreaterThanOrEqual(6);
+    // Each keeps its place: the one drawn lowest is still lowest, the highest still highest.
+    expect(after.map((a) => a.y)).toEqual([...after.map((a) => a.y)].sort((a, b) => b - a));
+  });
+
+  it('keeps a stack of mixed heights near the top apart', () => {
+    const boxes = [
+      { x: 150, y: 90, w: 203, h: 68 },
+      { x: 180, y: 40, w: 124, h: 30 },
+      { x: 120, y: 24, w: 90, h: 52 },
+      { x: 200, y: 10, w: 160, h: 36 },
+      { x: 160, y: 4, w: 70, h: 24 },
+    ];
+    const after = settled(boxes);
+    expect(meeting(after)).toEqual([]);
+    for (const [i, a] of after.entries()) expect(a.y).toBeGreaterThanOrEqual(Math.min(boxes[i].y, 6));
+  });
+
+  it('moves a bubble low on the screen down only as far as the stack pushed down above it takes', () => {
+    const boxes = [
+      { x: 100, y: 30, w: 80, h: 40 },
+      { x: 110, y: 14, w: 80, h: 40 },
+      { x: 120, y: 8, w: 80, h: 40 },
+      // Low on the screen, clear of the stack as drawn.
+      { x: 105, y: 120, w: 80, h: 40 },
+      // Low on the screen too, but off to the side: nothing comes near it.
+      { x: 500, y: 300, w: 80, h: 40 },
+    ];
+    const after = settled(boxes);
+    expect(meeting(after)).toEqual([]);
+    expect(Math.min(...after.map((a) => a.y))).toBeGreaterThanOrEqual(6);
+    // The stack needs 6 + 3 × 40 + 2 × 6 = 138 pixels from the top: the low bubble goes just under it.
+    expect(after[3].y).toBeCloseTo(6 + 3 * 40 + 3 * BUBBLE_GAP);
+    expect(after[4].y).toBe(300);
+  });
+
+  it('leaves a bubble drawn above the top margin where it is, and keeps the rest off it', () => {
+    const boxes = [
+      { x: 100, y: 2, w: 80, h: 30 },
+      { x: 110, y: 20, w: 80, h: 30 },
+      { x: 120, y: 40, w: 80, h: 30 },
+    ];
+    const after = settled(boxes);
+    expect(meeting(after)).toEqual([]);
+    for (const [i, a] of after.entries()) expect(a.y).toBeGreaterThanOrEqual(Math.min(boxes[i].y, 6));
+  });
+
+  it('keeps any heap of bubbles apart, and none off the top, whatever their order and sizes', () => {
+    // A small fixed random walk, so a failure can be played again.
+    let seed = 20261215;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    for (let round = 0; round < 500; round++) {
+      const n = 2 + Math.floor(rand() * 6);
+      const boxes = Array.from({ length: n }, () => ({
+        x: 100 + Math.round(rand() * 160),
+        y: Math.round(rand() * 160),
+        w: 50 + Math.round(rand() * 160),
+        h: 20 + Math.round(rand() * 50),
+      }));
+      const after = settled(boxes);
+      expect(meeting(after), JSON.stringify(boxes)).toEqual([]);
+      for (const [i, a] of after.entries()) expect(a.y, JSON.stringify(boxes)).toBeGreaterThanOrEqual(Math.min(boxes[i].y, 6) - 1e-9);
+    }
+  });
 });
 
 describe('bubbleUnder', () => {
