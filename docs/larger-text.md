@@ -197,7 +197,10 @@ need another layout then. At the standard size every one of them is as before.
   clears the board in level 21 on a 667 by 375 phone (its long hints at the standard size under the patch, the rim of
   a front toadstool's tap shape, 2 %), and in that window, 486 by 375, where the boards of levels 15, 21, 24 and 29
   fill it (up to 6 %, 18 %, 6 % and 16 %; level 29 often stands beside its patch there now, clear of it). The test's
-  `LEAST` holds each of them to that.
+  `LEAST` holds each of them to that. Lifted in a lane, the toast may also rise on past a piece that only its slide in
+  passes over, where that place hides less (`seatLeast`): in that window level 17's hint before move 4 ("Turn the
+  crystal on row 5, column 1 to lean left"), lifted beside the row numbers just clear of row 5's, lay over the corner
+  of row 4's card; it now stands 8 pixels higher, over none of it.
   `e2e/tests/hint-off-board.spec.ts` checks it, on the three iPhones, on two iPads and in two resized iPad windows.
 - **Level 3 and Endless Jugs, the buttons over a held jug** (Fill, Pour, Empty; `levels/03-two-jugs/src/Scene.tsx`):
   they grow with the words, though they are laid over the 3D scene, as they are the level's controls. Each is drawn at
