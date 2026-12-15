@@ -21,7 +21,10 @@
  * - a click that comes long after its press lifted (`STALE_MS`): no browser sends a tap's click that late unless it
  *   is very busy, and then it is better to let it be than to stop somebody's own press that came with no pointer
  *   events (VoiceOver on iOS may send none);
- * - a click whose press went down on something that has since left the page: what was pressed can't be told.
+ * - a click whose press went down on something that has since left the page: what was pressed can't be told;
+ * - a click with no pointer number (iOS 16.4 to 18.1, whose clicks carry none) on a control that an earlier press,
+ *   lifted within `STALE_MS` and not yet spent by its own click, began on or beside: it is that press's late click,
+ *   overtaken by a newer touch, and not the newer touch's. Only with no such press is it judged by the latest press.
  *
  * Nothing changes for touches on the 3D scene: their clicks land on no page control. The level's own name labels
  * (levels 5, 9 and 11) are buttons, and a tap beside them, moved onto them by the browser, is still theirs to judge.
@@ -110,6 +113,16 @@ export class PressOrigins<C> {
   /** A click landed on `control` (null: on no page control). True when it may go on; false when it is stopped. */
   click(c: ClickSeen, control: C | null, now: number): boolean {
     if (!c.trusted || c.detail === 0) return true;
+    // A click with no pointer number (iOS 16.4 to 18.1) can't name its press, and a busy iPhone can send a tap's
+    // click after the next touch has begun (pressOnLift.ts). So before it is judged by the latest press, it is the
+    // own click of any earlier press, lifted lately and not yet spent, that began on or beside this control.
+    if (c.pointerId === undefined && control !== null) {
+      const own = this.unspentNear(control, now);
+      if (own) {
+        this.forget(own);
+        return true;
+      }
+    }
     const held = c.pointerId !== undefined && this.byId.has(c.pointerId) ? this.byId.get(c.pointerId)! : c.pointerId === undefined ? this.latest : null;
     // Whatever happens below, a press has one click: it is spent.
     if (held) this.forget(held);
@@ -118,6 +131,13 @@ export class PressOrigins<C> {
     if (held.near.has(control)) return true;
     if (!held.present()) return true;
     return false;
+  }
+
+  /** The first remembered press, lifted within `STALE_MS` and not yet spent by a click, that began on or beside `control`. */
+  private unspentNear(control: C, now: number): Held<C> | null {
+    const kept = [...this.byId.values()];
+    if (this.latest && !kept.includes(this.latest)) kept.push(this.latest);
+    return kept.find((h) => h.up !== null && now - h.up <= STALE_MS && h.near.has(control)) ?? null;
   }
 
   private forget(held: Held<C>) {
