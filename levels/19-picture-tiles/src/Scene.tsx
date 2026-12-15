@@ -3,7 +3,7 @@ import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, c
 import { Bubble, HintRing, toon, useHudClear } from '@riddle/props';
 import { Html, RoundedBox, useCursor } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { heldTexture, mosaicTexture, outlineTexture, pieceGeometry } from './art';
 import { heldChoice, heldWords, lastSlid, slidesStraightBack } from './heldStones';
@@ -86,16 +86,17 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
 
   const mode: ShellyMode = lostNow ? 'tumble' : wonNow ? 'happy' : !over && left <= 10 ? 'impatient' : 'idle';
 
-  // Shake a tile that can't move, so the tap still gets an answer.
+  // Shake a tile that can't move, so the tap still gets an answer. True if the stone slides.
   const [nope, setNope] = useState<{ piece: number; at: number } | null>(null);
-  const tap = (cell: number) => {
-    if (busy || over) return;
+  const tap = (cell: number): boolean => {
+    if (busy || over) return false;
     if (!canSlide(state, cell)) {
       sfx.denied();
       setNope({ piece: state.tiles[cell], at: performance.now() });
-      return;
+      return false;
     }
     play({ cell });
+    return true;
   };
 
   // ---- A tap made while a stone slides: kept, and shown until it is played (heldStones.ts) ----
@@ -111,20 +112,29 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   // True while a press is handed to the game; `ran` says whether the game acted on it there and then.
   const pressing = useRef(false);
   const ran = useRef(false);
+  // The slide a tap has just started, until the scene is next drawn. A kept tap is played between two draws
+  // (heldTaps.tsx), and till the next one `busy`, `moveCount` and `slid` still tell of the scene before that slide: a
+  // tap then on the stone that has just started was read as a tap after the slides, kept, and slid it straight back.
+  const started = useRef<{ piece: number; count: number } | null>(null);
+  useLayoutEffect(() => {
+    started.current = null;
+  });
   const slideLater = useHeldTap((piece: number, madeAt: number) => {
     ran.current = true;
     if (waitingNow.current.includes(piece)) wait(waitingNow.current.filter((p) => p !== piece));
     if (!pressing.current && slidesStraightBack(piece, madeAt, moveCount, slid)) return;
-    tap(state.tiles.indexOf(piece));
+    if (tap(state.tiles.indexOf(piece))) started.current = { piece, count: moveCount + 1 };
   }, busy || over);
   const press = (piece: number) => {
     if (over) return;
-    const choice = heldChoice(piece, busy, waitingNow.current, busy ? slid : null);
+    // A slide started since the last draw slides now, drawn or not.
+    const now = started.current;
+    const choice = heldChoice(piece, busy || now !== null, waitingNow.current, now ? now.piece : busy ? slid : null);
     if (choice === 'again' || choice === 'back') return;
     ran.current = false;
     pressing.current = true;
     try {
-      slideLater(piece, moveCount);
+      slideLater(piece, now ? now.count : moveCount);
     } finally {
       pressing.current = false;
     }
