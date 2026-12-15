@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type Vec3, grownPx, useTextGrowth, COMPACT_FROM } from '@riddle/fx';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, type HeldTapOutcome, usePhases, type Vec3, grownPx, useTextGrowth, COMPACT_FROM } from '@riddle/fx';
 import { Bubble, HintRing, toon, useHudClear } from '@riddle/props';
 import { Html, RoundedBox, useCursor } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -109,9 +109,8 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   };
   const say = useHeldSpoken(waiting);
   const slid = lastSlid(state.tiles, previous?.tiles ?? null);
-  // True while a press is handed to the game; `ran` says whether the game acted on it there and then.
+  // True while a press is handed to the game.
   const pressing = useRef(false);
-  const ran = useRef(false);
   // The slide a tap has just started, until the scene is next drawn. A kept tap is played between two draws
   // (heldTaps.tsx), and till the next one `busy`, `moveCount` and `slid` still tell of the scene before that slide: a
   // tap then on the stone that has just started was read as a tap after the slides, kept, and slid it straight back.
@@ -120,7 +119,6 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     started.current = null;
   });
   const slideLater = useHeldTap((piece: number, madeAt: number) => {
-    ran.current = true;
     if (waitingNow.current.includes(piece)) wait(waitingNow.current.filter((p) => p !== piece));
     if (!pressing.current && slidesStraightBack(piece, madeAt, moveCount, slid)) return;
     if (tap(state.tiles.indexOf(piece))) started.current = { piece, count: moveCount + 1 };
@@ -131,15 +129,16 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     const now = started.current;
     const choice = heldChoice(piece, busy || now !== null, waitingNow.current, now ? now.piece : busy ? slid : null);
     if (choice === 'again' || choice === 'back') return;
-    ran.current = false;
+    let outcome: HeldTapOutcome;
     pressing.current = true;
     try {
-      slideLater(piece, now ? now.count : moveCount);
+      outcome = slideLater(piece, now ? now.count : moveCount);
     } finally {
       pressing.current = false;
     }
-    // Acted on at once, or dropped by the game as one too many (with its "no" sound).
-    if (ran.current || choice === 'full') return;
+    // Shown only if the game keeps it: not if it was acted on at once, dropped as one too many (with its "no" sound),
+    // or dropped because the player has left the level and its screen is fading out (heldTaps.tsx, `closed`).
+    if (outcome !== 'held') return;
     wait([...waitingNow.current, piece]);
     say(heldWords(piece));
   };

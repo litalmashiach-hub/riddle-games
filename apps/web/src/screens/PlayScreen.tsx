@@ -264,9 +264,11 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   const restartRef = useRef(restart);
   restartRef.current = restart;
 
-  // Keyboard: Z / Ctrl+Z undo, Y redo, R restart, H hint.
+  // Keyboard: Z / Ctrl+Z undo, Y redo, R restart, H hint. Not once the player has left the level: as it fades out,
+  // its screen ignores keys as it ignores taps (`leftNow`).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (leftNow.current) return;
       const k = e.key.toLowerCase();
       if (k === 'z') session.getState().undo();
       else if (k === 'y') session.getState().redo();

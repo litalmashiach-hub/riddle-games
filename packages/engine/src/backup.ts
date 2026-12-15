@@ -560,10 +560,28 @@ export function newerProgressText(local: string, kept: string | null): string {
   return JSON.stringify(v);
 }
 
+/**
+ * A level's stored star count, as the merge reads it: a number as it is, as before. A count saved as text (the game
+ * never writes one) is read as its number if that is a whole star count, 1 to 3, as loading reads it (progress.ts);
+ * any other text is dropped, so the other store's count for that level stands. Up to the first update, every text
+ * count was dropped here: with the same "3" in both stores, the start's merge wrote the level as unsolved.
+ */
+function starCountOf(n: unknown): number | null {
+  if (typeof n === 'number') return Number.isFinite(n) ? n : null;
+  if (typeof n !== 'string' || n.trim() === '') return null;
+  const count = Number(n);
+  return Number.isInteger(count) && count >= 1 && count <= 3 ? count : null;
+}
+
 const starsOf = (v: Record<string, unknown>): Record<string, number> => {
   const s = v.stars;
   if (!s || typeof s !== 'object' || Array.isArray(s)) return {};
-  return Object.fromEntries(Object.entries(s as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1])));
+  const kept: Record<string, number> = {};
+  for (const [id, n] of Object.entries(s as Record<string, unknown>)) {
+    const count = starCountOf(n);
+    if (count !== null) kept[id] = count;
+  }
+  return kept;
 };
 const listOf = (x: unknown): string[] => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : []);
 

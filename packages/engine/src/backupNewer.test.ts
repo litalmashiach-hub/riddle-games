@@ -452,3 +452,34 @@ describe('a marked save that comes back after a read settled it', () => {
     expect(stored(second.data.get(PROGRESS)).stars).toEqual({});
   });
 });
+
+describe('a star count saved as text', () => {
+  // The game writes counts as numbers only (1, 2 or 3). A count saved as text came only from a damaged or hand-made
+  // entry; loading reads it as its number (progress.ts). The start's merge dropped it, so with the same text count in
+  // both stores the level was written back as unsolved before loading ever read it.
+  it('the same text count in both stores: the start keeps the level, as a number', async () => {
+    const both = JSON.stringify({ stars: { a: '3', b: 2 } });
+    local.setItem(PROGRESS, both);
+    const prefs = preferences({ [PROGRESS]: both });
+    await startApp(prefs);
+    expect(loadProgress().stars).toEqual({ a: 3, b: 2 });
+    expect(stored(local.getItem(PROGRESS)).stars).toEqual({ a: 3, b: 2 });
+    expect(stored(prefs.data.get(PROGRESS)).stars).toEqual({ a: 3, b: 2 });
+  });
+
+  it('a text count beside a number in the other store: each level keeps its best', async () => {
+    local.setItem(PROGRESS, JSON.stringify({ stars: { a: '3', b: 1 } }));
+    const prefs = preferences({ [PROGRESS]: JSON.stringify({ stars: { a: 2, b: ' 2 ' } }) });
+    await startApp(prefs);
+    expect(loadProgress().stars).toEqual({ a: 3, b: 2 });
+    expect(stored(prefs.data.get(PROGRESS)).stars).toEqual({ a: 3, b: 2 });
+  });
+
+  it('text that is no whole count from 1 to 3 is dropped, and the other store\'s count for the level stands', async () => {
+    local.setItem(PROGRESS, JSON.stringify({ stars: { a: 'abc', b: '2.5', c: '7', d: '0', e: '', f: '3' } }));
+    const prefs = preferences({ [PROGRESS]: JSON.stringify({ stars: { a: 2, b: 1, c: 3, d: 1, e: 2, f: 'x' } }) });
+    await startApp(prefs);
+    expect(loadProgress().stars).toEqual({ a: 2, b: 1, c: 3, d: 1, e: 2, f: 3 });
+    expect(stored(prefs.data.get(PROGRESS)).stars).toEqual({ a: 2, b: 1, c: 3, d: 1, e: 2, f: 3 });
+  });
+});
