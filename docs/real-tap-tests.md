@@ -303,7 +303,10 @@ pressed (Enter, Space, VoiceOver, a switch, a script) and clicks on the scene ar
 scene where the short layout's Hint will be, shrinks the window while the finger is held, and lifts: three tries,
 no hint may be counted. Then a tap on Hint, and Enter and Space on it, must still show the hint. The rules, with
 the cases a browser here can't make (a click with no pointer number, as iOS before 18.2 sends, a click long after
-its lift, two fingers), are held in `apps/web/src/pressOrigin.test.ts`.
+its lift, two fingers), are held in `apps/web/src/pressOrigin.test.ts`. A click with no pointer number can't name
+its press, and a busy iPhone can send a tap's click after the next touch has begun; so such a click on a control
+goes through when an earlier press, lifted under 1.5 s ago and not yet spent by its own click, began on or within
+32 points of that control. Only with no such press is it judged by the latest press.
 
 ## A tap held during a move, then Back to levels
 
