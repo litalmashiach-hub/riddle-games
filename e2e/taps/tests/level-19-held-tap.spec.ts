@@ -312,3 +312,54 @@ test('picture-tiles: a tap on a stone in the frame its kept tap is played makes 
   }
   expectClean(faults);
 });
+
+/*
+ * Back to levels leaves the level at once; its screen fades out for 0.4 s or more after that (App.tsx), and in that
+ * time it takes no tap, held or new (heldTaps.tsx, `closed`). A stone tapped then was dropped by the game, but the
+ * level still marked the stone as waiting and told VoiceOver the tap was "kept until this slide is over".
+ *
+ * The finger goes down on a stone, Back is pressed, and the finger lifts (a stone takes its tap at the lift) while the
+ * screen fades. What the level showed is read from every change of its spoken line and of the stones it marks, as
+ * they happen, until the screen is gone: none may come. A try whose lift came after the screen had gone proves
+ * nothing, and is tried again.
+ */
+test('picture-tiles: a stone tapped as the level fades out after Back shows no waiting mark and says nothing kept', async ({ page, faults }) => {
+  const IS_MAP = `(() => (location.hash === '' || location.hash === '#' || location.hash === '#/') && !!document.querySelector('button[aria-label^="Level 1:"]'))()`;
+  const cdp = await page.context().newCDPSession(page);
+  let checked = false;
+  for (let tri = 1; tri <= TRIES && !checked; tri++) {
+    await open(page);
+    const taps = new Taps(page, level, page.viewportSize()!);
+    const [first, second] = level.moves as Move[];
+    const b = await stoneAt(taps, second.cell);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__shown = [];
+      w.__lifts = [];
+      const r = document.querySelector('[data-held-stones]') as HTMLElement;
+      new MutationObserver(() => {
+        if (r.dataset.waiting || r.textContent) w.__shown.push({ waiting: r.dataset.waiting, words: r.textContent });
+      }).observe(r, { attributes: true, childList: true, characterData: true, subtree: true });
+      // Once per page: a try opens the level again by its address, and that loads no new page.
+      if (w.__liftsWatched) return;
+      w.__liftsWatched = true;
+      window.addEventListener('pointerup', () => w.__lifts.push({ leaving: !!document.querySelector('[inert] canvas'), moves: w.__riddle.getState().moves.length }), true);
+    });
+    // A slide is under way as the finger lifts, as when a player taps the next stone and then thinks better of it.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(b.x), y: Math.round(b.y), id: 1 }] });
+    await page.evaluate((m) => {
+      window.__riddle!.getState().play(m);
+      (document.querySelector('button[aria-label="Back to levels"]') as HTMLButtonElement).click();
+    }, first);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const lifts = (await page.evaluate(() => (window as any).__lifts)) as { leaving: boolean; moves: number }[];
+    await page.waitForFunction(IS_MAP, null, { timeout: 30_000 });
+    if (!lifts.at(-1)?.leaving) continue;
+    checked = true;
+    const shown = (await page.evaluate(() => (window as any).__shown)) as unknown[];
+    expect(shown, 'what the leaving level showed of a waiting tap, after a stone tapped in its fade').toEqual([]);
+    expect(lifts.at(-1)!.moves, 'the tap was not played').toBe(1);
+  }
+  expect(checked, `a lift in the fade in ${TRIES} tries`).toBe(true);
+  expectClean(faults);
+});

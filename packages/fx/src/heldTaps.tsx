@@ -219,6 +219,14 @@ export function HeldTaps({
 }
 
 /**
+ * What became of a tap given to a held handler (useHeldTap): `taken`, acted on at once (or not at all, the handler
+ * being locked, and not kept either); `held`, kept, to be acted on once the move is over; `dropped`, neither, for the
+ * queue was full (with the short "no" sound) or the player has left the level. A scene that shows a kept tap
+ * (level 19's stones) shows it for `held` alone.
+ */
+export type HeldTapOutcome = 'taken' | 'held' | 'dropped';
+
+/**
  * Wraps a scene's tap handler. `locked` is when the handler would take no tap now (the scene is busy with a
  * move, the level is over, the thing can't be tapped yet). While a move animates, or the scene is not yet
  * drawn after the last tap, a tap is held, and the handler runs when that is over, with what the scene is
@@ -227,35 +235,36 @@ export function HeldTaps({
  *
  * The returned function stays the same from one render to the next.
  */
-export function useHeldTap<A extends unknown[]>(handler: (...args: A) => void, locked: boolean): (...args: A) => void {
+export function useHeldTap<A extends unknown[]>(handler: (...args: A) => void, locked: boolean): (...args: A) => HeldTapOutcome {
   const queue = useContext(HeldTapsContext);
   const latest = useRef({ handler, locked });
   latest.current = { handler, locked };
   return useCallback(
-    (...args: A) => {
+    (...args: A): HeldTapOutcome => {
       const now = latest.current;
       if (!queue) {
         if (!now.locked) now.handler(...args);
-        return;
+        return 'taken';
       }
       // Called from inside a tap that is being acted on: part of that tap, so at once (see TapQueue.firing).
       if (queue.firing) {
         if (!now.locked) now.handler(...args);
-        return;
+        return 'taken';
       }
       // The level was left: its fading scene takes no tap, now or later.
-      if (queue.closed) return;
+      if (queue.closed) return 'dropped';
       if (!queue.holding()) {
-        if (now.locked) return;
+        if (now.locked) return 'taken';
         queue.fire(() => now.handler(...args));
         queue.taken();
-        return;
+        return 'taken';
       }
       const kept = queue.hold(() => {
         const then = latest.current;
         if (!then.locked) then.handler(...args);
       });
       if (!kept) sfx.denied();
+      return kept ? 'held' : 'dropped';
     },
     [queue],
   );
