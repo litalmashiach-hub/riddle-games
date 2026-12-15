@@ -6,8 +6,10 @@
  * the player must still see (a Hint mark, a level's own mark of where a move can go, a button of the scene or
  * the HUD, or a HUD panel), it is also tried pushed just clear of each thing it covers, and a little further off. The first place that covers nothing wins; if every
  * place covers something, the wider search (`room`) looks over the whole screen for the free place nearest the
- * piece; only where the screen has none does the near place that covers least stand. Every place is kept wholly
- * on the screen.
+ * piece. Where the screen has no free place for the note as it is drawn, it is tried in other shapes (`shapes`):
+ * on one line, and narrower, on more lines; the first shape that finds a free place, near or anywhere, wins. Only
+ * where no shape has one does the near place that covers least stand, in the note's own shape. Every place is kept
+ * wholly on the screen.
  */
 
 /** A box on the screen, in pixels: left, top, right, bottom. */
@@ -130,4 +132,26 @@ export function room(top: Spot, piece: Box, w: number, h: number, width: number,
     }
   out.sort((a, b) => a.d - b.d);
   return out.map(({ x, y }) => ({ x, y }));
+}
+
+/** A shape for the note's words: on one line (`nowrap`), or wrapped within `max` pixels. */
+export interface Shape {
+  wrap: 'normal' | 'nowrap';
+  /** The note's widest, in pixels; null for no limit (one line). */
+  max: number | null;
+}
+
+/**
+ * The note's shapes, its own first (`grown`: the player's text is larger, so its words wrap within `max` pixels;
+ * else one line), then the others to try where the screen has no free place for it: one line, then narrower, on
+ * more lines, down to half its width. Level 9 at the largest text on an 852 by 393 iPhone needs one: its grown time
+ * tags, the hint's words and the HUD leave no room two lines tall, but a band one line tall between the tags and
+ * Cross. A shape too narrow for its longest word is left out where it is measured (RefusalMark.tsx).
+ */
+export function shapes(grown: boolean, max: number): Shape[] {
+  const own: Shape = grown ? { wrap: 'normal', max } : { wrap: 'nowrap', max: null };
+  const out: Shape[] = [own];
+  if (grown) out.push({ wrap: 'nowrap', max: null });
+  for (const f of [0.8, 0.65, 0.5]) out.push({ wrap: 'normal', max: Math.round(max * f) });
+  return out;
 }

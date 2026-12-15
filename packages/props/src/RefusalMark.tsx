@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { HINT_MARK, PLAY_MARK } from './HintRing';
 import { ringBands } from './hintMark';
-import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type Spot } from './refusalPlace';
+import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, shapes, spots, type Box, type Shape, type Spot } from './refusalPlace';
 
 /*
  * The seen twin of the "that won't work" blip (sfx.denied). A tap that the rules refuse plays the blip,
@@ -16,7 +16,8 @@ import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type 
  *   ring the scene names in `avoid`), a button of the scene or the HUD, or a page element marked
  *   `data-refusal-avoid` (the hint's words), it moves to the side, below, or just clear of what it would cover
  *   (refusalPlace.ts), so the gold mark, every button and the hint always stay in view, and the note is never
- *   drawn under the hint.
+ *   drawn under the hint. Where the screen has no free place for it as it is, it takes another shape that has
+ *   one: on one line, or narrower on more lines (`shapes`), its words as large as ever.
  * - Its words grow with the player's text size setting, as the shell's do (`--text-grow`, apps/web/src/textSize.ts,
  *   docs/larger-text.md). Grown, they may take two lines, so the note stays narrow enough to step aside.
  * - Its words are spoken through one live region (role "status", polite) that lasts as long as the scene,
@@ -254,6 +255,20 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
   };
 
   const chosen = useRef<{ at: Spot; spot: Spot; when: number; w: number; h: number } | null>(null);
+  /** The note's shapes, its own first (`shapes`, refusalPlace.ts), set when it is made. */
+  const forms = useRef<Shape[]>([]);
+
+  /** Draws the pill in `shape`, and gives its size then, or null where a word would not show whole in it. */
+  const reshape = (shape: Shape) => {
+    const box = el.current?.firstElementChild as HTMLElement | null;
+    const pill = box?.firstElementChild as HTMLElement | null;
+    if (!box || !pill) return null;
+    pill.style.whiteSpace = shape.wrap;
+    pill.style.maxWidth = shape.max === null ? 'none' : `${shape.max}px`;
+    const words = pill.lastElementChild as HTMLElement | null;
+    if (pill.scrollWidth > pill.clientWidth + 1 || (words && words.scrollWidth > words.clientWidth + 1)) return null;
+    return { w: box.offsetWidth, h: box.offsetHeight };
+  };
 
   const place = () => {
     const div = el.current;
@@ -261,8 +276,8 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const p = toScreen(at);
     div.style.visibility = p.behind ? 'hidden' : 'visible';
     const pill = (div.firstElementChild as HTMLElement | null) ?? null;
-    const w = pill?.offsetWidth ?? 0;
-    const h = pill?.offsetHeight ?? 0;
+    let w = pill?.offsetWidth ?? 0;
+    let h = pill?.offsetHeight ?? 0;
     const now = performance.now();
     const last = chosen.current;
     // Placed again only when the piece has moved on the screen, the note's size changed, or a moment has
@@ -274,10 +289,28 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const panels = panelBoxes();
     const marks = hintMarks();
     const things = [...rings, ...buttons, ...panels, ...marks.map((m) => m.box)];
-    const list = spots(p, ground.y, w, h, size.width, size.height, things);
-    const cost = (s: Spot) => {
+    const piece = grow({ l: p.x - 12, r: p.x + 12, t: p.y, b: Math.max(p.y, ground.y) }, CLEAR);
+    const costOf = (w: number, h: number, offPiece = false) => (s: Spot) => {
       const box = noteBox(s, w, h);
-      return rings.reduce((sum, ring) => sum + overlap(box, ring), 0) + [...buttons, ...panels].reduce((sum, b) => sum + overlap(box, b), 0) + markCover(box, marks);
+      return (
+        rings.reduce((sum, ring) => sum + overlap(box, ring), 0) +
+        [...buttons, ...panels].reduce((sum, b) => sum + overlap(box, b), 0) +
+        markCover(box, marks) +
+        (offPiece ? overlap(box, piece) : 0)
+      );
+    };
+    const cost = costOf(w, h);
+    /**
+     * The place for a note of this size: the first near place that covers nothing; else the nearest free place
+     * anywhere on the screen, kept off the piece too (its test is by whole boxes, a mark's too, so it covers
+     * nothing for sure; -1 says it came from there); else the near place that covers least. `offPiece`: the near
+     * places too must leave the piece in view (a note in another shape, such as one long line, could lie over it).
+     */
+    const search = (w: number, h: number, offPiece = false) => {
+      const near = pick(spots(p, ground.y, w, h, size.width, size.height, things), costOf(w, h, offPiece));
+      if (near.covered === 0) return near;
+      const free = room(p, piece, w, h, size.width, size.height, things)[0];
+      return free ? { spot: free, index: -1, covered: 0 } : near;
     };
     // Kept where it is while that still covers nothing and the piece has not moved.
     let spot: Spot;
@@ -286,18 +319,31 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
       spot = last.spot;
       index = Number(div.dataset.refusalPlace ?? 0);
     } else {
-      let covered: number;
-      ({ spot, index, covered } = pick(list, cost));
-      // Nothing near the piece is free: the nearest free place anywhere on the screen, kept off the piece too.
-      // Its test is by whole boxes (a mark's too), so it covers nothing for sure; -1 says it came from there.
-      if (covered > 0) {
-        const piece = grow({ l: p.x - 12, r: p.x + 12, t: p.y, b: Math.max(p.y, ground.y) }, CLEAR);
-        const free = room(p, piece, w, h, size.width, size.height, things)[0];
-        if (free) {
-          spot = free;
-          index = -1;
+      // The note's own shape first; where the screen has no free place for it, each other shape in turn, and
+      // the first that finds one is kept. Where none does, the note's own shape stands, where it covers least.
+      const [own, ...others] = forms.current;
+      let form = 0;
+      const first = own ? reshape(own) : null;
+      if (first) ({ w, h } = first);
+      let found = search(w, h);
+      if (found.covered > 0 && own) {
+        for (const [i, shape] of others.entries()) {
+          const s = reshape(shape);
+          if (!s || s.w > size.width - 2 * EDGE || (s.w === w && s.h === h)) continue;
+          const there = search(s.w, s.h, true);
+          if (there.covered > 0) continue;
+          found = there;
+          form = i + 1;
+          ({ w, h } = s);
+          break;
+        }
+        if (form === 0) {
+          const back = reshape(own);
+          if (back) ({ w, h } = back);
         }
       }
+      ({ spot, index } = found);
+      div.dataset.refusalShape = String(form);
     }
     chosen.current = { at: { x: p.x, y: p.y }, spot, when: now, w, h };
     div.style.transform = `translate3d(${spot.x}px,${spot.y}px,0)`;
@@ -314,6 +360,8 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const pill = document.createElement('div');
     pill.dataset.refusal = say;
     const grown = (Number(document.documentElement.dataset.textGrow ?? 1) || 1) > 1;
+    const widest = Math.round(Math.min(size.width - 2 * EDGE, Math.max(240, size.width * 0.5)));
+    forms.current = shapes(grown, widest);
     Object.assign(pill.style, {
       display: 'flex',
       alignItems: 'center',
@@ -333,7 +381,7 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
       // enough to step aside from a mark or a button.
       whiteSpace: grown ? 'normal' : 'nowrap',
       width: 'max-content',
-      maxWidth: grown ? `${Math.round(Math.min(size.width - 2 * EDGE, Math.max(240, size.width * 0.5)))}px` : 'none',
+      maxWidth: grown ? `${widest}px` : 'none',
       textAlign: 'center',
       borderRadius: grown ? '0.9em' : '999px',
       animation: still ? 'none' : 'riddle-refuse .42s ease-out',
