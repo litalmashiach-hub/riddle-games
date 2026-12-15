@@ -24,7 +24,12 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  *
  * Level 14 is played with Reduce Motion on as well. There the scene's clock stands still, and the bubbles, which
  * told one frame from the next by that clock, were lifted apart once at most: "*yaaawn*" lay on "Zzz…" at 667 by 375
- * and 852 by 393, at the standard and the largest text size.
+ * and 852 by 393, at the standard and the largest text size. The two are up for only 1.3 s before the frog slips,
+ * and drawn in software a play could pass having drawn them together popped in once or never, so not having looked.
+ * So in those cases, from the last move on, the page's clock moves only as the test steps it, 16 ms a step (one frame
+ * of a device drawing 60 a second), and every frame is read, however slowly this machine draws it, as the speech
+ * bubbles check does (speech-bubbles-larger-text.spec.ts). Those cases pass only once both bubbles have been read
+ * popped in, in one and the same drawing, and measured against each other, on at least MIN_TOGETHER frames.
  */
 
 const SIZES = [
@@ -36,17 +41,26 @@ const SIZES = [
 ];
 /** Bubbles keep 6 pixels (Bubble.tsx); read from the drawn boxes, 1 pixel is enough to say they don't touch. */
 const MIN_GAP = 1;
+/** One frame of a device that draws 60 a second, in ms. */
+const FRAME_MS = 16;
+/** The most the test steps the clock after the last move: the hop (MOVE_MS, about 1.1 s) and the yawn (1.3 s), and some. */
+const MOST_MS = 4000;
+/**
+ * The least number of frames on which `together` must be read, popped in, side by side: the yawn lasts 1.3 s, some 80
+ * frames, and the pop-in, run in real time, takes a few of them (79 were read at each iPhone size).
+ */
+const MIN_TOGETHER = 40;
 
 /**
  * Level 5 is not played at 1366 by 1024 here: drawn in software, that screen gets two or three drawings a second, and
  * the explorers' words are mostly gone under the card before one of them has been drawn popped in.
  */
-const CASES: { id: string; restartAfterMs?: number; skip?: number; largest?: boolean; reduce?: boolean }[] = [
+const CASES: { id: string; restartAfterMs?: number; skip?: number; largest?: boolean; reduce?: boolean; together?: string[] }[] = [
   { id: 'bridge-and-torch', restartAfterMs: 300, skip: 1366 },
   { id: 'firefly-lanterns' },
   { id: 'firefly-lanterns', largest: true },
-  { id: 'firefly-lanterns', reduce: true },
-  { id: 'firefly-lanterns', largest: true, reduce: true },
+  { id: 'firefly-lanterns', reduce: true, together: ['*yaaawn*', 'Zzz…'] },
+  { id: 'firefly-lanterns', largest: true, reduce: true, together: ['*yaaawn*', 'Zzz…'] },
   { id: 'log-jam' },
   { id: 'timber-tangle' },
 ];
@@ -74,13 +88,45 @@ function startReading(page: Page) {
   });
 }
 
-/** Stops reading, and gives every pair that met and every word that left the screen, with how many drawings were read. */
-function faultsRead(page: Page) {
-  return page.evaluate((gap) => {
+/** Whether `words` have been read together popped in, and are all gone from the page since. */
+function readAndGone(page: Page, words: string[]) {
+  return page.evaluate((texts) => {
+    const w = window as unknown as { __words: { items: { k: string }[] }[] };
+    const keys = texts.map((t) => `"${t}"`);
+    const read = w.__words.some((d) => keys.every((k) => d.items.some((i) => i.k === k)));
+    return read && ![...document.querySelectorAll('[data-speech]')].some((e) => texts.includes(e.textContent?.trim() ?? ''));
+  }, words);
+}
+
+/** Waits, in real time, until the browser's own animation clock has reached the page's paused clock (see speech-bubbles-larger-text.spec.ts). */
+async function timelineCaughtUp(page: Page) {
+  for (let waited = 0; ; waited += 250) {
+    const behind = await page.evaluate(() => performance.now() - Number(document.timeline.currentTime));
+    if (behind <= 0) return;
+    if (waited > 120_000) throw new Error(`the browser's animation clock stayed ${Math.round(behind)} ms behind the page's`);
+    await page.waitForTimeout(Math.min(250, behind + 20));
+  }
+}
+
+/**
+ * Stops reading, and gives every pair that met and every word that left the screen, with how many drawings were read.
+ * `together`: words also measured against each other, in every drawing where all of them were read; `measured` is how
+ * many such drawings there were, and `closest` the least room found between two of them, in pixels.
+ */
+function faultsRead(page: Page, together: string[] = []) {
+  return page.evaluate(({ gap, keys }) => {
     const w = window as unknown as { __words: { items: { k: string; l: number; t: number; r: number; b: number }[] }[]; __reading: boolean };
     w.__reading = false;
     const out = new Set<string>();
+    let measured = 0;
+    let closest = Infinity;
     for (const { items } of w.__words) {
+      const both = keys.map((k) => items.find((i) => i.k === k));
+      if (keys.length > 1 && both.every(Boolean)) {
+        measured++;
+        for (const [i, a] of both.entries())
+          for (const b of both.slice(i + 1)) closest = Math.min(closest, Math.max(Math.max(a!.l, b!.l) - Math.min(a!.r, b!.r), Math.max(a!.t, b!.t) - Math.min(a!.b, b!.b)));
+      }
       for (const [i, a] of items.entries()) {
         for (const b of items.slice(i + 1)) {
           const apart = Math.max(Math.max(a.l, b.l) - Math.min(a.r, b.r), Math.max(a.t, b.t) - Math.min(a.b, b.b));
@@ -89,8 +135,8 @@ function faultsRead(page: Page) {
         if (a.l < 0 || a.t < 0 || a.r > innerWidth || a.b > innerHeight) out.add(`${a.k} leaves the screen`);
       }
     }
-    return { faults: [...out], drawings: w.__words.length, words: new Set(w.__words.flatMap((d) => d.items.map((i) => i.k))).size };
-  }, MIN_GAP);
+    return { faults: [...out], drawings: w.__words.length, words: new Set(w.__words.flatMap((d) => d.items.map((i) => i.k))).size, measured, closest };
+  }, { gap: MIN_GAP, keys: together.map((t) => `"${t}"`) });
 }
 
 for (const c of CASES) {
@@ -100,6 +146,7 @@ for (const c of CASES) {
     test(`level ${level.number}: words in the loss${c.restartAfterMs != null ? ', and Restart from the dark,' : ''} keep apart and on the screen${textSize} at ${size.width} by ${size.height}`, async ({ page }) => {
       test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
       await page.setViewportSize(size);
+      if (c.together) await page.clock.install();
       if (c.reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
       if (c.largest) await setSystemBodySize(page, SYSTEM_BODY.ax5);
       const rules = await levelRules(level.dir);
@@ -119,8 +166,24 @@ for (const c of CASES) {
       await passRulesCard(page, level.title);
       await page.waitForFunction((n) => window.__riddle!.getState().moves.length === n, path.length - 1);
       await page.waitForTimeout(1500);
+      if (c.together) {
+        // From here the page's clock moves only as the test steps it. (A little ahead: by the time the pause is asked
+        // for, a busy page's clock has moved on.)
+        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
+        await timelineCaughtUp(page);
+      }
       await startReading(page);
       await page.evaluate(() => window.__riddle!.getState().redo());
+      if (c.together) {
+        let gone = false;
+        for (let ms = 0; ms < MOST_MS && !gone; ms += FRAME_MS) {
+          await page.clock.runFor(FRAME_MS);
+          // The scene's work between frames (React's renders, its effects) runs on the real clock.
+          await page.waitForTimeout(5);
+          if (ms % (10 * FRAME_MS) === 0) gone = await readAndGone(page, c.together);
+        }
+        await page.clock.resume();
+      }
       if (c.restartAfterMs != null) {
         // Once all four words have been drawn popped in (a slow page draws a large screen at a few frames a second).
         await page.waitForFunction(() => (window as unknown as { __words: { items: unknown[] }[] }).__words.some((d) => d.items.length === 4), null, { timeout: 30_000 });
@@ -131,8 +194,14 @@ for (const c of CASES) {
         await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(3000);
       }
-      const read = await faultsRead(page);
+      const read = await faultsRead(page, c.together);
       expect(read.words, 'the words of the loss were read').toBeGreaterThan(0);
+      if (c.together) {
+        const what = `${c.together.join(' and ')}${textSize} at ${size.width} by ${size.height}`;
+        test.info().annotations.push({ type: 'measured together', description: `${read.measured} drawings, least room ${read.closest} px` });
+        expect(read.measured, `${what}: frames drawn popped in, together, and measured against each other`).toBeGreaterThanOrEqual(MIN_TOGETHER);
+        expect(read.closest, `${what}: the least room between them`).toBeGreaterThanOrEqual(MIN_GAP);
+      }
       expect(read.faults, `level ${level.number}${textSize} at ${size.width} by ${size.height}: words that meet or leave the screen`).toEqual([]);
     });
   }
