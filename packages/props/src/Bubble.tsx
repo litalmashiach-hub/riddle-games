@@ -37,47 +37,72 @@ const live = new Set<Live>();
  * `BUBBLE_GAP` to spare, as often as it takes. A bubble that meets none stays where it is, so a lone bubble never
  * moves. Pure screen arithmetic, after drei has placed every bubble for this frame.
  *
- * A bubble is never lifted off the top of the screen (`top` pixels kept free). Where the top stops it short, the
- * bubbles it stepped over go down by what it lacks, so the two keep apart all the same: at the largest text size on
- * a small iPhone held sideways, level 14's "Zzz…" stopped at the top lay 4 pixels on "*yaaawn*" (667 by 375, with
- * Reduce Motion on, where the camera does not glide in).
+ * A bubble is never lifted off the top of the screen (`top` pixels kept free). Where the top stops one short, the
+ * bubbles are then gone through once more from the top of the screen down, each keeping its place above or below
+ * the others: one that meets a bubble above it goes down under it, with `BUBBLE_GAP` to spare, as often as it takes
+ * (pushDown). So no two meet, whatever the stack: at the largest text size on a small iPhone held sideways, level
+ * 14's "Zzz…" stopped at the top lay 4 pixels on "*yaaawn*" (667 by 375, with Reduce Motion on, where the camera
+ * does not glide in); and with four stacked near the top, a bubble that went down only by what the top one lacked
+ * could land on one it had never stepped over.
  */
-export function liftApart(boxes: { x: number; y: number; w: number; h: number }[], gap = BUBBLE_GAP, top = EDGE): number[] {
+export function liftApart(boxes: Box[], gap = BUBBLE_GAP, top = EDGE): number[] {
   const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y + boxes[b].h - (boxes[a].y + boxes[a].h) || a - b);
-  const placed: { i: number; x: number; y: number; w: number; h: number }[] = [];
-  /** For each bubble placed, the bubbles it stepped over. */
-  const over = boxes.map(() => [] as number[]);
-  const lift = boxes.map(() => 0);
+  const placed: Placed[] = [];
+  let stopped = false;
   for (const i of order) {
     const b = boxes[i];
     let y = b.y;
     for (let pass = 0; pass <= placed.length; pass++) {
-      const hit = placed.filter((p) => b.x < p.x + p.w + gap && p.x < b.x + b.w + gap && y < p.y + p.h + gap && p.y < y + b.h + gap);
+      const hit = placed.filter((p) => meets(b.x, y, b, p, gap));
       if (!hit.length) break;
-      for (const p of hit) if (!over[i].includes(p.i)) over[i].push(p.i);
       y = Math.min(...hit.map((p) => p.y)) - gap - b.h;
     }
-    // Never off the top of the screen: what it stepped over goes down instead, by what it lacks.
-    const want = y;
-    y = Math.max(y, Math.min(b.y, top));
-    if (y > want) {
-      const below = new Set<number>();
-      const add = (j: number) => {
-        if (below.has(j)) return;
-        below.add(j);
-        over[j].forEach(add);
-      };
-      over[i].forEach(add);
-      for (const p of placed) {
-        if (!below.has(p.i)) continue;
-        p.y += y - want;
-        lift[p.i] += y - want;
-      }
+    // Never off the top of the screen (a bubble drawn higher than that already is left where it is).
+    const floor = Math.min(b.y, top);
+    if (y < floor) {
+      y = floor;
+      stopped = true;
     }
     placed.push({ i, x: b.x, y, w: b.w, h: b.h });
-    lift[i] = y - b.y;
   }
+  if (stopped) pushDown(placed, gap);
+  const lift = boxes.map(() => 0);
+  for (const p of placed) lift[p.i] = p.y - boxes[p.i].y;
   return lift;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+interface Placed extends Box {
+  i: number;
+}
+
+/** Whether a bubble `b`, drawn with its corner at (`x`, `y`), comes nearer than `gap` to `p`. */
+function meets(x: number, y: number, b: { w: number; h: number }, p: Box, gap: number) {
+  return x < p.x + p.w + gap && p.x < x + b.w + gap && y < p.y + p.h + gap && p.y < y + b.h + gap;
+}
+
+/**
+ * Takes the bubbles from the top of the screen down, as they lie now, and puts each one that meets a bubble already
+ * taken (one higher up) just under it, with `gap` to spare, as often as it takes. Bubbles only ever go down here, so
+ * none goes off the top; each keeps its place above or below the others; and one that meets nothing stays where it
+ * is. Every bubble taken keeps clear of all those taken before it, so at the end no two meet.
+ */
+function pushDown(placed: Placed[], gap: number) {
+  const fromTop = [...placed].sort((a, b) => a.y - b.y || a.i - b.i);
+  const done: Placed[] = [];
+  for (const b of fromTop) {
+    for (let pass = 0; pass <= done.length; pass++) {
+      const hit = done.filter((p) => meets(b.x, b.y, b, p, gap));
+      if (!hit.length) break;
+      b.y = Math.max(...hit.map((p) => p.y + p.h)) + gap;
+    }
+    done.push(b);
+  }
 }
 
 /**
@@ -111,7 +136,7 @@ const stepFrame = frameSteps(live, settle);
 
 function settle() {
   const items: Live[] = [];
-  const boxes: { x: number; y: number; w: number; h: number }[] = [];
+  const boxes: Box[] = [];
   for (const l of live) {
     if (!l.el || !l.el.isConnected) continue;
     const r = l.el.getBoundingClientRect();
