@@ -7,6 +7,7 @@
  *   how = 'tap'         XCTest's own tap ('mobile: tap', as the play uses)
  *   how = 'press<ms>'   one finger by W3C actions: down, a pause of <ms>, up
  */
+import { saveSystemLog } from './syslog';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Backend, Point } from './fake-page';
@@ -81,6 +82,8 @@ export async function storm(o: {
   gapMs: number;
   endAt: number;
   out: string;
+  /** The simulator, to save its system log around each cancel (syslog.ts). */
+  udid?: string;
 }): Promise<StormResult> {
   const { backend, log } = o;
   const picked = await backend.exec<{ points: Point[]; boxes?: number; canvas?: number[]; why?: string }>(PICK, { step: 37, margin: 36, edge: 70 });
@@ -123,7 +126,14 @@ export async function storm(o: {
       if ((await backend.exec<string>(COUNT).catch(() => '?')) === 'made') log('storm: the page was new (reloaded?); counting again from here');
       const page = await backend.exec<any>(READ).catch((e) => ({ error: String(e).slice(0, 200) }));
       const cancels = page?.cancels?.length ?? 0;
-      if (cancels > lastCancels) log(`storm: CANCEL(S) at touch ${sent}: ${JSON.stringify(page.cancels.slice(lastCancels))}`);
+      if (cancels > lastCancels) {
+        log(`storm: CANCEL(S) at touch ${sent}: ${JSON.stringify(page.cancels.slice(lastCancels))}`);
+        for (const [k, c] of (page.cancels as any[]).slice(lastCancels).entries()) {
+          if (!o.udid) break;
+          const size = await saveSystemLog(o.udid, o.out, lastCancels + k + 1, c.t - (c.afterMs ?? 300) - 8000, c.t + 8000);
+          log(`storm: system log around cancel ${lastCancels + k + 1} saved (${size} bytes)`);
+        }
+      }
       lastCancels = cancels;
       if (sent % 500 === 0) log(`storm: ${sent} sent; page ${JSON.stringify({ downs: page?.downs, ups: page?.ups, clicks: page?.clicks, cancels, open: page?.open, pressMs: page?.pressMs })}`);
       writeFileSync(join(o.out, `storm-L${String(o.level).padStart(2, '0')}-${o.how}.json`), JSON.stringify({ sent, page, points: pts.length }, null, 1));

@@ -83,6 +83,18 @@ export const PAGE_HOOKS = () => {
     }, true);
   }
 
+  // TEST ONLY (branch test/touch-cancel-ATfc8): every press counted, and each one that ended in a cancel with no lift,
+  // with the time it came (the Mac's clock, which the simulator shares), so the system's log around it can be read.
+  const tally = { downs: 0, ups: 0, cancels: [] as any[], open: {} as Record<number, any> };
+  w.__touchTally = tally;
+  window.addEventListener('pointerdown', (e: any) => { tally.downs++; const el = e.target as Element | null; tally.open[e.pointerId] = { ts: e.timeStamp, t: Date.now(), x: Math.round(e.clientX), y: Math.round(e.clientY), on: el ? el.tagName : '' }; }, true);
+  window.addEventListener('pointerup', (e: any) => { tally.ups++; delete tally.open[e.pointerId]; }, true);
+  window.addEventListener('pointercancel', (e: any) => {
+    const o = tally.open[e.pointerId];
+    delete tally.open[e.pointerId];
+    tally.cancels.push({ t: Date.now(), downAt: o ? o.t : null, afterMs: o ? Math.round(e.timeStamp - o.ts) : null, x: o ? o.x : null, y: o ? o.y : null, on: o ? o.on : '?' });
+  }, true);
+
   // TEST ONLY (QA's look at pull request 201, branch test/qa-late-click-6feFs): every press, lift and click the page
   // gets, in order, with each scene click's own fields and, read after its dispatch, whether the game stopped it.
   // Reads only. On window, capture, before the game's own listeners.

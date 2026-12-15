@@ -40,7 +40,7 @@ class GameViewController: CAPBridgeViewController {
         coverUntilDrawn(webView)
         watchPageProcess(webView)
         // TEST ONLY (branch test/touch-cancel-ATfc8, never for merging): the touch probe, below.
-        TouchProbe.shared.attach(to: webView)
+        if TouchProbe.enabled { TouchProbe.shared.attach(to: webView) }
     }
 
     /// The page runs in a process of its own (WebKit's WebContent), which can end while the app goes on: WebKit
@@ -167,6 +167,8 @@ private final class PageProcessWatch: NSObject, WKNavigationDelegate {
 /// written only around a touch that ends in a cancel, as UIKit or as the page saw it, or that never ends.
 final class TouchProbe: NSObject, WKScriptMessageHandler {
     static let shared = TouchProbe()
+    /// False when the test run has put Documents/probe-disabled.txt into the app's folder: the app is then as shipped.
+    static let enabled: Bool = !FileManager.default.fileExists(atPath: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe-disabled.txt").path)
 
     private let file: FileHandle?
     private var ring: [String] = []
@@ -415,6 +417,13 @@ final class TouchProbe: NSObject, WKScriptMessageHandler {
             }
             if touch.phase == .began {
                 for gr in touch.gestureRecognizers ?? [] { observe(gr) }
+                var chain: [String] = []
+                var v: UIView? = touch.view
+                while let u = v, chain.count < 12 {
+                    chain.append("\(TouchProbe.className(u))@\(String(UInt(bitPattern: ObjectIdentifier(u).hashValue), radix: 16))")
+                    v = u.superview
+                }
+                note("CHAIN \(tl) " + chain.joined(separator: " < "))
             }
             let p = touch.location(in: window)
             let at = "\(Int(p.x)),\(Int(p.y))"

@@ -30,6 +30,7 @@ jobs:
       b: ${{ steps.read.outputs.b }}
       c: ${{ steps.read.outputs.c }}
       d: ${{ steps.read.outputs.d }}
+      e: ${{ steps.read.outputs.e }}
     steps:
       - uses: actions/checkout@v4
       - id: read
@@ -38,6 +39,7 @@ jobs:
           echo "b=$(jq -c '.b // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
           echo "c=$(jq -c '.c // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
           echo "d=$(jq -c '.d // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          echo "e=$(jq -c '.e // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
           cat e2e/app/final-plan.json
 
   build:
@@ -179,6 +181,37 @@ jobs:
     timeout-minutes: 300
     env:
       PLAN: ${{ needs.plan.outputs.d }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
+
+  play-e:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.e != '' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    env:
+      PLAN: ${{ needs.plan.outputs.e }}
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4

@@ -42,6 +42,8 @@ xcrun simctl install "$UDID" "$APP"
 # its log into the results every 2 minutes and at the end.
 DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 mkdir -p "$DATA/Documents"
+if [ "${PROBE:-on}" = "off" ]; then : > "$DATA/Documents/probe-disabled.txt"; echo "touch probe: OFF (the app as shipped, apart from the page's test hooks)" | tee -a "$OUT/device.txt"; else echo "touch probe: on" | tee -a "$OUT/device.txt"; fi
+echo "system log check: $(xcrun simctl spawn "$UDID" log show --last 1m --style compact 2> /dev/null | wc -l) lines in the last minute" | tee -a "$OUT/device.txt"
 if [ -n "${PROBE_OFF:-}" ]; then printf '%s' "$PROBE_OFF" > "$DATA/Documents/probe-off.txt"; echo "probe switch: off = $PROBE_OFF" | tee -a "$OUT/device.txt"; fi
 ( while :; do cp "$DATA/Documents/touch-probe.log" "$OUT/touch-probe.log" 2> /dev/null; sleep 120; done ) &
 PROBEPID=$!

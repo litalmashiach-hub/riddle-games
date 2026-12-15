@@ -8,6 +8,7 @@
  *   tsx e2e/app/run.ts --backend chromium --device local-852 --size 852x393 --levels 1-3 --out out/local
  */
 import { storm } from './storm';
+import { saveSystemLog } from './syslog';
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -304,6 +305,7 @@ async function main() {
 
   const cards = cardPlay({ page, backend, log, look, makeTaps: (level) => new AppTaps(page, level), waitIdle, waitCameraStill });
   const FRAMES = '() => { if (!window.__fc) { window.__fc = 1; const f = () => { window.__fc++; requestAnimationFrame(f); }; requestAnimationFrame(f); } return { c: window.__fc, t: performance.now() }; }';
+  let seenCancels = 0; // TEST ONLY (branch test/touch-cancel-ATfc8)
   for (const level of levels) {
     if (args['relaunch-each'] && level !== levels[0]) {
       // A fresh app for each level, so one level's slowness can't carry into the next.
@@ -424,7 +426,7 @@ async function main() {
           if (args.storm) {
             // TEST ONLY (branch test/touch-cancel-ATfc8): many touches on clear parts of the scene instead of the play (storm.ts).
             mem.where = `L${nn(level.number)} storm`;
-            (r as any).storm = await storm({ backend, log, level: level.number, count: Number(args.storm), how: String(args['storm-how'] ?? 'tap'), gapMs: Number(args['storm-gap'] ?? 250), endAt: started + LEVEL_BUDGET_MS - 180_000, out });
+            (r as any).storm = await storm({ backend, log, level: level.number, count: Number(args.storm), how: String(args['storm-how'] ?? 'tap'), gapMs: Number(args['storm-gap'] ?? 250), endAt: started + LEVEL_BUDGET_MS - 180_000, out, udid: args.udid ? String(args.udid) : undefined });
             r.shots.push(await look(level.number, 'after-storm'));
             return;
           }
@@ -686,6 +688,23 @@ async function main() {
           ? 'won'
           : `not won${r.error ? `: ${r.error.slice(0, 200)}` : ''}`;
     log(`L${nn(level.number)} ${level.id}: ${r.state}; stars ${r.stars} (saved ${r.savedStars}); open ${r.seconds.open}s, play ${r.seconds.play}s, total ${r.seconds.total}s; page errors ${r.pageErrors.length}, console errors ${r.consoleErrors.length}; frames per second ${(r as any).fps ?? '?'}`);
+    // TEST ONLY (branch test/touch-cancel-ATfc8): the page's count of presses, lifts and cancels so far, and, for each new
+    // cancel, the simulator's whole system log from 8 s before the press to 8 s after the cancel (syslog-cancel-N.txt).
+    try {
+      const tt = await backend.exec<any>('() => { const t = window.__touchTally; return t ? { downs: t.downs, ups: t.ups, cancels: t.cancels } : null; }');
+      if (tt) {
+        (r as any).touchTally = { downs: tt.downs, ups: tt.ups, cancels: tt.cancels.length };
+        log(`L${nn(level.number)} touch tally: ${tt.downs} presses, ${tt.ups} lifts, ${tt.cancels.length} cancelled in all${tt.cancels.length > seenCancels ? '; NEW PAGE CANCEL ' + JSON.stringify(tt.cancels.slice(seenCancels)) : ''}`);
+        for (const c of tt.cancels.slice(seenCancels)) {
+          seenCancels++;
+          if (!args.udid) continue;
+          const size = await saveSystemLog(String(args.udid), out, seenCancels, (c.downAt ?? c.t) - 8000, c.t + 8000);
+          log(`system log around cancel ${seenCancels} saved (${size} bytes)`);
+        }
+      }
+    } catch (e) {
+      log(`could not read the touch tally: ${e}`);
+    }
     results.push(r);
     writeFileSync(join(out, `level-${nn(level.number)}-${level.id}.json`), JSON.stringify(r, null, 1));
     writeFileSync(join(out, 'results.json'), JSON.stringify(results.map(({ log: _l, ...rest }) => rest), null, 1));
