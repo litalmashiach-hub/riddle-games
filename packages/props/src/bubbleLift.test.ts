@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_GAP, bubbleUnder, liftApart } from './Bubble';
+import { BUBBLE_GAP, bubbleUnder, frameSteps, liftApart } from './Bubble';
 
 const meet = (a: { x: number; y: number; w: number; h: number }, b: typeof a, gap: number) =>
   a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
@@ -34,6 +34,34 @@ describe('liftApart', () => {
     ]);
     expect(8 + lift[0]).toBeGreaterThanOrEqual(6);
   });
+
+  it('puts what a bubble stepped over lower when the top of the screen stops it short, so the two keep apart', () => {
+    // Level 14 at 667 by 375 at the largest text size, with Reduce Motion on: "Zzz…" over "*yaaawn*".
+    const boxes = [
+      { x: 173, y: 70.7, w: 203, h: 68 },
+      { x: 272, y: 30, w: 124, h: 68 },
+    ];
+    const lift = liftApart(boxes);
+    const after = boxes.map((b, i) => ({ ...b, y: b.y + lift[i] }));
+    expect(after[1].y).toBeGreaterThanOrEqual(6);
+    expect(meet(after[0], after[1], BUBBLE_GAP - 0.01)).toBe(false);
+    expect(after[0].y).toBeCloseTo(6 + 68 + BUBBLE_GAP);
+  });
+
+  it('puts a whole stack lower, and leaves a bubble it did not step over where it is', () => {
+    const boxes = [
+      { x: 100, y: 60, w: 80, h: 40 },
+      { x: 110, y: 40, w: 80, h: 40 },
+      { x: 120, y: 20, w: 80, h: 40 },
+      { x: 400, y: 100, w: 80, h: 40 },
+    ];
+    const lift = liftApart(boxes);
+    const after = boxes.map((b, i) => ({ ...b, y: b.y + lift[i] }));
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) expect(meet(after[i], after[j], BUBBLE_GAP - 0.01)).toBe(false);
+    expect(Math.min(...after.map((a) => a.y))).toBeGreaterThanOrEqual(6);
+    expect(lift[0]).toBeGreaterThan(0);
+    expect(lift[3]).toBe(0);
+  });
 });
 
 describe('bubbleUnder', () => {
@@ -46,5 +74,47 @@ describe('bubbleUnder', () => {
     const [x, y] = bubbleUnder([452, 295], 264, 45, 19);
     expect(x).toBe(452);
     expect(y - 19).toBe(264 + 45 + BUBBLE_GAP);
+  });
+});
+
+describe('frameSteps', () => {
+  /** Plays `frames` frames in which each bubble of `order` steps once, as the renderer calls their useFrame. */
+  const play = (step: (b: string) => void, order: string[], frames: number) => {
+    for (let f = 0; f < frames; f++) for (const b of order) step(b);
+  };
+
+  it('settles once a frame, after the last bubble has stepped, frame after frame', () => {
+    const live = new Set(['a', 'b']);
+    const at: string[] = [];
+    let last = '';
+    const step = frameSteps(live, () => at.push(last));
+    play((b) => ((last = b), step(b)), ['a', 'b'], 30);
+    expect(at).toEqual(Array(30).fill('b'));
+  });
+
+  it('keeps settling every frame for a bubble that comes later, with no clock to tell the frames apart', () => {
+    // With Reduce Motion on the scene's clock stands still: frames are known only by the bubbles' own steps.
+    const live = new Set(['a']);
+    let settles = 0;
+    const step = frameSteps(live, () => settles++);
+    play(step, ['a'], 50);
+    live.add('b');
+    settles = 0;
+    play(step, ['a', 'b'], 20);
+    expect(settles).toBe(20);
+  });
+
+  it('goes on settling when a bubble goes away, and leaves out bubbles not yet counted as shown', () => {
+    const live = new Set(['a', 'b', 'c']);
+    let settles = 0;
+    const step = frameSteps(live, () => settles++);
+    play(step, ['a', 'b', 'c'], 3);
+    live.delete('b');
+    play(step, ['a', 'c'], 4);
+    // 'd' steps the frame it mounts, before it is added to `live`.
+    play(step, ['a', 'c', 'd'], 1);
+    live.add('d');
+    play(step, ['a', 'c', 'd'], 2);
+    expect(settles).toBe(3 + 4 + 1 + 2);
   });
 });
