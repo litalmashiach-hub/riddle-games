@@ -306,4 +306,5 @@ the cases a browser here can't make (a click with no pointer number, as iOS befo
 its lift, two fingers), are held in `apps/web/src/pressOrigin.test.ts`. A click with no pointer number can't name
 its press, and a busy iPhone can send a tap's click after the next touch has begun; so such a click on a control
 goes through when an earlier press, lifted under 1.5 s ago and not yet spent by its own click, began on or within
-32 points of that control. Only with no such press is it judged by the latest press.
+32 points of that control. Of several such presses, the one that lifted first is taken, since a browser sends
+clicks in the order fingers lift. Only with no such press is it judged by the latest press.

@@ -24,7 +24,8 @@
  * - a click whose press went down on something that has since left the page: what was pressed can't be told;
  * - a click with no pointer number (iOS 16.4 to 18.1, whose clicks carry none) on a control that an earlier press,
  *   lifted within `STALE_MS` and not yet spent by its own click, began on or beside: it is that press's late click,
- *   overtaken by a newer touch, and not the newer touch's. Only with no such press is it judged by the latest press.
+ *   overtaken by a newer touch, and not the newer touch's. Of several such presses, the one that lifted first is
+ *   taken, since clicks come in the order fingers lift. Only with no such press is it judged by the latest press.
  *
  * Nothing changes for touches on the 3D scene: their clicks land on no page control. The level's own name labels
  * (levels 5, 9 and 11) are buttons, and a tap beside them, moved onto them by the browser, is still theirs to judge.
@@ -133,11 +134,20 @@ export class PressOrigins<C> {
     return false;
   }
 
-  /** The first remembered press, lifted within `STALE_MS` and not yet spent by a click, that began on or beside `control`. */
+  /**
+   * The remembered press that lifted first, within `STALE_MS` and not yet spent by a click, of those that began on or
+   * beside `control`. A browser sends clicks in the order the fingers lift, not the order they went down: with two
+   * fingers near one button, the one that lifted first is the one whose click this is.
+   */
   private unspentNear(control: C, now: number): Held<C> | null {
     const kept = [...this.byId.values()];
     if (this.latest && !kept.includes(this.latest)) kept.push(this.latest);
-    return kept.find((h) => h.up !== null && now - h.up <= STALE_MS && h.near.has(control)) ?? null;
+    let first: Held<C> | null = null;
+    for (const h of kept) {
+      if (h.up === null || now - h.up > STALE_MS || !h.near.has(control)) continue;
+      if (first === null || h.up < first.up!) first = h;
+    }
+    return first;
   }
 
   private forget(held: Held<C>) {
