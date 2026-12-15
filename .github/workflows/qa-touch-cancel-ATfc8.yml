@@ -1,26 +1,25 @@
-name: QA app play of every level at 8ce25a9 (test only)
+name: Touch cancel probe at 8ce25a9 (test only)
 
-# TEST ONLY, never for merging. Branch test/app-play-8ce25a9-QtRuM: the launch head 8ce25a9 (pull request 204 after #311,
-# #312, #314 and #316, frozen for the owner's merge) with test tools only on top (e2e/app, the read-only test hooks for the app build), built
-# unsigned as the iOS app for the simulator on a hosted Mac, then every level played to a win by real touches
-# (e2e/app, Appium with XCUITest), with the card screens: "Let's go!", the loss card's Undo and Restart, the win
-# card's "Play again" (then the level won again by taps) and "Next level"; level 5's quick loss repeated (probe5).
-# Four play jobs side by side, one per entry of e2e/app/final-plan.json (two iPhones, levels split in two halves).
-# Results go to the branch test/app-play-8ce25a9-QtRuM-out, one folder for each job. No signing, no secrets.
+# TEST ONLY, never for merging. Branch test/touch-cancel-ATfc8: the launch head 8ce25a9 with the app-play test tools of
+# the earlier QA branch, plus a touch probe in the app (GameViewController.swift, SceneDelegate.swift) that writes
+# down, on one clock, each touch as UIKit hands it to the window, every gesture recognizer's state, and the page's own
+# pointer and touch events; and a "storm" mode of the runner (e2e/app/storm.ts) that touches clear parts of a scene
+# many times. Built unsigned for the simulator on a hosted Mac; up to four jobs side by side, one per entry of
+# e2e/app/final-plan.json. Results go to the branch test/touch-cancel-ATfc8-out. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/app-play-8ce25a9-QtRuM']
+    branches: ['test/touch-cancel-ATfc8']
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-app-play-8ce25a9-${{ github.sha }}
+  group: qa-touch-cancel-ATfc8-${{ github.sha }}
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/app-play-8ce25a9-QtRuM-out
+  OUT_BRANCH: test/touch-cancel-ATfc8-out
 
 jobs:
   plan:
@@ -69,10 +68,11 @@ jobs:
           cat apps/mobile/ios/App/App/capacitor.config.json
       - name: Build the app for the simulator (Release)
         run: |
-          set -o pipefail
           xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -n -B2 -A6 "error:" xcodebuild.log | head -n 200; tail -n 60 xcodebuild.log; exit 1; }
+          grep -n "warning:.*GameViewController" xcodebuild.log | head -n 40 || true
+          tail -n 20 xcodebuild.log
           tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
       - uses: actions/upload-artifact@v4
         with:

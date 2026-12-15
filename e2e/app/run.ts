@@ -7,6 +7,7 @@
  *   tsx e2e/app/run.ts --backend appium --device iphone-large --levels 1-30 --out out/iphone-large
  *   tsx e2e/app/run.ts --backend chromium --device local-852 --size 852x393 --levels 1-3 --out out/local
  */
+import { storm } from './storm';
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -420,6 +421,13 @@ async function main() {
           const playStart = Date.now();
           mem.where = `L${nn(level.number)} playing`;
           r.shots.push(await look(level.number, 'start'));
+          if (args.storm) {
+            // TEST ONLY (branch test/touch-cancel-ATfc8): many touches on clear parts of the scene instead of the play (storm.ts).
+            mem.where = `L${nn(level.number)} storm`;
+            (r as any).storm = await storm({ backend, log, level: level.number, count: Number(args.storm), how: String(args['storm-how'] ?? 'tap'), gapMs: Number(args['storm-gap'] ?? 250), endAt: started + LEVEL_BUDGET_MS - 180_000, out });
+            r.shots.push(await look(level.number, 'after-storm'));
+            return;
+          }
           if (args['card-play']) {
             // TEST ONLY (branch test/final-head-app-Xbrtx): the loss card's Undo and Restart, by touches, before the win.
             mem.where = `L${nn(level.number)} loss card`;

@@ -10,12 +10,14 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 plan() { python3 -c 'import json,os,sys; print(json.loads(os.environ["PLAN"]).get(sys.argv[1], "-"))' "$1"; }
 LABEL="$(plan label)"; SIM="$(plan sim)"; FALLBACK="$(plan fallback)"; LEVELS="$(plan levels)"; FLAGS="$(plan flags)"
+# TEST ONLY (branch test/touch-cancel-ATfc8): gesture recognizers for the app's touch probe to turn off ("-" for none).
+PROBE_OFF="$(plan probeOff)"; [ "$PROBE_OFF" = "-" ] && PROBE_OFF=""; export PROBE_OFF
 ORIENT="$(plan orient)"; [ "$ORIENT" = "-" ] || [ "$ORIENT" = "PORTRAIT" ] || ORIENT="LANDSCAPE"
 # An iPhone job passes "-" for orient: the app holds itself sideways there, as in the iPhone plays before.
 if echo "$PLAN" | grep -q '"orient": *"-"\|"orient":"-"'; then ORIENT="-"; fi
 echo "job $LABEL: $SIM (else $FALLBACK), levels $LEVELS, flags $FLAGS"
 if [ "${1:-}" = "summary" ]; then
-  grep -hE "card:|replay after|loss round|won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped|ipad-extras|tap trial|tapChain" "out/$LABEL/run-log.txt" | cut -c1-700
+  grep -hE "card:|replay after|loss round|won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped|ipad-extras|tap trial|tapChain|storm" "out/$LABEL/run-log.txt" | cut -c1-700
   exit 0
 fi
 if [ "${1:-}" = "publish" ]; then

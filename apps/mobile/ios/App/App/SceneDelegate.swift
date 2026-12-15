@@ -7,9 +7,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
-        window = UIWindow(windowScene: windowScene)
+        // TEST ONLY (branch test/touch-cancel-ATfc8, never for merging): the touch probe's window and passive recognizer.
+        window = TouchProbeWindow(windowScene: windowScene)
         window?.rootViewController = GameViewController()
         window?.makeKeyAndVisible()
+        window?.addGestureRecognizer(TouchProbeRecognizer())
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }

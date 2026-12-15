@@ -38,6 +38,13 @@ xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b > /dev/null
 echo "booted in $(( $(date +%s) - T0 )) s" | tee -a "$OUT/device.txt"
 xcrun simctl install "$UDID" "$APP"
+# TEST ONLY (branch test/touch-cancel-ATfc8): the touch probe's switch (gesture recognizers to turn off), and a copy of
+# its log into the results every 2 minutes and at the end.
+DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
+mkdir -p "$DATA/Documents"
+if [ -n "${PROBE_OFF:-}" ]; then printf '%s' "$PROBE_OFF" > "$DATA/Documents/probe-off.txt"; echo "probe switch: off = $PROBE_OFF" | tee -a "$OUT/device.txt"; fi
+( while :; do cp "$DATA/Documents/touch-probe.log" "$OUT/touch-probe.log" 2> /dev/null; sleep 120; done ) &
+PROBEPID=$!
 xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process CONTAINS "GPU"' > "$OUT/unified.txt" 2>&1 &
 LOGPID=$!
 "$ROOT/e2e/app/watch-usage.sh" "$OUT" "$UDID" "$BUNDLE" &
@@ -66,7 +73,10 @@ ARGS=(--backend appium --device "$LABEL" --levels "$LEVELS" --out "$OUT" --caps 
 for F in $FLAGS; do case "$F" in *=*) ARGS+=("--${F%%=*}" "${F#*=}");; *) ARGS+=("--$F");; esac; done
 "$ROOT/e2e/app/node_modules/.bin/tsx" "$ROOT/e2e/app/run.ts" "${ARGS[@]}"
 STATUS=$?
-kill $APPIUMPID $LOGPID $USEPID $CKPID 2> /dev/null
+kill $APPIUMPID $LOGPID $USEPID $CKPID $PROBEPID 2> /dev/null
+cp "$DATA/Documents/touch-probe.log" "$OUT/touch-probe.log" 2> /dev/null
+grep -c "^[0-9.]* SUMMARY touch" "$OUT/touch-probe.log" 2> /dev/null | sed 's/^/touches in the probe log: /'
+grep "ANOMALY\|SUMMARY page\|CANCELLED\|NO END\|COUNTS" "$OUT/touch-probe.log" 2> /dev/null | tail -n 60
 # Crash reports of the app or WebKit, if any.
 mkdir -p "$OUT/crashes"
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/device.txt" \( -name 'App*' -o -name '*WebKit*' -o -name '*WebContent*' \) -exec cp {} "$OUT/crashes/" \; 2> /dev/null

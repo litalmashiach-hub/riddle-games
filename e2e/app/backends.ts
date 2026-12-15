@@ -121,6 +121,15 @@ export class AppiumBackend implements Backend {
     await this.driver.execute('mobile: tap', { x: Math.round(d.x), y: Math.round(d.y) });
   }
 
+  /** TEST ONLY (branch test/touch-cancel-ATfc8): one finger by W3C actions, down for `ms`, then up. */
+  async press(x: number, y: number, ms: number) {
+    const d = this.device({ x, y });
+    await this.driver.performActions([
+      { type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: Math.round(d.x), y: Math.round(d.y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: ms }, { type: 'pointerUp', button: 0 }] },
+    ]);
+    await this.driver.releaseActions().catch(() => undefined);
+  }
+
   /**
    * TEST ONLY (final app play, tap trials): several touches as one chain with fixed gaps between a lift and the
    * next finger down, so that the second comes quickly whatever a single touch call costs on this Mac. The chain
