@@ -16,7 +16,9 @@ import { sfx } from './sfx';
  * sooner would be read against the scene as it was before, and a lift-then-drop would be read as two lifts.
  *
  * Held taps are let go, never acted on: when the move ends the level (a win or a loss), at Undo or Restart,
- * when the rules card or the loading curtain is in the way, and when the player leaves the level. At most
+ * when the rules card or the loading curtain is in the way, and when the player leaves the level. Leaving is the
+ * moment Back to levels (or Next level, or the browser's back) is pressed, not the end of the level's 0.4 s fade:
+ * a tap acted on in the fade was a move of a level the player had left, and wrote its save back (`left`). At most
  * HELD_TAPS_MAX are kept; one more is dropped, with the short "no" sound, so that it is not dropped unheard.
  *
  * Reduce Motion changes nothing here: it holds the ambient loops, not a move's own timing.
@@ -69,12 +71,17 @@ export class TapQueue {
   holding: () => boolean = () => false;
   /** Asks <HeldTaps> to draw again, so that it can clear `settling` and take the next tap. */
   redraw: () => void = () => {};
+  /**
+   * True once the player has left the level: no tap is held or acted on any more, and those held are let go.
+   * The level's screen is still on the page as it fades out, and its scene still hears what reaches it.
+   */
+  closed = false;
   get size() {
     return this.items.length;
   }
   /** Keeps a tap for later. False if the queue is full and the tap is dropped. */
   hold(fire: () => void): boolean {
-    if (this.items.length >= HELD_TAPS_MAX) return false;
+    if (this.closed || this.items.length >= HELD_TAPS_MAX) return false;
     this.items.push(fire);
     return true;
   }
@@ -83,8 +90,12 @@ export class TapQueue {
     this.settling = true;
     this.redraw();
   }
-  /** Acts on the oldest held tap. False if none was held. */
+  /** Acts on the oldest held tap. False if none was held, or the level was left. */
   next(): boolean {
+    if (this.closed) {
+      this.clear();
+      return false;
+    }
     const fire = this.items.shift();
     if (!fire) return false;
     this.fire(fire);
@@ -102,6 +113,11 @@ export class TapQueue {
   }
   clear() {
     this.items = [];
+  }
+  /** The player has left the level: lets every held tap go, and takes no more. */
+  close() {
+    this.closed = true;
+    this.clear();
   }
 }
 
@@ -123,12 +139,14 @@ const HeldTapsContext = createContext<TapQueue | null>(null);
 
 /**
  * Around a level's scene, inside the play screen's SceneCanvas. `animating` is the session's own busy flag, passed so that this
- * draws again when a move ends; `blocked` is true while the rules card or the loading curtain is up.
+ * draws again when a move ends; `blocked` is true while the rules card or the loading curtain is up; `left` is true
+ * once the player has left the level, as its screen fades out.
  */
 export function HeldTaps({
   session,
   animating,
   blocked,
+  left = false,
   moveCount,
   resetCount,
   children,
@@ -136,11 +154,15 @@ export function HeldTaps({
   session: HeldTapsSession;
   animating: boolean;
   blocked: boolean;
+  left?: boolean;
   moveCount: number;
   resetCount: number;
   children?: ReactNode;
 }) {
   const [queue] = useState(() => new TapQueue());
+  // Closed as this draws, before any effect of the same draw can act on a held tap. Never opened again: a level
+  // left is left (each one opened is a new screen, App.tsx).
+  if (left && !queue.closed) queue.close();
   const [tick, setTick] = useState(0);
   const live = useRef({ session, blocked, animating });
   live.current = { session, blocked, animating };
@@ -221,6 +243,8 @@ export function useHeldTap<A extends unknown[]>(handler: (...args: A) => void, l
         if (!now.locked) now.handler(...args);
         return;
       }
+      // The level was left: its fading scene takes no tap, now or later.
+      if (queue.closed) return;
       if (!queue.holding()) {
         if (now.locked) return;
         queue.fire(() => now.handler(...args));

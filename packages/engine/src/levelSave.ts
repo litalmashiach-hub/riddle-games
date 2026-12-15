@@ -13,7 +13,8 @@ import type { RiddleLevel, RiddleRules, RiddleStatus } from './types';
  * one that would open into a won or lost level: each is dropped, and the level starts fresh, as before.
  *
  * There is at most one save, of one level. It is cleared on a win, a restart, and when the player leaves the
- * level for the map or another level (not when it never opened: its code didn't come, App.tsx). A loss is kept
+ * level for the map or another level (not when it never opened: its code didn't come, App.tsx); nothing the level
+ * still does as its screen fades out writes it again (`keepLevelSaved`, `left`). A loss is kept
  * as one Undo leaves it: the moves before the losing one, with the losing move first in the redo list, so a
  * game closed on its "Oh no!" card opens where the player can take the loss back (or play it again with Redo).
  * Such a save is an ordinary one, of a position in play, that every version of the game reads alike: a save of
@@ -212,15 +213,23 @@ export function resumeLevel<S, M>(level: RiddleLevel<S, M>): Resume<S, M> | null
  * "Solved!" card (`ended`), and a game closed in it, as iOS may close an app in the background, kept no stars
  * when they were kept only with the card. It is called once for each move that wins: again only after an Undo
  * of the win and another winning move, which a keeper of the best stars counts once.
+ *
+ * `left` says that the player has left the level (Back to levels, Next level, the browser's back): from then on
+ * nothing is written and nothing is kept, whatever the session still does. Leaving clears the save (App.tsx), and
+ * the level's screen fades out for 0.4 s or more after that: a tap held during a move and acted on in that fade,
+ * a key, or a timer, would otherwise write the save of the level just left back, and the next start of the app
+ * with no address would open that level again in place of the map. A win made before the player left was kept at
+ * its move, before they left.
  */
 export function keepLevelSaved<S, M>(
   session: {
     getState(): SessionLike<S, M>;
     subscribe(listener: (now: SessionLike<S, M>, before: SessionLike<S, M>) => void): () => void;
   },
-  opts: { onWon?(stars: number): void } = {},
+  opts: { onWon?(stars: number): void; left?(): boolean } = {},
 ): () => void {
   return session.subscribe((now, before) => {
+    if (opts.left?.()) return;
     if (now.moves === before.moves && now.future === before.future && now.hintsUsed === before.hintsUsed && now.status === before.status) return;
     if (now.status.kind === 'won' && before.status.kind !== 'won' && now.moves.length > before.moves.length) {
       try {
