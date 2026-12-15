@@ -38,12 +38,12 @@ const live = new Set<Live>();
  * moves. Pure screen arithmetic, after drei has placed every bubble for this frame.
  *
  * A bubble is never lifted off the top of the screen (`top` pixels kept free). Where the top stops one short, the
- * bubbles are then gone through once more from the top of the screen down, each keeping its place above or below
- * the others: one that meets a bubble above it goes down under it, with `BUBBLE_GAP` to spare, as often as it takes
- * (pushDown). So no two meet, whatever the stack: at the largest text size on a small iPhone held sideways, level
- * 14's "Zzz…" stopped at the top lay 4 pixels on "*yaaawn*" (667 by 375, with Reduce Motion on, where the camera
- * does not glide in); and with four stacked near the top, a bubble that went down only by what the top one lacked
- * could land on one it had never stepped over.
+ * bubbles are then gone through once more, the last placed first (the highest of a stack), each keeping its place
+ * above or below the others: one that meets a bubble gone through before it goes down under it, with `BUBBLE_GAP`
+ * to spare, as often as it takes (pushDown). So no two meet, whatever the stack: at the largest text size on a small
+ * iPhone held sideways, level 14's "Zzz…" stopped at the top lay 4 pixels on "*yaaawn*" (667 by 375, with Reduce
+ * Motion on, where the camera does not glide in); and with four stacked near the top, a bubble that went down only
+ * by what the top one lacked could land on one it had never stepped over.
  */
 export function liftApart(boxes: Box[], gap = BUBBLE_GAP, top = EDGE): number[] {
   const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y + boxes[b].h - (boxes[a].y + boxes[a].h) || a - b);
@@ -87,15 +87,20 @@ function meets(x: number, y: number, b: { w: number; h: number }, p: Box, gap: n
 }
 
 /**
- * Takes the bubbles from the top of the screen down, as they lie now, and puts each one that meets a bubble already
- * taken (one higher up) just under it, with `gap` to spare, as often as it takes. Bubbles only ever go down here, so
- * none goes off the top; each keeps its place above or below the others; and one that meets nothing stays where it
- * is. Every bubble taken keeps clear of all those taken before it, so at the end no two meet.
+ * Takes the bubbles in the reverse of the order they were placed in (`placed` runs from the one nearest the camera,
+ * drawn lowest, up), and puts each one that meets a bubble already taken just under it, with `gap` to spare, as often
+ * as it takes. Bubbles only ever go down here, so none goes off the top; one that meets nothing stays where it is;
+ * and every bubble taken keeps clear of all those taken before it, so at the end no two meet.
+ *
+ * Going by the order of placing, not by where each lies after the lift, keeps each bubble on the side of the others
+ * that the lift put it: a bubble that stepped up over another stays above it. Sorted by where they lay after the lift,
+ * a bubble stopped at the top could be taken after one it had stepped over but that was drawn within `top` pixels of
+ * the screen's top, and go under it: the two swapped places (in a few stacks of two or three near the top), and
+ * as the camera glides they jumped past each other.
  */
 function pushDown(placed: Placed[], gap: number) {
-  const fromTop = [...placed].sort((a, b) => a.y - b.y || a.i - b.i);
   const done: Placed[] = [];
-  for (const b of fromTop) {
+  for (const b of [...placed].reverse()) {
     for (let pass = 0; pass <= done.length; pass++) {
       const hit = done.filter((p) => meets(b.x, b.y, b, p, gap));
       if (!hit.length) break;

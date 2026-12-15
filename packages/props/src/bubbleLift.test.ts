@@ -121,15 +121,52 @@ describe('liftApart', () => {
     expect(after[4].y).toBe(300);
   });
 
-  it('leaves a bubble drawn above the top margin where it is, and keeps the rest off it', () => {
+  it('leaves a bubble drawn above the top margin where it is, and keeps the rest off it, also what goes down', () => {
+    // The bubble at 2 is drawn above the 6-pixel margin: it can step up no further, so the one at 10 it would have
+    // stepped over goes down under it, to 38, and onto the one at 60, which nothing stepped over. That one goes down
+    // too. (Before the push-down, the bubble at 38 lay 8 pixels into the one at 60.)
     const boxes = [
-      { x: 100, y: 2, w: 80, h: 30 },
-      { x: 110, y: 20, w: 80, h: 30 },
-      { x: 120, y: 40, w: 80, h: 30 },
+      { x: 120, y: 2, w: 80, h: 30 },
+      { x: 100, y: 10, w: 80, h: 30 },
+      { x: 110, y: 60, w: 80, h: 30 },
     ];
     const after = settled(boxes);
     expect(meeting(after)).toEqual([]);
-    for (const [i, a] of after.entries()) expect(a.y).toBeGreaterThanOrEqual(Math.min(boxes[i].y, 6));
+    expect(after[0].y).toBe(2);
+    expect(after[1].y).toBeCloseTo(2 + 30 + BUBBLE_GAP);
+    expect(after[2].y).toBeCloseTo(after[1].y + 30 + BUBBLE_GAP);
+  });
+
+  it('keeps a stack near the top in its order: the bubble drawn highest stays on top, and none meet', () => {
+    // Two to four bubbles that all lie on each other as drawn, near the top of the screen. Each steps up over the ones
+    // drawn lower, so they end in the order of their lower edges, the highest on top, also where the top of the screen
+    // stops one short and the others go down instead. Taken from the top down by where they lay after the lift, a
+    // bubble stopped at the top could go under one it had stepped over, and as the camera glides the two jumped past
+    // each other.
+    let seed = 20261216;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    let stacks = 0;
+    while (stacks < 600) {
+      const n = 2 + (stacks % 3);
+      const boxes = Array.from({ length: n }, () => ({
+        x: 100 + Math.round(rand() * 120),
+        y: Math.round(rand() * 90) - 4,
+        w: 60 + Math.round(rand() * 180),
+        h: 20 + Math.round(rand() * 70),
+      }));
+      // Only stacks whose bubbles all lie on each other as drawn.
+      if (!boxes.every((a, i) => boxes.every((b, j) => i === j || meet(a, b, BUBBLE_GAP)))) continue;
+      stacks++;
+      const after = settled(boxes);
+      const what = JSON.stringify(boxes);
+      expect(meeting(after), what).toEqual([]);
+      // From the one drawn lowest (its lower edge lowest; of two alike, the first) up: each wholly over the one before.
+      const up = boxes.map((_, i) => i).sort((a, b) => boxes[b].y + boxes[b].h - (boxes[a].y + boxes[a].h) || a - b);
+      for (let k = 1; k < n; k++) {
+        const [lower, higher] = [after[up[k - 1]], after[up[k]]];
+        expect(higher.y + higher.h + BUBBLE_GAP, what).toBeLessThanOrEqual(lower.y + 0.01);
+      }
+    }
   });
 
   it('keeps any heap of bubbles apart, and none off the top, whatever their order and sizes', () => {
