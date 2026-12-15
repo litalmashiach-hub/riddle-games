@@ -27,14 +27,33 @@ export function loadProgress(): Progress {
     if (raw) {
       // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
       // storage's own business (backup.ts): every save keeps what is stored of them.
-      const p = JSON.parse(raw) as Progress & Record<string, unknown>;
+      const p = readProgress(JSON.parse(raw)) as Progress & Record<string, unknown>;
       for (const k of PROGRESS_BOOKKEEPING) delete p[k];
-      return { ...p, stars: p.stars ?? {} };
+      return p;
     }
   } catch {
-    /* private mode or blocked storage: start fresh */
+    /* private mode, blocked storage or an entry that isn't JSON: start fresh */
   }
   return { stars: {} };
+}
+
+/**
+ * A stored entry as progress. A damaged part is dropped alone, so that the rest is kept and the game still opens:
+ * stars that aren't a map of level ids (a null there left a blank screen at every start) count as none, a level whose
+ * count isn't a number above 0 counts as unsolved, and a count above 3 counts as 3. Every other field is kept as it
+ * is: its readers check it (`hasSeenGuide`, rating.ts).
+ */
+function readProgress(v: unknown): Progress {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return { stars: {} };
+  const { stars, ...rest } = v as Record<string, unknown>;
+  const kept: Record<string, number> = {};
+  if (stars && typeof stars === 'object' && !Array.isArray(stars)) {
+    for (const [id, n] of Object.entries(stars)) {
+      const count = typeof n === 'string' ? Number(n) : n;
+      if (typeof count === 'number' && Number.isFinite(count) && count >= 1) kept[id] = Math.min(3, Math.floor(count));
+    }
+  }
+  return { stars: kept, ...rest } as Progress;
 }
 
 /**
