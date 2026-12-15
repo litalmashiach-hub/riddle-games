@@ -30,17 +30,23 @@ export function bubbleUnder(drawn: [number, number], aboveY: number, reach: numb
 
 /** Bubbles shown now that keep apart by themselves (those without `spreadRef`). The game draws one scene at a time. */
 const live = new Set<Live>();
-let settledAt = Number.NaN;
 
 /**
  * Lifts bubbles that would lie on each other, once a frame. Each bubble is put where it wants to be, the lowest on
  * the screen first (nearest the camera); a later one that would meet one already placed steps up over it, with
  * `BUBBLE_GAP` to spare, as often as it takes. A bubble that meets none stays where it is, so a lone bubble never
  * moves. Pure screen arithmetic, after drei has placed every bubble for this frame.
+ *
+ * A bubble is never lifted off the top of the screen (`top` pixels kept free). Where the top stops it short, the
+ * bubbles it stepped over go down by what it lacks, so the two keep apart all the same: at the largest text size on
+ * a small iPhone held sideways, level 14's "Zzz…" stopped at the top lay 4 pixels on "*yaaawn*" (667 by 375, with
+ * Reduce Motion on, where the camera does not glide in).
  */
 export function liftApart(boxes: { x: number; y: number; w: number; h: number }[], gap = BUBBLE_GAP, top = EDGE): number[] {
   const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y + boxes[b].h - (boxes[a].y + boxes[a].h) || a - b);
-  const placed: { x: number; y: number; w: number; h: number }[] = [];
+  const placed: { i: number; x: number; y: number; w: number; h: number }[] = [];
+  /** For each bubble placed, the bubbles it stepped over. */
+  const over = boxes.map(() => [] as number[]);
   const lift = boxes.map(() => 0);
   for (const i of order) {
     const b = boxes[i];
@@ -48,33 +54,60 @@ export function liftApart(boxes: { x: number; y: number; w: number; h: number }[
     for (let pass = 0; pass <= placed.length; pass++) {
       const hit = placed.filter((p) => b.x < p.x + p.w + gap && p.x < b.x + b.w + gap && y < p.y + p.h + gap && p.y < y + b.h + gap);
       if (!hit.length) break;
+      for (const p of hit) if (!over[i].includes(p.i)) over[i].push(p.i);
       y = Math.min(...hit.map((p) => p.y)) - gap - b.h;
     }
-    // Never off the top of the screen: there it would rather touch than be cut off.
+    // Never off the top of the screen: what it stepped over goes down instead, by what it lacks.
+    const want = y;
     y = Math.max(y, Math.min(b.y, top));
-    placed.push({ x: b.x, y, w: b.w, h: b.h });
+    if (y > want) {
+      const below = new Set<number>();
+      const add = (j: number) => {
+        if (below.has(j)) return;
+        below.add(j);
+        over[j].forEach(add);
+      };
+      over[i].forEach(add);
+      for (const p of placed) {
+        if (!below.has(p.i)) continue;
+        p.y += y - want;
+        lift[p.i] += y - want;
+      }
+    }
+    placed.push({ i, x: b.x, y, w: b.w, h: b.h });
     lift[i] = y - b.y;
   }
   return lift;
 }
 
-/** How many of the bubbles in `live` have had their frame step in the frame `settledAt`. */
-let stepped = 0;
-
 /**
- * Called by every bubble in `live` once a frame, after drei has placed it. The bubbles are lifted apart at the last of
- * them, once every one has been placed for this frame: lifted at the first, the others were still where the last frame
- * left them, and while the camera glides (level 14's loss) the two drew a frame or two into each other ("*yaaawn*"
- * on "Zzz…" at 956 by 440 at the largest text size).
+ * Counts the bubbles' frame steps, and calls `settle` once a frame, at the step that leaves no bubble in `live` still
+ * to be placed for this frame: lifted at the first, the others were still where the last frame left them, and while
+ * the camera glides (level 14's loss) the two drew a frame or two into each other ("*yaaawn*" on "Zzz…" at 956 by 440
+ * at the largest text size).
+ *
+ * A new frame is known by a bubble stepping a second time, not by the scene's clock: with Reduce Motion on, the clock
+ * stands still (steadyClock), and a step keyed on `clock.elapsedTime` saw every frame as the first one, so the bubbles
+ * were lifted apart once at most and never again ("*yaaawn*" lay on "Zzz…" at 667 by 375 and 852 by 393).
  */
-function stepFrame(frame: number) {
-  if (frame !== settledAt) {
-    settledAt = frame;
-    stepped = 0;
-  }
-  stepped += 1;
-  if (stepped === live.size) settle();
+export function frameSteps<T>(live: ReadonlySet<T>, settle: () => void): (self: T) => void {
+  const stepped = new Set<T>();
+  let settled = false;
+  return (self) => {
+    if (stepped.has(self)) {
+      stepped.clear();
+      settled = false;
+    }
+    stepped.add(self);
+    if (settled) return;
+    for (const l of live) if (!stepped.has(l)) return;
+    settled = true;
+    settle();
+  };
 }
+
+/** Called by every bubble in `live` once a frame, after drei has placed it. */
+const stepFrame = frameSteps(live, settle);
 
 function settle() {
   const items: Live[] = [];
@@ -143,8 +176,8 @@ export function Bubble({
     return () => void live.delete(self);
   }, [self, spreadRef]);
   // After drei has placed this bubble for this frame: <Html>'s own frame step is subscribed first, as a child's is.
-  useFrame((st) => {
-    if (!spreadRef) stepFrame(st.clock.elapsedTime);
+  useFrame(() => {
+    if (!spreadRef) stepFrame(self);
   });
   const bubble = (
     <div

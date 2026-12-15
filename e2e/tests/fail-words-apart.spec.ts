@@ -21,6 +21,10 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * Level 14 is also played at the largest text size, where the comic words grow by half and the bubbles twice: there
  * "Blub!" ran into "SPLOOSH!" at every size up to 1024 by 768, as "SPLOOSH!"'s reach was still worked out at the
  * standard size.
+ *
+ * Level 14 is played with Reduce Motion on as well. There the scene's clock stands still, and the bubbles, which
+ * told one frame from the next by that clock, were lifted apart once at most: "*yaaawn*" lay on "Zzz…" at 667 by 375
+ * and 852 by 393, at the standard and the largest text size.
  */
 
 const SIZES = [
@@ -37,10 +41,12 @@ const MIN_GAP = 1;
  * Level 5 is not played at 1366 by 1024 here: drawn in software, that screen gets two or three drawings a second, and
  * the explorers' words are mostly gone under the card before one of them has been drawn popped in.
  */
-const CASES: { id: string; restartAfterMs?: number; skip?: number; largest?: boolean }[] = [
+const CASES: { id: string; restartAfterMs?: number; skip?: number; largest?: boolean; reduce?: boolean }[] = [
   { id: 'bridge-and-torch', restartAfterMs: 300, skip: 1366 },
   { id: 'firefly-lanterns' },
   { id: 'firefly-lanterns', largest: true },
+  { id: 'firefly-lanterns', reduce: true },
+  { id: 'firefly-lanterns', largest: true, reduce: true },
   { id: 'log-jam' },
   { id: 'timber-tangle' },
 ];
@@ -90,10 +96,11 @@ function faultsRead(page: Page) {
 for (const c of CASES) {
   const level = LEVELS.find((l) => l.id === c.id)!;
   for (const size of SIZES.filter((z) => z.width !== c.skip)) {
-    const textSize = c.largest ? ' at the largest text size' : '';
+    const textSize = `${c.largest ? ' at the largest text size' : ''}${c.reduce ? ' with Reduce Motion' : ''}`;
     test(`level ${level.number}: words in the loss${c.restartAfterMs != null ? ', and Restart from the dark,' : ''} keep apart and on the screen${textSize} at ${size.width} by ${size.height}`, async ({ page }) => {
       test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
       await page.setViewportSize(size);
+      if (c.reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
       if (c.largest) await setSystemBodySize(page, SYSTEM_BODY.ax5);
       const rules = await levelRules(level.dir);
       const path = lossPath(rules) as unknown[];
