@@ -131,6 +131,38 @@ describe('saving a level left unfinished', () => {
     expect(stored()).toBe('');
   });
 
+  it('a move that lands after the player left the level writes nothing: no save, no win', () => {
+    // As Back to levels is pressed during a move with a tap held for after it: the shell clears the save, and the
+    // held tap is acted on as the level's screen fades out (App.tsx, heldTaps.tsx).
+    const s = createSession(level);
+    let left = false;
+    const won: number[] = [];
+    keepLevelSaved(s, { onWon: (n) => won.push(n), left: () => left });
+    play(s, 2);
+    expect(readLevelSave()?.moves).toEqual([{ add: 2 }]);
+    left = true;
+    clearLevelSave();
+    play(s, 2);
+    expect(s.getState().moves, 'the session took the move').toHaveLength(2);
+    expect(stored(), 'the level left has no save').toBe('');
+    playFor(s, 1, 0);
+    expect(s.getState().status.kind).toBe('won');
+    expect(won, 'a win after leaving is no win of the player').toEqual([]);
+    expect(stored()).toBe('');
+  });
+
+  it('a move made just before leaving still saves, and its win is still kept', () => {
+    const s = createSession(level);
+    let left = false;
+    const won: number[] = [];
+    keepLevelSaved(s, { onWon: (n) => won.push(n), left: () => left });
+    play(s, 2);
+    play(s, 2);
+    playFor(s, 1, 0);
+    left = true;
+    expect(won, 'kept at the move, before Back').toEqual([3]);
+  });
+
   it('a fresh level with no moves and no hints leaves no entry at all', () => {
     const s = createSession(level);
     keepLevelSaved(s);

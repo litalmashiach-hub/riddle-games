@@ -304,3 +304,18 @@ scene where the short layout's Hint will be, shrinks the window while the finger
 no hint may be counted. Then a tap on Hint, and Enter and Space on it, must still show the hint. The rules, with
 the cases a browser here can't make (a click with no pointer number, as iOS before 18.2 sends, a click long after
 its lift, two fingers), are held in `apps/web/src/pressOrigin.test.ts`.
+
+## A tap held during a move, then Back to levels
+
+`e2e/taps/tests/left-level-held-tap.spec.ts` (three tests, about a minute a size). A scene tap made while a move
+still runs is held and acted on when the move ends (`packages/fx/src/heldTaps.tsx`). Back to levels pressed before
+then leaves the level, and App.tsx clears its save; the level's screen then fades out for 0.4 s or more. A held tap
+that came due in the fade was acted on all the same, as a move of the level just left, and wrote its save back: the
+next start of the app with no address (as after iOS ended it) opened that level again, with its moves, in place of
+the map. Now, from the moment the player leaves, the level's screen takes no tap, lets its held taps go, and its
+session writes no save (`left` in PlayScreen.tsx and `keepLevelSaved`). On levels 35 and 14 the file puts a finger
+down on the second move's place, makes the first move through the debug hook, lifts during it, and presses Back at
+once: no save may be left, the held tap may not be played, and a start with no address must open the map. A third
+test makes level 35's winning move and presses Back in the same moment: the three stars are kept. It runs on the
+real clock: with the page clock held and stepped, the leaving screen goes in the same frame as Back, and the fault
+can't show. The rules are also held in `packages/fx/src/heldTaps.test.ts` and `packages/engine/src/levelSave.test.ts`.

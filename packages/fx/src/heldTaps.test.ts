@@ -84,6 +84,38 @@ describe('held taps', () => {
   });
 });
 
+describe('leaving the level', () => {
+  it('close() lets held taps go, and none is acted on after, even with the scene drawn and no move running', () => {
+    const q = new TapQueue();
+    let fired = 0;
+    q.hold(() => fired++);
+    q.hold(() => fired++);
+    q.close();
+    expect(q.size).toBe(0);
+    expect(takeHeldTap(q, playing(), false)).toBe(false);
+    expect(fired).toBe(0);
+  });
+
+  it('a closed queue holds no new tap', () => {
+    const q = new TapQueue();
+    q.close();
+    expect(q.hold(() => {})).toBe(false);
+    expect(q.size).toBe(0);
+  });
+
+  it('a tap held after a move, when Back is pressed before the move ends, is never acted on', () => {
+    const q = new TapQueue();
+    let fired = 0;
+    q.hold(() => fired++);
+    // The move still runs: the tap waits.
+    expect(takeHeldTap(q, playing(true), false)).toBe(false);
+    q.close();
+    // The move ends as the level fades out.
+    expect(takeHeldTap(q, playing(false), false)).toBe(false);
+    expect(fired).toBe(0);
+  });
+});
+
 describe('a tap acted on, and what it calls', () => {
   it('is firing while a held tap runs, and only then', () => {
     const q = new TapQueue();

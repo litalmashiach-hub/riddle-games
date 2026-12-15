@@ -87,7 +87,17 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
   const session = useMemo(() => createSession(level, keepsNothing ? null : resumeLevel(level)), [level, keepsNothing]);
   const onWonNow = useRef(onWon);
   onWonNow.current = onWon;
-  useEffect(() => (keepsNothing ? undefined : keepLevelSaved(session, { onWon: (n) => onWonNow.current?.(n) })), [session, keepsNothing]);
+  // False from the moment the player leaves the level (Back to levels, Next level, the browser's back): its screen
+  // fades out for 0.4 s or more after that (App.tsx), and in that time it writes no save, keeps no win and takes no
+  // tap, held or new. Leaving cleared the save; a move that landed in the fade used to write it back, and the next
+  // start of the app with no address opened the level just left. Read as this draws, ahead of any effect.
+  const present = useIsPresent();
+  const leftNow = useRef(!present);
+  leftNow.current = !present;
+  useEffect(
+    () => (keepsNothing ? undefined : keepLevelSaved(session, { onWon: (n) => onWonNow.current?.(n), left: () => leftNow.current })),
+    [session, keepsNothing],
+  );
   // `?debug` exposes the session for automated play-tests: window.__riddle.getState().play(move)
   useEffect(() => {
     if (hasTestFlag('debug')) (window as any).__riddle = session;
@@ -336,7 +346,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
             {/* Before the scene: it hears that the scene has the game as it is after an Undo before the scene's own effects run. */}
             <SoundsCaughtUp taken={takenBack.current} />
             {/* A tap made while a move still animates is held, and taken when the move is over (heldTaps.tsx). */}
-            <HeldTaps session={session} animating={s.busy} blocked={showRules || !sceneReady} moveCount={moveCount} resetCount={s.resetCount}>
+            <HeldTaps session={session} animating={s.busy} blocked={showRules || !sceneReady} left={!present} moveCount={moveCount} resetCount={s.resetCount}>
               <Scene
                 state={state}
                 previous={previous}
