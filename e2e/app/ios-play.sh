@@ -69,8 +69,16 @@ print(json.dumps({
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1800000,'appium:wdaConnectionTimeout':1800000,
  'appium:webviewConnectTimeout':120000,'appium:includeSafariInWebviews':False,'appium:autoWebview':False,
  'appium:nativeWebScreenshot':True,'appium:showXcodeLog':False,'appium:waitForIdleTimeout':0,'appium:skipLogCapture':True,
- 'appium:webviewConnectRetries':20,'appium:additionalWebviewBundleIds':['*'],'appium:forceAppLaunch':True
+ 'appium:webviewConnectRetries':20,'appium:additionalWebviewBundleIds':['*'],'appium:forceAppLaunch':True,'appium:wdaStartupRetries':4,'appium:wdaStartupRetryInterval':20000
 }))")
+# TEST ONLY (De9v7): on iOS 16.4 simulators the first WebDriverAgent launch exits 65 and the second may too, and the run's
+# session request gave up after 20 min while Appium was still retrying. A throwaway session first (curl waits up to
+# 45 min), so WebDriverAgent is built and has started once before the run's own session.
+T0=$(date +%s)
+WARM=$(curl -s -m 2700 -H 'Content-Type: application/json' -d "{\"capabilities\":{\"alwaysMatch\":$CAPS}}" http://127.0.0.1:4723/session)
+WSID=$(echo "$WARM" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('value',{}).get('sessionId',''))" 2> /dev/null)
+echo "warm-up session: '${WSID:-none}' after $(( $(date +%s) - T0 )) s; $(echo "$WARM" | head -c 300)" | tee -a "$OUT/device.txt"
+[ -n "$WSID" ] && curl -s -m 120 -X DELETE "http://127.0.0.1:4723/session/$WSID" > /dev/null
 ARGS=(--backend appium --device "$LABEL" --levels "$LEVELS" --out "$OUT" --caps "$CAPS" --bundle-id "$BUNDLE" --level-minutes 30 --udid "$UDID")
 [ "$ORIENT" != "-" ] && ARGS+=(--orientation "$ORIENT")
 [ "$EXTRAS" = "1" ] && ARGS+=(--extras)

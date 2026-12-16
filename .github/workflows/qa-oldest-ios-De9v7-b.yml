@@ -1,4 +1,4 @@
-name: QA launch version on iOS 16.4 and 17.5 iPhones (test only)
+name: QA launch version on iOS 16.4, replays of levels 13-30 (test only)
 
 # TEST ONLY, never for merging. Branch test/oldest-ios-launch-De9v7: the launch head 8ce25a9 (#204's head) with only
 # the iPhone play kit of test/ios26-launch-JzjaS-b added (e2e/app, the read-only test hook in appShell.ts, the web
@@ -11,20 +11,20 @@ name: QA launch version on iOS 16.4 and 17.5 iPhones (test only)
 
 on:
   push:
-    branches: ['test/oldest-ios-launch-De9v7']
+    branches: ['test/oldest-ios-launch-De9v7-b']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-oldest-ios-${{ github.ref }}
+  group: qa-oldest-ios-b-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   OUT_BRANCH: ${{ github.ref_name }}-out
   XCODE_VERSION: "26.6"
-  PLAN_FILE: e2e/app/oldest-ios-plan.json
+  PLAN_FILE: e2e/app/oldest-ios-b-plan.json
 
 jobs:
   plan:
@@ -38,17 +38,6 @@ jobs:
         run: |
           echo "matrix=$(jq -c '.' "$PLAN_FILE")" >> "$GITHUB_OUTPUT"
           cat "$PLAN_FILE"
-
-  survey-macos-15:
-    # What simulator systems and Xcodes GitHub's macos-15 image carries (macos-26's are listed by each play job).
-    runs-on: macos-15
-    timeout-minutes: 10
-    continue-on-error: true
-    steps:
-      - run: |
-          sw_vers; ls -d /Applications/Xcode* || true; xcodebuild -version
-          xcrun simctl list runtimes
-          which xcodes && xcodes runtimes 2>&1 | grep -E "iOS 1[67]" | head -n 30 || true
 
   build:
     runs-on: macos-26
@@ -103,7 +92,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
