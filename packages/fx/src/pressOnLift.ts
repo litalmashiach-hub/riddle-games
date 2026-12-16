@@ -21,6 +21,12 @@ export const PRESS_SLOP = 12;
  */
 const OVERTAKEN_KEPT = 8;
 
+/**
+ * How many presses are followed for clicks that carry no number of their touch, until a click has come for them or
+ * for a press that lifted later. Far more than a row of fingers that outran their clicks, as with OVERTAKEN_KEPT.
+ */
+const IN_TURN_KEPT = 32;
+
 /** The fields of a pointer event that a press needs. */
 export interface PointerAt {
   pointerId: number;
@@ -96,6 +102,18 @@ interface Owed {
   id: number | undefined;
 }
 
+/** A press, as far as a click with no number of its touch needs it: one whose own click may still come. */
+interface Pressed {
+  /** Its pointer's number. */
+  id: number | undefined;
+  /** What it went down on. */
+  on: EventTarget | null;
+  /** A target took its lift, as a tap or as the end of a drag: its click is held off, wherever iOS moves it. */
+  taken: boolean;
+  /** Its place in the order of lifts, once it has lifted. Clicks come in that order. */
+  lifted?: number;
+}
+
 /**
  * The number of the finger, pen or mouse behind an event, where it has one. A click that no pointer made has none,
  * or -1, the number kept for it. Any other number is a pointer's, below zero too: iOS numbers touches by a count
@@ -137,8 +155,14 @@ function pointerOf(e: object): number | undefined {
  *   next press: nobody's own click can, since every press is seen here first. iOS 16.4 and 17.5 move a touch's
  *   click onto a nearby button just as later iOS does: on the iPhone 15 Pro Max on iOS 17.5, the click of a
  *   tap that picked Grandpa Mo in level 5 landed on Pip's name label 12 points away, with no number, and
- *   unpicked Pip. Once a new press has come, nothing is owed any more, and a numberless click gets through
- *   (see the limit above).
+ *   unpicked Pip. Unless it can be the late click of an earlier press that no target took: one that went down
+ *   where the click lands (or on something inside it, as the icon of a button, or on something that holds it),
+ *   lifted, and had no click yet. That one is its own, and gets through, as before: a tap on Undo whose click a
+ *   busy device hands over only after the next scene tap. Clicks come in turn, in the order of their lifts, so
+ *   once a click has come that can only be the click of a press that lifted later, an earlier press has no click
+ *   to come: a long press on a name label, which brings no click, is not waited for any more, and a click that
+ *   iOS moves onto that label is held off. Once a new press has come, nothing is owed any more, and a numberless
+ *   click gets through (see the limit above).
  * - A click that the browser counted no press for (`detail` 0: Enter or Space, a screen reader's or a
  *   switch's activation, a script's `click()`; a finger's or a mouse's click has 1 or more) is never an
  *   echo, on the scene either, and leaves the wait as it is. Unless it carries the very number of a pointer
@@ -147,7 +171,10 @@ function pointerOf(e: object): number | undefined {
  * What this still stops by mistake: a click on the scene with a press counted (`detail` 1 or more) but no
  * press before it, or a click anywhere that carries the owed pointer's number with no press of it before,
  * or a click anywhere with no number and a press counted but no press before it, which only a script makes,
- * once, while a click is owed.
+ * once, while a click is owed. And where clicks carry no number, what it still lets through: a click that iOS
+ * moved onto a button beside the scene, if it lands where an earlier press went down that brought no click (a
+ * long press on a name label), with no click since that only a later press can have made; the order cannot tell
+ * it from that press's own late click.
  */
 export class ClickGuard {
   /** The click owed to the last lift taken, until it comes, a new press begins or another lift is taken. */
@@ -157,6 +184,13 @@ export class ClickGuard {
    * click will land. Most are of touches whose click never comes (a drag, a long press); they cost nothing.
    */
   private readonly overtaken = new Map<number, EventTarget | null>();
+  /**
+   * The latest presses, oldest first, whose own click may still come as far as clicks with no number tell: taken
+   * or not. Followed for every pointer, but read only for a click with no number of its touch.
+   */
+  private readonly pressed: Pressed[] = [];
+  /** How many lifts so far: each lift's place in the order. */
+  private lifts = 0;
   private readonly open = new Set<LiftPress>();
 
   constructor(win: Listen) {
@@ -174,15 +208,18 @@ export class ClickGuard {
         const itsOwn = byNumber || (id !== undefined && owed?.id === id);
         // Nobody's finger: a key, a screen reader or a script pressed. The scene's own click may still come.
         if ((e as UIEvent).detail === 0 && !itsOwn) return;
+        // A click with no number of its touch (iOS 16 and 17) that a finger or a mouse made: whose it can be.
+        const anEarlierPress = id === undefined && this.inTurn(e.target);
         if (byNumber) {
           // The click of a touch that the next press overtook.
           this.overtaken.delete(id!);
         } else {
           // Not the scene's: a click of its own, on a button of the page. The scene's may still come. A click
           // with no number (an older browser) that a finger or a mouse made, before any new press, is the lift's
-          // wherever it lands: iOS 16 and 17 move it onto a button near the finger and give it no number.
-          const numberless = id === undefined;
-          if (!owed || !(itsOwn || numberless || isOrHolds(e.target, owed.on))) return;
+          // wherever it lands: iOS 16 and 17 move it onto a button near the finger and give it no number. Unless
+          // it is the late click of an earlier press that went down where it lands.
+          const moved = id === undefined && !anEarlierPress;
+          if (!owed || !(itsOwn || moved || isOrHolds(e.target, owed.on))) return;
           this.last = null;
         }
         e.stopImmediatePropagation();
@@ -198,13 +235,29 @@ export class ClickGuard {
         // device, and a player who tapped again meanwhile), it is known by its pointer's number.
         this.setAside();
         // This pointer presses again: whatever click it was owed is not coming any more.
-        if (id !== undefined) this.overtaken.delete(id);
+        if (id !== undefined) {
+          this.overtaken.delete(id);
+          this.forget((q) => q.id === id);
+        }
+        // For clicks with no number: where it went down, until its own click comes or a later one does.
+        this.pressed.push({ id, on: e.target, taken: false });
+        if (this.pressed.length > IN_TURN_KEPT) this.pressed.shift();
         // And a second finger beside one that is held: neither is tapping.
         const pressing = (e as PointerEvent).pointerId;
         for (const p of this.open) p.joined(pressing);
       },
       true,
     );
+    // On the way down too: the press has lifted, and its own click may come, in the order of the lifts. A press that
+    // was cancelled brings none. (An earlier press may lift after a later one: a finger held on Undo while another
+    // taps the scene. Its click then comes second.)
+    const lifted = (e: Event) => {
+      const id = pointerOf(e);
+      if (e.type === 'pointercancel') this.forget((q) => q.id === id && q.lifted === undefined);
+      else for (const q of this.pressed) if (q.id === id && q.lifted === undefined) q.lifted = ++this.lifts;
+    };
+    win.addEventListener('pointerup', lifted, true);
+    win.addEventListener('pointercancel', lifted, true);
     // On the way up, after the scene has had the lift.
     const ended = (e: Event) => {
       const id = (e as PointerEvent).pointerId;
@@ -238,6 +291,37 @@ export class ClickGuard {
     if (this.last && this.last.id !== id) this.setAside();
     if (id !== undefined) this.overtaken.delete(id);
     this.last = { on: lift.target, id };
+    for (const q of this.pressed) if (q.id === id) q.taken = true;
+  }
+
+  /**
+   * For a click with no number of its touch that a finger or a mouse made: whether it is the late click of an
+   * earlier press that no target took, lifted and with no click yet, told by where it lands: on what that press
+   * went down on, on something inside that (the button around the icon that the finger went down on), or on
+   * something that holds it. The first of those to lift; its click is then spent.
+   *
+   * And clicks come in turn, in the order of their lifts. This click is the own click of one of the presses that it
+   * can be: those, or a press whose lift a target took (its click held off, wherever iOS moves it). So no press that
+   * lifted before the first of them has a click to come any more, and those are forgotten: a long press on a name
+   * label, which brings no click, is not waited for once a click has come that only a later press can have made.
+   */
+  private inTurn(target: EventTarget | null): boolean {
+    let first: number | undefined;
+    let own: Pressed | undefined;
+    for (const q of this.pressed) {
+      if (q.lifted === undefined) continue;
+      const there = isOrHolds(q.on, target) || isOrHolds(target, q.on);
+      if (!there && !q.taken) continue;
+      if (first === undefined || q.lifted < first) first = q.lifted;
+      if (there && !q.taken && (!own || q.lifted < own.lifted!)) own = q;
+    }
+    if (first !== undefined) this.forget((q) => q === own || (q.lifted !== undefined && q.lifted <= first!));
+    return own !== undefined;
+  }
+
+  /** Stops following the presses that `gone` names. */
+  private forget(gone: (q: Pressed) => boolean) {
+    for (let i = this.pressed.length - 1; i >= 0; i--) if (gone(this.pressed[i])) this.pressed.splice(i, 1);
   }
 
   /** The wait for the last lift's click is over: from now on that click is known by its pointer's number alone. */
