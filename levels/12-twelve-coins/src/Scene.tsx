@@ -451,7 +451,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
       <Cuckoo anim={anim} />
       {loseInfo && gag >= 1 && gag < 3 && <ComicWord position={[traySlot(loseInfo.coin).x, TABLE_Y + 0.9, traySlot(loseInfo.coin).z]} text="CLONK!" />}
-      {gag >= 3 && <ComicWord position={[DOOR_POS[0] + 2.7, DOOR_POS[1] + 0.9, DOOR_POS[2] + 3.4]} text="CUCKOO!" color="#ff8fb1" tilt={8} />}
+      {/* Kept whole, off the top bar (the HD switch) and the giggle, and beside the "Oh no!" card: the zoom carries the bird up to the screen's top edge. */}
+      {gag >= 3 && <ComicWord position={[DOOR_POS[0] + 2.7, DOOR_POS[1] + 0.9, DOOR_POS[2] + 3.4]} text="CUCKOO!" color="#ff8fb1" size={40} tilt={8} keepOnScreen besideCard clearOfBar />}
       <FocusCam target={[0.4, 1.9, -0.2]} active={gag >= 2} closer={0.85} />
       {bubble && (
         <Bubble key={bubble.text} position={bubble.pos} tone={bubble.tone} clearOfBars>

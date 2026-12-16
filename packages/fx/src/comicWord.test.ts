@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comicWordBeside, comicWordPlace, comicWordReach } from './cartoon';
+import { comicWordBeside, comicWordClear, comicWordPlace, comicWordPopReach, comicWordReach } from './cartoon';
 
 describe('comicWordReach', () => {
   it('is half the box, grown by the wobble, with the ink, for a word that is not tilted', () => {
@@ -11,6 +11,60 @@ describe('comicWordReach', () => {
     const tilted = comicWordReach(120, 28, -8, 3);
     expect(tilted.y).toBeGreaterThan(flat.y);
     expect(comicWordReach(120, 28, 8, 3)).toEqual(tilted);
+  });
+});
+
+describe('comicWordPopReach', () => {
+  it('reaches further than the wobble alone, as the word swells past its size springing in', () => {
+    const wobble = comicWordReach(172, 40, 8, 3.3);
+    const pop = comicWordPopReach(172, 40, 8, 3.3);
+    expect(pop.x).toBeGreaterThan(wobble.x);
+    expect(pop.y).toBeGreaterThan(wobble.y);
+    // The pop swells it to 1.18 of its size at the most, and turns it at most 7 degrees past its tilt.
+    expect(pop.x).toBeLessThan((172 / 2) * 1.18 + 3.3 + 10);
+    expect(pop.y).toBeLessThan(((172 * Math.sin((15.2 * Math.PI) / 180) + 40) / 2) * 1.18 + 3.3 + 1);
+  });
+});
+
+describe('comicWordClear', () => {
+  // The top bar on a small iPhone held sideways (667 by 375), as level 12 lays it out: home, the counter, and HD,
+  // Sound and Rules at the right.
+  const small = { width: 667, height: 375 };
+  const bar = [
+    [12, 12, 58, 54],
+    [66, 12, 213.7, 56],
+    [469, 12, 547, 54],
+    [555, 12, 601, 54],
+    [609, 12, 655, 54],
+  ].map(([left, top, right, bottom]) => ({ left, top, right, bottom }));
+  // Level 12's "CUCKOO!" at 40 pixels, springing in.
+  const reach = comicWordPopReach(172, 40, 8, 3.3);
+
+  it('leaves a word clear of the bar where it is', () => {
+    expect(comicWordClear([340, 200], reach, bar, small)).toEqual([340, 200]);
+  });
+
+  it('draws a word that springs in a little over the HD switch beside it, in the bar\'s free middle, at its own height', () => {
+    const [x, y] = comicWordClear([395, 60], reach, bar, small);
+    expect(y).toBe(60);
+    expect(x + reach.x).toBeCloseTo(469 - 6, 5);
+    expect(x - reach.x).toBeGreaterThanOrEqual(213.7 + 6);
+  });
+
+  it('takes the nearest free place: under the bar, for a word further over the switch', () => {
+    const [x, y] = comicWordClear([431, 60], reach, bar, small);
+    expect(x).toBe(431);
+    expect(y - reach.y).toBeCloseTo(54 + 6, 5);
+  });
+
+  it('takes it under the bar where the free middle is too narrow, and leaves it where it is with nowhere free', () => {
+    const wide = comicWordPopReach(230, 40, 8, 3.3);
+    const [x, y] = comicWordClear([431, 60], wide, bar, small);
+    expect(x).toBe(431);
+    // Just under the buttons in its way (the counter, a little lower, lies clear of it).
+    expect(y - wide.y).toBeCloseTo(54 + 6, 5);
+    const full = [{ left: 0, top: 0, right: 667, bottom: 375 }];
+    expect(comicWordClear([431, 60], reach, full, small)).toEqual([431, 60]);
   });
 });
 
@@ -81,5 +135,19 @@ describe('comicWordBeside', () => {
     // At the largest text size the card is as wide, and as tall as the screen: the word keeps beside it, smaller.
     expect(comicWordBeside([595, 150], reach, tall, small, 30).scale).toBeCloseTo((667 - 6 - 557.5 - 8) / 132, 5);
     expect(comicWordBeside([620, 150], { x: 120, y: 22 }, tall, small, 30)).toEqual({ at: [620, 150], scale: 1 });
+  });
+
+  it('takes it over or under the card, smaller, where its side leaves under half and neither has room for it whole', () => {
+    // Level 12's "CUCKOO!" at 46 pixels on a small iPhone: 95 pixels at the card's side, 86 over it, for a word
+    // 226 across and 87 high, whose middle must stay 44 down for its top to show.
+    const cuckoo = { x: 113, y: 43.3 };
+    const card12 = { left: 110, top: 94, right: 558, bottom: 282 };
+    const { at, scale } = comicWordBeside([431, 120], cuckoo, card12, small, 43.9);
+    expect(scale).toBeCloseTo((94 - 8) / (43.3 + 43.9), 5);
+    expect(at[0]).toBe(431);
+    expect(at[1] + cuckoo.y * scale).toBeCloseTo(94 - 8, 5);
+    expect(at[1]).toBeGreaterThanOrEqual(43.9 * scale - 1e-9);
+    // Where over and under leave under half too, it stays.
+    expect(comicWordBeside([431, 150], cuckoo, { ...card12, top: 40, bottom: 330 }, small, 43.9)).toEqual({ at: [431, 150], scale: 1 });
   });
 });
