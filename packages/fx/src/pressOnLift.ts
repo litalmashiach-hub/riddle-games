@@ -132,8 +132,13 @@ function pointerOf(e: object): number | undefined {
  *   iOS moves a touch's click onto a button near the finger ("touch adjustment"): on the iPhone Pro Max, the
  *   click of a tap that picked Grandpa Mo in level 5 landed on Pip's name label 12 points away, with the touch's
  *   own number, and unpicked Pip. No press of that pointer came between, so it is no press of anybody's own.
- * - A click with no number of its pointer (an older browser) is stopped only if it is aimed at what the finger
- *   lifted on. A click anywhere else is then taken for somebody's own press, and is never held off.
+ * - A click with no number of its pointer (an older browser: iOS 16 and 17 give a touch's click none) that a
+ *   finger or a mouse made (`detail` 1 or more) is that lift's too, wherever it lands, if it comes before the
+ *   next press: nobody's own click can, since every press is seen here first. iOS 16.4 and 17.5 move a touch's
+ *   click onto a nearby button just as later iOS does: on the iPhone 15 Pro Max on iOS 17.5, the click of a
+ *   tap that picked Grandpa Mo in level 5 landed on Pip's name label 12 points away, with no number, and
+ *   unpicked Pip. Once a new press has come, nothing is owed any more, and a numberless click gets through
+ *   (see the limit above).
  * - A click that the browser counted no press for (`detail` 0: Enter or Space, a screen reader's or a
  *   switch's activation, a script's `click()`; a finger's or a mouse's click has 1 or more) is never an
  *   echo, on the scene either, and leaves the wait as it is. Unless it carries the very number of a pointer
@@ -141,7 +146,8 @@ function pointerOf(e: object): number | undefined {
  *
  * What this still stops by mistake: a click on the scene with a press counted (`detail` 1 or more) but no
  * press before it, or a click anywhere that carries the owed pointer's number with no press of it before,
- * which only a script makes, once, while a click is owed.
+ * or a click anywhere with no number and a press counted but no press before it, which only a script makes,
+ * once, while a click is owed.
  */
 export class ClickGuard {
   /** The click owed to the last lift taken, until it comes, a new press begins or another lift is taken. */
@@ -172,9 +178,11 @@ export class ClickGuard {
           // The click of a touch that the next press overtook.
           this.overtaken.delete(id!);
         } else {
-          // Not the scene's: a click of its own, on a button of the page. The scene's may still come. With no
-          // number to go by (an older browser), only a click on what the finger lifted on is the lift's.
-          if (!owed || !(itsOwn || isOrHolds(e.target, owed.on))) return;
+          // Not the scene's: a click of its own, on a button of the page. The scene's may still come. A click
+          // with no number (an older browser) that a finger or a mouse made, before any new press, is the lift's
+          // wherever it lands: iOS 16 and 17 move it onto a button near the finger and give it no number.
+          const numberless = id === undefined;
+          if (!owed || !(itsOwn || numberless || isOrHolds(e.target, owed.on))) return;
           this.last = null;
         }
         e.stopImmediatePropagation();
