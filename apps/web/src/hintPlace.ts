@@ -472,7 +472,7 @@ export function seatSpare(
 /**
  * Of the places `seatSpare` looks at, clear of all of `hard` and whole under `highest`, the one that covers the least
  * of `spares`: in its whole room or in one of `lanes` (at most `SPARE_LINES` lines there), at the bottom or lifted
- * over `hard`, at any size from `size` down to `floor`. A cover is the share of each piece the toast hides, added up
+ * over `hard` (in a lane, also lifted on past `spares` where that hides less), at any size from `size` down to `floor`. A cover is the share of each piece the toast hides, added up
  * (`coverOf`). Of equals, the one found first: the larger words, then the whole room, then the bottom. `low`: in its
  * whole room at the bottom only, so that it is never lifted across the middle of the board; in a lane it may be
  * lifted (level 29's long hints in an iPad's smallest window, beside the board over the Hint button). Null where none
@@ -490,20 +490,33 @@ export function seatLeast(
   low = false,
 ): Seat | null {
   const apart = hard.map((b) => ({ left: b.left - gap, top: b.top, right: b.right + gap, bottom: b.bottom }));
-  let best: { seat: Seat; cover: number } | null = null;
-  for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
-    for (const lane of [null, ...lanes(s)]) {
-      const laid = measure(s, lane);
-      if (lane && laid.lines > SPARE_LINES) continue;
-      for (const lift of new Set(low && !lane ? [0] : [0, liftClear(laid.own, hard, highest, gap)])) {
-        const p = { lift, shift: 0 };
-        if (laid.own.top - lift < highest || !clearOf(laid.own, p, lane ? apart : hard)) continue;
-        const cover = coverOf(laid.own, p, spares);
-        if (!best || cover < best.cover - (s < best.seat.size ? COVER_WORTH : COVER_SAME)) best = { seat: { size: s, lane, own: laid.own, ...p }, cover };
+  // Each hard box reaching `HINT_SLIDE` higher: against them the toast's box at rest stands for it with its slide.
+  const hardUp = hard.map((b) => ({ ...b, top: b.top - HINT_SLIDE }));
+  // Set inside `look`: typed by hand, else read as null once it returns.
+  let best = null as { seat: Seat; cover: number } | null;
+  const look = (lifts: (laid: Laid, lane: Lane | null) => number[]) => {
+    for (let s = size; ; s = Math.max(floor, s - FIT_STEP)) {
+      for (const lane of [null, ...lanes(s)]) {
+        const laid = measure(s, lane);
+        if (lane && laid.lines > SPARE_LINES) continue;
+        for (const lift of new Set(lifts(laid, lane))) {
+          const p = { lift, shift: 0 };
+          if (laid.own.top - lift < highest || !clearOf(laid.own, p, lane ? apart : hard)) continue;
+          const cover = coverOf(laid.own, p, spares);
+          if (!best || cover < best.cover - (s < best.seat.size ? COVER_WORTH : COVER_SAME)) best = { seat: { size: s, lane, own: laid.own, ...p }, cover };
+        }
       }
+      if (s <= floor) break;
     }
-    if (s <= floor) break;
-  }
+  };
+  look((laid, lane) => (low && !lane ? [0] : [0, liftClear(laid.own, hard, highest, gap)]));
+  // Then, in a lane, lifted on past the pieces as well as `hard`: the pieces by the toast at rest, `hard` by the toast
+  // with its slide. At rest it may hide none of them where its slide in passes over their edge, which `coverOf`
+  // leaves out. In an iPad's smallest window (486 by 375), level 17's long hint "Turn the crystal on row 5, column 1
+  // to lean left", lifted beside the row numbers just clear of row 5's, which it names, lay over the corner of row
+  // 4's card; 8 pixels higher it covers none. Looked at after all the rest, it is taken only where it covers less than
+  // every one of those, so a place that already covered nothing stays as it was.
+  look((laid, lane) => (lane ? [liftClear({ ...laid.own, bottom: laid.own.bottom - HINT_SLIDE }, [...hardUp, ...spares], highest, gap)] : []));
   return best?.seat ?? null;
 }
 
