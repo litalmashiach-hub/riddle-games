@@ -103,6 +103,13 @@ Losing should make kids laugh. `@riddle/fx` has a cartoon kit (`packages/fx/src/
 | `<Burst colors power size>` | The confetti burst, reused for flying wool, leaves, feathers and the like. |
 | `sfx.boing / scuffle / chomp / burp / poof / squeak / sadTrombone` | Cartoon sounds. |
 
+A sound of the level's own (a pour, a chime) is built in the level's folder, on the game's one sound engine:
+ask `gameAudio()` from `@riddle/fx` for it each time a sound is played (it is `null` where there is no sound),
+check `useSettings.getState().sound`, make the sound's oscillators and gains on it and connect them to its
+`destination`. Never make an `AudioContext` in a level: the page would hold one more engine for the rest of the
+sitting, and iOS limits how many it may. `pnpm test` fails for one (`packages/fx/src/oneSoundEngine.test.ts`).
+`levels/04-tower-of-hanoi/src/audio.ts` is a short model.
+
 Props also have gag states, e.g. `<Sheep shorn />` (pink and blushing) and `<Wolf woolBeard />`.
 
 Level 1's beat sheet, as a model: **windup** (the wolf growls, the sheep shows "!", the camera zooms in), then
