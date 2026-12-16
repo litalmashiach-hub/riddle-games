@@ -40,6 +40,16 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * 375 and 852 by 393. So in those cases React's own scheduling (its setImmediate, the first it looks for) waits one
  * frame of the stepped clock, from the last move on: a frame is drawn between every render and its effects, as on a
  * phone that draws while React is still busy, every time (reactOneFrameLate).
+ *
+ * Level 5's Restart from the dark is also judged on the words in the dark themselves. They belong to the run in which
+ * the torch died, and must be gone in the very drawing in which the Restart is drawn: the first in which the torch
+ * clock shows less than its whole time again (wordsAfterRestart). Before the fix of 10 December they were not: the
+ * dark was on while `darkIn` held anything (`darkIn !== null`), and an effect cleared it after the Restart's render,
+ * so on a phone a drawing came between, with the words still up. The meeting check above passed on that code at every
+ * size, and also with the clearing put off by 400 ms: while the dark is on the camera holds, so words left up don't
+ * meet. Stepped, an effect always ran before the next frame, so from the Restart on React's scheduling waits one frame
+ * of the stepped clock, as in the `together` cases (reactOneFrameLate). Played so, the code before the fix drew the
+ * words in 6 drawings with the clock turned back, and with the clearing put off 400 ms in 26, at every size.
  */
 
 const SIZES = [
@@ -80,7 +90,8 @@ const MOST_DARK_MS = 8000;
  * software a large screen gets five drawings a second or fewer, each word pops in a drawing after the last, and the
  * first drawing in the dark takes most of a second. At 1366 by 1024 the card was up before one drawing showed all four
  * popped in, so that size was left out; at 1024 by 768 it timed out the same way on a slower or busier machine, 5
- * times of 5. Stepped, the timers wait for the drawings, and both sizes are played.
+ * times of 5. Stepped, the timers wait for the drawings, and both sizes are played. From the Restart on, React waits
+ * a frame of the stepped clock (reactOneFrameLate), for the 2 seconds read after it.
  */
 const CASES: { id: string; restartAfterMs?: number; largest?: boolean; reduce?: boolean; together?: string[] }[] = [
   { id: 'bridge-and-torch', restartAfterMs: 300 },
@@ -113,10 +124,16 @@ function reactOneFrameLate(page: Page) {
   }, FRAME_MS);
 }
 
-/** Starts reading every drawing: each bubble's and comic word's box, as drawn. */
+/** One drawing, as read: see `startReading`. */
+type Drawing = { t: number; items: { k: string; l: number; t: number; r: number; b: number }[]; dark: number; clockBack: boolean | null };
+
+/**
+ * Starts reading every drawing: each bubble's and comic word's box, as drawn; and on level 5, how many of the words in
+ * the dark are drawn, and whether the torch clock has gone back from its whole time.
+ */
 function startReading(page: Page) {
   return page.evaluate(() => {
-    const w = window as unknown as { __words: { t: number; items: { k: string; l: number; t: number; r: number; b: number }[] }[]; __reading: boolean };
+    const w = window as unknown as { __words: Drawing[]; __reading: boolean };
     w.__words = [];
     w.__reading = true;
     const read = () => {
@@ -129,7 +146,14 @@ function startReading(page: Page) {
       };
       document.querySelectorAll('[data-speech]').forEach((el) => add(el, el.getAnimations().some((a) => a.playState === 'running')));
       document.querySelectorAll('div[style*="text-stroke"]').forEach((el) => add(el, false));
-      w.__words.push({ t: performance.now(), items });
+      // Level 5: the explorers' words in the dark drawn, popping in or not, and whether the torch clock shows less
+      // than its whole time (it shows all of it from the moment the torch dies until a Restart or an Undo).
+      const dark = [...document.querySelectorAll('[data-dark-words]')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width >= 1 && r.height >= 1 && getComputedStyle(el).visibility !== 'hidden';
+      }).length;
+      const shown = /(\d+) of (\d+)/.exec(document.querySelector('[data-testid="torch-clock"]')?.getAttribute('aria-label') ?? '');
+      w.__words.push({ t: performance.now(), items, dark, clockBack: shown ? Number(shown[1]) < Number(shown[2]) : null });
       requestAnimationFrame(read);
     };
     requestAnimationFrame(read);
@@ -144,6 +168,21 @@ function readAndGone(page: Page, words: string[]) {
     const read = w.__words.some((d) => keys.every((k) => d.items.some((i) => i.k === k)));
     return read && ![...document.querySelectorAll('[data-speech]')].some((e) => texts.includes(e.textContent?.trim() ?? ''));
   }, words);
+}
+
+/**
+ * Of the drawings read from `from` on: how many show the torch clock turned back (the Restart drawn), and how many of
+ * those still show any of the explorers' words in the dark, with the first such drawing's number counted from `from`.
+ * The words belong to the dark alone, and the dark to the run in which the torch died: they must be gone in the very
+ * drawing in which the Restart is drawn. Left up there, the camera's glide home carried them into each other.
+ */
+function wordsAfterRestart(page: Page, from: number) {
+  return page.evaluate((start) => {
+    const drawn = (window as unknown as { __words: { dark: number; clockBack: boolean | null }[] }).__words.slice(start);
+    const back = drawn.filter((d) => d.clockBack);
+    const first = drawn.findIndex((d) => d.clockBack && d.dark > 0);
+    return { clockBack: back.length, withWords: back.filter((d) => d.dark > 0).length, first };
+  }, from);
 }
 
 /** Waits, in real time, until the browser's own animation clock has reached the page's paused clock (see speech-bubbles-larger-text.spec.ts). */
@@ -197,7 +236,7 @@ for (const c of CASES) {
       // The page's clock is stepped from the last move on (see `stepped`).
       const stepped = !!c.together || c.restartAfterMs != null;
       if (stepped) await page.clock.install();
-      if (c.together) await reactOneFrameLate(page);
+      if (c.together || c.restartAfterMs != null) await reactOneFrameLate(page);
       if (c.reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
       if (c.largest) await setSystemBodySize(page, SYSTEM_BODY.ax5);
       const rules = await levelRules(level.dir);
@@ -256,9 +295,19 @@ for (const c of CASES) {
         }
         expect(dark, `level ${level.number} at ${size.width} by ${size.height}: the four words in the dark drawn popped in, before the "Oh no!" card`).toBe('all four');
         for (let ms = 0; ms < c.restartAfterMs; ms += FRAME_MS) await frame();
-        await page.evaluate(() => window.__riddle!.getState().restart());
+        // The drawings read from here on are all drawn after the Restart was asked for.
+        const restartFrom = await page.evaluate(() => {
+          (window as unknown as { __reactOneFrameLate: boolean }).__reactOneFrameLate = true;
+          window.__riddle!.getState().restart();
+          return (window as unknown as { __words: unknown[] }).__words.length;
+        });
         for (let ms = 0; ms < 2000; ms += FRAME_MS) await frame();
+        await page.evaluate(() => void ((window as unknown as { __reactOneFrameLate: boolean }).__reactOneFrameLate = false));
         await page.clock.resume();
+        const after = await wordsAfterRestart(page, restartFrom);
+        const what = `level ${level.number} at ${size.width} by ${size.height}, after Restart from the dark`;
+        expect(after.clockBack, `${what}: drawings with the torch clock turned back`).toBeGreaterThan(0);
+        expect(after.withWords, `${what}: drawings with the torch clock turned back and the words in the dark still up (first at frame ${after.first} after Restart)`).toBe(0);
       } else {
         await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(3000);
