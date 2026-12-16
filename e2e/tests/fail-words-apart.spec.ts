@@ -16,7 +16,8 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * played with Redo. Every drawing from then on is read in the page, until the "Oh no!" card has been up 3 seconds,
  * or 2 seconds after a Restart: every bubble ([data-speech]) and comic word, as drawn, must keep MIN_GAP pixels from
  * every other, and lie wholly on the screen. A bubble is judged once it has popped in: as it pops it swells past its
- * size for a third of a second. Sizes are set in the test, on the `iphone-landscape` project only.
+ * size for a third of a second. Sizes are set in the test, on the `iphone-landscape` project only. Level 5's
+ * Restart from the dark is played on a stepped clock (see CASES).
  *
  * Level 14 is also played at the largest text size, where the comic words grow by half and the bubbles twice: there
  * "Blub!" ran into "SPLOOSH!" at every size up to 1024 by 768, as "SPLOOSH!"'s reach was still worked out at the
@@ -66,13 +67,23 @@ const MOST_MS = 4000;
  * frames, and the pop-in, run in real time, takes a few of them (79 were read at each iPhone size).
  */
 const MIN_TOGETHER = 40;
+/**
+ * The most the test steps the clock after level 5's last move, waiting for the four words in the dark: the "Oh no!"
+ * card, which hides them, comes at the latest the longest crossing (MOVE_MS, about 3.4 s) and 2.8 s after the move.
+ */
+const MOST_DARK_MS = 8000;
 
 /**
- * Level 5 is not played at 1366 by 1024 here: drawn in software, that screen gets two or three drawings a second, and
- * the explorers' words are mostly gone under the card before one of them has been drawn popped in.
+ * Level 5's Restart from the dark is played on the page's clock stepped 16 ms a step from the last move on, as the
+ * `together` cases are, and every frame is read. In real time it hung on this machine's drawing speed: the dark (and
+ * the four words in it) and the "Oh no!" card, which hides them, come on timers, 2.8 s or more apart, but drawn in
+ * software a large screen gets five drawings a second or fewer, each word pops in a drawing after the last, and the
+ * first drawing in the dark takes most of a second. At 1366 by 1024 the card was up before one drawing showed all four
+ * popped in, so that size was left out; at 1024 by 768 it timed out the same way on a slower or busier machine, 5
+ * times of 5. Stepped, the timers wait for the drawings, and both sizes are played.
  */
-const CASES: { id: string; restartAfterMs?: number; skip?: number; largest?: boolean; reduce?: boolean; together?: string[] }[] = [
-  { id: 'bridge-and-torch', restartAfterMs: 300, skip: 1366 },
+const CASES: { id: string; restartAfterMs?: number; largest?: boolean; reduce?: boolean; together?: string[] }[] = [
+  { id: 'bridge-and-torch', restartAfterMs: 300 },
   { id: 'firefly-lanterns' },
   { id: 'firefly-lanterns', largest: true },
   { id: 'firefly-lanterns', reduce: true, together: ['*yaaawn*', 'Zzz…'] },
@@ -178,15 +189,15 @@ function faultsRead(page: Page, together: string[] = []) {
 
 for (const c of CASES) {
   const level = LEVELS.find((l) => l.id === c.id)!;
-  for (const size of SIZES.filter((z) => z.width !== c.skip)) {
+  for (const size of SIZES) {
     const textSize = `${c.largest ? ' at the largest text size' : ''}${c.reduce ? ' with Reduce Motion' : ''}`;
     test(`level ${level.number}: words in the loss${c.restartAfterMs != null ? ', and Restart from the dark,' : ''} keep apart and on the screen${textSize} at ${size.width} by ${size.height}`, async ({ page }) => {
       test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
       await page.setViewportSize(size);
-      if (c.together) {
-        await page.clock.install();
-        await reactOneFrameLate(page);
-      }
+      // The page's clock is stepped from the last move on (see `stepped`).
+      const stepped = !!c.together || c.restartAfterMs != null;
+      if (stepped) await page.clock.install();
+      if (c.together) await reactOneFrameLate(page);
       if (c.reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
       if (c.largest) await setSystemBodySize(page, SYSTEM_BODY.ax5);
       const rules = await levelRules(level.dir);
@@ -206,12 +217,12 @@ for (const c of CASES) {
       await passRulesCard(page, level.title);
       await page.waitForFunction((n) => window.__riddle!.getState().moves.length === n, path.length - 1);
       await page.waitForTimeout(1500);
-      if (c.together) {
+      if (stepped) {
         // From here the page's clock moves only as the test steps it. (A little ahead: by the time the pause is asked
         // for, a busy page's clock has moved on.)
         await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
         await timelineCaughtUp(page);
-        await page.evaluate(() => void ((window as unknown as { __reactOneFrameLate: boolean }).__reactOneFrameLate = true));
+        if (c.together) await page.evaluate(() => void ((window as unknown as { __reactOneFrameLate: boolean }).__reactOneFrameLate = true));
       }
       await startReading(page);
       await page.evaluate(() => window.__riddle!.getState().redo());
@@ -227,11 +238,27 @@ for (const c of CASES) {
         await page.clock.resume();
       }
       if (c.restartAfterMs != null) {
-        // Once all four words have been drawn popped in (a slow page draws a large screen at a few frames a second).
-        await page.waitForFunction(() => (window as unknown as { __words: { items: unknown[] }[] }).__words.some((d) => d.items.length === 4), null, { timeout: 30_000 });
-        await page.waitForTimeout(c.restartAfterMs);
+        // One frame on the stepped clock (FRAME_MS), with the scene's work between frames that runs on the real clock.
+        const frame = async () => {
+          await page.clock.runFor(FRAME_MS);
+          await page.waitForTimeout(5);
+        };
+        // Once all four words have been drawn popped in, and before the "Oh no!" card, which hides them: a Restart
+        // from the dark. Every frame up to then is read.
+        let dark: 'all four' | 'card' | undefined;
+        for (let ms = 0; ms < MOST_DARK_MS && !dark; ms += FRAME_MS) {
+          await frame();
+          dark = await page.evaluate(() => {
+            const w = window as unknown as { __words: { items: unknown[] }[] };
+            if (w.__words.some((d) => d.items.length === 4)) return 'all four';
+            return document.querySelector('[role="dialog"][aria-label="Oh no!"]') ? 'card' : undefined;
+          });
+        }
+        expect(dark, `level ${level.number} at ${size.width} by ${size.height}: the four words in the dark drawn popped in, before the "Oh no!" card`).toBe('all four');
+        for (let ms = 0; ms < c.restartAfterMs; ms += FRAME_MS) await frame();
         await page.evaluate(() => window.__riddle!.getState().restart());
-        await page.waitForTimeout(2000);
+        for (let ms = 0; ms < 2000; ms += FRAME_MS) await frame();
+        await page.clock.resume();
       } else {
         await expect(page.getByRole('dialog', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(3000);
