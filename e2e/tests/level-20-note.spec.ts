@@ -1,5 +1,5 @@
 import { LEVELS } from '../levels';
-import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
+import { closeHint, expect, passRulesCard, playMove, seedProgress, test, waitForSession } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /**
@@ -49,8 +49,8 @@ test("level 20: the bad-start note stands clear of the buttons, and steps out wh
   await hintButton(page).tap();
   await expect(page.getByTestId('hint-toast')).toBeVisible();
   await expect(note(page)).toBeHidden();
-  // The hint's words go after a while, and the note comes back.
-  await expect(page.getByTestId('hint-toast')).toBeHidden({ timeout: 10_000 });
+  // The hint's words stay until they are closed (or a move is made), and then the note comes back.
+  await closeHint(page);
   await expect(note(page)).toBeVisible();
 });
 

@@ -1,4 +1,4 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 import * as THREE from 'three';
 
 /** Gold coin face with an engraved number, drawn on a canvas (no image files). */
@@ -87,17 +87,10 @@ export function gearGeometry(radius: number, teeth: number, depth = 0.14, hole =
   return g;
 }
 
-// ---- Little synthesized sounds for metal and coins (WebAudio, respects the sound setting) ----
-let ctx: AudioContext | null = null;
+// ---- Little synthesized sounds for metal and coins (WebAudio, on the game's one sound engine; respects the sound setting) ----
 function audio() {
   if (!useSettings.getState().sound || typeof window === 'undefined') return null;
-  if (!ctx) {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-  }
-  if (ctx.state === 'suspended') void ctx.resume();
-  return ctx;
+  return gameAudio();
 }
 function ping(freqs: number[], dur: number, gain: number, type: OscillatorType = 'sine', delay = 0) {
   const a = audio();

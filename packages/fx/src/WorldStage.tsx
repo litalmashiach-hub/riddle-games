@@ -1,7 +1,7 @@
 import type { WorldId } from '@riddle/engine';
 import { Environment, Lightformer, Sky } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { PostFX } from './PostFX';
 import { useSettings } from './settings';
 import { WORLDS } from './worlds';
@@ -26,6 +26,31 @@ function useCanvasConnected() {
 }
 
 /**
+ * Counts the times the canvas's 3D context was handed back after it was lost.
+ *
+ * The world's soft reflections are drawn once, into a picture the GPU holds (drei's `Environment` with
+ * `frames={1}`). A lost context takes that picture with it, and three.js sets itself up again with an empty
+ * one: the level looks flatter (about 14% darker) until it is left. An iPhone can do this when the app comes
+ * back from the background. A new count gives the reflections a new key, so they are made and drawn again,
+ * once for each return of the context: the old picture is disposed as they go (and with it its blurred copy,
+ * see `freeWith` in the app's sceneStage.ts), and nothing is drawn at each frame.
+ *
+ * Heard in a layout effect, so that it is listened for from the moment the reflections were first drawn:
+ * those drawn while the context was lost (they draw nothing then) are drawn when it comes back.
+ */
+function useContextRestores() {
+  const gl = useThree((s) => s.gl);
+  const [restores, setRestores] = useState(0);
+  useLayoutEffect(() => {
+    const canvas = gl.domElement;
+    const restored = () => setRestores((n) => n + 1);
+    canvas.addEventListener('webglcontextrestored', restored);
+    return () => canvas.removeEventListener('webglcontextrestored', restored);
+  }, [gl]);
+  return restores;
+}
+
+/**
  * Lighting, sky, fog, reflections and post-processing for a world.
  * The shell wraps every level scene in this, so levels only build their diorama.
  */
@@ -34,6 +59,7 @@ export function WorldStage({ world, children }: { world: WorldId; children: Reac
   const quality = useSettings((s) => s.quality);
   const high = quality === 'high';
   const ready = useCanvasConnected();
+  const restores = useContextRestores();
   return (
     <>
       <color attach="background" args={[look.fog]} />
@@ -55,8 +81,8 @@ export function WorldStage({ world, children }: { world: WorldId; children: Reac
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
       />
-      {/* Soft studio reflections, generated in-browser (no HDR download). */}
-      <Environment resolution={high ? 256 : 64} frames={1}>
+      {/* Soft studio reflections, generated in-browser (no HDR download), and again after a lost context. */}
+      <Environment key={restores} resolution={high ? 256 : 64} frames={1}>
         <Lightformer intensity={2} color={look.hemiSky} position={[0, 6, -8]} scale={[20, 6, 1]} />
         <Lightformer intensity={1.2} color={look.sunColor} position={[8, 4, 4]} scale={[6, 6, 1]} />
         <Lightformer intensity={0.6} color={look.hemiGround} position={[-8, -2, 2]} scale={[10, 4, 1]} rotation-y={Math.PI / 2} />

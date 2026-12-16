@@ -1,11 +1,13 @@
 import type { Progress } from '@riddle/engine';
 import { WORLDS, sfx, useSettings } from '@riddle/fx';
-import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
 import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
-import { upNext } from '../journey';
+import { lockedLine, upNext } from '../journey';
+import { ENDLESS_TAGLINE, ENDLESS_TITLE } from '../endless/card';
+import { preloadEndless, preloadLevel } from '../levelPreload';
 import { LEVELS, WORLD_ORDER, type LevelEntry } from '../levels';
 import { GearIcon } from './AboutScreen';
 import { SHOWN_NAME } from '../about/shown';
@@ -42,7 +44,7 @@ const CARD_SHADE = 'before:pointer-events-none before:absolute before:-z-10 befo
 
 const MAP_BACKGROUND = 'radial-gradient(1200px 700px at 20% -10%, #3b82c4 0%, #1b3b5f 45%, #0f2236 100%)';
 
-export function LevelMap(props: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void }) {
+export function LevelMap(props: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   return useShortScreen() ? <SidewaysMap {...props} /> : <TallMap {...props} />;
 }
 
@@ -50,12 +52,13 @@ export function LevelMap(props: { progress: Progress; onPlay: (id: string) => vo
  * Phone held sideways: a level select that fills the screen. A slim header, then one row of level
  * cards that swipes sideways, grouped by world, opening on the level the player is up to.
  */
-function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void }) {
+function SidewaysMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
-  // The level the player is up to: the first open one without a star. With every level solved there is none,
-  // and no card is ringed: the game is finished, and the map opens at its start.
+  // The level the player is up to: the first open one without a star. With every level solved there is none:
+  // the game is finished, and the map opens on Endless Jugs instead, ringed, as what there is still to play.
   const current = upNext(LEVELS, progress, (l) => isUnlocked(l, progress));
+  const locked = useLockedNote(progress);
   const currentCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
     currentCard.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -68,7 +71,7 @@ function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay
           <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none">
             <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent">{SHOWN_NAME}</span>
           </h1>
-          <p className={`truncate px-2 py-1 grown:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{LEVELS.length} legendary puzzles</p>
+          <p className={`truncate px-2 py-1 grown:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="glass-readout inline-flex items-center gap-2 rounded-full px-3.5 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>
@@ -90,28 +93,31 @@ function SidewaysMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay
             <section key={w} className="flex shrink-0 flex-col" aria-label={look.name}>
               <div className="sticky left-0 flex h-7 shrink-0 items-start whitespace-nowrap grown:h-auto grown:pb-1">
                 <div className={`flex h-6 items-baseline gap-2 px-2.5 grown:h-auto grown:py-0.5 ${LABEL_PILL}`}>
-                  <span className="font-display text-2xs font-semibold uppercase tracking-widest" style={{ color: look.accent }}>World {wi + 1}</span>
+                  <span className="font-display text-2xs font-semibold uppercase tracking-widest" style={{ color: look.accent }}>{`World ${wi + 1}`}</span>
                   <h2 className="text-outline font-display text-lg font-semibold leading-6 grown:leading-tight">{look.name}</h2>
                 </div>
               </div>
               <div className="flex min-h-0 flex-1 gap-3">
                 {LEVELS.filter((l) => l.world === w).map((entry) => (
                   <div key={entry.id} ref={entry.id === current?.id ? currentCard : undefined} className="h-full w-[10.5rem] shrink-0 grown:w-[calc(10.5rem*var(--text-grow))]">
-                    <LevelCard entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} current={entry.id === current?.id} onPlay={onPlay} compact />
+                    <LevelCard entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} current={entry.id === current?.id} onPlay={onPlay} onLocked={locked.show} compact />
                   </div>
                 ))}
               </div>
             </section>
           );
         })}
+        <EndlessSection compact onPlay={onEndless} current={!current} anchor={current ? undefined : currentCard} />
       </div>
+      <LockedNote note={locked.note} />
     </div>
   );
 }
 
-function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void }) {
+function TallMap({ progress, onPlay, onAbout, onEndless }: { progress: Progress; onPlay: (id: string) => void; onAbout: () => void; onEndless: () => void }) {
   const totalStars = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const { sound, toggleSound } = useSettings();
+  const locked = useLockedNote(progress);
   return (
     <div className="relative h-full overflow-y-auto overflow-x-hidden" style={{ background: MAP_BACKGROUND }}>
       <Backdrop />
@@ -125,7 +131,7 @@ function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (i
           </button>
         </div>
         <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }} className="text-center">
-          <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90">{LEVELS.length} legendary puzzles</p>
+          <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90">{`${LEVELS.length} legendary puzzles`}</p>
           <h1 className="title-shadow mt-2 font-display text-5xl font-bold leading-none sm:text-7xl">
             <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">{SHOWN_NAME}</span>
           </h1>
@@ -142,23 +148,25 @@ function TallMap({ progress, onPlay, onAbout }: { progress: Progress; onPlay: (i
           return (
             <motion.section key={w} initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: '-60px' }} transition={{ delay: 0.05 * wi, type: 'spring', stiffness: 90, damping: 16 }} className="mt-12">
               <div className="mb-4 flex items-baseline gap-3">
-                <span className={`px-2.5 py-0.5 font-display text-sm font-semibold uppercase tracking-widest ${LABEL_PILL}`} style={{ color: look.accent }}>World {wi + 1}</span>
+                <span className={`px-2.5 py-0.5 font-display text-sm font-semibold uppercase tracking-widest ${LABEL_PILL}`} style={{ color: look.accent }}>{`World ${wi + 1}`}</span>
                 <h2 className="text-outline font-display text-2xl font-semibold sm:text-3xl">{look.name}</h2>
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 {levels.map((entry) => (
-                  <LevelCard key={entry.id} entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} onPlay={onPlay} />
+                  <LevelCard key={entry.id} entry={entry} stars={progress.stars[entry.id] ?? 0} unlocked={isUnlocked(entry, progress)} onPlay={onPlay} onLocked={locked.show} />
                 ))}
               </div>
             </motion.section>
           );
         })}
+        <EndlessSection onPlay={onEndless} />
       </div>
+      <LockedNote note={locked.note} />
     </div>
   );
 }
 
-function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry: LevelEntry; stars: number; unlocked: boolean; onPlay: (id: string) => void; compact?: boolean; current?: boolean }) {
+function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current }: { entry: LevelEntry; stars: number; unlocked: boolean; onPlay: (id: string) => void; onLocked?: (entry: LevelEntry) => void; compact?: boolean; current?: boolean }) {
   const look = WORLDS[entry.world];
   const grown = useTextGrown();
   const playable = !!entry.level && unlocked;
@@ -169,7 +177,18 @@ function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry
     <motion.button
       whileHover={playable ? { y: compact ? -3 : -6, rotate: -0.6 } : undefined}
       whileTap={playable ? { scale: 0.97 } : undefined}
-      onClick={() => (playable ? onPlay(entry.id) : sfx.denied())}
+      onClick={(e) => {
+        if (playable) return onPlay(entry.id);
+        sfx.denied();
+        // A built level that is still locked also answers on the screen: a shake, and a note that says what opens it.
+        if (entry.level && !unlocked) {
+          shake(e.currentTarget);
+          onLocked?.(entry);
+        }
+      }}
+      // A finger down on an open card, or the focus on it, is most likely a tap to come: its level is fetched already.
+      onPointerDown={playable ? () => preloadLevel(entry) : undefined}
+      onFocus={playable ? () => preloadLevel(entry) : undefined}
       className={`group relative overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'} ${current && compact ? 'ring-[3px] ring-amber-200' : ''} ${playable ? 'cursor-pointer' : 'cursor-default'}`}
       style={{ background: look.uiGradient }}
       aria-label={levelCardName(entry, stars, unlocked)}
@@ -198,7 +217,9 @@ function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry
           </div>
           <div className={`relative w-full before:-inset-x-3 before:-bottom-3 before:-top-10 ${CARD_SHADE}`}>
             <h3 className="text-outline font-display text-card-title font-semibold leading-tight">{entry.title}</h3>
-            <p className="mt-1 line-clamp-2 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
+            {/* The whole teaser: cut to two lines, 14 of the 35 ended in "…" ("Five owls on twenty-five stumps, and not one ma…").
+                The longest takes five lines, and the medallion above gives up the room: the card's height is the screen's. */}
+            <p className="mt-1 min-h-[2.1rem] text-xs leading-snug text-white/90">{entry.tagline}</p>
           </div>
         </div>
       ) : (
@@ -222,6 +243,167 @@ function LevelCard({ entry, stars, unlocked, onPlay, compact, current }: { entry
         </>
       )}
     </motion.button>
+  );
+}
+
+/**
+ * After the last world: the one way into Endless Jugs (apps/web/src/endless), riddles made in code, one after
+ * another. Always open, and it keeps no stars: its card shows an endless sign where a level's shows its number.
+ */
+/**
+ * The Endless Jugs card, after the last world. `current` rings it as the sideways map rings the level the player
+ * is up to: once every level is solved, it is what is left to play. `anchor` marks its place for the map to open on.
+ */
+function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolean; onPlay: () => void; current?: boolean; anchor?: Ref<HTMLDivElement> }) {
+  const look = WORLDS.meadow;
+  const grown = useTextGrown();
+  const words = (
+    <>
+      <h3 className={`text-outline font-display font-semibold leading-tight ${compact ? 'text-card-title' : 'text-xl'}`}>{ENDLESS_TITLE}</h3>
+      <p className={`mt-1 text-white/90 ${compact ? 'text-xs leading-snug' : 'text-sm'}`}>{ENDLESS_TAGLINE}</p>
+    </>
+  );
+  const card = (
+    <motion.button
+      whileHover={{ y: compact ? -3 : -6, rotate: -0.6 }}
+      whileTap={{ scale: 0.97 }}
+      onClick={onPlay}
+      // As a level's card does: a finger down or the focus on it fetches what it opens.
+      onPointerDown={preloadEndless}
+      onFocus={preloadEndless}
+      className={`group relative cursor-pointer overflow-hidden text-left ${current && compact ? 'ring-[3px] ring-amber-200 ' : ''}${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'}`}
+      style={{ background: look.uiGradient }}
+      aria-label={`${ENDLESS_TITLE}: ${ENDLESS_TAGLINE}`}
+      data-testid="endless-card"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(255_255_255/0.35),transparent_60%)]" />
+      {compact && grown ? (
+        <div className="relative isolate flex h-full flex-col p-3 text-left">
+          <span aria-hidden className="self-start rounded-full bg-black/35 px-2.5 font-display text-xl font-bold leading-snug [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</span>
+          <div className={`relative mt-auto w-full before:-inset-x-3 before:-bottom-3 before:-top-6 ${CARD_SHADE}`}>{words}</div>
+        </div>
+      ) : compact ? (
+        <div className="relative isolate flex h-full flex-col items-center p-3 text-center">
+          <div className="h-6" />
+          <div className="grid min-h-0 flex-1 place-items-center">
+            <div aria-hidden className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-black/30 font-display text-[2.6rem] font-bold leading-none shadow-[inset_0_2px_0_rgb(255_255_255/0.45),0_6px_14px_rgb(0_0_0/0.25)] [text-shadow:0_2px_0_rgb(0_0_0/0.25)]">∞</div>
+          </div>
+          <div className={`relative w-full before:-inset-x-3 before:-bottom-3 before:-top-10 ${CARD_SHADE}`}>{words}</div>
+        </div>
+      ) : (
+        <>
+          <div aria-hidden className="absolute -bottom-10 -right-6 font-display text-[9rem] font-bold leading-none text-white/15 transition-transform duration-500 group-hover:scale-110">∞</div>
+          <div className="relative isolate flex h-full flex-col p-5 grown:min-h-44">
+            <span className="self-start rounded-full bg-black/50 px-2.5 py-0.5 font-display text-xs font-semibold tracking-wider">NO LAST LEVEL</span>
+            <div className={`relative mt-auto before:-inset-x-5 before:-bottom-5 before:-top-10 ${CARD_SHADE}`}>{words}</div>
+          </div>
+        </>
+      )}
+    </motion.button>
+  );
+  if (compact)
+    return (
+      <section className="flex shrink-0 flex-col" aria-label="Endless">
+        <div className="sticky left-0 flex h-7 shrink-0 items-start whitespace-nowrap grown:h-auto grown:pb-1">
+          <div className={`flex h-6 items-baseline gap-2 px-2.5 grown:h-auto grown:py-0.5 ${LABEL_PILL}`}>
+            <span className="font-display text-2xs font-semibold uppercase tracking-widest" style={{ color: look.accent }}>Extra</span>
+            <h2 className="text-outline font-display text-lg font-semibold leading-6 grown:leading-tight">Endless</h2>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 gap-3">
+          <div ref={anchor} className="h-full w-[10.5rem] shrink-0 grown:w-[calc(10.5rem*var(--text-grow))]">{card}</div>
+        </div>
+      </section>
+    );
+  return (
+    <motion.section initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: '-60px' }} transition={{ type: 'spring', stiffness: 90, damping: 16 }} className="mt-12" aria-label="Endless">
+      <div className="mb-4 flex items-baseline gap-3">
+        <span className={`px-2.5 py-0.5 font-display text-sm font-semibold uppercase tracking-widest ${LABEL_PILL}`} style={{ color: look.accent }}>Extra</span>
+        <h2 className="text-outline font-display text-2xl font-semibold sm:text-3xl">Endless</h2>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">{card}</div>
+    </motion.section>
+  );
+}
+
+/** How long the note on a locked level stays up, in ms. */
+export const LOCKED_NOTE_MS = 3200;
+
+/** The note a tap on a locked level brings up: its words, and a count, so a second tap keeps it up afresh. */
+function useLockedNote(progress: Progress) {
+  const [note, setNote] = useState<{ text: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), LOCKED_NOTE_MS);
+    return () => clearTimeout(t);
+  }, [note]);
+  const show = useCallback(
+    (entry: LevelEntry) => {
+      const upTo = upNext(LEVELS, progress, (l) => isUnlocked(l, progress));
+      setNote((was) => ({ text: lockedLine(LEVELS, entry, upTo), n: (was?.n ?? 0) + 1 }));
+    },
+    [progress],
+  );
+  return { note, show };
+}
+
+/** A small side-to-side shake of a locked card, as a "no". Left out under Reduce Motion, as the map's other moves are. */
+function shake(el: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof el.animate !== 'function') return;
+  el.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '-4px' }, { translate: '3px' }, { translate: '0' }], { duration: 360, easing: 'ease-out' });
+}
+
+/** How long the spoken copy of the locked note stays empty before its words come back, in ms. */
+const LOCKED_SAY_GAP_MS = 100;
+
+/**
+ * The words that VoiceOver reads for the note on a locked level. Each tap empties them, then puts them back
+ * a moment later, so that a second tap on the same card, while its note is still up, is read out again:
+ * left as it was, the text would not change, and a live region is only read when its text changes. Safari
+ * may weigh what a live region says against what it said before, so the words are taken out for a moment
+ * rather than swapped in the same frame. The gap is long enough for the screen reader to see the empty
+ * region, and too short to be heard.
+ */
+function useSpokenNote(note: { text: string; n: number } | null) {
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    setSaid('');
+    if (!note) return;
+    const t = setTimeout(() => setSaid(note.text), LOCKED_SAY_GAP_MS);
+    return () => clearTimeout(t);
+  }, [note]);
+  return said;
+}
+
+/**
+ * The note on a locked level, low over the map and clear of its header. It takes no taps. It is fixed to the
+ * screen, so the tall map's scrolling doesn't carry it off. VoiceOver reads it from a hidden copy of its words
+ * in the live region (useSpokenNote), so that every tap on a locked card is heard; the note that shows is
+ * hidden from VoiceOver, so it is not read twice. A sighted player sees the same note as before.
+ */
+function LockedNote({ note }: { note: { text: string; n: number } | null }) {
+  const said = useSpokenNote(note);
+  return (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-6">
+      <span className="sr-only" data-testid="locked-note-said">{said}</span>
+      <AnimatePresence>
+        {note && (
+          // One note at a time: a second tap changes its words in place and keeps it up longer, never stacks a second.
+          <motion.div
+            key="note"
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            aria-hidden
+            data-testid="locked-note"
+            className="flex max-w-lg items-center gap-2 rounded-2xl bg-[rgb(15_34_54/0.94)] px-4 py-2 text-center font-display text-base font-semibold text-white shadow-xl ring-1 ring-white/25"
+          >
+            <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>
+            <span>{note.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

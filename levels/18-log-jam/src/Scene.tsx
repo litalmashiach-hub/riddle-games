@@ -2,13 +2,13 @@ import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pond } from './audio';
 import { Dottie, Duckling, type DuckMood } from './Duck';
-import { EXIT_Z, FLOAT_Y, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
+import { EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
 import { Frog, LogFlowers, LogModel, LogMushrooms, RaftModel, Snail } from './Logs';
 import { Pond } from './Pond';
 import { useJam } from './context';
@@ -131,6 +131,14 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
     moved: boolean;
     /** The touch began on this log's unseen box over a glowing ring: a tap there is the ring's, a drag the log's. */
     ring: boolean;
+    /** The finger that holds this drag: only its own moves and lift count. */
+    id: number;
+    /** Another finger came down meanwhile: a press that did not slide is then no tap (a two-finger gesture). */
+    two: boolean;
+    /** Ends this drag with no move: its listeners off, the camera free again, and the log back in its place. */
+    drop(): void;
+    /** Ends this drag silently, for a log nearer the eye that takes the same touch over: it has not moved yet. */
+    release(): void;
   } | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -176,8 +184,19 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
     // from there slides the log, as it always did, and the camera stays put.
     const ringTakes = !!ringUnder(e) && !barkWins(e, e.eventObject);
     if (!ringTakes) e.stopPropagation();
-    // Another log's box nearer the eye, also over that ring, already holds this touch's drag.
-    else if (drag.current) return;
+    // A second finger on the screen is half of a two-finger camera gesture, as everywhere in the scenes
+    // (pressOnLift.ts): it neither picks a log nor slides one, and a drag already held keeps its own finger.
+    if (e.nativeEvent.isPrimary === false) return;
+    const held = drag.current;
+    if (held && held.id === e.pointerId) {
+      // Another log's box nearer the eye, also over that ring, already holds this touch's drag.
+      if (ringTakes) return;
+      // Bark drawn here takes the touch from it, as before.
+      held.release();
+    } else if (held) {
+      // A new first finger, whose press means the held drag's lift never came, has already dropped it (see `others`).
+      held.drop();
+    }
     if (locked) {
       if (over) return;
       const x = e.nativeEvent.clientX;
@@ -199,12 +218,41 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
     const s = stateRef.current;
     const r = reach(s.pos, i);
     const base = s.pos[i];
-    drag.current = { i, start, base, min: Math.min(base, ...r), max: Math.max(base, ...r), off: 0, moved: false, ring: ringTakes };
+    const id = e.pointerId;
+    const off = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointerdown', others, true);
+      if (drag.current === d) drag.current = null;
+      if (controls) controls.enabled = true;
+    };
+    const d: NonNullable<typeof drag.current> = {
+      i,
+      start,
+      base,
+      min: Math.min(base, ...r),
+      max: Math.max(base, ...r),
+      off: 0,
+      moved: false,
+      ring: ringTakes,
+      id,
+      two: false,
+      release: off,
+      drop: () => {
+        off();
+        // Drawn where the finger last was: put it back where the state has it.
+        if (d.moved) setSnap((n) => n + 1);
+      },
+    };
+    drag.current = d;
     if (controls) controls.enabled = false;
 
+    // Only this drag's own finger slides the log and ends the drag. A phone can cut a touch off before it ends
+    // (a banner or Control Center pulled down, a call, a second finger): another finger's moves or lift must not
+    // move this log, nor end this drag with another log's tap.
     const move = (ev: PointerEvent) => {
-      const d = drag.current;
-      if (!d) return;
+      if (ev.pointerId !== id || drag.current !== d) return;
       const p = groundHit(ev.clientX, ev.clientY);
       if (!p) return;
       const delta = PIECES[d.i].axis === 'h' ? p.x - d.start.x : p.z - d.start.z;
@@ -221,15 +269,21 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
       const g = pieceRefs[d.i].current;
       if (g) g.position.set(...pieceCenter(d.i, at, PIECES));
     };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      if (controls) controls.enabled = true;
-      const d = drag.current;
-      drag.current = null;
-      if (!d) return;
+    // A new first finger anywhere, while this drag is still held by another: this drag's lift never came. It
+    // ends here, with no move, and the log goes back to its place. (A second finger is not primary: it changes nothing.)
+    const others = (ev: PointerEvent) => {
+      if (ev.pointerId === id) return;
+      if (ev.isPrimary !== false) d.drop();
+      else d.two = true;
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      const mine = drag.current === d;
+      off();
+      if (!mine) return;
       if (!d.moved) {
+        // A touch the system cancelled is no tap, nor is one that a second finger joined.
+        if (ev.type === 'pointercancel' || d.two) return;
         // A tap over a glowing ring is the ring's: its click slides the log there.
         if (d.ring) return;
         // A tap: pick this log (or drop it).
@@ -243,6 +297,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
         }
         return;
       }
+      // A slide that the system cut off lands where the finger had brought the log, as a lift there would.
       const to = Math.max(d.min, Math.min(d.max, Math.round(d.base + d.off)));
       setSelected(null);
       if (to !== d.base) play({ piece: d.i, to });
@@ -254,6 +309,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    window.addEventListener('pointerdown', others, true);
   };
 
   // Never leave the orbit camera switched off.
@@ -302,6 +358,8 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
   return (
     <Shake trigger={shake} intensity={0.18}>
       <Pond />
+      {/* The row and column numbers that the hint and the moves list count by. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} />
       <RefusalMark refusal={nope.refusal} />
 
       {PIECES.map((pc, i) => (

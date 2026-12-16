@@ -25,6 +25,12 @@ See `packages/engine/src/types.ts`. State and Move are plain data.
   player-facing reason / playing), `key(state)` (unique string; merge symmetric states like identical sheep),
   `describeMove(move, state)` (used by the Hint button, e.g. "Row the goat across").
 - The engine's BFS `solve(rules)` must find a solution of exactly `bestMoves` moves. The test enforces it.
+- Name places by what the screen shows: "the left pillar", "the back middle lily pad", "the third lantern". Where
+  the words name a place by number or letter ("row 3", "pad 5", "burrow 4", "D1"), the board must paint that name:
+  list it in the level's `drawnLabels` and draw it with `PlaceLabels` from `@riddle/props`, from the same list.
+  `apps/web/src/placeNames.test.ts` reads every hint and moves-list line and fails on a name the board doesn't paint.
+  Where the board paints the same name twice (rows 1 to 5 and columns 1 to 5), give each label its `word` ("row",
+  "column"): the hint's words keep clear of the numbers they name, and need to know which "5" that is.
 - If a move is not legal, don't offer it in the scene (or play `sfx.denied()`); `play()` trusts the scene.
 
 ## 3. Build the scene (`SceneProps<State, Move>`)
@@ -41,7 +47,9 @@ The shell gives the scene `state`, `previous`, `lastMove`, `status`, `play(move)
   body as well (levels 6 and 7). A figure or thing with a name label gets the hint's band round the label
   (`HINT_LABEL_STYLE`, levels 9 and 11; level 8 draws the same band round a plaque in the scene). Where a glow is
   drawn over the ground late, give the ring a `renderOrder` above the glow's (level 14). A hint mark takes no taps
-  (`raycast={noHit}`), and a fill of gold or green stays free to mean "picked".
+  (`raycast={noHit}`), and a fill of gold or green stays free to mean "picked". The hint's words keep clear of
+  Hint's marks and of what stands in a ring (`apps/web/src/hintNamed.ts`): a `HintRing` in another colour counts as a
+  pick's, not Hint's, unless it says `hint`; a mark of your own (a mesh named `HINT_MARK`) counts as Hint's.
 - On a loss, play a short, funny, kid-friendly fail scene (cartoon slapstick, never gore). See
   [Fail scenes](#fail-scenes) below and level 1. Set `endDelayMs` so it plays before the "Oh no!" screen.
 - On a win, fire `<Burst>` confetti and make the characters celebrate (`mood="happy"`).

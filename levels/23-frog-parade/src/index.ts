@@ -1,4 +1,4 @@
-import type { RiddleLevel } from '@riddle/engine';
+import { countTo, type RiddleLevel } from '@riddle/engine';
 import { FAIL_MS, MOVE_MS, Scene, type Move, type State } from '@riddle/level-13-leapfrog-lagoon';
 
 import { START, rules } from './rules';
@@ -25,6 +25,8 @@ const level: RiddleLevel<State, Move> = {
   moveDurationMs: MOVE_MS,
   endDelayMs: FAIL_MS,
   camera: { position: [0, 4.6, 8.8], target: [0, 0.35, -0.2], fov: 44, fitAspect: 1.95 },
+  // Level 13's pad numbers on the water, one for each of these nine pads.
+  drawnLabels: { pad: countTo(START.length) },
   Scene,
 };
 

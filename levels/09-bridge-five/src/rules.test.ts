@@ -64,7 +64,7 @@ describe('Bridge of Five', () => {
   });
 
   it('puts the lantern, not the crossings, on the rules card as the way to three stars', () => {
-    expect(level.starLine).toBe('Get everyone over before the lantern burns out for three stars.');
+    expect(level.starLine).toBe('Get everyone over before the lantern burns out, with no hint, for three stars.');
   });
 
   it('only lets people on the lantern side walk, at most two at a time', () => {

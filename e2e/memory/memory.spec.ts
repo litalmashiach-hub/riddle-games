@@ -8,7 +8,8 @@ import { LEVELS } from '../levels';
 /**
  * Measures what the game holds while levels are entered, left and played.
  * Settings come from the environment:
- *   MEM_LEVELS   level ids, comma separated (default: 17, 26, 27 and a few ordinary levels)
+ *   MEM_LEVELS   level ids, comma separated, or `all` (default: 17, 26, 27 and a few ordinary levels)
+ *   MEM_WIN      1 plays each level to its win at every entry, not only its first three moves
  *   MEM_ENTRIES  entries and exits of each level (default 10)
  *   MEM_SOAK     seconds of continuous play, then of idle, in each of 17, 26 and 27 (default 300; 0 skips)
  *   MEM_QUALITY  low (SD) or high (HD) (default low)
@@ -21,7 +22,8 @@ const LEDGER = readFileSync(join(here, 'gl-ledger.js'), 'utf8');
 const QUALITY = process.env.MEM_QUALITY ?? 'low';
 const ENTRIES = Number(process.env.MEM_ENTRIES ?? 10);
 const SOAK = Number(process.env.MEM_SOAK ?? 300);
-const IDS = (process.env.MEM_LEVELS ?? 'moonbeam-mirrors,moonbeam-maze,timber-tangle,wolf-two-sheep,tower-of-hanoi,log-jam,pancake-stack').split(',');
+const IDS = process.env.MEM_LEVELS === 'all' ? LEVELS.map((l) => l.id) : (process.env.MEM_LEVELS ?? 'moonbeam-mirrors,moonbeam-maze,timber-tangle,wolf-two-sheep,tower-of-hanoi,log-jam,pancake-stack').split(',');
+const WIN = process.env.MEM_WIN === '1';
 const SOAK_IDS = (process.env.MEM_SOAK_LEVELS ?? 'moonbeam-mirrors,moonbeam-maze,timber-tangle').split(',');
 const APP = process.env.MEM_APP === '1';
 const OUT = process.env.MEM_OUT ?? join(here, '..', '..', 'test-results', 'memory', `${QUALITY}.jsonl`);
@@ -43,7 +45,7 @@ async function sample(page: Page, cdp: CDPSession, row: Record<string, unknown>)
   await cdp.send('HeapProfiler.collectGarbage');
   const heap = await cdp.send('Runtime.getHeapUsage');
   const gl = await page.evaluate(() => (window as any).__glLedger.read());
-  const out = { t: new Date().toISOString(), quality: QUALITY, ...row, gl, heapMb: +(heap.usedSize / 1048576).toFixed(1), ...processMb() };
+  const out = { t: new Date().toISOString(), quality: QUALITY, ...row, gl, heapMb: +(heap.usedSize / 1048576).toFixed(1), buffersMb: +(heap.backingStorageSize / 1048576).toFixed(1), ...processMb() };
   appendFileSync(OUT, JSON.stringify(out) + '\n');
   console.log(JSON.stringify(out));
   return out;
@@ -98,10 +100,12 @@ test(`memory: ${QUALITY}`, async ({ page }) => {
   for (const id of IDS) {
     const level = LEVELS.find((l) => l.id === id);
     if (!level) throw new Error(`no level ${id}`);
-    const some = APP ? [] : level.moves.slice(0, Math.min(3, level.moves.length - 1));
+    const some = APP ? [] : WIN ? level.moves : level.moves.slice(0, Math.min(3, level.moves.length - 1));
     for (let i = 1; i <= ENTRIES; i++) {
       await enter(page, id);
       for (const m of some) await play(page, m);
+      // The win's own scene (confetti, a dance) is part of what a level uploads.
+      if (WIN && !APP) await page.getByRole('dialog', { name: 'Solved!' }).waitFor({ timeout: 120_000 });
       await sample(page, cdp, { phase: 'in-level', level: level.number, id, entry: i });
       await leave(page);
       await sample(page, cdp, { phase: 'after-exit', level: level.number, id, entry: i });

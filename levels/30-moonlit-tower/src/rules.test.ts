@@ -39,6 +39,8 @@ describe('Moonlit Tower', () => {
   it('names the discs for the hint', () => {
     expect(rules.describeMove({ from: 0, to: 2 }, rules.initialState)).toBe('Move the smallest disc from the left pillar to the right pillar');
     expect(rules.describeMove({ from: 0, to: 1 }, { pegs: [[5], [], [4, 3, 2, 1]] })).toBe('Move the biggest disc from the left pillar to the middle pillar');
+    // A disc in between is the top disc of its pillar: the discs carry no numbers.
+    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[5, 4, 3], [2, 1], []] })).toBe('Move the top disc from the left pillar to the right pillar');
   });
 
   it('can be won from every position, so Hint always has an answer', () => {

@@ -1,20 +1,12 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 import { useEffect } from 'react';
 
-/** Level sounds, synthesized with WebAudio (no files). */
-let ctx: AudioContext | null = null;
-/** Set by the player's first tap. Before it, browsers refuse to start sound, so nothing is played. */
+// Level sounds, synthesized with WebAudio (no files). They play on the game's one sound engine (`gameAudio` in
+// packages/fx/src/sfx.ts), like every level's.
+
+/** Set by the player's first tap in this level. Before it, nothing is played, as before the level shared its engine. */
 let unlocked = false;
-const context = () => {
-  if (!ctx) {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-  }
-  if (ctx.state === 'suspended') void ctx.resume();
-  return ctx;
-};
-const audio = () => (unlocked && useSettings.getState().sound ? context() : null);
+const audio = () => (unlocked && useSettings.getState().sound ? gameAudio() : null);
 
 /**
  * Wakes the level's sound from inside the player's taps, the only place a phone allows it. This level
@@ -25,7 +17,7 @@ export function useSoundUnlock() {
   useEffect(() => {
     const unlock = () => {
       unlocked = true;
-      if (useSettings.getState().sound) context();
+      if (useSettings.getState().sound) gameAudio();
     };
     const types = ['pointerup', 'touchend', 'click', 'keydown'] as const;
     types.forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));

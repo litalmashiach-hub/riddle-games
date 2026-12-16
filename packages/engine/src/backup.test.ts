@@ -29,7 +29,7 @@ function preferences(initial: Record<string, string> = {}) {
   };
 }
 
-const [PROGRESS, SETTINGS] = STORED_KEYS;
+const [PROGRESS, SETTINGS, LEVEL] = STORED_KEYS;
 let local: MemoryStorage;
 
 beforeEach(() => {
@@ -42,8 +42,8 @@ afterEach(() => {
 });
 
 describe('the second copy of progress and settings', () => {
-  it('keeps exactly the two entries the game stores', () => {
-    expect(STORED_KEYS).toEqual(['riddle-games:progress:v1', 'riddle-games:settings:v1']);
+  it('keeps exactly the three entries the game stores', () => {
+    expect(STORED_KEYS).toEqual(['riddle-games:progress:v1', 'riddle-games:settings:v1', 'riddle-games:level:v1']);
   });
 
   it('with no backup set (the website), a save is a plain localStorage write', () => {
@@ -78,11 +78,11 @@ describe('the second copy of progress and settings', () => {
     expect(local.getItem(PROGRESS)).toBe('{"stars":{"a":1}}');
   });
 
-  it('after the web storage is wiped, the start puts both entries back from the copy', async () => {
-    const prefs = preferences({ [PROGRESS]: '{"stars":{"a":3}}', [SETTINGS]: '{"quality":"high","sound":false}' });
+  it('after the web storage is wiped, the start puts every entry back from the copy', async () => {
+    const prefs = preferences({ [PROGRESS]: '{"stars":{"a":3}}', [SETTINGS]: '{"quality":"high","sound":false}', [LEVEL]: '' });
     expect(anyStoredMissing(local)).toBe(true);
     const back = await reconcileStored({ local, get: prefs.get, set: prefs.set });
-    expect(back).toEqual([PROGRESS, SETTINGS]);
+    expect(back).toEqual([PROGRESS, SETTINGS, LEVEL]);
     expect(loadProgress()).toEqual({ stars: { a: 3 } });
     expect(local.getItem(SETTINGS)).toBe('{"quality":"high","sound":false}');
     expect(anyStoredMissing(local)).toBe(false);

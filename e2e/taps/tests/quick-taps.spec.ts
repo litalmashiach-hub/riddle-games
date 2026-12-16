@@ -160,21 +160,36 @@ for (const c of CASES) {
  * second, made while that move animates, is held. The game's own button is then pressed at once, from the
  * page, right after that second touch (a finger is too slow here to be sure to come before the move ends):
  * nothing that was held may act afterwards.
+ *
+ * On a slow machine the second touch can come down only after the first move is over. It is then no held
+ * tap but a move of its own, and the try proves nothing: the level is restarted and tapped again, as when
+ * the move ends between that touch and the press. Such tries are cheap (a few seconds), so there are more
+ * of them here than elsewhere. A try where the case came up is checked at once, and fails at once.
  */
+const HELD_TRIES = 8;
 for (const button of ['Undo', 'Restart']) {
   test(`moonbeam-mirrors: a tap held during a move is let go at ${button}`, async ({ page, faults }) => {
     const level = await open(page, 'moonbeam-mirrors');
     const taps = new Taps(page, level, page.viewportSize()!);
     const [first, second] = level.moves as any[];
     const points = await pointsOf(taps, [crystalAt(first.mirror), crystalAt(second.mirror)]);
+    const misses: string[] = [];
     for (let tri = 1; ; tri++) {
       await page.evaluate((label) => {
         const w = window as any;
+        // A listener left from a try that missed must not press during this one.
+        if (w.__heldListener) document.removeEventListener('pointerdown', w.__heldListener, true);
         w.__pressed = null;
+        w.__busyAtPress = null;
+        // Whether each touch of this try came down while a move animated, in order.
+        w.__downs = [];
         // The first touch that comes down while a move animates: once it is lifted (and the scene has held it), press.
         const down = () => {
-          if (!w.__riddle.getState().busy) return;
+          const busy = w.__riddle.getState().busy;
+          w.__downs.push(busy);
+          if (!busy) return;
           document.removeEventListener('pointerdown', down, true);
+          w.__heldListener = null;
           const up = () => {
             document.removeEventListener('pointerup', up, true);
             setTimeout(() => {
@@ -185,20 +200,33 @@ for (const button of ['Undo', 'Restart']) {
           };
           document.addEventListener('pointerup', up, true);
         };
+        w.__heldListener = down;
         document.addEventListener('pointerdown', down, true);
       }, button);
       // The second touch goes down as soon as the first move is seen to start (1.9 s of animation follow).
       await tapOnBeat(page, points.slice(0, 1));
       await page.waitForFunction(() => window.__riddle!.getState().busy, undefined, { timeout: 20_000 });
       await tapOnBeat(page, points.slice(1));
-      await page.waitForFunction(() => (window as any).__pressed !== null, undefined, { timeout: 20_000 });
-      // The first move was over before the button was pressed: a slow machine, and the case did not come up.
-      const busyAtPress = await page.evaluate(() => (window as any).__busyAtPress);
-      if (busyAtPress || tri === TRIES) {
-        expect(busyAtPress, `the first move still animated when ${button} was pressed, in ${TRIES} tries`).toBe(true);
-        break;
+      // Either the button was pressed, or the second touch came down with no move animating: then it was
+      // no held tap, and nothing will be pressed.
+      await page.waitForFunction(
+        () => {
+          const w = window as any;
+          return w.__pressed !== null || (w.__downs.length >= 2 && w.__downs.every((b: boolean) => !b));
+        },
+        undefined,
+        { timeout: 20_000 },
+      );
+      const seen = await page.evaluate(() => ({ pressed: (window as any).__pressed, busyAtPress: (window as any).__busyAtPress, downs: (window as any).__downs }));
+      // The case came up: a touch held during the move, and the button pressed while that move still ran.
+      if (seen.pressed !== null && seen.busyAtPress) break;
+      misses.push(seen.pressed === null ? 'second touch after the move' : 'move over before the press');
+      if (tri === HELD_TRIES) {
+        expect(misses, `the second touch held and ${button} pressed while the first move animated, in ${HELD_TRIES} tries`).toEqual([]);
       }
+      // Let whatever was set going end before going back to the start.
       await page.waitForTimeout(3000);
+      await waitIdle(page);
       await restart(page);
     }
     expect(await page.evaluate(() => (window as any).__pressed), `no move left once ${button} was pressed`).toBe(0);
@@ -206,6 +234,7 @@ for (const button of ['Undo', 'Restart']) {
     await page.waitForTimeout(3000);
     await waitIdle(page);
     expect((await taps.snapshot()).moves.length, `nothing played after ${button}`).toBe(0);
+    if (misses.length) test.info().annotations.push({ type: 'tries that missed the case', description: misses.join('; ') });
     expectClean(faults);
   });
 }
