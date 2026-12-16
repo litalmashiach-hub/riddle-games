@@ -32,6 +32,10 @@ export const other = (s: Side): Side => (s === 'L' ? 'R' : 'L');
 /** A crossing takes as long as the slowest walker. */
 export const crossingMinutes = (walkers: Traveller[]) => Math.max(...walkers.map((w) => MINUTES[w]));
 
+const minutes = (n: number) => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
+/** "Zip", "Zip and Mira", "the lantern, Zip and Mira". */
+const joinNames = (names: string[]) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
 export const rules: RiddleRules<State, Move> = {
   initialState: {
     pos: { zip: 'L', mira: 'L', bo: 'L', elm: 'L', tuk: 'L' },
@@ -56,7 +60,7 @@ export const rules: RiddleRules<State, Move> = {
   },
 
   status(s) {
-    if (s.time > LANTERN_MINUTES) return { kind: 'lost', reason: `The lantern burned out after ${LANTERN_MINUTES} minutes, leaving everyone in the dark!` };
+    if (s.time > LANTERN_MINUTES) return { kind: 'lost', reason: `That took ${s.time} minutes, but the lantern only lasts ${LANTERN_MINUTES}. Try sending the two slowest together.` };
     if (TRAVELLERS.every((t) => s.pos[t] === 'R')) return { kind: 'won' };
     return { kind: 'playing' };
   },
@@ -68,4 +72,34 @@ export const rules: RiddleRules<State, Move> = {
     const who = m.walkers.map((w) => NAMES[w]).join(' and ');
     return `Send ${who} ${dir} (${crossingMinutes(m.walkers)} min)`;
   },
+
+  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // A button says who walks, which way, and how long it takes: "Send Granny Elm and Tuk across, 12 minutes".
+  // Not the scene's own names ("Zip, 1 minute" on a time label, "Cross, 3 minutes"), and "minutes" in full:
+  // VoiceOver may read "min" as "minimum".
+  moveLabel(m, s) {
+    const min = crossingMinutes(m.walkers);
+    return `Send ${joinNames(m.walkers.map((w) => NAMES[w]))} ${s.lantern === 'L' ? 'across' : 'back'}, ${minutes(min)}`;
+  },
+
+  // Spoken after every crossing: who stands on each island, where the lantern is, and the lantern's clock as the
+  // scene shows it ("12 / 30 min"). Once the lantern is spent the loss card says how long it took: the line says
+  // only where everyone was left.
+  describeState(s) {
+    const island = (d: Side) => {
+      const who = [...(s.lantern === d ? ['the lantern'] : []), ...TRAVELLERS.filter((t) => s.pos[t] === d).map((t) => NAMES[t])];
+      return who.length === 0 ? 'nobody' : joinNames(who);
+    };
+    const where = `Near island: ${island('L')}. Far island: ${island('R')}.`;
+    return s.time > LANTERN_MINUTES ? where : `${where} Lantern time: ${s.time} of ${LANTERN_MINUTES} minutes.`;
+  },
+
+  // Each traveller's pace, as their time label shows it to the eye, for the player to read when they wish: the
+  // rules card gives the five paces but not whose each one is, and a traveller away from the lantern has no button
+  // to say it.
+  describeMap: () => [
+    ...TRAVELLERS.map((t) => `${NAMES[t]} crosses in ${minutes(MINUTES[t])}.`),
+    'Two who walk together go at the slower one\'s pace.',
+  ],
 };
+

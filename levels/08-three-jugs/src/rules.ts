@@ -52,4 +52,19 @@ export const rules: RiddleRules<State, Move> = {
     const n = pourAmount(s, m.from, m.to);
     return `Pour ${NAMES[m.from]} into ${NAMES[m.to]} (${n} L)`;
   },
+
+  // The moves list's button names (apps/web/src/movesList.ts): "litre" in full, as VoiceOver reads the hint's "L"
+  // as a letter, and the amount first, so a player hears what the pour does before which flasks.
+  moveLabel(m, s) {
+    const n = pourAmount(s, m.from, m.to);
+    return `Pour ${litres(n)} from ${SPOKEN[m.from]} into ${SPOKEN[m.to]}`;
+  },
+
+  // Spoken after every pour: what each flask holds. "8 litre flask: 3 litres. 5 litre flask: 5 litres, full. 3 litre flask: empty."
+  describeState(s) {
+    return FLASKS.map((f) => `${CAPACITY[f]} litre flask: ${s[f] === 0 ? 'empty' : s[f] === CAPACITY[f] ? `${litres(s[f])}, full` : litres(s[f])}.`).join(' ');
+  },
 };
+
+const SPOKEN: Record<Flask, string> = { 0: 'the 8 litre flask', 1: 'the 5 litre flask', 2: 'the 3 litre flask' };
+const litres = (n: number) => (n === 1 ? '1 litre' : `${n} litres`);

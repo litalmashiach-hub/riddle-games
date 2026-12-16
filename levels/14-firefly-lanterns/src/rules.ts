@@ -67,4 +67,16 @@ export const rules: RiddleRules<State, Move> = {
   },
   key: (s) => `${s.lit}|${s.taps}`,
   describeMove: (m) => `Tap the ${cellName(m.cell)} lily pad`,
+  // Spoken after every tap (apps/web/src/movesList.ts): each row's lanterns, left to right, and the taps left
+  // before the fireflies doze off. The hint's words already do as button names.
+  // "Back row: lit, dark, lit. Middle row: dark, dark, lit. Front row: lit, lit, dark. 9 taps left."
+  describeState: (s) => {
+    const rows = ROW.map((r, i) => {
+      const lanterns = COL.map((_, c) => (isLit(s, i * SIZE + c) ? 'lit' : 'dark'));
+      return `${r[0].toUpperCase() + r.slice(1)} row: ${lanterns.join(', ')}.`;
+    });
+    // With no taps left the level is lost, and the loss card says the fireflies dozed off: the line doesn't repeat it.
+    const left = MAX_TAPS - s.taps;
+    return left > 0 ? `${rows.join(' ')} ${left === 1 ? '1 tap' : `${left} taps`} left.` : rows.join(' ');
+  },
 };

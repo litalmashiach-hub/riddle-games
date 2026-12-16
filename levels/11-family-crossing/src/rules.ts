@@ -32,6 +32,9 @@ export const NAMES: Record<Role, string> = {
   thief: 'the thief',
 };
 
+/** "Dad", "Dad and Mom", "the raft, Dad and Mom". */
+const andList = (w: string[]) => (w.length === 1 ? w[0] : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
+
 export type Trouble = 'thief' | 'dad' | 'mom';
 
 export interface Problem {
@@ -134,5 +137,36 @@ export const rules: RiddleRules<State, Move> = {
     const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
     if (names.length === 1) return `${cap(names[0])} crosses ${dir} alone`;
     return `${cap(sorted[0])} takes ${sorted[1]} ${dir}`;
+  },
+
+  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // A button says who rides, the one who steers first, and which way: "Send Dad and a son across", "Send the
+  // guard back". Not the scene's own names ("Cast off, …", a name label "First son"): the two sons are one button,
+  // as the rules count sons, not which one.
+  moveLabel(m, s) {
+    const riders = [...m.riders].sort((a, b) => Number(canSteer(b)) - Number(canSteer(a)) || PEOPLE.indexOf(a) - PEOPLE.indexOf(b));
+    return `Send ${andList(riders.map((p) => NAMES[roleOf(p)]))} ${s.raft === 'L' ? 'across' : 'back'}`;
+  },
+
+  // Spoken after every crossing: who is on each bank, and where the raft is. With the rules card that is all a
+  // player who sees uses. A loss line says only where everyone was left: the loss card gives the reason.
+  describeState(s) {
+    const bank = (side: Side) => {
+      const count = (a: Person, b: Person, one: string, both: string) => {
+        const n = (s[a] === side ? 1 : 0) + (s[b] === side ? 1 : 0);
+        return n === 2 ? [both] : n === 1 ? [one] : [];
+      };
+      const who = [
+        ...(s.raft === side ? ['the raft'] : []),
+        ...(s.father === side ? ['Dad'] : []),
+        ...(s.mother === side ? ['Mom'] : []),
+        ...count('sonA', 'sonB', 'a son', 'both sons'),
+        ...count('daughterA', 'daughterB', 'a daughter', 'both daughters'),
+        ...(s.guard === side ? ['the guard'] : []),
+        ...(s.thief === side ? ['the thief'] : []),
+      ];
+      return who.length ? andList(who) : 'nobody';
+    };
+    return `Near bank: ${bank('L')}. Far bank: ${bank('R')}.`;
   },
 };
