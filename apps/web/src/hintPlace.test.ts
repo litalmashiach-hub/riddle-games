@@ -437,6 +437,44 @@ describe('seatSpare and seatLeast', () => {
     expect(COVER_WORTH).toBe(0.1);
   });
 
+  it('in a lane, lifts on past a piece its slide only passes over, where that hides less (`seatLeast`)', () => {
+    // Level 17 in an iPad's smallest window (486 by 375), at the largest text, before move 4, as the play screen saw it:
+    // the Hint button in the bottom right corner, the numbers of row 5 and column 1, which the hint names, the board's
+    // crystals and the cards of row 4's number and of column 1's. "Turn the crystal on row 5, column 1 to lean left" takes 126 pixels in the lane beside the row
+    // numbers, 170 in the narrower one past their gap.
+    const hint = box(354, 291, 474, 367);
+    const row5 = box(350, 250, 370, 270);
+    const row4 = box(342, 214, 365, 236);
+    const column1 = box(141, 300, 164, 322);
+    const named1 = box(145, 303, 160, 319);
+    const crystals = box(120, 120, 340, 280);
+    const pieces = [crystals, row4, column1];
+    const besideRows = { left: 360, right: 474 };
+    const pastGap = { left: 374, right: 474 };
+    const lay = (_size: number, lane: Lane | null): Laid => {
+      if (!lane) return { own: box(112, 303, 342, 363 + HINT_SLIDE), lines: 3 };
+      const height = lane.left === besideRows.left ? 126 : 170;
+      return { own: box(lane.left, 363 - height, lane.right, 363 + HINT_SLIDE), lines: 5 };
+    };
+    const atRest = (seat: Seat) => box(seat.own.left, seat.own.top - seat.lift, seat.own.right, seat.own.bottom - HINT_SLIDE - seat.lift);
+    // Lifted over the Hint button and named row 5 alone, the words lay over the corner of row 4's card. Past the gap
+    // they are too tall to rise above row 5 under the top bar (76): no place is clear.
+    const found = seatLeast(lay, 16, 16, [hint, row5, named1], pieces, 76, () => [besideRows, pastGap])!;
+    expect(found.lane).toEqual(besideRows);
+    const at = atRest(found);
+    expect(over(at, row4)).toBe(false);
+    expect(coverOf(found.own, found, pieces)).toBe(0);
+    // Its slide still keeps clear of what it never covers, and it stays under the top bar.
+    expect(clearOf(found.own, found, [hint, row5, named1])).toBe(true);
+    expect(at.top).toBeGreaterThanOrEqual(76);
+    expect(at.bottom).toBeLessThanOrEqual(row4.top - CLEAR_GAP);
+    // Where row 5 isn't named, the lane past the gap covers nothing lifted over the Hint button, as before: it stays,
+    // though the lane beside the rows, lifted on past row 4's card, would cover nothing too.
+    const before = seatLeast(lay, 16, 16, [hint, named1], pieces, 76, () => [besideRows, pastGap])!;
+    expect(before.lane).toEqual(pastGap);
+    expect(before.lift).toBe(liftClear(lay(16, pastGap).own, [hint], 76));
+  });
+
   it('counts the play screen\'s controls under the toast\'s own place as none of its neighbours (`underFoot`)', () => {
     // On an iPad the controls stand in one row under the toast: its own place ends at 660, the glass panel starts at 666.
     expect(underFoot(box(250, 666, 774, 752), 660)).toBe(true);
