@@ -133,6 +133,11 @@ interface Press {
   heard: boolean;
   /** It was cancelled, not lifted: no click of its own comes. */
   cancelled: boolean;
+  /**
+   * A click with no number came in turn for it, or for a press that lifted after it: no click of its own comes any
+   * more, and it is not waited for once a later press begins.
+   */
+  passed?: boolean;
 }
 
 /**
@@ -202,8 +207,10 @@ function pointerOf(e: object): number | undefined {
  *   on Undo whose click comes late, after a scene tap): it gets through. But clicks come in turn, in the order of
  *   their lifts, so once a click with no number has come for a press, no press that lifted before it has a click to
  *   come: a long press or a drag on a name label, which brings no click, is no longer waited for, and a click that
- *   iOS moves onto that label is held off. Once a new press has come, or the owed click has come, such a click off the scene is never held off: it
- *   is somebody's own press.
+ *   iOS moves onto that label is held off. A click taken for the last lift's so, moved, leaves that lift's click
+ *   still owed until the next press: it may have been an earlier touch's, moved too, and the lift's own click comes
+ *   yet. Once a new press has come, or the owed click has come, such a click off the scene is never held off: it is
+ *   somebody's own press.
  * - A click that the browser counted no press for (`detail` 0: Enter or Space, a screen reader's or a
  *   switch's activation, a script's `click()`; a finger's or a mouse's click has 1 or more) is never an
  *   echo, on the scene either, and leaves the wait as it is. Unless it carries the very number of a pointer
@@ -360,7 +367,10 @@ export class ClickGuard {
     if (itsOwn || numberless) {
       // The click of a touch that the next press overtook, or the last lift's own.
       if (byNumber) this.overtaken.delete(id!);
-      else this.last = null;
+      // Taken for the lift's own by where it lands, moved, it is held off, and the lift's click is still waited for
+      // until the next press: if it was in fact an earlier touch's (open sky beside a name label, whose click iOS
+      // moved onto the label and handed over late), the lift's own click comes yet, and is no second tap.
+      else if (itsOwn) this.last = null;
       if (id !== undefined && this.latest?.id === id) this.latest.clicked = true;
     } else if (id !== undefined && this.isUntaken(id)) {
       // The own click of a press that no target took: open sky, or a button of the page. No echo.
@@ -395,6 +405,12 @@ export class ClickGuard {
     this.last = { on: lift.target, id };
     this.scene = lift.target;
     if (this.latest && this.latest.id === id) this.latest.taken = true;
+    // And an earlier press of the same pointer, still followed: a finger that lifts on a figure after a later press
+    // began elsewhere (held on Undo meanwhile). Its click, wherever iOS moves it, is held off, and is not a button's.
+    if (id !== undefined) {
+      for (const q of this.inTurn) if (q.id === id) q.taken = true;
+      for (let i = this.unheard.length - 1; i >= 0; i--) if (this.unheard[i].id === id) this.unheard.splice(i, 1);
+    }
   }
 
   /** The wait for the last lift's click is over: from now on that click is known by its pointer's number alone. */
@@ -427,7 +443,7 @@ export class ClickGuard {
 
   /** A press that no target took and that had no click yet: its own click may still come. */
   private mayStillClick(p: Press): boolean {
-    return !p.taken && !p.clicked && !p.heard && !p.cancelled;
+    return !p.taken && !p.clicked && !p.heard && !p.cancelled && !p.passed;
   }
 
   /**
@@ -474,7 +490,13 @@ export class ClickGuard {
     if (first === undefined) return;
     // That press and every one that lifted before it. A press not lifted yet has its click still to come.
     const over = (q: Press) => q.liftedAs !== undefined && q.liftedAs <= first!;
-    for (let i = this.inTurn.length - 1; i >= 0; i--) if (over(this.inTurn[i])) this.inTurn.splice(i, 1);
+    for (let i = this.inTurn.length - 1; i >= 0; i--) {
+      if (!over(this.inTurn[i])) continue;
+      // And not waited for by where it went down, now or once the next press begins (when the latest press joins
+      // the earlier ones): a label's long press, out of turn here, would else be taken up again then.
+      this.inTurn[i].passed = true;
+      this.inTurn.splice(i, 1);
+    }
     for (let i = this.unheard.length - 1; i >= 0; i--) if ((this.unheard[i].liftedAs ?? Infinity) < first) this.unheard.splice(i, 1);
   }
 

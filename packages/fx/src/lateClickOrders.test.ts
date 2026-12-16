@@ -410,8 +410,10 @@ describe('every order of up to four touches and their clicks, with a click moved
       // Before #344, with no number: 7699 orders let a moved click through before the next press. After it, a long
       // press on the label (no click) left the label open to every later moved click until 8 more presses without
       // one: 321 orders let a moved click through so, though a click of a later touch than the label's had come.
+      // The launch version's hold (#343: a moved click taken for the last lift's leaves that lift's click owed until
+      // the next press) leaves 1,323 fewer moved clicks through in the limits: 22,866 without it.
       expect(wrong.slice(0, 10), `${wrong.length} wrong of ${cases}`).toEqual([]);
-      expect(limits).toBe(kind === 'none' ? 22_866 : 0);
+      expect(limits).toBe(kind === 'none' ? 21_543 : 0);
       expect(cases).toBe(67_336);
     });
   }
@@ -424,7 +426,8 @@ describe("every order of up to four touches and their clicks, with Undo's click 
       // Before this change, with no number, 6992 orders went wrong: an Undo whose press went down on its icon, and
       // whose click came on the button after a scene tap had lifted, was taken for that tap's moved click and lost.
       expect(wrong.slice(0, 10), `${wrong.length} wrong of ${cases}`).toEqual([]);
-      expect(limits).toBe(kind === 'none' ? 21_845 : 0);
+      // 21,845 in the limits without the launch version's hold (above).
+      expect(limits).toBe(kind === 'none' ? 20_540 : 0);
       expect(cases).toBe(67_336);
     });
   }
