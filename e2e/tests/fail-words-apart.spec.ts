@@ -31,6 +31,14 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * bubbles check does (speech-bubbles-larger-text.spec.ts). Those cases pass only once both bubbles have been read
  * popped in, in one and the same drawing, and measured against each other, on at least MIN_TOGETHER frames, with
  * MIN_ROOM_TOGETHER pixels between them on every one.
+ *
+ * Stepped so, React's work after a render (its effects, where a bubble joins the bubbles that keep apart) always ran
+ * before the next frame, and the code before the Reduce Motion fix happened to lift "*yaaawn*" and "Zzz…" apart
+ * that once at the standard text size: the test passed on it there. Played in real time it didn't: a frame was drawn
+ * before those effects in 7 of 10 plays, the two never moved apart, and lay 23 to 24 pixels into each other at 667 by
+ * 375 and 852 by 393. So in those cases React's own scheduling (its setImmediate, the first it looks for) waits one
+ * frame of the stepped clock, from the last move on: a frame is drawn between every render and its effects, as on a
+ * phone that draws while React is still busy, every time (reactOneFrameLate).
  */
 
 const SIZES = [
@@ -45,7 +53,8 @@ const MIN_GAP = 1;
 /**
  * The least room between the `together` bubbles, measured against each other, in pixels: the game keeps 6, less what
  * rounding and the pop-in's last frames take (5.2 px read at the least). 1 pixel let through the code before the
- * Reduce Motion fix at 852 by 393 at the largest text size, where it kept "*yaaawn*" and "Zzz…" only 1.9 pixels apart.
+ * Reduce Motion fix at 852 by 393 at the largest text size, where, stepped before React waited a frame, it kept
+ * "*yaaawn*" and "Zzz…" only 1.9 pixels apart.
  */
 const MIN_ROOM_TOGETHER = 4;
 /** One frame of a device that draws 60 a second, in ms. */
@@ -71,6 +80,27 @@ const CASES: { id: string; restartAfterMs?: number; skip?: number; largest?: boo
   { id: 'log-jam' },
   { id: 'timber-tangle' },
 ];
+
+/**
+ * Before the game loads: React's scheduler takes `setImmediate` for its work where there is one. Until
+ * `__reactOneFrameLate` is set, it runs at once, by a MessageChannel, as React's scheduler does without it; from then
+ * on it waits FRAME_MS on the page's clock, which the test steps, so the next frame is always drawn first.
+ */
+function reactOneFrameLate(page: Page) {
+  return page.addInitScript((frameMs) => {
+    const w = window as unknown as { setImmediate: (run: () => void) => void; __reactOneFrameLate?: boolean };
+    const waiting: (() => void)[] = [];
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => waiting.shift()?.();
+    w.setImmediate = (run) => {
+      if (w.__reactOneFrameLate) setTimeout(run, frameMs);
+      else {
+        waiting.push(run);
+        channel.port2.postMessage(null);
+      }
+    };
+  }, FRAME_MS);
+}
 
 /** Starts reading every drawing: each bubble's and comic word's box, as drawn. */
 function startReading(page: Page) {
@@ -153,7 +183,10 @@ for (const c of CASES) {
     test(`level ${level.number}: words in the loss${c.restartAfterMs != null ? ', and Restart from the dark,' : ''} keep apart and on the screen${textSize} at ${size.width} by ${size.height}`, async ({ page }) => {
       test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
       await page.setViewportSize(size);
-      if (c.together) await page.clock.install();
+      if (c.together) {
+        await page.clock.install();
+        await reactOneFrameLate(page);
+      }
       if (c.reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
       if (c.largest) await setSystemBodySize(page, SYSTEM_BODY.ax5);
       const rules = await levelRules(level.dir);
@@ -178,6 +211,7 @@ for (const c of CASES) {
         // for, a busy page's clock has moved on.)
         await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
         await timelineCaughtUp(page);
+        await page.evaluate(() => void ((window as unknown as { __reactOneFrameLate: boolean }).__reactOneFrameLate = true));
       }
       await startReading(page);
       await page.evaluate(() => window.__riddle!.getState().redo());
@@ -185,10 +219,11 @@ for (const c of CASES) {
         let gone = false;
         for (let ms = 0; ms < MOST_MS && !gone; ms += FRAME_MS) {
           await page.clock.runFor(FRAME_MS);
-          // The scene's work between frames (React's renders, its effects) runs on the real clock.
+          // The scene's work between frames that is not React's runs on the real clock.
           await page.waitForTimeout(5);
           if (ms % (10 * FRAME_MS) === 0) gone = await readAndGone(page, c.together);
         }
+        await page.evaluate(() => void ((window as unknown as { __reactOneFrameLate: boolean }).__reactOneFrameLate = false));
         await page.clock.resume();
       }
       if (c.restartAfterMs != null) {
