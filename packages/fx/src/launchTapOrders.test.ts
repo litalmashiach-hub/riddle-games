@@ -202,8 +202,10 @@ describe('every order of up to four touches and their clicks, against the launch
           undos: spots.filter((x, i) => x === 'undo' && came[i]).length,
         };
         const right = (got: typeof want) => got.moves === want.moves && got.undos === want.undos;
-        if (!right(play(LAUNCH, spots, order, kind))) launchWrong++;
-        else if (!right(play(now, spots, order, kind))) newlyWrong.push(`${spots.join(',')}: ${order.join(' ')}`);
+        const before = right(play(LAUNCH, spots, order, kind));
+        const after = right(play(now, spots, order, kind));
+        if (!before) launchWrong++;
+        if (before && !after) newlyWrong.push(`${spots.join(',')}: ${order.join(' ')}`);
       }
       expect(newlyWrong.slice(0, 10), `${newlyWrong.length} of ${cases} orders newly wrong`).toEqual([]);
       expect(cases).toBe(67_336);
@@ -227,9 +229,9 @@ describe('every order of up to four touches and their clicks, with a click moved
   // With no number, the launch version lets every moved click through (level 5's wrong pick on iOS 16 and 17), and
   // its late-click limits stay; with the touch's own number it gets every order right.
   const LAUNCH_WRONG: Partial<Record<Kind, number>> = { same: 0, none: 49_028 };
-  // Orders that the launch version got wrong and this one gets right: 7,428 with no number. (The first update's guard
+  // Orders that the launch version got wrong and this one gets right: 9,360 with no number. (The first update's guard
   // gets more right; none may get fewer.)
-  const NEWLY_RIGHT: Partial<Record<Kind, number>> = { same: 0, none: 7_428 };
+  const NEWLY_RIGHT: Partial<Record<Kind, number>> = { same: 0, none: 9_360 };
   for (const kind of ['same', 'none'] as Kind[]) {
     it(`loses no move, label tap or Undo that the launch version got right: clicks with ${KIND_WORDS[kind]}`, () => {
       let cases = 0;
@@ -259,9 +261,10 @@ describe('every order of up to four touches and their clicks, with a click moved
 
   // Level 5 on the iPhone 15 Pro Max, iOS 17.5: Grandpa Mo tapped, and the click, with no number, moved onto Pip's
   // name label 12 points away, unpicked Pip. Every order in which each click comes before the next press, and each
-  // tap on the label has its own click, leaves the label alone. (A click that comes after the next press is the
-  // launch version's known limit with no number: it is told from nothing, and may be taken for a later touch's.)
-  it('lets no click moved onto a name label before the next press toggle it, with no number', () => {
+  // tap on the label has its own click, leaves the label alone and counts every move, label tap and Undo. (A click
+  // that comes after the next press is the launch version's known limit with no number: it is told from nothing,
+  // and may be taken for a later touch's.)
+  it('lets no click moved onto a name label before the next press toggle it, and loses no tap, with no number', () => {
     expect(playMoved(LAUNCH, ['A>label'], ['d1', 'u1', 'c1'], 'none'), 'the launch version').toEqual({ moves: 1, labels: 1, undos: 0 });
     expect(playMoved(now, ['A>label'], ['d1', 'u1', 'c1'], 'none')).toEqual({ moves: 1, labels: 0, undos: 0 });
     let cases = 0;
@@ -274,11 +277,16 @@ describe('every order of up to four touches and their clicks, with a click moved
       const inTime = spots.every((_, i) => !came[i] || at(`d${i + 2}`) < 0 || at(`c${i + 1}`) < at(`d${i + 2}`));
       if (!spots.includes('A>label') || !inTime || spots.some((x, i) => x === 'label' && !came[i])) continue;
       cases++;
-      const labels = spots.filter((x, i) => x === 'label' && came[i]).length;
+      const want = {
+        moves: spots.filter((x) => x === 'A' || x === 'A>label').length,
+        labels: spots.filter((x, i) => x === 'label' && came[i]).length,
+        undos: spots.filter((x, i) => x === 'undo' && came[i]).length,
+      };
       if (spots.some((x, i) => x === 'A>label' && came[i])) withMovedClick++;
-      if (playMoved(LAUNCH, spots, order, 'none').labels !== labels) launchToggled++;
+      if (playMoved(LAUNCH, spots, order, 'none').labels !== want.labels) launchToggled++;
+      // And every move and Undo too.
       const got = playMoved(now, spots, order, 'none');
-      if (got.labels !== labels) toggled.push(`${spots.join(',')}: ${order.join(' ')} gave ${got.labels} label taps of ${labels}`);
+      if (JSON.stringify(got) !== JSON.stringify(want)) toggled.push(`${spots.join(',')}: ${order.join(' ')} gave ${JSON.stringify(got)}`);
     }
     expect(toggled.slice(0, 10), `${toggled.length} of ${cases} orders`).toEqual([]);
     expect(cases).toBe(2_020);

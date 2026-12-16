@@ -86,12 +86,21 @@ export class LiftPress {
 
 type Listen = Pick<EventTarget, 'addEventListener'>;
 
-/** Whether `node` is `other` or holds it. Told by the DOM where there is one; else only the same thing counts. */
+/**
+ * Whether `node` is `other` or holds it. Told by the DOM where there is one; else only the same thing counts. What
+ * is no node of the page (the window, which an event sent by a script can be aimed at) holds nothing and lies in
+ * nothing: the DOM would throw.
+ */
 function isOrHolds(node: EventTarget | null, other: EventTarget | null): boolean {
   if (!node || !other) return false;
   if (node === other) return true;
   const holds = (node as Partial<Node>).contains;
-  return typeof holds === 'function' && holds.call(node, other as Node);
+  if (typeof holds !== 'function') return false;
+  try {
+    return holds.call(node, other as Node);
+  } catch {
+    return false;
+  }
 }
 
 /** The click that a taken lift is still owed: where it will land, and whose it is. */
@@ -220,7 +229,10 @@ export class ClickGuard {
           // it is the late click of an earlier press that went down where it lands.
           const moved = id === undefined && !anEarlierPress;
           if (!owed || !(itsOwn || moved || isOrHolds(e.target, owed.on))) return;
-          this.last = null;
+          // Taken for the lift's, moved, it is held off, and the lift's click is still waited for until the next
+          // press: if it was in fact an earlier press's (a touch on open sky beside a label, whose click iOS moved
+          // onto it and handed over late), the lift's own click comes yet, on the scene, and is no second tap.
+          if (itsOwn || !moved || isOrHolds(e.target, owed.on)) this.last = null;
         }
         e.stopImmediatePropagation();
         e.preventDefault();
@@ -357,3 +369,8 @@ let guard: ClickGuard | null = null;
 export function clickGuard(): ClickGuard {
   return (guard ??= new ClickGuard(window));
 }
+
+// Made as the page loads, not at the first press on the scene: a click with no number is told by the presses that
+// came before it, and the guard knows only those that it heard (a tap on a button just before the first one on the
+// scene, whose click comes late).
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') clickGuard();

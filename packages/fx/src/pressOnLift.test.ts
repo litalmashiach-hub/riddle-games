@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ClickGuard, LiftPress, liftTapped, onLiftTap, PRESS_SLOP } from './pressOnLift';
 
 const at = (x: number, y: number, pointerId = 1) => ({ pointerId, clientX: x, clientY: y });
@@ -43,8 +43,10 @@ class El extends EventTarget {
     this.parent = parent;
   }
   private readonly parent?: El;
+  /** As a DOM node's: it throws for what is no node (the page itself, the window). */
   contains(other: unknown) {
-    return other === this || this.inside.has(other as El);
+    if (!(other instanceof El)) throw new TypeError("parameter 1 is not of type 'Node'");
+    return other === this || this.inside.has(other);
   }
   /** A click aimed at this element. Says whether it got through. */
   click(init?: ClickInit) {
@@ -282,11 +284,11 @@ describe('ClickGuard', () => {
     const pipLabel = new El(page);
     const lift = touch(1220420873, 65323, 66);
     expect(pipLabel.click({ at: lift + 48 }), 'the moved click, with no number').toEqual(HELD_OFF);
-    // Once: the touch's click is spent.
-    expect(canvas.click({ at: lift + 60 })).toEqual(GOT_THROUGH);
+    // Until the next press, a click on the scene is still taken for the touch's: it would be a second tap.
+    expect(canvas.click({ at: lift + 60 })).toEqual(HELD_OFF);
     // A tap on the label itself, with its own press first, gets through with its numberless click.
-    send(page, 'pointerdown', lift + 900, 1220420874);
-    send(page, 'pointerup', lift + 960, 1220420874);
+    sendOn(page, pipLabel, 'pointerdown', lift + 900, 1220420874);
+    sendOn(page, pipLabel, 'pointerup', lift + 960, 1220420874);
     expect(pipLabel.click({ at: lift + 980 }), 'a tap on the label, its own').toEqual(GOT_THROUGH);
     // A key or VoiceOver on the label right after a scene touch: no press counted, so not the touch's.
     touch(1220420875, lift + 2000);
@@ -328,12 +330,12 @@ describe('ClickGuard', () => {
     expect(undo.click({ at: second + 10 }), "the scene tap's, moved onto Undo").toEqual(HELD_OFF);
     sendOn(page, undo, 'pointerup', second + 300, 10);
     expect(undo.click({ at: second + 310 }), "Undo's own, once it lifts").toEqual(GOT_THROUGH);
-    expect(canvas.click({ at: second + 320 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: second + 320 }), 'nobody else is pressing: no new tap').toEqual(HELD_OFF);
   });
 
   // A long press on a name label brings no click on iOS. Until a click comes that only a later press can have made,
   // a click on the label may still be that press's own, and gets through, as it always did. After it, it is not.
-  it("stops a moved click on a name label that a long press went down on, once a later press's click has come", () => {
+  it('stops a moved click on a name label that a long press went down on, once a click has come that only a later press can have made', () => {
     const { page, canvas, undo, touch } = scene();
     const pipLabel = new El(page);
     sendOn(page, pipLabel, 'pointerdown', 1000, 8);
@@ -348,13 +350,60 @@ describe('ClickGuard', () => {
     sendOn(page, pipLabel, 'pointercancel', 6100, 11);
     lift = touch(12, 7000);
     expect(pipLabel.click({ at: lift + 45 }), 'the moved click, after a cancelled press').toEqual(HELD_OFF);
-    expect(canvas.click({ at: lift + 60 })).toEqual(GOT_THROUGH);
     // The known limit: right after a long press on the label, a moved click onto it is told from nothing.
     sendOn(page, pipLabel, 'pointerdown', 9000, 13);
     sendOn(page, pipLabel, 'pointerup', 9900, 13);
     lift = touch(14, 10_000);
     expect(pipLabel.click({ at: lift + 45 }), 'taken for the long press').toEqual(GOT_THROUGH);
     expect(canvas.click({ at: lift + 60 }), 'still owed').toEqual(HELD_OFF);
+    // And so after a long press on the label and then a tap on it: its click may be either one's, so the later
+    // press is still waited for.
+    sendOn(page, pipLabel, 'pointerdown', 12_000, 15);
+    sendOn(page, pipLabel, 'pointerup', 12_900, 15);
+    sendOn(page, pipLabel, 'pointerdown', 13_000, 16);
+    sendOn(page, pipLabel, 'pointerup', 13_060, 16);
+    expect(pipLabel.click({ at: 13_070 }), 'the tap on the label').toEqual(GOT_THROUGH);
+    lift = touch(17, 14_000);
+    expect(pipLabel.click({ at: lift + 45 }), 'taken for the tap on the label: a known limit').toEqual(GOT_THROUGH);
+  });
+
+  it('holds off a moved click whichever comes first, the scene taking the lift or the page hearing it', () => {
+    const { page, g, canvas } = scene();
+    const pipLabel = new El(page);
+    // On the page, the guard's own capture listener hears the lift before the scene takes it.
+    send(page, 'pointerdown', 1000, 7);
+    send(page, 'pointerup', 1060, 7);
+    g.holdOffClick({ target: canvas, pointerId: 7 });
+    expect(pipLabel.click({ at: 1100 }), 'the moved click').toEqual(HELD_OFF);
+  });
+
+  // A touch on open sky beside Pip's label, whose click iOS moves onto the label, and a tap on a figure; the busy
+  // device hands the moved click over only after the figure's lift. The order cannot tell it from the figure's own
+  // moved click (a camera turn on the sky brings no click), so it is held off. The figure's own click, coming
+  // next on the scene, is then no second tap.
+  it("holds off the scene's own click after a moved click was taken for it, until the next press", () => {
+    const { page, canvas, touch } = scene();
+    const pipLabel = new El(page);
+    sendOn(page, canvas, 'pointerdown', 1000, 7);
+    sendOn(page, canvas, 'pointerup', 1060, 7);
+    const lift = touch(8, 1200);
+    expect(pipLabel.click({ at: lift + 300 }), 'the moved click: a known limit').toEqual(HELD_OFF);
+    expect(canvas.click({ at: lift + 310 }), "the figure's own click").toEqual(HELD_OFF);
+    send(page, 'pointerdown', lift + 1000, 9);
+    send(page, 'pointerup', lift + 1060, 9);
+    expect(canvas.click({ at: lift + 1070 }), 'a new tap, on a figure that listens for the click alone').toEqual(GOT_THROUGH);
+  });
+
+  it('takes no press aimed at what is no node of the page (a script may aim one at the window) for a button', () => {
+    const { page, g, canvas } = scene();
+    const pipLabel = new El(page);
+    const windowLike = new EventTarget();
+    sendOn(page, windowLike, 'pointerdown', 1000, 7);
+    sendOn(page, windowLike, 'pointerup', 1060, 7);
+    send(page, 'pointerdown', 2000, 8);
+    g.holdOffClick({ target: canvas, pointerId: 8 });
+    send(page, 'pointerup', 2060, 8);
+    expect(pipLabel.click({ at: 2100 }), 'the moved click').toEqual(HELD_OFF);
   });
 
   it('keeps only the latest presses for clicks with no number', () => {
@@ -672,6 +721,32 @@ describe('two fingers', () => {
     g.watch(p);
     down(page, 1);
     expect(p.lift(at(100, 100, 1))).toBe('tap');
+  });
+});
+
+describe("the page's guard", () => {
+  // A tap on a button just before the first tap on the scene, whose click the busy device hands over after it: the
+  // guard was once made at that first scene press, and knew nothing of the press on the button.
+  it('is made as the page loads, and hears a press on a button before the first tap on the scene', async () => {
+    const page = new EventTarget();
+    vi.stubGlobal('window', page);
+    vi.resetModules();
+    try {
+      const fresh = await import('./pressOnLift');
+      const undo = new El(page);
+      const canvas = new El(page);
+      sendOn(page, undo, 'pointerdown', 1000, 8);
+      sendOn(page, undo, 'pointerup', 1060, 8);
+      // The first tap on the scene: the scene asks for the guard now.
+      sendOn(page, canvas, 'pointerdown', 1200, 9);
+      fresh.clickGuard().holdOffClick({ target: canvas, pointerId: 9 });
+      sendOn(page, canvas, 'pointerup', 1260, 9);
+      expect(undo.click({ at: 1500 }), "Undo's late click, with no number").toEqual(GOT_THROUGH);
+      expect(canvas.click({ at: 1510 }), "the scene tap's own").toEqual(HELD_OFF);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });
 
