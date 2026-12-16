@@ -1,4 +1,4 @@
-name: QA launch version as the iPad app on iPadOS 16.4 and 17.5 (test only, AJmUr)
+name: QA launch version as the iPad app on iPadOS 16.4 and 17.5, replays of dropped jobs (test only, AJmUr)
 
 # TEST ONLY, never for merging. Branch test/oldest-ipados-launch-AJmUr: test/oldest-ios-launch-De9v7-b (the launch head
 # 8ce25a9 with the iPhone play kit, the WebDriverAgent warm-up and start retries) with an iPad plan. No game code changed.
@@ -11,7 +11,7 @@ name: QA launch version as the iPad app on iPadOS 16.4 and 17.5 (test only, AJmU
 
 on:
   push:
-    branches: ['test/oldest-ipados-launch-AJmUr']
+    branches: ['test/oldest-ipados-launch-AJmUr-r2']
   workflow_dispatch:
 
 permissions:
@@ -92,7 +92,7 @@ jobs:
     timeout-minutes: 255
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
