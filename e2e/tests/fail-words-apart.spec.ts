@@ -29,7 +29,8 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * So in those cases, from the last move on, the page's clock moves only as the test steps it, 16 ms a step (one frame
  * of a device drawing 60 a second), and every frame is read, however slowly this machine draws it, as the speech
  * bubbles check does (speech-bubbles-larger-text.spec.ts). Those cases pass only once both bubbles have been read
- * popped in, in one and the same drawing, and measured against each other, on at least MIN_TOGETHER frames.
+ * popped in, in one and the same drawing, and measured against each other, on at least MIN_TOGETHER frames, with
+ * MIN_ROOM_TOGETHER pixels between them on every one.
  */
 
 const SIZES = [
@@ -41,6 +42,12 @@ const SIZES = [
 ];
 /** Bubbles keep 6 pixels (Bubble.tsx); read from the drawn boxes, 1 pixel is enough to say they don't touch. */
 const MIN_GAP = 1;
+/**
+ * The least room between the `together` bubbles, measured against each other, in pixels: the game keeps 6, less what
+ * rounding and the pop-in's last frames take (5.2 px read at the least). 1 pixel let through the code before the
+ * Reduce Motion fix at 852 by 393 at the largest text size, where it kept "*yaaawn*" and "Zzz…" only 1.9 pixels apart.
+ */
+const MIN_ROOM_TOGETHER = 4;
 /** One frame of a device that draws 60 a second, in ms. */
 const FRAME_MS = 16;
 /** The most the test steps the clock after the last move: the hop (MOVE_MS, about 1.1 s) and the yawn (1.3 s), and some. */
@@ -200,7 +207,7 @@ for (const c of CASES) {
         const what = `${c.together.join(' and ')}${textSize} at ${size.width} by ${size.height}`;
         test.info().annotations.push({ type: 'measured together', description: `${read.measured} drawings, least room ${read.closest} px` });
         expect(read.measured, `${what}: frames drawn popped in, together, and measured against each other`).toBeGreaterThanOrEqual(MIN_TOGETHER);
-        expect(read.closest, `${what}: the least room between them`).toBeGreaterThanOrEqual(MIN_GAP);
+        expect(read.closest, `${what}: the least room between them`).toBeGreaterThanOrEqual(MIN_ROOM_TOGETHER);
       }
       expect(read.faults, `level ${level.number}${textSize} at ${size.width} by ${size.height}: words that meet or leave the screen`).toEqual([]);
     });
