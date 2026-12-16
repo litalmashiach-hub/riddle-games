@@ -21,7 +21,8 @@ three ways, all behind `APP_SHELL` in `apps/web/src/appShell.ts`:
 
 ## Build it on a Mac
 
-Needs Xcode 26 or newer (Capacitor 8's minimum), Node 22 and pnpm.
+Needs Xcode 26 or newer (Capacitor 8's minimum), Node 22 and pnpm. The workflows build with Xcode 27.2 and the
+iOS 27 SDK, on GitHub's `xcode-27` image: from April 2027 Apple takes uploads only from Xcode 27 and the iOS 27 SDK.
 
 ```sh
 pnpm install
@@ -59,8 +60,11 @@ Signing & Capabilities. Nothing in the repository holds a certificate, key or te
 
 The workflow `.github/workflows/ios.yml` (added in its own pull request) does the same on a hosted macOS runner for
 every pull request: builds the app content, syncs Capacitor, builds the app unsigned for the simulator, starts it
-in a simulator and uploads screenshots as the run's `ios-simulator-screenshots` artifact. There is no Mac in the
-team's workspace, so this run is how a change to the iOS project is proven.
+in a simulator and uploads screenshots as the run's `ios-simulator-screenshots` artifact. It runs on GitHub's
+`xcode-27` image with Xcode 27.2 pinned (`XCODE_VERSION` and `DEVELOPER_DIR` in the job), as `testflight.yml` does;
+to move to a newer Xcode, change both workflows together. iOS 27 simulators boot slowly there, so each simulator
+step may take 20 minutes. There is no Mac in the team's workspace, so this run is how a change to the iOS project
+is proven.
 
 ## Upload to TestFlight
 
@@ -144,7 +148,10 @@ why.
   which is still what lets an iPad app list fewer than four orientations. On iPadOS 26 the key itself no longer
   stops resizing: an iPad held upright shows the game sideways and smaller, with dark bars above and below,
   and a window that is resized keeps its sideways shape. `apps/mobile/src/shellSettings.test.ts` checks these
-  settings. Before building with the iOS 27 SDK, read TN3192 again: there the key gives "discrete resizing".
+  settings. With the iOS 27 SDK, which the workflows now use, the key no longer opts out of resizing (TN3192:
+  "discrete resizing"): on an iPad with iPadOS 27 a player can resize the game's window, and the system snaps it
+  to sizes of its own. The game keeps its sideways shape and plays in those windows; the window's own controls sit
+  over the game's top-left corner, which the game has to keep clear of itself.
 - No status bar; the page keeps clear of the notch and home bar with CSS safe-area insets.
 - No page scroll, bounce or pinch zoom of the page (`GameViewController.swift`, `capacitor.config.ts`);
   text selection and long-press menus are already off in the game's CSS.
