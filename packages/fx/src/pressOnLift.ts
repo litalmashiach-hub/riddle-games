@@ -80,12 +80,21 @@ export class LiftPress {
 
 type Listen = Pick<EventTarget, 'addEventListener'>;
 
-/** Whether `node` is `other` or holds it. Told by the DOM where there is one; else only the same thing counts. */
+/**
+ * Whether `node` is `other` or holds it. Told by the DOM where there is one; else only the same thing counts. What
+ * is no node of the page (the window, which an event sent by a script can be aimed at) holds nothing and lies in
+ * nothing: the DOM would throw.
+ */
 function isOrHolds(node: EventTarget | null, other: EventTarget | null): boolean {
   if (!node || !other) return false;
   if (node === other) return true;
   const holds = (node as Partial<Node>).contains;
-  return typeof holds === 'function' && holds.call(node, other as Node);
+  if (typeof holds !== 'function') return false;
+  try {
+    return holds.call(node, other as Node);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -211,7 +220,9 @@ function pointerOf(e: object): number | undefined {
  * the scene still gets through if it comes after a new press has begun, or if it lands on a button that an
  * earlier press went down on, or went down on something inside, and had no click for (a long press on a name label,
  * or on Undo's icon), with no click since of a press that lifted later: the order cannot tell it from that press's
- * own.
+ * own. So too with three fingers down at once (a camera gesture on the scene, and taps on Undo and a name label
+ * beside it), if the scene finger's click comes and lands on one of those buttons: it is taken for that button's
+ * own, and the button's own click, coming later, for the scene finger's.
  */
 export class ClickGuard {
   /** The click owed to the last lift taken, until it comes, a new press begins or another lift is taken. */
@@ -289,7 +300,14 @@ export class ClickGuard {
       // Its place in the order of lifts, for clicks with no number: an earlier press may lift after a later one
       // went down (a finger held on Undo while another taps a label), and its click then comes first.
       const id = pointerOf(e);
-      for (const q of this.inTurn) if (q.id === id && q.liftedAs === undefined) q.liftedAs = ++this.lifts;
+      for (const q of new Set([...this.inTurn, ...this.unheard])) {
+        if (q.id !== id || q.liftedAs !== undefined) continue;
+        q.liftedAs = ++this.lifts;
+        // An earlier press, held while later ones came (a finger on Undo while another taps a label), lifts only
+        // now: from now on its own click may come, and not before. Cancelled, it brings none.
+        q.up = true;
+        if (e.type === 'pointercancel') q.cancelled = true;
+      }
       const p = this.latest;
       if (p && p.id === pointerOf(e)) {
         p.up = true;
@@ -415,17 +433,25 @@ export class ClickGuard {
   /**
    * For a click with no number that a finger or a mouse made: whether it is the own click of a press that no target
    * took and that had no click yet, told by where it lands, on what that press went down on or on what holds it:
-   * the oldest such. That press's click is then spent. Those before it are kept: the click may still be an earlier
-   * touch's, moved.
+   * the first such to lift. That press's click is then spent. Those before it are kept: the click may still be an
+   * earlier touch's, moved.
+   *
+   * Only a press that has lifted, and the first to lift, not the first to go down: no click of its own comes while
+   * its finger is still down, and clicks come in the order of their lifts. (A finger held on a name label while
+   * another tapped it: the second finger's click was once spent on the held one, which was then dropped as clicked
+   * in turn, and the held finger's own click, when it lifted, found no owner and was held off.)
    */
   private heardUntaken(target: EventTarget | null): boolean {
-    const waiting = [...this.unheard];
+    const waiting = this.unheard.filter((q) => q.up && !q.cancelled);
     const p = this.latest;
     if (p && p.up && this.mayStillClick(p)) waiting.push(p);
+    waiting.sort((a, b) => (a.liftedAs ?? Infinity) - (b.liftedAs ?? Infinity));
     const at = waiting.findIndex((q) => landsFor(q.on, target, this.scene));
     if (at < 0) return false;
-    waiting[at].heard = true;
-    if (at < this.unheard.length) this.unheard.splice(at, 1);
+    const own = waiting[at];
+    own.heard = true;
+    const i = this.unheard.indexOf(own);
+    if (i >= 0) this.unheard.splice(i, 1);
     return true;
   }
 
@@ -495,7 +521,13 @@ export function liftTapped() {
 
 let guard: ClickGuard | null = null;
 
-/** The page's one guard, made on first use. */
+/** The page's one guard, made as the page loads (or on first use, where there was no window then). */
 export function clickGuard(): ClickGuard {
   return (guard ??= new ClickGuard(window));
 }
+
+// Made as the page loads, not at the first press on the scene: a click with no number is told by the presses that
+// came before it, and the guard knows only those that it heard. Made at that first scene press, it never heard that
+// press, nor a tap on Undo or a name label just before it; a late click of that first press was then taken for a
+// later touch's, and the click of the Undo or label tap in between was held off.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') clickGuard();
