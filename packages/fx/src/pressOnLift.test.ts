@@ -300,6 +300,99 @@ describe('ClickGuard', () => {
     expect(pipLabel.click({ at: lift + 3080 }), 'after a new press').toEqual(GOT_THROUGH);
   });
 
+  // The separate check of #344: on iOS 16 and 17, a long press on a name label, or a drag begun on one, brings no
+  // click. The guard waited for that press's click, so a later scene tap's click that iOS moved onto the label was
+  // taken for it and toggled the label: still after 12 later taps, until 8 more presses with no click.
+  describe('where clicks carry no number, a press on a name label that brought no click', () => {
+    function withLabel() {
+      const s = scene();
+      const label = new El(s.page);
+      /** A press on `on` that lifts there, and whose click (if any) the test sends. */
+      const press = (pointerId: number, at: number, on: El) => {
+        send(s.page, 'pointerdown', at, pointerId, on);
+        send(s.page, 'pointerup', at + 60, pointerId, on);
+        return at + 60;
+      };
+      return { ...s, label, press };
+    }
+
+    it('is not waited for once a later tap on Undo has had its click', () => {
+      const { page, canvas, undo, label, press, touch } = withLabel();
+      // A long press on the label: down, up 900 ms later, no click.
+      send(page, 'pointerdown', 1000, 1, label);
+      send(page, 'pointerup', 1900, 1, label);
+      // Six rounds of a tap on Undo and a tap on the scene, each with its own click.
+      let t = 3000;
+      for (let n = 0; n < 6; n++, t += 1000) {
+        expect(undo.click({ at: press(10 + 2 * n, t, undo) + 10 }), 'Undo, its own').toEqual(GOT_THROUGH);
+        expect(canvas.click({ at: touch(11 + 2 * n, t + 500) + 10 }), "the scene tap's own").toEqual(HELD_OFF);
+      }
+      // A scene tap whose click iOS moves onto the label.
+      const lift = touch(50, t);
+      expect(label.click({ at: lift + 48 }), 'the moved click').toEqual(HELD_OFF);
+    });
+
+    it("is not waited for once a later scene tap's click has come", () => {
+      const { page, canvas, label, touch } = withLabel();
+      // A drag begun on the label.
+      send(page, 'pointerdown', 1000, 1, label);
+      send(page, 'pointermove', 1100, 1, label);
+      send(page, 'pointerup', 1200, 1, label);
+      expect(canvas.click({ at: touch(2, 2000) + 10 })).toEqual(HELD_OFF);
+      expect(label.click({ at: touch(3, 3000) + 48 }), 'the moved click').toEqual(HELD_OFF);
+    });
+
+    it("still lets a late click on Undo through, after a scene tap: it comes before the scene tap's", () => {
+      const { page, canvas, undo, label, press, touch } = withLabel();
+      send(page, 'pointerdown', 1000, 1, label);
+      send(page, 'pointerup', 1900, 1, label);
+      const undone = press(2, 2000, undo);
+      const lift = touch(3, undone + 100);
+      expect(undo.click({ at: lift + 300 }), "Undo's own, late").toEqual(GOT_THROUGH);
+      expect(label.click({ at: lift + 310 }), "the scene tap's, moved").toEqual(HELD_OFF);
+      expect(canvas.click({ at: lift + 320 })).toEqual(HELD_OFF);
+    });
+
+    it('waits for the click of a press that lifts after a later one went down: clicks come in the order of lifts', () => {
+      const { page, undo, label, touch } = withLabel();
+      // A finger held on Undo while another taps the label, then a scene tap, then both late clicks.
+      send(page, 'pointerdown', 1000, 1, undo);
+      send(page, 'pointerdown', 1100, 2, label);
+      send(page, 'pointerup', 1200, 1, undo);
+      send(page, 'pointerup', 1300, 2, label);
+      const lift = touch(3, 1400);
+      expect(undo.click({ at: lift + 300 }), "Undo's own").toEqual(GOT_THROUGH);
+      expect(label.click({ at: lift + 310 }), "the label's own").toEqual(GOT_THROUGH);
+    });
+
+    // What the order of events cannot tell: a long press on the label, then at once a scene tap whose click iOS moves
+    // onto the label, with no click between, looks just like a tap on the label whose click comes late.
+    it('is still taken for the owner of a moved click that comes before any later click', () => {
+      const { page, label, touch } = withLabel();
+      send(page, 'pointerdown', 1000, 1, label);
+      send(page, 'pointerup', 1900, 1, label);
+      expect(label.click({ at: touch(2, 2000) + 48 }), 'a limit').toEqual(GOT_THROUGH);
+    });
+  });
+
+  // The separate check of #344, its second limit: a tap that goes down on Undo's icon, whose click comes late, after
+  // a scene tap has lifted, and which the browser aims at the Undo button around the icon.
+  it("where clicks carry no number, lets a late click on Undo through whose press went down on Undo's icon", () => {
+    const { page, play, canvas, undo, touch } = scene();
+    const undoIcon = new El(page, undo);
+    send(page, 'pointerdown', 1000, 1, undoIcon);
+    send(page, 'pointerup', 1060, 1, undoIcon);
+    const lift = touch(2, 1100);
+    expect(undo.click({ at: lift + 300 }), "Undo's own, on the button").toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: lift + 310 }), "the scene tap's own").toEqual(HELD_OFF);
+    // But a click on what holds the scene is never a button's: a sky tap, then a scene tap, then a click on the
+    // play area around the canvas is the scene tap's, moved.
+    send(page, 'pointerdown', 2000, 3, canvas);
+    send(page, 'pointerup', 2060, 3, canvas);
+    const again = touch(4, 2100);
+    expect(play.click({ at: again + 50 }), 'the scene tap\'s, moved onto the play area').toEqual(HELD_OFF);
+  });
+
   // The iPhone 17 Pro Max play of level 5 (the touch log of the launch version): Pip picked on the far side, then
   // a touch on Grandpa Mo, down and up on the canvas, which the lift took and which picked him. 45 ms later the
   // touch's click came, moved 12 points onto Pip's name label beside him, with the touch's own number and
