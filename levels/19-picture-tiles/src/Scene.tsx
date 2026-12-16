@@ -220,7 +220,7 @@ function Portrait({ won }: { won: boolean }) {
       {/* a little plaque */}
       <RoundedBox args={[0.9, 0.22, 0.06]} radius={0.04} smoothness={2} position={[0, 0.3, 0.18]} material={toon('#d29a3c', { metal: 0.4, rough: 0.5 })} />
       <Html position={[0, 0.3, 0.22]} center transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
-        <div style={{ fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, fontSize: 40, color: '#3b2610', whiteSpace: 'nowrap' }}>{plaque}</div>
+        <div style={{ fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: 700, fontSize: 40, color: '#ffd27a', whiteSpace: 'nowrap' }}>{plaque}</div>
       </Html>
     </group>
   );
@@ -359,7 +359,9 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
   const color = frac > 0.4 ? '#6ee7b7' : frac > 0.17 ? '#fcd34d' : '#fb7185';
   return (
     <Html position={position} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+      {/* The hint toast keeps clear of the meter where it can (apps/web/src/hintPlace.ts). */}
       <div
+        data-hint-avoid
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,

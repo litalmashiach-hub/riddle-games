@@ -24,10 +24,16 @@ export interface PrivacyPolicy {
  * contact filled in from appInfo.ts. The public web page of the policy must say the same before it is
  * published, so the text names "the game's About & settings screen" and not "this screen".
  *
- * What the text says of the game is true of the code, and must stay so: no network call anywhere; two things
- * saved (the stars with the first riddle's pointer flag, and the sound and graphics choices); Reset progress
- * clears the stars and the pointer flag, and keeps the two
- * choices (App.tsx); the Contact page's one link opens the player's own email app (AboutStorePages.tsx).
+ * What the text says of the game is true of the code, and must stay so: no network call anywhere; three things
+ * saved, one for each entry of STORED_KEYS in the engine's backup.ts (the stars with the first riddle's pointer
+ * flag; the sound, music and graphics choices; and the moves, undone moves and hint count of a level left
+ * unfinished, which levelSave.ts clears on a win, a loss, a restart and on leaving the level); Reset progress
+ * clears the stars and the pointer flag, and keeps the three choices (App.tsx). With ASK_FOR_RATING on (appInfo.ts),
+ * the app also keeps two dates in the stars' entry, for the App Store rating request (rating.ts); Reset progress
+ * clears them with the stars, and the first point and the Apple section say so. With it off, neither does. It is reached only from the About
+ * screen, and opening that screen has already cleared the unfinished level. The Contact page's one link opens the
+ * player's own email app (AboutStorePages.tsx). A fourth entry in STORED_KEYS needs a fourth point here and in
+ * the launch policy.
  */
 export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
   const { name } = info;
@@ -54,8 +60,16 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
       {
         heading: 'What is saved on your device',
         blocks: [
-          'To remember your progress, the game saves two small things on your own device:',
-          { points: ['the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;', 'your choices for graphics quality and sound.'] },
+          'To remember your progress, the game saves three small things on your own device:',
+          {
+            points: [
+              info.asksForRating
+                ? 'the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating;'
+                : 'the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;',
+              'your choices for graphics quality, sound and music;',
+              'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that it opens as you left it; the game erases them when you solve the riddle, restart it or leave it for another screen.',
+            ],
+          },
           'The game never sends this information anywhere. We cannot see it, and nobody receives it from us.',
         ],
       },
@@ -66,7 +80,7 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
       {
         heading: 'Keeping and deleting',
         blocks: [
-          "We hold no data about you, so there is nothing for us to keep or delete. To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound and graphics choices stay. To erase everything the game has saved, delete the app.",
+          "We hold no data about you, so there is nothing for us to keep or delete. To erase your stars, use Reset progress on the Settings page of the game's About & settings screen; your sound, music and graphics choices stay. To erase everything the game has saved, delete the app.",
         ],
       },
       {
@@ -82,7 +96,12 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
       {
         heading: 'Apple',
         blocks: [
-          "You get the app from Apple's App Store. Apple may collect information about downloads and, if you have agreed to share it in your device's settings, about how apps are used and when they crash. If you back up your device, the backup may include the game's saved stars and settings, as it does for your other apps. All of that is governed by Apple's own privacy policy, not this one. We do not add anything to it.",
+          "You get the app from Apple's App Store. Apple may collect information about downloads and, if you have agreed to share it in your device's settings, about how apps are used and when they crash. If you back up your device, the backup may include what the game has saved on your device, as it does for your other apps. All of that is governed by Apple's own privacy policy, not this one. We do not add anything to it.",
+          ...(info.asksForRating
+            ? [
+                "After you have solved a few riddles, the game may ask your device to show Apple's own request for an App Store rating. If you give a rating or write a review there, it goes to Apple and appears on the App Store, as any rating does; the game itself sends nothing.",
+              ]
+            : []),
         ],
       },
       {

@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, DizzyStars, Shake, sfx, tapPadRaycast, usePhases } from '@riddle/fx';
-import { HintRing } from '@riddle/props';
+import { HintNamed, HintRing } from '@riddle/props';
 import { useEffect, useRef, useState } from 'react';
 import { Backdrop } from './Backdrop';
 import { Chef, type ChefMood } from './Chef';
@@ -114,6 +114,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         );
       })}
       {hintCount > 0 && <HintRing position={[0, slotY(hintCount - 1) - SLOT / 2 + 0.02, 0]} radius={radiusOf(state.stack[hintCount - 1]) + 0.32} />}
+      {/*
+        The pancakes the hint's words name, all of them: a tall stack reaches above what the ring at its foot stands
+        for (HintNamed). A little wider than the widest, as Hint makes them wiggle from side to side (Stack).
+      */}
+      {hintCount > 0 && (
+        <HintNamed
+          position={[0, (slotY(0) + slotY(hintCount - 1)) / 2, 0]}
+          size={[2 * Math.max(...state.stack.slice(0, hintCount).map(radiusOf)) + 0.1, hintCount * SLOT, 2 * Math.max(...state.stack.slice(0, hintCount).map(radiusOf)) + 0.1]}
+        />
+      )}
 
       <group position={CHEF} scale={1.3}>
         <Chef mood={mood} swing={swing} nope={nope} />
