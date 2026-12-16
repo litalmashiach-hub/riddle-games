@@ -1,32 +1,29 @@
-name: QA A/B, level 5 moved click on iOS 16.4 and 17.5 (test only)
+name: QA merged level 5 tap guard on iOS 16.4 and 17.5 (test only)
 
-# TEST ONLY, never for merging. A/B replay: the app built twice, "launch" with packages/fx/src/pressOnLift.ts as at
-# 8ce25a9, "fix" with pull request #343's guard change; level 5's loss round (a tap after Undo) replayed on each.
-# Otherwise as test/oldest-ios-launch-De9v7: the launch head 8ce25a9 (#204's head) with only
-# the iPhone play kit of test/ios26-launch-JzjaS-b added (e2e/app, the read-only test hook in appShell.ts, the web
-# view made inspectable for the test build, one tap helper in a level-5 test player). No game code changed.
-# The app is built once for the simulator as #206's store build makes it (macos-26, Xcode 26.6 pinned, Release,
-# unsigned), then every level is played by real touches (e2e/app, Appium with XCUITest) on the oldest iOS the app
-# installs on, 16.4 (iPhone SE 3rd gen), and on iOS 17.5 (iPhone 15 Pro Max), with the runtime fetched onto the Mac
-# when the image lacks it. Loss round, win, Play again, hint; mid-level background and close and reopen; stars over a
-# close from the map. Results go to <this branch>-out. No signing.
+# TEST ONLY, never for merging. The launch head 1f5591b (8ce25a9 plus pull request #343 as merged at 54de01c) with only
+# the iPhone play kit of test/oldest-ios-launch-De9v7 added (e2e/app, the read-only test hook in appShell.ts, the web
+# view made inspectable for the test build, one tap helper in a level-5 test player) and the iOS 16.4 warm-up of
+# test/oldest-ios-ab-De9v7. No game code changed: the app is built once, from the merged guard, as #206's store build
+# makes it (macos-26, Xcode 26.6 pinned, Release, unsigned). Level 5 played three times by real touches (Appium with
+# XCUITest), each with its loss round (a loss, Undo, the tap after it), Play again and the replay, on iOS 16.4
+# (iPhone 14 Pro Max) and iOS 17.5 (iPhone 15 Pro Max). Results go to <this branch>-out. No signing.
 
 on:
   push:
-    branches: ['test/oldest-ios-ab-De9v7']
+    branches: ['test/merged-l5-ios16-17-TWeCg']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-oldest-ios-ab-${{ github.ref }}
+  group: qa-merged-l5-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   OUT_BRANCH: ${{ github.ref_name }}-out
   XCODE_VERSION: "26.6"
-  PLAN_FILE: e2e/app/oldest-ios-ab-plan.json
+  PLAN_FILE: e2e/app/merged-l5-plan.json
 
 jobs:
   plan:
@@ -44,21 +41,18 @@ jobs:
   build:
     runs-on: macos-26
     timeout-minutes: 60
-    strategy:
-      matrix:
-        app: [launch, fix]
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 10
-      - name: Which commit, and which guard
+      - name: Which commit, and which guard (must be the merged one, as at 1f5591b)
         run: |
           git log -5 --format='%H tree %T %s'
-          if [ "${{ matrix.app }}" = "launch" ]; then git checkout 8ce25a9e2c06f1f0165b53d8290815877269e1a1 -- packages/fx/src/pressOnLift.ts; fi
-          git diff --stat 8ce25a9e2c06f1f0165b53d8290815877269e1a1 -- apps packages levels
-          grep -c "numberless" packages/fx/src/pressOnLift.ts || true
+          git diff --stat 1f5591b44d64c92de81fc808c09fc7c38cd31984 -- apps packages levels
+          git diff --quiet 1f5591b44d64c92de81fc808c09fc7c38cd31984 -- packages || { echo "packages differ from the launch head"; exit 1; }
+          git rev-parse 1f5591b44d64c92de81fc808c09fc7c38cd31984:packages/fx/src/pressOnLift.ts HEAD:packages/fx/src/pressOnLift.ts
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -91,7 +85,7 @@ jobs:
           tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
       - uses: actions/upload-artifact@v4
         with:
-          name: app-${{ matrix.app }}
+          name: app-merged
           path: app.tgz
 
   play:
@@ -151,7 +145,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v4
         with:
-          name: app-${{ matrix.app }}
+          name: app-merged
       - name: Play in the simulator
         timeout-minutes: 190
         run: e2e/app/ipad-job.sh
