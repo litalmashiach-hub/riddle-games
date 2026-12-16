@@ -455,8 +455,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {gag >= 3 && <ComicWord position={[DOOR_POS[0] + 2.7, DOOR_POS[1] + 0.9, DOOR_POS[2] + 3.4]} text="CUCKOO!" color="#ff8fb1" size={40} tilt={8} keepOnScreen besideCard clearOfBar />}
       <FocusCam target={[0.4, 1.9, -0.2]} active={gag >= 2} closer={0.85} />
       {bubble && (
-        // The fake coin's giggle keeps whole and clear of the "Oh no!" card, or steps away while it is up.
-        <Bubble key={bubble.text} position={bubble.pos} tone={bubble.tone} clearOfBars besideCard={bubble.tone === 'red'}>
+        // The fake coin's giggle in the loss, and the gold bubble that names the fake coin in the win ("Coin 9: lighter!"),
+        // keep whole and clear of the "Oh no!" or "Solved!" card, or step away while it is up. The weighing's bubbles
+        // never meet a card: the level ends only on a naming.
+        <Bubble key={bubble.text} position={bubble.pos} tone={bubble.tone} clearOfBars besideCard>
           {bubble.text}
         </Bubble>
       )}
