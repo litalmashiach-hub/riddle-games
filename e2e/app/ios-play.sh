@@ -13,7 +13,7 @@ BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xc
 # TEST ONLY (XLqaG): with SIM_RUNTIME set (such as "27" or "18.6"), only iOS runtimes whose version starts with it count,
 # so a device of that name on an older runtime is never taken by mistake.
 RTWANT="${SIM_RUNTIME:-}"; [ "$RTWANT" = "-" ] && RTWANT=""
-{ echo "runtimes here:"; xcrun simctl list runtimes; echo "iPhone types:"; xcrun simctl list devicetypes | grep -i iphone; } 2>&1 | tee "$OUT/runtimes.txt"
+{ echo "runtimes here:"; xcrun simctl list runtimes; echo "iPhone and iPad types:"; xcrun simctl list devicetypes | grep -i -E "iphone|ipad"; } 2>&1 | tee "$OUT/runtimes.txt"
 UDID=""
 IFS='|' read -ra NAMES <<< "$NAME"
 for N in "${NAMES[@]}"; do

@@ -1,30 +1,30 @@
-name: QA launch version on iOS 16.4, replays of levels 13-30 (test only)
+name: QA launch version as the iPad app on iPadOS 16.4 and 17.5 (test only, AJmUr)
 
-# TEST ONLY, never for merging. Branch test/oldest-ios-launch-De9v7: the launch head 8ce25a9 (#204's head) with only
-# the iPhone play kit of test/ios26-launch-JzjaS-b added (e2e/app, the read-only test hook in appShell.ts, the web
-# view made inspectable for the test build, one tap helper in a level-5 test player). No game code changed.
+# TEST ONLY, never for merging. Branch test/oldest-ipados-launch-AJmUr: test/oldest-ios-launch-De9v7-b (the launch head
+# 8ce25a9 with the iPhone play kit, the WebDriverAgent warm-up and start retries) with an iPad plan. No game code changed.
 # The app is built once for the simulator as #206's store build makes it (macos-26, Xcode 26.6 pinned, Release,
-# unsigned), then every level is played by real touches (e2e/app, Appium with XCUITest) on the oldest iOS the app
-# installs on, 16.4 (iPhone SE 3rd gen), and on iOS 17.5 (iPhone 15 Pro Max), with the runtime fetched onto the Mac
-# when the image lacks it. Loss round, win, Play again, hint; mid-level background and close and reopen; stars over a
-# close from the map. Results go to <this branch>-out. No signing.
+# unsigned, iPhone and iPad), then every level is played by real touches (e2e/app, Appium with XCUITest), held sideways,
+# on the oldest iPadOS the app installs on, 16.4 (iPad mini 6th gen), and on iPadOS 17.5 (iPad Pro 13-inch), with the
+# runtime fetched onto the Mac. Loss round, win, Play again, hint; mid-level background and close and reopen; stars over
+# a close from the map; plus level 5 three times on the other size of each (the moved click of #343). Results go to
+# <this branch>-out. No signing. At most 4 Macs at once.
 
 on:
   push:
-    branches: ['test/oldest-ios-launch-De9v7-b']
+    branches: ['test/oldest-ipados-launch-AJmUr']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-oldest-ios-b-${{ github.ref }}
+  group: qa-oldest-ipados-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   OUT_BRANCH: ${{ github.ref_name }}-out
   XCODE_VERSION: "26.6"
-  PLAN_FILE: e2e/app/oldest-ios-b-plan.json
+  PLAN_FILE: e2e/app/oldest-ipados-plan.json
 
 jobs:
   plan:
@@ -89,10 +89,10 @@ jobs:
     needs: [plan, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 240
+    timeout-minutes: 255
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
@@ -144,7 +144,7 @@ jobs:
         with:
           name: app
       - name: Play in the simulator
-        timeout-minutes: 190
+        timeout-minutes: 225
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
