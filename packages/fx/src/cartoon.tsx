@@ -225,9 +225,10 @@ export interface CardBox {
 
 /**
  * The open card's box (a dialog over the play screen, such as the "Oh no!" card), on `canvas`'s own ground: as it
- * stands once it has sprung in, without the turn and swell it springs in with. Null with no card open.
+ * stands once it has sprung in, without the turn and swell it springs in with. Null with no card open. Also read by
+ * @riddle/props' Bubble, for a bubble kept off the card (`besideCard`).
  */
-function openCard(canvas: HTMLCanvasElement): CardBox | null {
+export function openCard(canvas: HTMLCanvasElement): CardBox | null {
   const card = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
   const under = card?.offsetParent;
   if (!card || !under || card.offsetWidth < 1) return null;

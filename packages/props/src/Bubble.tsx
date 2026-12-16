@@ -1,9 +1,9 @@
 import { Html } from '@react-three/drei';
-import { grownPx } from '@riddle/fx';
+import { grownPx, openCard, type CardBox } from '@riddle/fx';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { hudClearPlace } from './topBar';
+import { hudClearPlace, safeInsets, type Insets } from './topBar';
 
 /** Clear space kept between two speech bubbles on the screen, in CSS pixels. */
 export const BUBBLE_GAP = 6;
@@ -26,6 +26,54 @@ const underAt = new THREE.Vector3();
  */
 export function bubbleUnder(drawn: [number, number], aboveY: number, reach: number, half: number, gap = BUBBLE_GAP): [number, number] {
   return [drawn[0], Math.max(drawn[1], aboveY + reach + gap + half)];
+}
+
+/** Space kept between a bubble kept off the card (`besideCard`) and the card, in CSS pixels. */
+export const CARD_GAP = 8;
+
+/**
+ * Where a bubble kept off the open card (`besideCard`, the "Oh no!" card) goes while the card is up: `at` is its
+ * middle where it would be drawn, `half` half its size, `card` the card's box (null with none open), `screen` the
+ * screen's size and `safe` its safe area (the Dynamic Island's side). A bubble that already keeps `gap` from the card,
+ * or with no card open, stays where it is. Otherwise it goes the least way that keeps it whole, at its own size, on
+ * the screen (`edge` pixels in from the safe area) and `gap` clear of the card: over it, under it, or beside it, its
+ * middle held as near where it was as the screen lets it. Where none of the four has the room, `at` is null: the
+ * bubble is hidden while the card is up, and not left half under it.
+ *
+ * Level 12's fake coin giggles "Hehe! It could just as well be me, lighter!" over the showcase, which the loss's zoom
+ * puts in the middle of the screen, where the "Oh no!" card comes up over it: on an iPhone held sideways (852 by 393),
+ * at the standard text size it lay wholly under the card, and at the largest its two ends stuck out at the card's
+ * sides. At the standard size it now shows over the card; at the largest, where the card leaves no such room, it
+ * steps away while the card is up (the card says the same in words).
+ */
+export function bubbleOffCard(
+  at: [number, number],
+  half: { w: number; h: number },
+  card: CardBox | null,
+  screen: { width: number; height: number },
+  safe: Insets = { left: 0, right: 0, top: 0, bottom: 0 },
+  gap = CARD_GAP,
+  edge = EDGE,
+): { at: [number, number] | null } {
+  const [x, y] = at;
+  if (!card || card.right <= card.left || card.bottom <= card.top) return { at };
+  const meets = x + half.w > card.left - gap && x - half.w < card.right + gap && y + half.h > card.top - gap && y - half.h < card.bottom + gap;
+  if (!meets) return { at };
+  const lo = { x: safe.left + edge + half.w, y: safe.top + edge + half.h };
+  const hi = { x: screen.width - safe.right - edge - half.w, y: screen.height - safe.bottom - edge - half.h };
+  if (lo.x > hi.x || lo.y > hi.y) return { at: null };
+  const hold = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
+  const ways: [number, number][] = [];
+  const over = card.top - gap - half.h;
+  if (over >= lo.y) ways.push([hold(x, lo.x, hi.x), over]);
+  const under = card.bottom + gap + half.h;
+  if (under <= hi.y) ways.push([hold(x, lo.x, hi.x), under]);
+  const left = card.left - gap - half.w;
+  if (left >= lo.x) ways.push([left, hold(y, lo.y, hi.y)]);
+  const right = card.right + gap + half.w;
+  if (right <= hi.x) ways.push([right, hold(y, lo.y, hi.y)]);
+  if (!ways.length) return { at: null };
+  return { at: ways.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)) };
 }
 
 /** Bubbles shown now that keep apart by themselves (those without `spreadRef`). The game draws one scene at a time. */
@@ -176,6 +224,10 @@ function settle() {
  * bar on an iPad at 1024 by 768. At the standard size it stays exactly where it was. `clearOfBars="always"`: at every
  * text size (level 1's bubbles, whose "GRRR!" rises with the wolf's leap and touched the move counter at the standard
  * size on a small iPhone held sideways).
+ *
+ * `besideCard`: while a card is open over the play screen (the "Oh no!" card), the bubble keeps whole and clear of
+ * it, over, under or beside it, or is hidden while the card is up where none of those has the room (bubbleOffCard).
+ * The card's place is taken as it stands once it has sprung in, so the bubble does not follow its spring.
  */
 export function Bubble({
   position,
@@ -185,6 +237,7 @@ export function Bubble({
   stem,
   under,
   clearOfBars = false,
+  besideCard = false,
 }: {
   position: [number, number, number];
   children: ReactNode;
@@ -193,6 +246,7 @@ export function Bubble({
   stem?: ReactNode;
   under?: { position: [number, number, number]; reach: number };
   clearOfBars?: boolean | 'always';
+  besideCard?: boolean;
 }) {
   const bg = tone === 'red' ? '#ef476f' : tone === 'gold' ? '#ffd166' : '#ffffff';
   const fg = tone === 'red' ? '#fff' : '#1f2937';
@@ -200,6 +254,50 @@ export function Bubble({
   const box = useRef<HTMLDivElement>(null);
   const canvas = useThree((st) => st.gl.domElement);
   const offBars = useMemo(() => (clearOfBars ? hudClearPlace(canvas, box, undefined, clearOfBars === 'always') : undefined), [clearOfBars, canvas]);
+  // Whether the bubble was last placed with a card open (`besideCard`), and showing it or hiding it under the card.
+  const placedWithCard = useRef(false);
+  const show = (on: boolean) => {
+    const v = on ? '' : 'hidden';
+    if (box.current && box.current.style.visibility !== v) box.current.style.visibility = v;
+  };
+  // The card is put on the page between two drawings of the scene, which is drawn a frame or two later (on demand):
+  // hidden from the card's arrival until the bubble is next placed with it, so it is never seen half under it.
+  useEffect(() => {
+    if (!besideCard) return;
+    const watch = new MutationObserver(() => {
+      if (!placedWithCard.current && openCard(canvas)) show(false);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [besideCard, canvas]);
+  const place = useMemo(() => {
+    const onScreen = (p: THREE.Vector3, view: { width: number; height: number }): [number, number] => [((p.x + 1) * view.width) / 2, ((1 - p.y) * view.height) / 2];
+    const base = under
+      ? (el: THREE.Object3D, camera: THREE.Camera, view: { width: number; height: number }) => {
+          const drawn = onScreen(bubbleAt.setFromMatrixPosition(el.matrixWorld).project(camera), view);
+          underAt.set(...under.position);
+          el.parent?.localToWorld(underAt);
+          return bubbleUnder(drawn, onScreen(underAt.project(camera), view)[1], under.reach, (box.current?.offsetHeight ?? 0) / 2);
+        }
+      : offBars ?? (besideCard ? (el: THREE.Object3D, camera: THREE.Camera, view: { width: number; height: number }) => onScreen(bubbleAt.setFromMatrixPosition(el.matrixWorld).project(camera), view) : undefined);
+    if (!besideCard || !base) return base;
+    return (el: THREE.Object3D, camera: THREE.Camera, view: { width: number; height: number }): [number, number] => {
+      const at = base(el, camera, view);
+      const card = openCard(canvas);
+      placedWithCard.current = !!card;
+      const b = box.current;
+      if (!card || !b || b.offsetWidth === 0) {
+        show(true);
+        return at;
+      }
+      // Where it is drawn, with the step up it may take to keep off other bubbles (liftApart).
+      const off = bubbleOffCard([at[0], at[1] + self.dy], { w: b.offsetWidth / 2, h: b.offsetHeight / 2 }, card, view, safeInsets());
+      show(!!off.at);
+      return off.at ? [off.at[0], off.at[1] - self.dy] : at;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [under?.position[0], under?.position[1], under?.position[2], under?.reach, offBars, besideCard, canvas, self]);
   useEffect(() => {
     if (spreadRef) return;
     live.add(self);
@@ -236,17 +334,7 @@ export function Bubble({
       center
       zIndexRange={[5, 0]}
       style={{ pointerEvents: 'none' }}
-      calculatePosition={
-        under
-          ? (el, camera, view) => {
-              const onScreen = (p: THREE.Vector3): [number, number] => [((p.x + 1) * view.width) / 2, ((1 - p.y) * view.height) / 2];
-              const drawn = onScreen(bubbleAt.setFromMatrixPosition(el.matrixWorld).project(camera));
-              underAt.set(...under.position);
-              el.parent?.localToWorld(underAt);
-              return bubbleUnder(drawn, onScreen(underAt.project(camera))[1], under.reach, (box.current?.offsetHeight ?? 0) / 2);
-            }
-          : offBars
-      }
+      calculatePosition={place}
     >
       {spreadRef ? (
         <div ref={spreadRef} style={{ position: 'relative', willChange: 'transform' }}>
