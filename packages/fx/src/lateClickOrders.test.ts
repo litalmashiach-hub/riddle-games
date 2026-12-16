@@ -250,3 +250,108 @@ describe('every order of up to four touches and their clicks', () => {
     });
   }
 });
+
+/**
+ * iOS moves a touch's click onto a button near the finger ("touch adjustment"): on iOS 16 and 17 with no number of
+ * its touch. Here a tap on pad A whose click lands on a name label beside the scene ("A>label"), a tap on the label
+ * itself ("label"), which toggles on its click alone as a name label does, and Undo. Same orders as above.
+ */
+type MovedSpot = 'A' | 'A>label' | 'label' | 'undo';
+function playMoved(spots: MovedSpot[], steps: Step[], kind: Kind) {
+  const page = new EventTarget();
+  const guard = new ClickGuard(page);
+  const canvas = new El();
+  const label = new El();
+  const undoButton = new El();
+  const pad = new LiftPress();
+  const counted = { moves: 0, labels: 0, undos: 0 };
+  const idOf = (n: number) => 1000 + n;
+  let underLatest = false;
+  for (const step of steps) {
+    const n = Number(step.slice(1));
+    const spot = spots[n - 1];
+    const id = idOf(n);
+    const onPad = spot === 'A' || spot === 'A>label';
+    const downOn = onPad ? canvas : spot === 'label' ? label : undoButton;
+    if (step[0] === 'd') {
+      dispatch(page, 'pointerdown', downOn, { pointerId: id });
+      if (downOn === canvas) underLatest = onPad;
+      if (onPad) {
+        pad.press({ pointerId: id, clientX: 0, clientY: 0 });
+        guard.watch(pad);
+      }
+    } else if (step[0] === 'u') {
+      if (onPad) {
+        const lift = { target: canvas, pointerId: id, clientX: 0, clientY: 0 };
+        const was = pad.lift(lift);
+        if (was !== 'none') {
+          guard.holdOffClick(lift);
+          if (was === 'tap') counted.moves++;
+        }
+      }
+      dispatch(page, 'pointerup', downOn, { pointerId: id });
+    } else {
+      const pointerId = kind === 'same' ? id : kind === 'one' ? 1 : undefined;
+      const clickOn = spot === 'A>label' ? label : downOn;
+      const { e, reached } = dispatch(page, 'click', clickOn, { pointerId, detail: 1 });
+      if (!reached || e.defaultPrevented) continue;
+      if (clickOn === undoButton) counted.undos++;
+      else if (clickOn === label) counted.labels++;
+      else if (underLatest) counted.moves++;
+    }
+  }
+  return counted;
+}
+
+/**
+ * The two limits of clicks with no number, where the order of events cannot tell a moved click from a tap's own:
+ * the moved click comes after a new press has begun (the wait for it is over), or it lands on a name label that an
+ * earlier tap went down on and got no click of its own for (a long press on the label).
+ */
+function aKnownLimit(spots: MovedSpot[], order: Step[]): boolean {
+  const at = (s: Step) => order.indexOf(s);
+  return spots.some((x, i) => {
+    const n = i + 1;
+    if (x === 'A>label') return at(`c${n}`) >= 0 && at(`d${n + 1}`) >= 0 && at(`c${n}`) > at(`d${n + 1}`);
+    return x === 'label' && at(`c${n}`) < 0;
+  });
+}
+
+describe('every order of up to four touches and their clicks, with a click moved onto a name label', () => {
+  const SPOTS: MovedSpot[] = ['A', 'A>label', 'label', 'undo'];
+  for (const kind of ['same', 'none'] as Kind[]) {
+    it(`toggles the label only for a tap on it, and loses no tap: clicks with ${kind === 'same' ? 'their own number' : 'no number'}`, () => {
+      let cases = 0;
+      let limits = 0;
+      const wrong: string[] = [];
+      for (let touches = 1; touches <= 4; touches++) {
+        const all = SPOTS.length ** touches;
+        for (let s = 0; s < all; s++) {
+          const spots = Array.from({ length: touches }, (_, i) => SPOTS[Math.floor(s / SPOTS.length ** i) % SPOTS.length]);
+          for (let c = 0; c < 2 ** touches; c++) {
+            const came = Array.from({ length: touches }, (_, i) => !!(c & (1 << i)));
+            for (const order of orders(touches, came)) {
+              cases++;
+              const got = playMoved(spots, order, kind);
+              const want = {
+                moves: spots.filter((x) => x === 'A' || x === 'A>label').length,
+                labels: spots.filter((x, i) => x === 'label' && came[i]).length,
+                undos: spots.filter((x, i) => x === 'undo' && came[i]).length,
+              };
+              if (got.moves === want.moves && got.labels === want.labels && got.undos === want.undos) continue;
+              // With no number, a moved click let through onto the label, in one of the two limits, is written down.
+              const limit = kind === 'none' && got.moves === want.moves && got.undos === want.undos && got.labels > want.labels;
+              if (limit && aKnownLimit(spots, order)) limits++;
+              else wrong.push(`${spots.join(',')}: ${order.join(' ')} gave ${JSON.stringify(got)}`);
+            }
+          }
+        }
+      }
+      // Before this change, with no number: 7699 wrong outside the limits (a moved click let through before the
+      // next press), and 28256 in them.
+      expect(wrong.slice(0, 10), `${wrong.length} wrong of ${cases}`).toEqual([]);
+      expect(limits).toBe(kind === 'none' ? 23_217 : 0);
+      expect(cases).toBe(67_336);
+    });
+  }
+});

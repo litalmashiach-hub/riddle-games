@@ -108,6 +108,10 @@ interface Press {
   taken: boolean;
   /** Its own click came, known by its number: whatever comes after it is not that click. */
   clicked: boolean;
+  /** A click with no number came that was taken for its own, by where it landed: it has had its click. */
+  heard: boolean;
+  /** It was cancelled, not lifted: no click of its own comes. */
+  cancelled: boolean;
 }
 
 /**
@@ -115,6 +119,9 @@ interface Press {
  * their own click, if it comes late, is known for theirs and not taken for another touch's. No length of time.
  */
 const UNTAKEN_KEPT = 8;
+
+/** How many presses that no target took, and that had no click yet, are remembered for clicks with no number. */
+const UNHEARD_KEPT = 8;
 
 /**
  * The number of the finger, pen or mouse behind an event, where it has one. A click that no pointer made has none,
@@ -157,9 +164,16 @@ function pointerOf(e: object): number | undefined {
  *   is the late click of an earlier touch, and is held off: while the latest press is still down, after a press
  *   that went down elsewhere (a button of the page), and after a lift that a target took, every one of them until
  *   the next press. A finger or a mouse cannot click without a press first, so none of these is anybody's new tap;
- *   and the scene's event system would hand an earlier touch's click to whatever lay under the latest press. A
- *   click with no number anywhere else on the page (a button, a name label) is never held off: it is somebody's own
- *   press.
+ *   and the scene's event system would hand an earlier touch's click to whatever lay under the latest press.
+ * - A click with no number anywhere else on the page (a button, a name label) that a finger or a mouse made
+ *   (`detail` 1 or more) is the last lift's too, if it comes while that lift's click is owed, before the next
+ *   press: nobody's own click can, since every press is seen here first. iOS 16.4 and 17.5 move a touch's click
+ *   onto a nearby button just as later iOS does: on the iPhone 15 Pro Max on iOS 17.5, the click of a tap that
+ *   picked Grandpa Mo in level 5 landed on Pip's name label 12 points away, with no number, and unpicked Pip.
+ *   But a click that lands on what an earlier press went down on, if no target took that press and it had no
+ *   click yet, is that press's own (a tap on Undo whose click comes late, after a scene tap): clicks come in turn,
+ *   and it gets through. Once a new press has come, or the owed click has come, such a click off the scene is
+ *   never held off: it is somebody's own press.
  * - A click that the browser counted no press for (`detail` 0: Enter or Space, a screen reader's or a
  *   switch's activation, a script's `click()`; a finger's or a mouse's click has 1 or more) is never an
  *   echo, on the scene either, and leaves the wait as it is. Unless it carries the very number of a pointer
@@ -167,11 +181,15 @@ function pointerOf(e: object): number | undefined {
  *
  * What this still stops by mistake: a click on the scene with a press counted (`detail` 1 or more) but no
  * press before it, or a click anywhere that carries the owed pointer's number with no press of it before,
+ * or a click anywhere with no number and a press counted but no press before it, while a click is owed,
  * which only a script makes; and, where clicks carry no number, the late click of a touch on a figure that
  * saw no lift of its own, once a new press has begun. Where clicks carry no number, it still lets through the
  * late click of an earlier touch that comes after a new press slid off the same figure, lifting on open sky; and
  * one that comes out of turn, after the latest press's own click with its number (no browser sends some clicks
- * with a number and some without).
+ * with a number and some without). And where clicks carry no number, a click that iOS moved onto a button beside
+ * the scene still gets through if it comes after a new press has begun, or if it lands on a button that an
+ * earlier press went down on and had no click for (a long press on a name label): the order cannot tell it from
+ * that press's own.
  */
 export class ClickGuard {
   /** The click owed to the last lift taken, until it comes, a new press begins or another lift is taken. */
@@ -185,6 +203,11 @@ export class ClickGuard {
   private readonly untaken = new Set<number>();
   /** The page's latest press, for clicks that carry no number of their touch. */
   private latest: Press | null = null;
+  /**
+   * Earlier presses, oldest first, that no target took and that had no click yet, for clicks that carry no number:
+   * where each went down, so that its own late click, landing there, is not taken for the last lift's.
+   */
+  private readonly unheard: Press[] = [];
   /** Where the last lift was taken: the scene, whose late clicks are held off. */
   private scene: EventTarget | null = null;
   private readonly open = new Set<LiftPress>();
@@ -204,11 +227,18 @@ export class ClickGuard {
         const itsOwn = byNumber || (id !== undefined && owed?.id === id);
         // Nobody's finger: a key, a screen reader or a script pressed. The scene's own click may still come.
         if ((e as UIEvent).detail === 0 && !itsOwn) return;
-        if (itsOwn) {
+        // A click with no number (iOS and Safari before 18.2) that a finger or a mouse made off the scene, while the
+        // last lift's click is owed (no press since), is that lift's: iOS 16 and 17 move it onto a button near the
+        // finger, a name label beside the figure, and give it no number. (On the scene, the order decides, below.)
+        // Unless it lands where an earlier press that no target took went down, and that press had no click yet:
+        // clicks come in turn, so it is that press's own (a tap on Undo whose click came late), and gets through.
+        const heard = id === undefined && this.heardUntaken(e.target);
+        const numberless = id === undefined && owed !== null && !heard && !isOrHolds(e.target, owed.on);
+        if (itsOwn || numberless) {
           // The click of a touch that the next press overtook, or the last lift's own.
           if (byNumber) this.overtaken.delete(id!);
           else this.last = null;
-          if (this.latest?.id === id) this.latest.clicked = true;
+          if (id !== undefined && this.latest?.id === id) this.latest.clicked = true;
         } else if (id !== undefined && this.isUntaken(id)) {
           // The own click of a press that no target took: open sky, or a button of the page. No echo.
           return;
@@ -231,12 +261,18 @@ export class ClickGuard {
         // The press before it, if no target took it: its own click, if it still comes, is known by its number.
         const before = this.latest;
         if (before && !before.taken && !before.clicked && before.id !== undefined && before.id !== id) this.keepUntaken(before.id);
+        // And by where it went down, for a click with no number.
+        if (before && this.mayStillClick(before)) {
+          this.unheard.push(before);
+          if (this.unheard.length > UNHEARD_KEPT) this.unheard.shift();
+        }
         // This pointer presses again: whatever click it was owed is not coming any more.
         if (id !== undefined) {
           this.overtaken.delete(id);
           this.untaken.delete(id);
+          for (let i = this.unheard.length - 1; i >= 0; i--) if (this.unheard[i].id === id) this.unheard.splice(i, 1);
         }
-        this.latest = { id, on: e.target, up: false, taken: false, clicked: false };
+        this.latest = { id, on: e.target, up: false, taken: false, clicked: false, heard: false, cancelled: false };
         // And a second finger beside one that is held: neither is tapping.
         const pressing = (e as PointerEvent).pointerId;
         for (const p of this.open) p.joined(pressing);
@@ -246,7 +282,10 @@ export class ClickGuard {
     // On the way down too, before anything can stop it: the latest press has lifted, so its own click may come.
     const lifted = (e: Event) => {
       const p = this.latest;
-      if (p && p.id === pointerOf(e)) p.up = true;
+      if (p && p.id === pointerOf(e)) {
+        p.up = true;
+        if (e.type === 'pointercancel') p.cancelled = true;
+      }
     };
     win.addEventListener('pointerup', lifted, true);
     win.addEventListener('pointercancel', lifted, true);
@@ -315,6 +354,27 @@ export class ClickGuard {
     const p = this.latest;
     if (!p || p.id !== id || !p.up || p.taken || p.clicked) return false;
     p.clicked = true;
+    return true;
+  }
+
+  /** A press that no target took and that had no click yet: its own click may still come. */
+  private mayStillClick(p: Press): boolean {
+    return !p.taken && !p.clicked && !p.heard && !p.cancelled;
+  }
+
+  /**
+   * For a click with no number that a finger or a mouse made: whether it is the own click of a press that no target
+   * took and that had no click yet, told by where it lands, on what that press went down on: the oldest such.
+   * That press's click is then spent. Those before it are kept: the click may still be an earlier touch's, moved.
+   */
+  private heardUntaken(target: EventTarget | null): boolean {
+    const waiting = [...this.unheard];
+    const p = this.latest;
+    if (p && p.up && this.mayStillClick(p)) waiting.push(p);
+    const at = waiting.findIndex((q) => isOrHolds(q.on, target));
+    if (at < 0) return false;
+    waiting[at].heard = true;
+    if (at < this.unheard.length) this.unheard.splice(at, 1);
     return true;
   }
 

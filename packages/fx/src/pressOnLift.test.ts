@@ -263,11 +263,41 @@ describe('ClickGuard', () => {
     const other = new El(page);
     const lift = { target: play, pointerId: 7, timeStamp: 1000 };
     g.holdOffClick(lift);
-    // Another pointer's click, or one with no number, is somebody's own press.
+    // Another pointer's click is somebody's own press.
     expect(label.click({ at: 1010, pointerId: 8 })).toEqual(GOT_THROUGH);
     expect(other.click({ at: 1020, pointerId: 8 })).toEqual(GOT_THROUGH);
+    // So is one with no number once a new press has come, on what it went down on: the owed click is then set aside.
+    send(page, 'pointerdown', 1025, 9, label);
+    send(page, 'pointerup', 1028, 9, label);
     expect(label.click({ at: 1030 })).toEqual(GOT_THROUGH);
+    send(page, 'pointerdown', 1035, 10, other);
+    send(page, 'pointerup', 1038, 10, other);
     expect(other.click({ at: 1040 })).toEqual(GOT_THROUGH);
+  });
+
+  // The iPhone 15 Pro Max on iOS 17.5 (the launch version's play on the oldest iOS versions): after Undo on the loss
+  // card of level 5, Pip picked on the far side, then a touch on Grandpa Mo, down and up on the canvas, which the
+  // lift took and which picked him. 48 ms later the touch's click came on Pip's name label 12 points away, with no
+  // pointer number (iOS 16 and 17 give a click none) and `detail` 1, and the label unpicked Pip.
+  it('stops a numberless click that an older iOS moved onto a button beside the scene, before the next press', () => {
+    const { page, canvas, touch } = scene();
+    const pipLabel = new El(page);
+    const lift = touch(1220420873, 65323, 66);
+    expect(pipLabel.click({ at: lift + 48 }), 'the moved click, with no number').toEqual(HELD_OFF);
+    // The touch's click is spent; a numberless click on the scene before the next press is still nobody's new tap.
+    expect(canvas.click({ at: lift + 60 })).toEqual(HELD_OFF);
+    // A tap on the label itself, with its own press first, gets through with its numberless click.
+    send(page, 'pointerdown', lift + 900, 1220420874, pipLabel);
+    send(page, 'pointerup', lift + 960, 1220420874, pipLabel);
+    expect(pipLabel.click({ at: lift + 980 }), 'a tap on the label, its own').toEqual(GOT_THROUGH);
+    // A key or VoiceOver on the label right after a scene touch: no press counted, so not the touch's.
+    touch(1220420875, lift + 2000);
+    expect(pipLabel.click({ at: lift + 2050, detail: 0 })).toEqual(GOT_THROUGH);
+    expect(canvas.click({ at: lift + 2100 }), 'and the scene touch still owes its own click').toEqual(HELD_OFF);
+    // And once a new press has come, a numberless click off the scene is that press's own.
+    send(page, 'pointerdown', lift + 3000, 1220420876, pipLabel);
+    send(page, 'pointerup', lift + 3060, 1220420876, pipLabel);
+    expect(pipLabel.click({ at: lift + 3080 }), 'after a new press').toEqual(GOT_THROUGH);
   });
 
   // The iPhone 17 Pro Max play of level 5 (the touch log of the launch version): Pip picked on the far side, then
