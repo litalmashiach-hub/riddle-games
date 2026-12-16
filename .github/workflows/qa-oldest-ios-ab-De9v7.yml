@@ -1,6 +1,8 @@
-name: QA launch version on iOS 16.4 and 17.5 iPhones (test only)
+name: QA A/B, level 5 moved click on iOS 16.4 and 17.5 (test only)
 
-# TEST ONLY, never for merging. Branch test/oldest-ios-launch-De9v7: the launch head 8ce25a9 (#204's head) with only
+# TEST ONLY, never for merging. A/B replay: the app built twice, "launch" with packages/fx/src/pressOnLift.ts as at
+# 8ce25a9, "fix" with pull request #343's guard change; level 5's loss round (a tap after Undo) replayed on each.
+# Otherwise as test/oldest-ios-launch-De9v7: the launch head 8ce25a9 (#204's head) with only
 # the iPhone play kit of test/ios26-launch-JzjaS-b added (e2e/app, the read-only test hook in appShell.ts, the web
 # view made inspectable for the test build, one tap helper in a level-5 test player). No game code changed.
 # The app is built once for the simulator as #206's store build makes it (macos-26, Xcode 26.6 pinned, Release,
@@ -11,20 +13,20 @@ name: QA launch version on iOS 16.4 and 17.5 iPhones (test only)
 
 on:
   push:
-    branches: ['test/oldest-ios-launch-De9v7']
+    branches: ['test/oldest-ios-ab-De9v7']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-oldest-ios-${{ github.ref }}
+  group: qa-oldest-ios-ab-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   OUT_BRANCH: ${{ github.ref_name }}-out
   XCODE_VERSION: "26.6"
-  PLAN_FILE: e2e/app/oldest-ios-plan.json
+  PLAN_FILE: e2e/app/oldest-ios-ab-plan.json
 
 jobs:
   plan:
@@ -39,28 +41,24 @@ jobs:
           echo "matrix=$(jq -c '.' "$PLAN_FILE")" >> "$GITHUB_OUTPUT"
           cat "$PLAN_FILE"
 
-  survey-macos-15:
-    # What simulator systems and Xcodes GitHub's macos-15 image carries (macos-26's are listed by each play job).
-    runs-on: macos-15
-    timeout-minutes: 10
-    continue-on-error: true
-    steps:
-      - run: |
-          sw_vers; ls -d /Applications/Xcode* || true; xcodebuild -version
-          xcrun simctl list runtimes
-          which xcodes && xcodes runtimes 2>&1 | grep -E "iOS 1[67]" | head -n 30 || true
-
   build:
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      matrix:
+        app: [launch, fix]
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 10
-      - name: Which commit, and the game's tree
-        run: git log -5 --format='%H tree %T %s'
+      - name: Which commit, and which guard
+        run: |
+          git log -5 --format='%H tree %T %s'
+          if [ "${{ matrix.app }}" = "launch" ]; then git checkout 8ce25a9e2c06f1f0165b53d8290815877269e1a1 -- packages/fx/src/pressOnLift.ts; fi
+          git diff --stat 8ce25a9e2c06f1f0165b53d8290815877269e1a1 -- apps packages levels
+          grep -c "numberless" packages/fx/src/pressOnLift.ts || true
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -93,7 +91,7 @@ jobs:
           tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
       - uses: actions/upload-artifact@v4
         with:
-          name: app
+          name: app-${{ matrix.app }}
           path: app.tgz
 
   play:
@@ -103,7 +101,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
@@ -153,7 +151,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v4
         with:
-          name: app
+          name: app-${{ matrix.app }}
       - name: Play in the simulator
         timeout-minutes: 190
         run: e2e/app/ipad-job.sh
