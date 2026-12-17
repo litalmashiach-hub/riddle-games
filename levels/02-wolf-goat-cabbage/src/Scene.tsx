@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, useChangedAt, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Wolf, groundHeight, toon, type Mood, useRefusal, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -19,6 +19,12 @@ const CROSS_MS = 1900;
 const DOCK_MS = 250;
 const HOP_MS = 520;
 export const MOVE_MS = CROSS_MS + DOCK_MS + HOP_MS;
+/**
+ * How much sooner than DOCK_MS the passenger steps out. Their ride and hop keep to the move's own clock (`startedAt`),
+ * so they are over this long before the game takes taps again: the last of the hop is drawn in the first frame after
+ * it ends, and that frame must come before then.
+ */
+const SPARE_MS = 100;
 const LUNGE_MS = 450;
 
 /**
@@ -148,7 +154,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const boatSegs: PathSegment[] = forward
     ? [{ to: [boatX(state.farmer), 0, 0], durationMs: CROSS_MS, height: 0, onStart: sfx.row }]
     : [{ to: [boatX(state.farmer), 0, 0], durationMs: 400, height: 0 }];
-  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false });
+  // Kept to the clock from the move itself, as its passenger is (see the actor): one long frame on a phone can't make
+  // the crossing outlast the move's busy time, nor leave the passenger out of step with the boat they sit in.
+  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) });
 
   const nope = useRefusal();
   const seatTaps = useSeatTaps<Item>();
@@ -355,7 +363,7 @@ function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey
       const from = previous[kind];
       return [
         // Sit in the boat for the whole crossing, then step out once it has docked.
-        { to: seat(state.farmer, from), follow: boat, offset: [sign(from) * 0.72, 0.05, 0], durationMs: CROSS_MS + DOCK_MS },
+        { to: seat(state.farmer, from), follow: boat, offset: [sign(from) * 0.72, 0.05, 0], durationMs: CROSS_MS + DOCK_MS - SPARE_MS },
         { to: slot(kind, side), durationMs: HOP_MS, height: kind === 'cabbage' ? 0.6 : 0.9, onStart: sfx.hop },
       ];
     }
@@ -369,7 +377,11 @@ function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, dangerKey, stage]);
 
-  usePath(ref, segs, `${animKey}|${dangerKey}|${stage}`, { face: true });
+  // A passenger's ride and hop off keep to the move's own clock, as the boat does: the hop is over before the game
+  // takes taps again, however late a frame was drawn. Counted from the frame the ride ended in, as before, one frame
+  // of half a second during a crossing left the passenger hopping off for that long after taps were back.
+  const changedAt = useChangedAt(`${animKey}|${dangerKey}|${stage}`);
+  usePath(ref, segs, `${animKey}|${dangerKey}|${stage}`, { face: true, startedAt: rode ? changedAt : undefined });
 
   // Face the river when standing on a bank; the eater turns toward its prey.
   const facing = useRef<THREE.Group>(null);
