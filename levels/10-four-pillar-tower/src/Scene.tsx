@@ -1,7 +1,7 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html, useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Burst, Clickable, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { Burst, Clickable, Shake, ambientDt, sfx, useChangedAt, useHeldTap, usePath, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
 import { Bubble, HintNamed, HintRing, toon, useHudClear } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -466,7 +466,13 @@ function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, rese
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  usePath(ref, segs, key, { face: false });
+  // Kept to the clock from the change itself, as level 6's paths are: the path counts from the drawing that brought
+  // the change, and each leg starts when the one before was due to end. So one long frame mid-move (a shader compiled,
+  // memory freed, the app back from the background) costs no more than that frame, and the cog is down when the
+  // move's busy time is over. Counted from the frame each leg ended in, as before, a frame of 650 ms left the cog
+  // gliding for up to half a second after the game took taps again, and at 30 frames a second each leg ended a frame
+  // late.
+  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key) });
 
   const speed = useRef(0);
   useFrame(({ clock }, dt) => {
