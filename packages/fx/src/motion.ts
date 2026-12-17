@@ -146,13 +146,18 @@ export function usePath(
 }
 
 /**
- * When a key that has just changed counts from (useChangedAt). `lastChange` is when it last changed (null: never, this
- * is the first drawing), `movedAt` the session's stamp of its own last change (SceneProps.movedAt), `now` the clock in
- * the drawing that brings the change. If the session has changed since the key last did, that change is what changed
- * the key, and it counts from when the session made it (never from a moment still to come); otherwise from now.
+ * When a key that has just changed counts from (useChangedAt). `seen` is the session's stamp as it stood when the key
+ * last changed (undefined: never, this is the first drawing), `movedAt` the stamp now (SceneProps.movedAt), `now` the
+ * clock in the drawing that brings the change. If the stamp has moved on since the key last changed, the session has
+ * made a change since, and that change is what changed the key: it counts from when the session made it (never from a
+ * moment still to come). Otherwise (a pick) it counts from now.
+ *
+ * The stamp is compared, not the time of the key's last change: a scene can draw a change of its own (a pick let go as
+ * the move is made) after the session has made the move but before it draws the move, and that drawing is later than
+ * the stamp.
  */
-export function changedAtFor(lastChange: number | null, movedAt: number | undefined, now: number): number {
-  if (lastChange == null || movedAt == null || !(movedAt > lastChange)) return now;
+export function changedAtFor(seen: number | undefined, movedAt: number | undefined, now: number): number {
+  if (seen == null || movedAt == null || movedAt === seen) return now;
   return Math.min(movedAt, now);
 }
 
@@ -167,11 +172,14 @@ export function changedAtFor(lastChange: number | null, movedAt: number | undefi
  * With `movedAt` (the scene's SceneProps.movedAt), a change that the session made counts from when the session made
  * it, as the lock does. Give it only for a key that every move, Undo, Redo and Restart changes (one with the move count
  * and the restart count in it), or that nothing else changes: a change of the key by anything else (a pick) counts
- * from its own drawing, as long as the session has not changed since the key last changed.
+ * from its own drawing, as long as the session has made no change since the key last changed.
  */
 export function useChangedAt(key: string, movedAt?: number): number {
-  const at = useRef<{ key: string; t: number } | null>(null);
-  if (at.current?.key !== key) at.current = { key, t: changedAtFor(at.current?.t ?? null, movedAt, performance.now()) };
+  const at = useRef<{ key: string; t: number; seen: number | undefined } | null>(null);
+  if (at.current?.key !== key) {
+    const now = performance.now();
+    at.current = { key, t: at.current ? changedAtFor(at.current.seen, movedAt, now) : now, seen: movedAt };
+  }
   return at.current.t;
 }
 
