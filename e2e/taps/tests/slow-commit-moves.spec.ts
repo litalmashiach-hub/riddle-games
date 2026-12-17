@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import { LEVELS } from '../../levels';
 import { expect, passRulesCard, seedProgress, test, waitForSession } from '../../tests/fixtures';
 import { READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Target, type Vec3 } from '../harness';
+import { PLAYERS } from '../players';
+import type { Animal as FarmAnimal, Move as FarmMove, State as FarmState } from '../../../levels/01-wolf-two-sheep/src/rules';
 import { slot } from '../../../levels/05-bridge-and-torch/src/layout';
 import { EXPLORERS, MINUTES, NAMES, type Explorer, type Move as BridgeMove, type State as BridgeState } from '../../../levels/05-bridge-and-torch/src/rules';
 import { target as landingPad, type Move as FrogMove, type State as FrogState } from '../../../levels/13-leapfrog-lagoon/src/rules';
@@ -9,7 +11,7 @@ import { JAM as JAM_18, type Jam, type Move as LogMove, type State as LogState }
 import { jam as JAM_27 } from '../../../levels/27-timber-tangle/src/rules';
 
 /**
- * Levels 5, 13, 18, 23 and 27: one slow frame right after the scene has drawn a move, then a real tap on the piece
+ * Levels 5, 13, 18, 23 and 27 (and level 1, below): one slow frame right after the scene has drawn a move, then a real tap on the piece
  * that has just moved, the moment the game takes taps again. Real touches on the 3D scene (docs/real-tap-tests.md),
  * judged by where everything that listens was when the finger came down and by what the tap picked, never by how long
  * anything took.
@@ -28,6 +30,14 @@ import { jam as JAM_27 } from '../../../levels/27-timber-tangle/src/rules';
  * again with the page held for a while inside the scene's drawing of it (after the drawing, before its effects run),
  * and the moment the game takes taps again a real tap goes to the moved piece's place. The touch counts only if it came
  * after the lock lifted and the hold came about, and the move is tried again if not.
+ *
+ * Level 1: its passenger's ride and the boat already counted from the drawing that brought the move, so a hold after
+ * that drawing did it no harm. But the 3D scene is drawn in a task of its own, after the page, and a hold before that
+ * drawing put the whole ride that much later all the same: with 0.1 s to spare, the passenger was still on the boat's
+ * edge, about to hop off, when the game took taps again, and a tap where it stops met nothing. Its case makes the move
+ * as a person does, a tap on the animal and one on the Row button, and holds the page in the first drawing of the 3D
+ * scene after the move is made: the one that takes the animal out of the boat's seat, before the move is drawn. The
+ * ride now counts from the move itself (SceneProps.movedAt), as the lock does.
  */
 
 /** A try where the hold or the touch after the lock did not come about tells nothing: try again, at most so often. */
@@ -46,13 +56,15 @@ const NO_DRAWING = () => {
 
 /**
  * After READ_SCENE: when `__holdNextDrawing` is set, the next commit of the 3D scene (React's, the one that draws the
- * move just made) holds the page that long, after the scene has rendered and before its effects run.
+ * move just made) holds the page that long, after the scene has rendered and before its effects run. When
+ * `__holdOnMove` is set, the next move made arms `__holdNextDrawing` (the store watch in the test sets it up).
  */
 const HOLD_IN_DRAWING = () => {
   const w = window as any;
   const hook = w.__REACT_DEVTOOLS_GLOBAL_HOOK__;
   const prev = hook.onCommitFiberRoot.bind(hook);
   w.__holdNextDrawing = 0;
+  w.__holdOnMove = 0;
   w.__held = false;
   hook.onCommitFiberRoot = (id: number, root: any) => {
     prev(id, root);
@@ -70,6 +82,12 @@ interface Case {
   id: string;
   /** How long the page is held: shorter than the move, so the lock lifts after the hold, not during it. */
   holdMs: number;
+  /**
+   * Makes the move by real taps, as a person does, in place of the debug hook; the page is then held in the first
+   * drawing of the 3D scene after the move is made, whatever that drawing brings. Left out, the move goes through the
+   * debug hook, and the page is held in the drawing of the move itself.
+   */
+  move?(taps: Taps, move: any, state: any, index: number): Promise<unknown>;
   /**
    * The solution's move to check, by its index: one whose piece a tap can reach once it stops. `after[i]` lists the
    * moves allowed after move `i`.
@@ -184,7 +202,37 @@ const bridge: Case = {
   },
 };
 
-const CASES: Case[] = [bridge, frogs('leapfrog-lagoon'), logs('log-jam', JAM_18), frogs('frog-parade'), logs('timber-tangle', JAM_27)];
+// ---- Level 1: the wolf and the two sheep ----
+/** Where each animal stands on the right bank (mirrored on the left), as in the level's scene and tap player. */
+const FARM_SLOTS: Record<FarmAnimal, { x: number; z: number }> = { wolf: { x: 4.1, z: -0.3 }, sheepA: { x: 3.9, z: 1.4 }, sheepB: { x: 5.0, z: 0.8 } };
+const farmRow = (page: Page) => page.getByRole('button', { name: /Row across|Row back/ });
+const farm: Case = {
+  id: 'wolf-two-sheep',
+  holdMs: 650,
+  move: (taps, m, state, i) => PLAYERS['wolf-two-sheep'].move(taps, m, state, i),
+  // The first crossing with a passenger: once it lands, the farmer is on its bank, so a tap on it puts it back in the boat.
+  pick: (moves: FarmMove[]) => moves.findIndex((m, i) => m.passenger != null && i + 1 < moves.length),
+  figure: (taps, moves: FarmMove[], states: FarmState[], i) => {
+    const a = moves[i].passenger!;
+    const s = FARM_SLOTS[a];
+    return taps.targetNear([(states[i + 1][a] === 'L' ? -1 : 1) * s.x, 0, s.z], { handler: 'onClick', within: 1.2 });
+  },
+  // A tap on the animal seats it: the Row button then says it rows "with wolf" (or "with sheep"), and no move is made.
+  picked: async (taps, moves: FarmMove[], _states, i) => {
+    const want = moves[i].passenger === 'wolf' ? 'with wolf' : 'with sheep';
+    const seated = await farmRow(taps.page)
+      .filter({ hasText: want })
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
+    if (moved) return { ok: false, what: 'the tap made a move (the boat rowed)' };
+    const reads = ((await farmRow(taps.page).textContent().catch(() => null)) ?? '').trim();
+    return { ok: seated, what: seated ? `seated: the Row button reads "${reads}"` : `the tap seated nothing: the Row button reads "${reads}"` };
+  },
+};
+
+const CASES: Case[] = [farm, bridge, frogs('leapfrog-lagoon'), logs('log-jam', JAM_18), frogs('frog-parade'), logs('timber-tangle', JAM_27)];
 
 /** Waits until nothing that listens has moved for `quietMs`. */
 async function waitStill(taps: Taps, quietMs = 600) {
@@ -222,6 +270,19 @@ for (const c of CASES) {
       w.__touches = [];
       document.addEventListener('pointerdown', () => w.__touches.push({ busy: w.__riddle.getState().busy, at: w.__taps.targets().map((t: any) => ({ uuid: t.uuid, world: t.world })) }), true);
     });
+    // A move made by taps arms the hold the moment it is made: the next drawing of the 3D scene holds the page.
+    await page.evaluate(() => {
+      const w = window as any;
+      const store = w.__riddle;
+      let busy = store.getState().busy;
+      store.subscribe((s: any) => {
+        if (s.busy && !busy && w.__holdOnMove) {
+          w.__holdNextDrawing = w.__holdOnMove;
+          w.__holdOnMove = 0;
+        }
+        busy = s.busy;
+      });
+    });
     const taps = new Taps(page, level, page.viewportSize()!);
 
     const moves = level.moves as any[];
@@ -252,16 +313,30 @@ for (const c of CASES) {
       await page.evaluate(() => window.__riddle!.getState().undo());
       await waitIdle(page);
       await waitStill(taps);
-      await page.evaluate(
-        ([m, hold]) => {
+      if (c.move) {
+        await page.evaluate((hold) => {
           const w = window as any;
-          w.__touches = [];
           w.__held = false;
-          w.__holdNextDrawing = hold;
-          w.__riddle.getState().play(m);
-        },
-        [moves[index], c.holdMs] as const,
-      );
+          w.__holdOnMove = hold;
+        }, c.holdMs);
+        await c.move(taps, moves[index], states[index], index);
+        expect(await page.evaluate(() => window.__riddle!.getState().moves.length), 'the taps made the move').toBe(index + 1);
+        // The move's own touches are not the one that is judged.
+        await page.evaluate(() => {
+          (window as any).__touches = [];
+        });
+      } else {
+        await page.evaluate(
+          ([m, hold]) => {
+            const w = window as any;
+            w.__touches = [];
+            w.__held = false;
+            w.__holdNextDrawing = hold;
+            w.__riddle.getState().play(m);
+          },
+          [moves[index], c.holdMs] as const,
+        );
+      }
       await page.waitForFunction(() => !window.__riddle!.getState().busy, undefined, { polling: 5, timeout: 30_000 });
       await page.touchscreen.tap(aim.x, aim.y);
       const verdict = await c.picked(taps, moves, states, index, after, aim);

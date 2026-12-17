@@ -98,7 +98,7 @@ export const GUIDE: FirstPlayGuide<State, Move> = {
   learned: (move, before) => atStart(before) && move.passenger === 'wolf',
 };
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, onPick }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt, onPick }: SceneProps<State, Move>) {
   /** The animal the player has put in the boat but not rowed yet (UI only, not a move). */
   const [loaded, setLoaded] = useState<Animal | null>(null);
   // The shell's first-play guide follows what is in the boat.
@@ -170,8 +170,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     ? [{ to: [boatX(state.farmer), 0, 0], durationMs: CROSS_MS, height: 0, onStart: sfx.row }]
     : [{ to: [boatX(state.farmer), 0, 0], durationMs: 400, height: 0 }];
   // Kept to the clock from the move itself, as its passenger is (see the actor): one long frame on a phone can't make
-  // the crossing outlast the move's busy time, nor leave the passenger out of step with the boat they sit in.
-  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) });
+  // the crossing outlast the move's busy time, nor leave the passenger out of step with the boat they sit in. Counted
+  // from when the session made the move (`movedAt`), not from the drawing that brings it, which can come a slow task
+  // later.
+  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`, movedAt) });
 
   const nope = useRefusal();
   const seatTaps = useSeatTaps<Animal>();
@@ -261,6 +263,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           forward={forward}
           loaded={loaded === a}
           animKey={animKey}
+          moveKey={`${moveCount}|${resetCount}`}
+          movedAt={movedAt}
           danger={danger}
           fail={fail}
           gagWords={gagWords}
@@ -311,6 +315,10 @@ interface ActorProps {
   forward: boolean;
   loaded: boolean;
   animKey: string;
+  /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
+  moveKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   danger: Side | null;
   fail: FailPhase | null;
   /** The gag's own words are up: the wolf's "*burp*" goes when the "Oh no!" card comes. */
@@ -322,7 +330,7 @@ interface ActorProps {
   onClick(tap: SceneTap): void;
 }
 
-function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
+function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, moveKey, movedAt, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state[kind];
   const rode = forward && lastMove?.passenger === kind && previous != null;
@@ -362,7 +370,12 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
   // A passenger's ride and hop off keep to the move's own clock, as the boat does: the hop is over before the game
   // takes taps again, however late a frame was drawn. Counted from the frame the ride ended in, as before, one frame
   // of half a second during a crossing left the passenger hopping off for that long after taps were back.
-  const changedAt = useChangedAt(`${animKey}|${danger}|${fail}`);
+  // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: on a tap on Row
+  // the scene first draws the emptied seat, and the move only in a later task of its own, so one slow task between the
+  // two put the whole ride that much later, and with SPARE_MS to spare the passenger was still on the boat's edge, about
+  // to hop off, when the game took taps again. The key leaves out the seat (`loaded`, in `animKey`): emptying it is no
+  // move, and useChangedAt counts the move from `movedAt` only if the key last changed before the move was made.
+  const changedAt = useChangedAt(`${moveKey}|${danger}|${fail}`, movedAt);
   usePath(ref, segs, `${animKey}|${danger}|${fail}`, { face: true, startedAt: rode ? changedAt : undefined });
 
   // Face the river when standing on a bank.
