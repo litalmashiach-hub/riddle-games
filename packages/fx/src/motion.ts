@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
 export type Vec3 = [number, number, number];
@@ -123,7 +123,7 @@ export function usePath(
   segsRef.current = segments;
   const first = useRef(true);
 
-  useEffect(() => {
+  const start = () => {
     const obj = ref.current;
     const segs = segsRef.current;
     if (!obj || segs.length === 0) return;
@@ -134,6 +134,17 @@ export function usePath(
     }
     const at = startedAt.current;
     run.current = { segs, start: at ?? performance.now(), from: obj.position.clone(), index: 0, started: false, clocked: at != null };
+  };
+  // A path kept to the clock starts in the commit of the drawing that brought the change (a layout effect), so no frame
+  // is drawn with the change made and the path not yet started. A drawing that is not a touch's own is followed by its
+  // passive effects a task later, and a frame drawn in between showed a stone that the game had already slid, still in
+  // its old place, with taps open again. A path not kept to the clock starts in a passive effect, as it always has.
+  useLayoutEffect(() => {
+    if (startedAt.current != null) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  useEffect(() => {
+    if (startedAt.current == null) start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
