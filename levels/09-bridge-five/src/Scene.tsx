@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, Shake, easeInOut, COMPACT_FROM, fadedOpacity, grownPx, sfx, textGrowth, useSettings, useTextGrowth, tapPadRaycast, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, Shake, easeInOut, COMPACT_FROM, fadedOpacity, grownPx, sfx, textGrowth, useChangedAt, useSettings, useTextGrowth, tapPadRaycast, type Vec3 } from '@riddle/fx';
 import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HINT_LABEL_STYLE, HintRing, hudReader, hintToastBox, pinAboveButtons, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -129,6 +129,14 @@ const legEnd = (l: Leg): Vec3 => (l.at ? l.at(1) : l.to!);
 function useLegs(ref: RefObject<THREE.Object3D | null>, legs: Leg[], key: string, motion?: RefObject<MotionInfo & { vx: number; vz: number }>) {
   const legsRef = useRef(legs);
   legsRef.current = legs;
+  // Kept to the clock from the change itself, as usePath's `startedAt` keeps level 6's and level 10's paths: the legs
+  // count from the drawing that brought the change, and each starts when the one before was due to end. So one long
+  // frame mid-crossing (a shader compiled, memory freed, the app back from the background) costs no more than that
+  // frame, and the walkers are off the bridge when the move's busy time is over. Counted from the frame each leg ended
+  // in, they walked on that much later than the game took taps again.
+  const changedAt = useChangedAt(key);
+  const startedAt = useRef(changedAt);
+  startedAt.current = changedAt;
   const run = useRef<{ legs: Leg[]; start: number; from: THREE.Vector3; i: number; started: boolean } | null>(null);
   const first = useRef(true);
   const last = useRef(new THREE.Vector3());
@@ -144,7 +152,7 @@ function useLegs(ref: RefObject<THREE.Object3D | null>, legs: Leg[], key: string
       last.current.copy(o.position);
       return;
     }
-    run.current = { legs: ls, start: performance.now(), from: o.position.clone(), i: 0, started: false };
+    run.current = { legs: ls, start: startedAt.current, from: o.position.clone(), i: 0, started: false };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -170,7 +178,7 @@ function useLegs(ref: RefObject<THREE.Object3D | null>, legs: Leg[], key: string
         }
         if (t >= 1) {
           r.from = o.position.clone();
-          r.start = performance.now();
+          r.start = Math.min(performance.now(), r.start + (leg.delayMs ?? 0) + Math.max(leg.durationMs, 1));
           r.i += 1;
           r.started = false;
         }

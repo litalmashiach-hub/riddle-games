@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, ambientDt, sfx, useChangedAt, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
@@ -418,7 +418,12 @@ function Disc({ size, state, lastMove, forward, selected, animKey, bonk, face, p
     return [{ to: rest, durationMs: 260 }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, selected, bouncer ? bonkAt : 0]);
-  usePath(ref, segs, `${animKey}|${selected}|${bouncer ? bonkAt : 0}`, { face: false });
+  // Kept to the clock from the change itself, as level 6's and level 10's paths are: each leg starts when the one before
+  // was due to end, so one long frame mid-move (a shader compiled, memory freed, the app back from the background)
+  // costs no more than that frame, and the disc is down when the move's busy time is over. Counted from the frame each
+  // leg ended in, it landed that much later than the game took taps again.
+  const pathKey = `${animKey}|${selected}|${bouncer ? bonkAt : 0}`;
+  usePath(ref, segs, pathKey, { face: false, startedAt: useChangedAt(pathKey) });
 
   const inlay = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: new THREE.Color('#ffb347'), emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.3, flatShading: true }),
