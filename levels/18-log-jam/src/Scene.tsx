@@ -1,7 +1,7 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useChangedAt, useHeldTap, usePath, usePhases, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
 import { HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal, useHudClear } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -482,7 +482,11 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
     return [{ to: won ? RAFT_HOME : target, durationMs: forward ? 10 : 260 }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, won]);
-  usePath(groupRef, segs, `${animKey}|${won}`, { face: false });
+  // The slide counts from when the move was made, read in the drawing that brought it, as the game's lock does. Counted
+  // from the effect, one slow frame between that drawing and the effect (a phone can hold one for half a second) put the
+  // whole slide that much later, and the log was still sliding when the game took taps again.
+  const pathKey = `${animKey}|${won}`;
+  usePath(groupRef, segs, pathKey, { face: false, startedAt: useChangedAt(pathKey) });
 
   useFrame(({ clock }) => {
     const g = inner.current;
@@ -535,13 +539,15 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
 
 function FrogRider({ index, moveCount, lastMove, forward }: { index: number; moveCount: number; lastMove: Move | null; forward: boolean }) {
   const [at, setAt] = useState(-1e9);
+  // The frog cheers as its log stops: SLIDE_MS after the move was made, on the same clock as the slide.
+  const movedAt = useChangedAt(String(moveCount));
   useEffect(() => {
     if (!forward || lastMove?.piece !== index) return;
     const t = setTimeout(() => {
       setAt(performance.now());
       pond.croak();
       pond.croak(0.25);
-    }, SLIDE_MS);
+    }, Math.max(0, SLIDE_MS - (performance.now() - movedAt)));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveCount]);

@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { useFrame } from '@react-three/fiber';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, reducedMotion, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, reducedMotion, sfx, useChangedAt, usePath, usePhases, useFaceYaw, tapPadRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, PlaceLabels } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -223,13 +223,18 @@ function FrogActor({ team, rank, seed, state, previous, lastMove, forward, animK
   }, [animKey]);
 
   const root = useRef<THREE.Group>(null);
-  usePath(root, segs, animKey, { face: false });
+  // When this move was made, read in the drawing that brought it: the hop or leap counts from then, as the game's lock
+  // does, however late the scene's effects run after that drawing. Counted from the effect, one slow frame between the
+  // two (a phone can hold one for half a second) put the whole leap that much later, and the frog was still in the air
+  // when the game took taps again.
+  const movedAt = useChangedAt(animKey);
+  usePath(root, segs, animKey, { face: false, startedAt: movedAt });
 
   // Remember when this frog's own hop or duck started, for squash, stretch and flips.
   const hop = useRef({ start: -1, dur: 1, leap: false, duck: -1 });
   useEffect(() => {
-    if (moved) hop.current = { ...hop.current, start: performance.now(), dur: leap ? LEAP_MS : HOP_MS, leap };
-    if (jumpedOver) hop.current = { ...hop.current, duck: performance.now() };
+    if (moved) hop.current = { ...hop.current, start: movedAt, dur: leap ? LEAP_MS : HOP_MS, leap };
+    if (jumpedOver) hop.current = { ...hop.current, duck: movedAt };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey]);
 
