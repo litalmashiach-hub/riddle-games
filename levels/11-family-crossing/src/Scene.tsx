@@ -289,7 +289,7 @@ function hintPeople(hint: Move | null, loaded: Person[]): Person[] {
   return out;
 }
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   /** People the player has put on the raft but not sent yet (UI only). */
   const [loaded, setLoaded] = useState<Person[]>([]);
   const [warning, setWarning] = useState<string | null>(null);
@@ -393,7 +393,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     ? [{ to: [raftX(state.raft), 0, 0], durationMs: CROSS_MS - BOARD_MS, delayMs: BOARD_MS, height: 0, onStart: sfx.row }]
     : [{ to: [raftX(state.raft), 0, 0], durationMs: 400, height: 0 }];
   const raftKey = `${moveCount}|${resetCount}`;
-  usePath(raft, raftSegs, raftKey, { face: false, startedAt: useChangedAt(raftKey) });
+  // Counted from when the session made the move (`movedAt`), as its riders are (see Actor), not from the drawing that
+  // brings it, which can come a slow task later.
+  usePath(raft, raftSegs, raftKey, { face: false, startedAt: useChangedAt(raftKey, movedAt) });
 
   const seatTaps = useSeatTaps<Person>();
   const toggle = (p: Person, tap?: SceneTap) => {
@@ -516,6 +518,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           seatIndex={loaded.indexOf(p)}
           resetCount={resetCount}
           moveCount={moveCount}
+          movedAt={movedAt}
           problem={problem}
           fail={fail}
           won={won}
@@ -556,6 +559,8 @@ interface ActorProps {
   seatIndex: number;
   resetCount: number;
   moveCount: number;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   problem: ReturnType<typeof trouble>;
   fail: FailPhase | null;
   won: boolean;
@@ -570,7 +575,7 @@ interface ActorProps {
   register(o: THREE.Object3D | null): void;
 }
 
-function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, resetCount, moveCount, problem, fail, won, busy, disabled, showLabel, hinted, onClick, spread, taps, register }: ActorProps) {
+function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, resetCount, moveCount, movedAt, problem, fail, won, busy, disabled, showLabel, hinted, onClick, spread, taps, register }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state[who];
   const rideIndex = forward && previous ? (lastMove?.riders.indexOf(who) ?? -1) : -1;
@@ -609,7 +614,12 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
   // move's busy time does, so the riders stand at their places when the labels come back, and theirs come back with
   // the others'. Counted from each leg's first frame, as before, it ran late on a slow phone (in the test browser the
   // riders were still hopping half a second after the other labels were back, and their labels came last).
-  const changedAt = useChangedAt(animKey);
+  // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: the 3D scene is
+  // drawn in a task of its own after the move is made, so one slow task before that drawing put the whole ride that
+  // much later. The clock's key leaves out the seat (`seatIndex`, in `animKey`): a seat taken or emptied is no move,
+  // and a key that changes only with the session's own changes is what useChangedAt asks for when it is given
+  // `movedAt`.
+  const changedAt = useChangedAt(`${moveCount}|${resetCount}|${inGag ? fail : ''}`, movedAt);
   usePath(ref, segs, animKey, { face: false, startedAt: rode ? changedAt : undefined });
 
   // While a rider hops home after a crossing, their label is switched off and not drawn (`data-off`): it would ride

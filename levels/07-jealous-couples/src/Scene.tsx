@@ -37,7 +37,7 @@ const balloonPos = (s: Side): Vec3 => [sign(s) * DOCK_X, 0, 0];
 /** Faces toward the gap but turned three-quarters to the camera. */
 const islandYaw = (s: Side) => (s === 'L' ? 0.9 : -0.9);
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   /** Birds the player has put in the basket but not flown yet (UI only). */
   const [loaded, setLoaded] = useState<Bird[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -84,8 +84,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     ? [{ to: balloonPos(state.balloon), durationMs: FLY_MS - boardMs, delayMs: boardMs, height: FLY_HEIGHT, onStart: sfx.splash, onEnd: sfx.click }]
     : [{ to: balloonPos(state.balloon), durationMs: 450, height: 0.3 }];
   // Kept to the clock from the move itself, as its riders are (see BirdActor): a long frame on a phone can't make the
-  // flight outlast the move's busy time, nor put the balloon out of step with the birds flying in its basket.
-  usePath(balloon, balloonSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) });
+  // flight outlast the move's busy time, nor put the balloon out of step with the birds flying in its basket. Counted
+  // from when the session made the move (`movedAt`), not from the drawing that brings it, which can come a slow task
+  // later.
+  usePath(balloon, balloonSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`, movedAt) });
 
   const seatTaps = useSeatTaps<Bird>();
   const toggle = (b: Bird, tap?: SceneTap) => {
@@ -184,6 +186,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           boardMs={boardMs}
           seatIndex={loaded.indexOf(b)}
           animKey={animKey}
+          moveKey={`${moveCount}|${resetCount}`}
+          movedAt={movedAt}
           fault={fault}
           won={won}
           busy={busy}
@@ -276,6 +280,10 @@ interface ActorProps {
   /** Index in the basket if the player loaded this bird, else -1. */
   seatIndex: number;
   animKey: string;
+  /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
+  moveKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   fault: ReturnType<typeof trouble>;
   won: boolean;
   busy: boolean;
@@ -283,7 +291,7 @@ interface ActorProps {
   onClick(tap: SceneTap): void;
 }
 
-function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, seatIndex, animKey, fault, won, busy, disabled, onClick }: ActorProps) {
+function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, seatIndex, animKey, moveKey, movedAt, fault, won, busy, disabled, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state.at[bird];
   const rideIndex = forward && previous && lastMove ? lastMove.riders.indexOf(bird) : -1;
@@ -329,8 +337,13 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
   // when the one before was due to end, so the riders are home before the game takes taps again. Counted from the
   // frame each leg ended in, as before, one frame of half a second during the flight left them flying or hopping for
   // up to half a second after taps were back.
+  // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: on a tap on Fly
+  // the scene first draws the emptied basket, and the move only in a later task of its own, so one slow task between
+  // the two put the whole ride that much later, and the riders were still hopping home when the game took taps again.
+  // The clock's key leaves out the basket (`loaded`, in `animKey`): emptying it is no move, and a key that changes only
+  // with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
   const pathKey = `${animKey}|${fault?.lady ?? ''}`;
-  const changedAt = useChangedAt(pathKey);
+  const changedAt = useChangedAt(`${moveKey}|${fault?.lady ?? ''}`, movedAt);
   usePath(ref, segs, pathKey, { face: false, startedAt: rode ? changedAt : undefined });
 
   const facing = useRef<THREE.Group>(null);

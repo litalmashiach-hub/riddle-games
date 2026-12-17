@@ -44,7 +44,7 @@ function padOf(s: State, team: FrogTeam, rank: number) {
   return -1;
 }
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   // Direction of the latest change, worked out during render (see level 1).
   const dir = useRef({ count: moveCount, reset: resetCount, forward: false });
   if (dir.current.count !== moveCount || dir.current.reset !== resetCount) {
@@ -140,6 +140,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           lastMove={lastMove}
           forward={forward}
           animKey={`${moveCount}|${resetCount}`}
+          sessionMovedAt={movedAt}
           won={won && !busy}
           role={pair < 0 || !phase ? 'none' : padOf(state, f.team, f.rank) === pair ? 'faller' : padOf(state, f.team, f.rank) === pair + 1 ? 'bonker' : 'watcher'}
           phase={phase}
@@ -175,7 +176,10 @@ interface ActorProps {
   previous: State | null;
   lastMove: Move | null;
   forward: boolean;
+  /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
   animKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  sessionMovedAt?: number;
   won: boolean;
   role: 'none' | 'faller' | 'bonker' | 'watcher';
   phase: 'windup' | 'bonk' | 'tumble' | 'after' | null;
@@ -189,7 +193,7 @@ interface ActorProps {
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-function FrogActor({ team, rank, seed, state, previous, lastMove, forward, animKey, won, role, phase, failStart, nopeAt, disabled, dips, onTap }: ActorProps) {
+function FrogActor({ team, rank, seed, state, previous, lastMove, forward, animKey, sessionMovedAt, won, role, phase, failStart, nopeAt, disabled, dips, onTap }: ActorProps) {
   const pad = padOf(state, team, rank);
   const prevPad = previous ? padOf(previous, team, rank) : pad;
   const moved = forward && previous != null && prevPad !== pad;
@@ -226,8 +230,10 @@ function FrogActor({ team, rank, seed, state, previous, lastMove, forward, animK
   // When this move was made, read in the drawing that brought it: the hop or leap counts from then, as the game's lock
   // does, however late the scene's effects run after that drawing. Counted from the effect, one slow frame between the
   // two (a phone can hold one for half a second) put the whole leap that much later, and the frog was still in the air
-  // when the game took taps again.
-  const movedAt = useChangedAt(animKey);
+  // when the game took taps again. And counted from when the session made the move (`sessionMovedAt`), not from that
+  // drawing: the 3D scene is drawn in a task of its own after the move is made, and one slow task before that drawing
+  // (a held tap released by a timer, or a slow page) put the whole leap that much later all the same.
+  const movedAt = useChangedAt(animKey, sessionMovedAt);
   usePath(root, segs, animKey, { face: false, startedAt: movedAt });
 
   // Remember when this frog's own hop or duck started, for squash, stretch and flips.
