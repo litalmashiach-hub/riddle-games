@@ -13,6 +13,8 @@ BUNDLE=$(sed -n 's/^APP_BUNDLE_ID *= *//p' "$ROOT/apps/mobile/ios/AppIdentity.xc
 # TEST ONLY (XLqaG): with SIM_RUNTIME set (such as "27" or "18.6"), only iOS runtimes whose version starts with it count,
 # so a device of that name on an older runtime is never taken by mistake.
 RTWANT="${SIM_RUNTIME:-}"; [ "$RTWANT" = "-" ] && RTWANT=""
+# TEST ONLY (NfvbT): SIM_PLATFORM=xrOS takes visionOS runtimes in place of iOS ones (Apple Vision Pro, Designed for iPad).
+export PLATS="iOS"; case "${SIM_PLATFORM:-}" in xrOS|visionOS) PLATS="xrOS visionOS";; esac
 { echo "runtimes here:"; xcrun simctl list runtimes; echo "iPhone types:"; xcrun simctl list devicetypes | grep -i iphone; } 2>&1 | tee "$OUT/runtimes.txt"
 UDID=""
 IFS='|' read -ra NAMES <<< "$NAME"
@@ -20,7 +22,7 @@ for N in "${NAMES[@]}"; do
   UDID=$(xcrun simctl list devices available -j | RTWANT="$RTWANT" python3 -c "
 import json,sys,os,subprocess
 want=os.environ.get('RTWANT','')
-rts={r['identifier']:r['version'] for r in json.loads(subprocess.check_output(['xcrun','simctl','list','runtimes','-j']))['runtimes'] if r['isAvailable'] and r['platform']=='iOS'}
+rts={r['identifier']:r['version'] for r in json.loads(subprocess.check_output(['xcrun','simctl','list','runtimes','-j']))['runtimes'] if r['isAvailable'] and r['platform'] in os.environ['PLATS'].split()}
 d=json.load(sys.stdin)['devices']
 for rt in sorted(d, key=lambda k: [int(n) for n in rts.get(k,'0').split('.')], reverse=True):
   if rt not in rts or (want and not (rts[rt]==want or rts[rt].startswith(want+'.'))): continue
@@ -29,7 +31,7 @@ for rt in sorted(d, key=lambda k: [int(n) for n in rts.get(k,'0').split('.')], r
   if [ -z "$UDID" ]; then
     TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t=[t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']=='$N']; print(t[0] if t else '')")
     if [ -n "$TYPE" ]; then
-      for RT in $(xcrun simctl list runtimes -j | RTWANT="$RTWANT" python3 -c "import json,sys,os; w=os.environ.get('RTWANT',''); r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS' and (not w or x['version']==w or x['version'].startswith(w+'.'))]; print(' '.join(x['identifier'] for x in sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')], reverse=True)))"); do
+      for RT in $(xcrun simctl list runtimes -j | RTWANT="$RTWANT" python3 -c "import json,sys,os; w=os.environ.get('RTWANT',''); r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform'] in os.environ['PLATS'].split() and (not w or x['version']==w or x['version'].startswith(w+'.'))]; print(' '.join(x['identifier'] for x in sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')], reverse=True)))"); do
         echo "making $N ($TYPE) on $RT"
         UDID=$(xcrun simctl create "$N" "$TYPE" "$RT") && break
       done
@@ -48,7 +50,9 @@ echo "booted in $(( $(date +%s) - T0 )) s" | tee -a "$OUT/device.txt"
 # TEST ONLY (test/xcode27-5jgt1): the text size is set before the app starts (setting it live stalls a hosted Mac).
 if [ -n "${TEXT_SIZE:-}" ]; then xcrun simctl ui "$UDID" content_size "$TEXT_SIZE"; echo "text size $TEXT_SIZE: $(xcrun simctl ui "$UDID" content_size)" | tee -a "$OUT/device.txt"; sleep 5; fi
 xcrun simctl help 2>&1 | head -n 60 > "$OUT/simctl-help.txt"
-xcrun simctl install "$UDID" "$APP"
+xcrun simctl install "$UDID" "$APP"; echo "install exit $?" | tee -a "$OUT/device.txt"
+xcrun simctl listapps "$UDID" 2> /dev/null | grep -A12 "\"$BUNDLE\"" | head -n 14 >> "$OUT/device.txt"
+if [ "$PLATS" != "iOS" ]; then "$ROOT/e2e/app/vision-probe.sh" "$OUT" "$UDID" "$BUNDLE" before || true; fi
 xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process CONTAINS "GPU"' > "$OUT/unified.txt" 2>&1 &
 LOGPID=$!
 "$ROOT/e2e/app/watch-usage.sh" "$OUT" "$UDID" "$BUNDLE" &
@@ -79,12 +83,33 @@ WARM=$(curl -s -m 2700 -H 'Content-Type: application/json' -d "{\"capabilities\"
 WSID=$(echo "$WARM" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('value',{}).get('sessionId',''))" 2> /dev/null)
 echo "warm-up session: '${WSID:-none}' after $(( $(date +%s) - T0 )) s; $(echo "$WARM" | head -c 300)" | tee -a "$OUT/device.txt"
 [ -n "$WSID" ] && curl -s -m 120 -X DELETE "http://127.0.0.1:4723/session/$WSID" > /dev/null
+if [ -z "$WSID" ] && [ "$PLATS" != "iOS" ]; then
+  # TEST ONLY (NfvbT): Appium's own start of WebDriverAgent failed on visionOS; start it by hand as a Designed for iPad
+  # test runner, then give Appium its address.
+  if "$ROOT/e2e/app/vision-probe.sh" "$OUT" "$UDID" "$BUNDLE" wda; then
+    CAPS=$(echo "$CAPS" | python3 -c "import json,sys; c=json.load(sys.stdin); c['appium:webDriverAgentUrl']='http://127.0.0.1:8100'; print(json.dumps(c))")
+    T0=$(date +%s)
+    WARM=$(curl -s -m 1800 -H 'Content-Type: application/json' -d "{\"capabilities\":{\"alwaysMatch\":$CAPS}}" http://127.0.0.1:4723/session)
+    WSID=$(echo "$WARM" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('value',{}).get('sessionId',''))" 2> /dev/null)
+    echo "session with WebDriverAgent started by hand: '${WSID:-none}' after $(( $(date +%s) - T0 )) s; $(echo "$WARM" | head -c 600)" | tee -a "$OUT/device.txt"
+    [ -n "$WSID" ] && curl -s -m 120 -X DELETE "http://127.0.0.1:4723/session/$WSID" > /dev/null
+  fi
+  if [ -z "$WSID" ]; then
+    echo "no test-tool session on visionOS: the levels are not played by taps" | tee -a "$OUT/device.txt" "$OUT/run-log.txt"
+    SKIPRUN=1
+  fi
+fi
 ARGS=(--backend appium --device "$LABEL" --levels "$LEVELS" --out "$OUT" --caps "$CAPS" --bundle-id "$BUNDLE" --level-minutes 30 --udid "$UDID")
 [ "$ORIENT" != "-" ] && ARGS+=(--orientation "$ORIENT")
 [ "$EXTRAS" = "1" ] && ARGS+=(--extras)
 for F in $FLAGS; do case "$F" in *=*) ARGS+=("--${F%%=*}" "${F#*=}");; *) ARGS+=("--$F");; esac; done
-"$ROOT/e2e/app/node_modules/.bin/tsx" "$ROOT/e2e/app/run.ts" "${ARGS[@]}"
-STATUS=$?
+if [ -z "${SKIPRUN:-}" ]; then
+  "$ROOT/e2e/app/node_modules/.bin/tsx" "$ROOT/e2e/app/run.ts" "${ARGS[@]}"
+  STATUS=$?
+else
+  STATUS=3
+fi
+if [ "$PLATS" != "iOS" ]; then "$ROOT/e2e/app/vision-probe.sh" "$OUT" "$UDID" "$BUNDLE" after || true; fi
 kill $APPIUMPID $LOGPID $USEPID $CKPID 2> /dev/null
 # Crash reports of the app or WebKit, if any.
 mkdir -p "$OUT/crashes"

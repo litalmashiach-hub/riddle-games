@@ -9,7 +9,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 plan() { python3 -c 'import json,os,sys; print(json.loads(os.environ["PLAN"]).get(sys.argv[1], "-"))' "$1"; }
-LABEL="$(plan label)"; export SIM_RUNTIME="$(plan runtime)"; SIM="$(plan sim)"; FALLBACK="$(plan fallback)"; LEVELS="$(plan levels)"; FLAGS="$(plan flags)"
+LABEL="$(plan label)"; export SIM_RUNTIME="$(plan runtime)"; export SIM_PLATFORM="$(plan platform)"; SIM="$(plan sim)"; FALLBACK="$(plan fallback)"; LEVELS="$(plan levels)"; FLAGS="$(plan flags)"
 ORIENT="$(plan orient)"; [ "$ORIENT" = "-" ] || [ "$ORIENT" = "PORTRAIT" ] || ORIENT="LANDSCAPE"
 # An iPhone job passes "-" for orient: the app holds itself sideways there, as in the iPhone plays before.
 if echo "$PLAN" | grep -q '"orient": *"-"\|"orient":"-"'; then ORIENT="-"; fi

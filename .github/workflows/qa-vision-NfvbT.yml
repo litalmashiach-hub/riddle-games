@@ -1,29 +1,29 @@
-name: QA merged level 5 tap guard on iOS 16.4 and 17.5 (test only)
+name: QA launch version as the iPad app on Apple Vision Pro, visionOS simulator (test only, NfvbT)
 
-# TEST ONLY, never for merging. The launch head 1f5591b (8ce25a9 plus pull request #343 as merged at 54de01c) with only
-# the iPhone play kit of test/oldest-ios-launch-De9v7 added (e2e/app, the read-only test hook in appShell.ts, the web
-# view made inspectable for the test build, one tap helper in a level-5 test player) and the iOS 16.4 warm-up of
-# test/oldest-ios-ab-De9v7. No game code changed: the app is built once, from the merged guard, as #206's store build
-# makes it (macos-26, Xcode 26.6 pinned, Release, unsigned). Level 5 played three times by real touches (Appium with
-# XCUITest), each with its loss round (a loss, Undo, the tap after it), Play again and the replay, on iOS 16.4
-# (iPhone 14 Pro Max) and iOS 17.5 (iPhone 15 Pro Max). Results go to <this branch>-out. No signing.
+# TEST ONLY, never for merging. The launch head 1f5591b with only the play kit of test/merged-l5-ios16-17-TWeCg added
+# (e2e/app, the read-only test hook, the web view made inspectable for the test build). No game code changed: the app
+# is built once as #206's store build makes it (macos-26, Xcode 26.6 pinned, Release, unsigned, iPhone and iPad), then
+# run as the iPad app ("Designed for iPad") on an Apple Vision Pro simulator from the image's own visionOS runtime
+# (nothing is downloaded). First a look without the test tool (launch, screenshots, which processes run), then
+# levels 1, 5, 10, 17, 26 and 35 by the simulator's taps (Appium with XCUITest), with a loss round, Restart, settings,
+# close and reopen. Results go to <this branch>-out. One Mac.
 
 on:
   push:
-    branches: ['test/merged-l5-ios16-17-TWeCg']
+    branches: ['test/vision-pro-NfvbT']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: qa-merged-l5-${{ github.ref }}
+  group: qa-vision-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   OUT_BRANCH: ${{ github.ref_name }}-out
   XCODE_VERSION: "26.6"
-  PLAN_FILE: e2e/app/merged-l5-plan.json
+  PLAN_FILE: e2e/app/vision-plan.json
 
 jobs:
   plan:
@@ -95,7 +95,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
@@ -117,26 +117,10 @@ jobs:
           xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           echo "simulator systems on this image, before any fetch:"
           xcrun simctl list runtimes
-      - name: Fetch the iOS ${{ matrix.runtime }} simulator system if the image lacks it
-        timeout-minutes: 40
+      - name: Is the visionOS ${{ matrix.runtime }} simulator system on this image? (no download)
         run: |
-          have() { xcrun simctl list runtimes -j | python3 -c "import json,sys; v='${{ matrix.runtime }}'; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable'] and (x['version']==v or x['version'].startswith(v+'.'))]; print(r[0]['identifier'] + ' ' + r[0]['version'] + ' ' + r[0].get('buildversion','') if r else '')"; }
-          H=$(have); if [ -n "$H" ]; then echo "already here: $H"; exit 0; fi
-          T0=$(date +%s)
-          if which xcodes > /dev/null; then
-            echo "xcodes $(xcodes version 2>&1 | head -n 1)"
-            sudo xcodes runtimes install "iOS ${{ matrix.runtime }}" 2>&1 | tail -n 15 || true
-          fi
-          H=$(have)
-          if [ -z "$H" ]; then
-            echo "xcodes did not give it; trying xcodebuild -downloadPlatform"
-            sudo xcodebuild -downloadPlatform iOS -buildVersion "${{ matrix.runtime }}" 2>&1 | tail -n 15 || true
-            H=$(have)
-          fi
-          echo "took $(( $(date +%s) - T0 )) s"
-          xcrun simctl list runtimes
-          [ -n "$H" ] || { echo "iOS ${{ matrix.runtime }} could not be fetched onto this Mac"; exit 1; }
-          echo "fetched: $H"
+          xcrun simctl list runtimes -j | python3 -c "import json,sys; v='${{ matrix.runtime }}'; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform'] in ('xrOS','visionOS') and x['isAvailable']]; print('visionOS runtimes:', [(x['version'], x['identifier']) for x in r]); sys.exit(0 if any(x['version']==v or x['version'].startswith(v+'.') for x in r) else 1)"
+          xcrun simctl list devicetypes | grep -i vision || true
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
