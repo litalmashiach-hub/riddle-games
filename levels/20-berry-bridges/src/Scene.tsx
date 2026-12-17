@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, DizzyStars, FocusCam, sfx, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, DizzyStars, FocusCam, sfx, useChangedAt, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
 import { HintRing, toon } from '@riddle/props';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -54,7 +54,10 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       { to: here, durationMs: STEP_MS, height: 0.24, onStart: sfx.hop, onEnd: sfx.splash },
     ];
   }
-  usePath(hog, segs, `${moveCount}|${resetCount}`, { face: true });
+  // Kept to the clock from the move itself: the second step starts when the first was due to end, so the walk is over
+  // before the game takes taps again. Counted from the frame the first step ended in, as before, one long frame on a
+  // phone left Bramble walking for that much longer after taps were back.
+  usePath(hog, segs, `${moveCount}|${resetCount}`, { face: true, startedAt: useChangedAt(`${moveCount}|${resetCount}`) });
   // After arriving (and at the start), he turns to face the player.
   const arrived = !busy;
   useFrame((_, dt) => {

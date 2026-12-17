@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, sfx, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
+import { Burst, Clickable, sfx, useChangedAt, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Bubble, HintHalo, HintRing, liftApart, type Mood, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -24,6 +24,13 @@ const HOP_MS = 520;
 const FLY_HEIGHT = 1.7;
 const BOARD_MS = 420;
 export const MOVE_MS = FLY_MS + HOP_MS + 200;
+/**
+ * How long each rider after the first waits before hopping off. Riders keep to the move's own clock (`startedAt`), so
+ * the second one's hop is over at FLY_MS + RIDER_GAP_MS + HOP_MS, 100 ms before the game takes taps again: the last of
+ * the hop is drawn in the first frame after it ends, and that frame must come before then. (At 180 ms, as before,
+ * 20 ms were left: less than one frame of a phone at 30 frames a second.)
+ */
+const RIDER_GAP_MS = 100;
 
 const balloonPos = (s: Side): Vec3 => [sign(s) * DOCK_X, 0, 0];
 
@@ -76,7 +83,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const balloonSegs: PathSegment[] = forward
     ? [{ to: balloonPos(state.balloon), durationMs: FLY_MS - boardMs, delayMs: boardMs, height: FLY_HEIGHT, onStart: sfx.splash, onEnd: sfx.click }]
     : [{ to: balloonPos(state.balloon), durationMs: 450, height: 0.3 }];
-  usePath(balloon, balloonSegs, `${moveCount}|${resetCount}`, { face: false });
+  // Kept to the clock from the move itself, as its riders are (see BirdActor): a long frame on a phone can't make the
+  // flight outlast the move's busy time, nor put the balloon out of step with the birds flying in its basket.
+  usePath(balloon, balloonSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) });
 
   const seatTaps = useSeatTaps<Bird>();
   const toggle = (b: Bird, tap?: SceneTap) => {
@@ -295,7 +304,7 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
       out = [
         ...(boardMs ? [{ to: seat(from, rideIndex), durationMs: boardMs, height: 0.8 }] : []),
         { to: seat(state.balloon, rideIndex), durationMs: FLY_MS - boardMs, height: FLY_HEIGHT },
-        { to: home, durationMs: HOP_MS, height: 0.9, delayMs: rideIndex * 180, onStart: sfx.hop },
+        { to: home, durationMs: HOP_MS, height: 0.9, delayMs: rideIndex * RIDER_GAP_MS, onStart: sfx.hop },
       ];
     } else if (loaded) {
       out = [{ to: seat(state.balloon, seatIndex), durationMs: 480, height: 0.9 }];
@@ -316,7 +325,13 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, fault?.lady]);
 
-  usePath(ref, segs, `${animKey}|${fault?.lady ?? ''}`, { face: false });
+  // A rider's ride (in, across, and the hop home) keeps to the move's own clock, as the balloon does: each leg starts
+  // when the one before was due to end, so the riders are home before the game takes taps again. Counted from the
+  // frame each leg ended in, as before, one frame of half a second during the flight left them flying or hopping for
+  // up to half a second after taps were back.
+  const pathKey = `${animKey}|${fault?.lady ?? ''}`;
+  const changedAt = useChangedAt(pathKey);
+  usePath(ref, segs, pathKey, { face: false, startedAt: rode ? changedAt : undefined });
 
   const facing = useRef<THREE.Group>(null);
   const inBasket = loaded || (rode && busy);
