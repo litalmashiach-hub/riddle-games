@@ -51,7 +51,7 @@ function groupLabel(riders: Who[]) {
 /** The middle of an explorer or a guardian, above the floor they stand on: both are about one unit tall. */
 const BODY_Y = 0.52;
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   const low = useSettings((s) => s.quality) === 'low';
   /** Who the player has seated in the barge but not sent yet (UI only, not a move). */
   const [loaded, setLoaded] = useState<Who[]>([]);
@@ -95,7 +95,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       : [{ to: [boatX(state.boat), 0, 0], durationMs: 400, height: 0 }],
     `${moveCount}|${resetCount}`,
     // Kept to the clock from the move itself, as its riders are (see Actor): the crossing is over when the busy time is.
-    { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) },
+    // Counted from when the session made the move (`movedAt`), not from the drawing that brings it, which can come a
+    // slow task later.
+    { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`, movedAt) },
   );
 
   // Feed the barge position and the mood of the level to the water shader.
@@ -238,6 +240,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           seatIndex={loaded.indexOf(w)}
           moveCount={moveCount}
           resetCount={resetCount}
+          movedAt={movedAt}
           danger={danger}
           victim={victims.length ? victims[GUARDIANS.indexOf(w as never) % victims.length] : undefined}
           shout={w === firstAngry}
@@ -270,6 +273,8 @@ interface ActorProps {
   seatIndex: number;
   moveCount: number;
   resetCount: number;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   danger: Side | null;
   /** For an angry guardian: the explorer it stomps toward. */
   victim?: Who;
@@ -335,7 +340,14 @@ function Actor(p: ActorProps) {
   // before the busy time (MOVE_MS) is, also where the first frame after the move is drawn late. Counted from that
   // first frame instead, the hop home was still to come when the game took taps again, and the rider was in the
   // air in front of a guardian that a finger aimed at.
-  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key) });
+  // A rider's crossing counts from when the session made the move (`movedAt`), not from the drawing that brings it: on
+  // a tap on the barge the scene first draws the emptied seats, and the move only in a later task of its own, so one
+  // slow task between the two put the whole crossing that much later, and the rider was still hopping home when the
+  // game took taps again. That clock's key leaves out the seat (`mode`): emptying it is no move, and useChangedAt
+  // counts the move from `movedAt` only if the key last changed before the move was made.
+  const changedAt = useChangedAt(key);
+  const rideAt = useChangedAt(`${p.moveCount}|${p.resetCount}|${danger}`, p.movedAt);
+  usePath(ref, segs, key, { face: false, startedAt: rode ? rideAt : changedAt });
 
   // Explorers caught outnumbered: "Uh-oh!", a boop, a flight, a splash, then they bob about dizzy.
   const [phase, setPhase] = useState<'none' | 'flying' | 'splashed'>('none');

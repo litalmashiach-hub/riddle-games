@@ -72,7 +72,7 @@ type Anim =
   | { kind: 'win'; start: number; coin: number }
   | { kind: 'lose'; start: number; coin: number; fake: number; heavy: boolean };
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt: sessionMovedAt }: SceneProps<State, Move>) {
   const high = useSettings((s) => s.quality) === 'high';
   const [left, setLeft] = useState<number[]>([]);
   const [right, setRight] = useState<number[]>([]);
@@ -89,8 +89,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
   const anim = useRef<Anim | null>(null);
   // When this move was made, read in the drawing that brought it: the weighing's choreography counts from then, as the
-  // game's lock does, however late the first frame after it is drawn.
-  const movedAt = useChangedAt(`${moveCount}|${resetCount}`);
+  // game's lock does, however late the first frame after it is drawn. And counted from when the session made the move
+  // (SceneProps.movedAt), not from that drawing: the 3D scene is drawn in a task of its own after the move is made, and
+  // one slow task before that drawing put the whole weighing that much later all the same.
+  const movedAt = useChangedAt(`${moveCount}|${resetCount}`, sessionMovedAt);
   const beam = useRef<Beam>({ angle: 0, vel: 0, target: 0, locked: true });
   const doorOpen = useRef(0);
   const blast = useRef(0);

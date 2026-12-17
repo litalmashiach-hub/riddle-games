@@ -3,9 +3,19 @@ import { LEVELS } from '../../levels';
 import { expect, passRulesCard, seedProgress, test, waitForSession } from '../../tests/fixtures';
 import { READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Target, type Vec3 } from '../harness';
 import { PLAYERS } from '../players';
+import { SLOTS as GOAT_SLOTS } from '../players/02-wolf-goat-cabbage';
+import { seat as raftSeat, slot as quaySlot } from '../players/11-family-crossing';
+import { pansLine, traySlot } from '../players/12-twelve-coins';
 import type { Animal as FarmAnimal, Move as FarmMove, State as FarmState } from '../../../levels/01-wolf-two-sheep/src/rules';
+import type { Move as GoatMove, State as GoatState } from '../../../levels/02-wolf-goat-cabbage/src/rules';
 import { slot } from '../../../levels/05-bridge-and-torch/src/layout';
 import { EXPLORERS, MINUTES, NAMES, type Explorer, type Move as BridgeMove, type State as BridgeState } from '../../../levels/05-bridge-and-torch/src/rules';
+import { seat as bargeSeat, slot as cavernSlot } from '../../../levels/06-explorers-guardians/src/layout';
+import type { Move as BargeMove, State as BargeState } from '../../../levels/06-explorers-guardians/src/rules';
+import { seat as basketSeat, slot as islandSlot } from '../../../levels/07-jealous-couples/src/places';
+import { nameOf as birdName, type Move as BalloonMove, type State as BalloonState } from '../../../levels/07-jealous-couples/src/rules';
+import type { Move as RaftMove, State as RaftState } from '../../../levels/11-family-crossing/src/rules';
+import type { Move as CoinMove } from '../../../levels/12-twelve-coins/src/rules';
 import { target as landingPad, type Move as FrogMove, type State as FrogState } from '../../../levels/13-leapfrog-lagoon/src/rules';
 import { JAM as JAM_18, type Jam, type Move as LogMove, type State as LogState } from '../../../levels/18-log-jam/src/rules';
 import { jam as JAM_27 } from '../../../levels/27-timber-tangle/src/rules';
@@ -38,6 +48,16 @@ import { jam as JAM_27 } from '../../../levels/27-timber-tangle/src/rules';
  * as a person does, a tap on the animal and one on the Row button, and holds the page in the first drawing of the 3D
  * scene after the move is made: the one that takes the animal out of the boat's seat, before the move is drawn. The
  * ride now counts from the move itself (SceneProps.movedAt), as the lock does.
+ *
+ * Levels 2, 5, 6, 7, 11, 12, 13 and 18, a slow task before the move is drawn: the same fault as level 1's, found by a
+ * frame-by-frame probe of the first update after level 1's fix. A move made from a timer (as a held tap is released)
+ * is drawn by the 3D scene in a task of its own, and a slow task queued before that drawing put the whole animation
+ * that much later, though it counted from the drawing that brought the move: a passenger still on the boat's edge, a
+ * frog in the air, a log sliding, a coin flying back to the table, when the game took taps again. Their cases make the
+ * move through the debug hook from a timer and hold the page in a task queued as the move is made, before the scene has
+ * drawn it (`before`). Levels 2 and 7, whose Row and Fly buttons empty the seats first as level 1's does, also have a
+ * case by real taps.
+ * The animations now count from the move itself (SceneProps.movedAt), as the lock does.
  */
 
 /** A try where the hold or the touch after the lock did not come about tells nothing: try again, at most so often. */
@@ -65,6 +85,7 @@ const HOLD_IN_DRAWING = () => {
   const prev = hook.onCommitFiberRoot.bind(hook);
   w.__holdNextDrawing = 0;
   w.__holdOnMove = 0;
+  w.__holdBeforeOnMove = 0;
   w.__held = false;
   hook.onCommitFiberRoot = (id: number, root: any) => {
     prev(id, root);
@@ -80,6 +101,12 @@ const HOLD_IN_DRAWING = () => {
 
 interface Case {
   id: string;
+  /**
+   * Holds the page in a task queued the moment the move is made, which runs before the 3D scene draws it (as a slow
+   * task on a phone can), in place of the hold inside that drawing. The move goes through the debug hook from a
+   * timer, as a held tap released by a timer does.
+   */
+  before?: boolean;
   /** How long the page is held: shorter than the move, so the lock lifts after the hold, not during it. */
   holdMs: number;
   /**
@@ -232,7 +259,141 @@ const farm: Case = {
   },
 };
 
-const CASES: Case[] = [farm, bridge, frogs('leapfrog-lagoon'), logs('log-jam', JAM_18), frogs('frog-parade'), logs('timber-tangle', JAM_27)];
+// ---- Seats: a figure that has just ridden stands on its bank by the boat, so a tap on it seats it again ----
+/** Waits until the figure `uuid` stands at `place` (a seat): the tap seated it. */
+async function seatedAt(taps: Taps, uuid: string, place: Vec3, within = 0.05) {
+  const end = Date.now() + 5000;
+  while (Date.now() < end) {
+    const t = (await taps.targets()).find((x) => x.uuid === uuid);
+    if (t && Math.hypot(t.world[0] - place[0], t.world[1] - place[1], t.world[2] - place[2]) <= within) return true;
+    await taps.page.waitForTimeout(100);
+  }
+  return false;
+}
+/** The rider who hops off last in move `i` (the last one listed). */
+const lastRider = <W>(moves: { riders: W[] }[], i: number) => moves[i].riders[moves[i].riders.length - 1];
+
+// ---- Level 2: the wolf, the goat and the cabbage ----
+const goatRow = (page: Page) => page.getByRole('button', { name: /Row across|Row back/ });
+const goat: Case = {
+  id: 'wolf-goat-cabbage',
+  holdMs: 650,
+  move: (taps, m, state, i) => PLAYERS['wolf-goat-cabbage'].move(taps, m, state, i),
+  pick: (moves: GoatMove[]) => moves.findIndex((m, i) => m.passenger != null && i + 1 < moves.length),
+  figure: (taps, moves: GoatMove[], states: GoatState[], i) => {
+    const a = moves[i].passenger!;
+    const s = GOAT_SLOTS[a];
+    return taps.targetNear([(states[i + 1][a] === 'L' ? -1 : 1) * s.x, 0, s.z], { handler: 'onClick', within: 1.2 });
+  },
+  // A tap on the passenger seats it: the Row button then names it, and no move is made.
+  picked: async (taps, moves: GoatMove[], _states, i) => {
+    const want = `with ${moves[i].passenger}`;
+    const seated = await goatRow(taps.page)
+      .filter({ hasText: want })
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
+    if (moved) return { ok: false, what: 'the tap made a move (the boat rowed)' };
+    const reads = ((await goatRow(taps.page).textContent().catch(() => null)) ?? '').trim();
+    return { ok: seated, what: seated ? `seated: the Row button reads "${reads}"` : `the tap seated nothing: the Row button reads "${reads}"` };
+  },
+};
+
+// ---- Level 6: the explorers and the guardians ----
+const barge: Case = {
+  id: 'explorers-guardians',
+  holdMs: 650,
+  before: true,
+  pick: (moves: BargeMove[]) => moves.findIndex((m, i) => m.riders.length > 0 && i + 1 < moves.length),
+  figure: (taps, moves: BargeMove[], states: BargeState[], i) => taps.targetNear(cavernSlot(lastRider(moves, i), states[i + 1].boat), { handler: 'onClick', within: 0.1 }),
+  // A tap on a rider who has just come ashore seats it on the barge again.
+  picked: async (taps, moves: BargeMove[], states: BargeState[], i, _after, aim) => {
+    const t = await taps.targetNear(cavernSlot(lastRider(moves, i), states[i + 1].boat), { handler: 'onClick', within: 0.1 });
+    const side = states[i + 1].boat;
+    const ok = !!t && (await seatedAt(taps, t.uuid, bargeSeat(side, side, 0)));
+    const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
+    return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${lastRider(moves, i)} seated (tapped at x ${Math.round(aim.x)})` : `the tap did not seat ${lastRider(moves, i)}` };
+  },
+};
+
+// ---- Level 7: the jealous couples ----
+const balloon: Case = {
+  id: 'jealous-couples',
+  holdMs: 650,
+  before: true,
+  pick: (moves: BalloonMove[]) => moves.findIndex((m, i) => m.riders.length > 0 && i + 1 < moves.length),
+  figure: (taps, moves: BalloonMove[], states: BalloonState[], i) => taps.targetNear(islandSlot(lastRider(moves, i), states[i + 1].balloon), { handler: 'onClick', within: 0.1 }),
+  // A tap on a bird that has just flown in puts it in the basket again: the Fly button names it.
+  picked: async (taps, moves: BalloonMove[], states: BalloonState[], i) => {
+    const b = lastRider(moves, i);
+    const t = await taps.targetNear(islandSlot(b, states[i + 1].balloon), { handler: 'onClick', within: 0.1 });
+    const ok = !!t && (await seatedAt(taps, t.uuid, basketSeat(states[i + 1].balloon, 0)));
+    const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
+    const reads = ((await taps.page.getByRole('button', { name: /Fly/ }).textContent({ timeout: 1000 }).catch(() => null)) ?? '').trim();
+    return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${birdName(b)} in the basket: the Fly button reads "${reads}"` : `the tap did not seat ${birdName(b)}: the Fly button reads "${reads}"` };
+  },
+};
+
+// ---- Level 11: the family crossing ----
+const raft: Case = {
+  id: 'family-crossing',
+  holdMs: 650,
+  before: true,
+  pick: (moves: RaftMove[]) => moves.findIndex((m, i) => m.riders.length > 0 && i + 1 < moves.length),
+  figure: (taps, moves: RaftMove[], states: RaftState[], i) => taps.targetNear(quaySlot(lastRider(moves, i), states[i + 1].raft), { handler: 'onClick', within: 0.1 }),
+  // A tap on someone who has just come ashore puts them on the raft again.
+  picked: async (taps, moves: RaftMove[], states: RaftState[], i) => {
+    const p = lastRider(moves, i);
+    const t = await taps.targetNear(quaySlot(p, states[i + 1].raft), { handler: 'onClick', within: 0.1 });
+    const ok = !!t && (await seatedAt(taps, t.uuid, raftSeat(states[i + 1].raft, 0)));
+    const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
+    return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${p} on the raft` : `the tap did not put ${p} on the raft` };
+  },
+};
+
+// ---- Level 12: the twelve coins ----
+/** The weighed coin that sets off back to the table last (returnAt in the level's scene: the highest number). */
+const lastBack = (m: CoinMove) => (m.kind === 'weigh' ? Math.max(...m.left, ...m.right) : -1);
+const coins: Case = {
+  id: 'twelve-coins',
+  holdMs: 650,
+  before: true,
+  pick: (moves: CoinMove[]) => moves.findIndex((m, i) => m.kind === 'weigh' && i + 1 < moves.length),
+  figure: (taps, moves: CoinMove[], _states, i) => taps.targetNear(traySlot(lastBack(moves[i])), { handler: 'onClick', within: 0.2 }),
+  // A tap on a coin on the table puts it on the left pan: the line under the scale names it there.
+  picked: async (taps, moves: CoinMove[], _states, i) => {
+    const c = lastBack(moves[i]);
+    const ok = await taps.page
+      .locator('.tc-pans')
+      .filter({ hasText: pansLine([c], []) })
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    const reads = ((await taps.page.locator('.tc-pans').first().textContent({ timeout: 1000 }).catch(() => null)) ?? '(no pans line)').trim();
+    return { ok, what: ok ? `coin ${c + 1} on the left pan ("${reads}")` : `the tap did not put coin ${c + 1} on a pan ("${reads}")` };
+  },
+};
+
+const before = (c: Case): Case => ({ ...c, before: true });
+const CASES: Case[] = [
+  farm,
+  goat,
+  { ...goat, move: undefined, before: true },
+  bridge,
+  before(bridge),
+  barge,
+  balloon,
+  { ...balloon, before: false, move: (taps, m, state, i) => PLAYERS['jealous-couples'].move(taps, m, state, i) },
+  raft,
+  coins,
+  frogs('leapfrog-lagoon'),
+  before(frogs('leapfrog-lagoon')),
+  logs('log-jam', JAM_18),
+  before(logs('log-jam', JAM_18)),
+  frogs('frog-parade'),
+  logs('timber-tangle', JAM_27),
+];
 
 /** Waits until nothing that listens has moved for `quietMs`. */
 async function waitStill(taps: Taps, quietMs = 600) {
@@ -252,7 +413,8 @@ async function waitStill(taps: Taps, quietMs = 600) {
 
 for (const c of CASES) {
   const level = LEVELS.find((l) => l.id === c.id)!;
-  test(`level ${level.number}: after a slow frame as a move is drawn, the moved piece has stopped when taps are taken, and a tap there picks it`, async ({ page }, testInfo) => {
+  const how = c.before ? 'a slow task before a move from a timer is drawn' : 'a slow frame as a move is drawn';
+  test(`level ${level.number}: after ${how}, the moved piece has stopped when taps are taken, and a tap there picks it`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'iphone-landscape', 'one screen size is enough: the fault is in the timing, not the layout');
     await page.addInitScript(NO_DRAWING);
     await page.addInitScript(READ_SCENE);
@@ -279,6 +441,20 @@ for (const c of CASES) {
         if (s.busy && !busy && w.__holdOnMove) {
           w.__holdNextDrawing = w.__holdOnMove;
           w.__holdOnMove = 0;
+        }
+        // A task queued now runs before the one that draws the move in the 3D scene: a slow task between the two.
+        if (s.busy && !busy && w.__holdBeforeOnMove) {
+          const ms = w.__holdBeforeOnMove;
+          w.__holdBeforeOnMove = 0;
+          const ch = new MessageChannel();
+          ch.port1.onmessage = () => {
+            const end = performance.now() + ms;
+            while (performance.now() < end) {
+              // one slow task
+            }
+            w.__held = true;
+          };
+          ch.port2.postMessage(0);
         }
         busy = s.busy;
       });
@@ -325,6 +501,18 @@ for (const c of CASES) {
         await page.evaluate(() => {
           (window as any).__touches = [];
         });
+      } else if (c.before) {
+        await page.evaluate(
+          ([m, hold]) => {
+            const w = window as any;
+            w.__touches = [];
+            w.__held = false;
+            w.__holdBeforeOnMove = hold;
+            setTimeout(() => w.__riddle.getState().play(m), 0);
+          },
+          [moves[index], c.holdMs] as const,
+        );
+        await page.waitForFunction(() => window.__riddle!.getState().busy || (window as any).__held, undefined, { polling: 5, timeout: 10_000 });
       } else {
         await page.evaluate(
           ([m, hold]) => {

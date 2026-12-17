@@ -2,7 +2,7 @@ import type { Move, State } from '../../../levels/12-twelve-coins/src/rules';
 import type { Point, TapPlayer, Taps, Target, Vec3 } from '../harness';
 
 /** Where coin i lies on the table. From traySlot() in levels/12-twelve-coins/src/Scene.tsx (TABLE_Y 0.82, TABLE_Z 1.5 in Vault.tsx). */
-const traySlot = (i: number): Vec3 => [((i % 6) - 2.5) * 0.8, 0.82 + 0.13, 1.5 - 0.35 + Math.floor(i / 6) * 0.72];
+export const traySlot = (i: number): Vec3 => [((i % 6) - 2.5) * 0.8, 0.82 + 0.13, 1.5 - 0.35 + Math.floor(i / 6) * 0.72];
 
 /**
  * The scene's line on what to do: "Tap the coin you think is fake.", "Coin 4 is the fake, and it is…" and so on.

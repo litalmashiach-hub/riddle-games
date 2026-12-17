@@ -46,7 +46,7 @@ const DUCKLING_PARTY: Vec3[] = [
   [RAFT_HOME[0] + 0.6, 0.02, RAFT_HOME[2] + 0.62],
 ];
 
-export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   const { pieces: PIECES, patience: PATIENCE, grid, reach } = useJam();
   // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
   const grumpClear = useHudClear<HTMLDivElement>();
@@ -377,6 +377,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
           moved={forward && lastMove?.piece === i}
           forward={forward}
           animKey={`${moveCount}|${resetCount}|${snap}`}
+          movedAt={movedAt}
           won={won && i === 0}
           selected={selected === i}
           hinted={hint?.piece === i && !busy}
@@ -397,7 +398,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
               )}
             </group>
           )}
-          {pc.rider === 'frog' && <FrogRider index={i} moveCount={moveCount} lastMove={lastMove} forward={forward} />}
+          {pc.rider === 'frog' && <FrogRider index={i} moveCount={moveCount} movedAt={movedAt} lastMove={lastMove} forward={forward} />}
           {pc.rider === 'snail' && <Snail />}
           {pc.rider === 'mushrooms' && <LogMushrooms seed={i} />}
           {pc.rider === 'flowers' && <LogFlowers />}
@@ -447,6 +448,8 @@ interface ActorProps {
   moved: boolean;
   forward: boolean;
   animKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   won: boolean;
   selected: boolean;
   hinted: boolean;
@@ -455,7 +458,7 @@ interface ActorProps {
   children?: React.ReactNode;
 }
 
-function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selected, hinted, disabled, onDown, children }: ActorProps) {
+function PieceActor({ index, groupRef, to, moved, forward, animKey, movedAt, won, selected, hinted, disabled, onDown, children }: ActorProps) {
   const { pieces: PIECES } = useJam();
   const pc = PIECES[index];
   const inner = useRef<THREE.Group>(null);
@@ -484,9 +487,13 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
   }, [animKey, won]);
   // The slide counts from when the move was made, read in the drawing that brought it, as the game's lock does. Counted
   // from the effect, one slow frame between that drawing and the effect (a phone can hold one for half a second) put the
-  // whole slide that much later, and the log was still sliding when the game took taps again.
+  // whole slide that much later, and the log was still sliding when the game took taps again. And counted from when the
+  // session made the move (`movedAt`), not from that drawing: the 3D scene is drawn in a task of its own after the move
+  // is made, and one slow task before that drawing put the whole slide that much later all the same. A snap back after
+  // a drag (`snap`, in `animKey`) is no move: useChangedAt counts it from its own drawing, as the session has not
+  // changed since the key last changed.
   const pathKey = `${animKey}|${won}`;
-  usePath(groupRef, segs, pathKey, { face: false, startedAt: useChangedAt(pathKey) });
+  usePath(groupRef, segs, pathKey, { face: false, startedAt: useChangedAt(pathKey, movedAt) });
 
   useFrame(({ clock }) => {
     const g = inner.current;
@@ -537,10 +544,10 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
   );
 }
 
-function FrogRider({ index, moveCount, lastMove, forward }: { index: number; moveCount: number; lastMove: Move | null; forward: boolean }) {
+function FrogRider({ index, moveCount, movedAt: sessionMovedAt, lastMove, forward }: { index: number; moveCount: number; movedAt?: number; lastMove: Move | null; forward: boolean }) {
   const [at, setAt] = useState(-1e9);
   // The frog cheers as its log stops: SLIDE_MS after the move was made, on the same clock as the slide.
-  const movedAt = useChangedAt(String(moveCount));
+  const movedAt = useChangedAt(String(moveCount), sessionMovedAt);
   useEffect(() => {
     if (!forward || lastMove?.piece !== index) return;
     const t = setTimeout(() => {

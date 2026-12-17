@@ -127,7 +127,7 @@ function figureBoxes(groups: Partial<Record<Explorer, THREE.Group>>, camera: THR
   return out;
 }
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt: sessionMovedAt }: SceneProps<State, Move>) {
   /** Explorers picked for the next crossing (UI only, not a move yet). */
   const [picked, setPicked] = useState<Explorer[]>([]);
   const [burst, setBurst] = useState(0);
@@ -139,8 +139,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // When this move was made, read in the drawing that brought it: the crossing counts from then, as the game's lock does
   // (moveMsFor in index.ts lifts it as the walkers step off the bridge). Counted from the effect below, one slow frame
   // between that drawing and the effect (a phone can hold one for half a second) put the whole crossing that much later,
-  // and the walkers were still on the bridge when the game took taps again.
-  const movedAt = useChangedAt(run);
+  // and the walkers were still on the bridge when the game took taps again. And counted from when the session made the
+  // move (SceneProps.movedAt), not from that drawing: the 3D scene is drawn in a task of its own after the move is made,
+  // and one slow task before that drawing (a held tap released by a timer, or a slow page) put the crossing that much
+  // later all the same.
+  const movedAt = useChangedAt(run, sessionMovedAt);
   const [darkIn, setDarkIn] = useState<string | null>(null);
   const dark = darkIn === run;
   const over = status.kind !== 'playing';
