@@ -38,6 +38,45 @@ describe('session', () => {
   });
 });
 
+describe('when the session changed (movedAt)', () => {
+  it('is stamped as a move, Redo, Undo and Restart are made: the moment the lock starts, on the clock scenes animate by', () => {
+    vi.useFakeTimers();
+    const s = createSession(level);
+    const at = () => s.getState().movedAt;
+    vi.advanceTimersByTime(100);
+    let before = performance.now();
+    s.getState().play(2);
+    expect(s.getState().busy).toBe(true);
+    expect(at()).toBe(before);
+    vi.advanceTimersByTime(500);
+    before = performance.now();
+    s.getState().undo();
+    expect(at()).toBe(before);
+    vi.advanceTimersByTime(500);
+    before = performance.now();
+    s.getState().redo();
+    expect(s.getState().busy).toBe(true);
+    expect(at()).toBe(before);
+    vi.advanceTimersByTime(500);
+    before = performance.now();
+    s.getState().restart();
+    expect(at()).toBe(before);
+    vi.useRealTimers();
+  });
+
+  it('is not stamped by a move the session refuses, or by a hint', () => {
+    vi.useFakeTimers();
+    const s = createSession(level);
+    s.getState().play(2);
+    const stamped = s.getState().movedAt;
+    vi.advanceTimersByTime(1);
+    s.getState().play(1); // still busy: refused
+    s.getState().askHint();
+    expect(s.getState().movedAt).toBe(stamped);
+    vi.useRealTimers();
+  });
+});
+
 describe('a move that takes its own time (moveMsFor)', () => {
   // Adding 2 animates 4 ms, adding 1 asks for 50 (more than the level's longest move, 10): it gets 10.
   const timed = { ...level, moveMsFor: (d: number) => (d === 2 ? 4 : 50) } as RiddleLevel<number, number>;

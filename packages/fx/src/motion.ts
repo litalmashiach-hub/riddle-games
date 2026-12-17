@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
 export type Vec3 = [number, number, number];
@@ -123,7 +123,7 @@ export function usePath(
   segsRef.current = segments;
   const first = useRef(true);
 
-  useEffect(() => {
+  const start = () => {
     const obj = ref.current;
     const segs = segsRef.current;
     if (!obj || segs.length === 0) return;
@@ -134,6 +134,17 @@ export function usePath(
     }
     const at = startedAt.current;
     run.current = { segs, start: at ?? performance.now(), from: obj.position.clone(), index: 0, started: false, clocked: at != null };
+  };
+  // A path kept to the clock starts in the commit of the drawing that brought the change (a layout effect), so no frame
+  // is drawn with the change made and the path not yet started. A drawing that is not a touch's own is followed by its
+  // passive effects a task later, and a frame drawn in between showed a stone that the game had already slid, still in
+  // its old place, with taps open again. A path not kept to the clock starts in a passive effect, as it always has.
+  useLayoutEffect(() => {
+    if (startedAt.current != null) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  useEffect(() => {
+    if (startedAt.current == null) start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -146,12 +157,40 @@ export function usePath(
 }
 
 /**
- * When `key` last changed, as `performance.now()` read in the drawing that brought the change: what usePath's
- * `startedAt` wants. The first drawing counts as a change.
+ * When a key that has just changed counts from (useChangedAt). `seen` is the session's stamp as it stood when the key
+ * last changed (undefined: never, this is the first drawing), `movedAt` the stamp now (SceneProps.movedAt), `now` the
+ * clock in the drawing that brings the change. If the stamp has moved on since the key last changed, the session has
+ * made a change since, and that change is what changed the key: it counts from when the session made it (never from a
+ * moment still to come). Otherwise (a pick) it counts from now.
+ *
+ * The stamp is compared, not the time of the key's last change: a scene can draw a change of its own (a pick let go as
+ * the move is made) after the session has made the move but before it draws the move, and that drawing is later than
+ * the stamp.
  */
-export function useChangedAt(key: string): number {
-  const at = useRef<{ key: string; t: number } | null>(null);
-  if (at.current?.key !== key) at.current = { key, t: performance.now() };
+export function changedAtFor(seen: number | undefined, movedAt: number | undefined, now: number): number {
+  if (seen == null || movedAt == null || movedAt === seen) return now;
+  return Math.min(movedAt, now);
+}
+
+/**
+ * When `key` last changed: what usePath's `startedAt` wants. The first drawing counts as a change.
+ *
+ * Without `movedAt`, a change counts from the drawing that brought it (`performance.now()` read then). That drawing
+ * comes at once after a touch, but a task later after a move made from a held tap or a timer, and a slow frame or task
+ * in between put the whole animation that much later than the game's lock: a piece was still moving when the game
+ * took taps again.
+ *
+ * With `movedAt` (the scene's SceneProps.movedAt), a change that the session made counts from when the session made
+ * it, as the lock does. Give it only for a key that every move, Undo, Redo and Restart changes (one with the move count
+ * and the restart count in it), or that nothing else changes: a change of the key by anything else (a pick) counts
+ * from its own drawing, as long as the session has made no change since the key last changed.
+ */
+export function useChangedAt(key: string, movedAt?: number): number {
+  const at = useRef<{ key: string; t: number; seen: number | undefined } | null>(null);
+  if (at.current?.key !== key) {
+    const now = performance.now();
+    at.current = { key, t: at.current ? changedAtFor(at.current.seen, movedAt, now) : now, seen: movedAt };
+  }
   return at.current.t;
 }
 

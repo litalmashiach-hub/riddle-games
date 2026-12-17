@@ -361,6 +361,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
                 hint={s.hint}
                 resetCount={s.resetCount}
                 moveCount={moveCount}
+                movedAt={s.movedAt}
                 onPick={setPicked}
               />
             </HeldTaps>
