@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, COMPACT_FROM, easeInOut, fadedOpacity, grownPx, sfx, textGrowth, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useHeldTap, useTextGrowth, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, COMPACT_FROM, easeInOut, fadedOpacity, grownPx, sfx, textGrowth, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, useChangedAt, useHeldTap, useTextGrowth, type Vec3 } from '@riddle/fx';
 import { Bubble, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, HintRing, HUD_PANEL, pinGoButtonBottom, RefusalMark, hudReader, hintToastBox, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -136,6 +136,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // when the effect below has caught up. Left up for that drawing, the words were drawn where the camera, gliding
   // home, had already carried them, and met ("My glasses! Oh wait…" on "Is it bedtime?" after a Restart from the dark).
   const run = `${moveCount}|${resetCount}`;
+  // When this move was made, read in the drawing that brought it: the crossing counts from then, as the game's lock does
+  // (moveMsFor in index.ts lifts it as the walkers step off the bridge). Counted from the effect below, one slow frame
+  // between that drawing and the effect (a phone can hold one for half a second) put the whole crossing that much later,
+  // and the walkers were still on the bridge when the game took taps again.
+  const movedAt = useChangedAt(run);
   const [darkIn, setDarkIn] = useState<string | null>(null);
   const dark = darkIn === run;
   const over = status.kind !== 'playing';
@@ -234,7 +239,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     const fromPos: Crossing['fromPos'] = {};
     for (const w of lastMove.walkers) fromPos[w] = groups.current[w]?.position.clone() ?? v(slot(w, previous[w]));
     cross.current = {
-      start: performance.now(),
+      start: movedAt,
       walkers: lastMove.walkers,
       from: previous.torch,
       to: state.torch,
@@ -248,7 +253,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     };
     sfx.row();
     if (outAt != null) {
-      const t = setTimeout(() => setDarkIn(run), PREP_MS + outAt * walk);
+      const t = setTimeout(() => setDarkIn(run), Math.max(0, PREP_MS + outAt * walk - (performance.now() - movedAt)));
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
