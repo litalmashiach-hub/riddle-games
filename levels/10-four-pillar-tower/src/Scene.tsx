@@ -68,6 +68,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     at: number;
   }>({ mood: 'idle', say: null, at: 0 });
   const [bonk, setBonk] = useState<Bonk | null>(null);
+  /**
+   * The last gag tried, kept when the gag ends: its comic word, the squashed cog's dizzy stars and Tock's startle run
+   * their own time from it, and go on their own. Fed the gag itself, they lost it the moment it ended early, as the cog
+   * was put back or moved right as taps opened again: the word's and stars' "go away" timers were cancelled with it,
+   * so the word stayed on screen, dropped to the bottom, until the next gag.
+   */
+  const [lastGag, setLastGag] = useState<Bonk | null>(null);
   /** Bumped on each impact to shake the tower. */
   const [thud, setThud] = useState(0);
   /** Taps are ignored until the gag has played out. */
@@ -150,7 +157,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       const at = performance.now();
       lockedUntil.current = at + BONK_MS + 60;
       sfx.deselect();
-      setBonk({
+      const gag = {
         cog: heldCog,
         from: held,
         target: p,
@@ -158,7 +165,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         at,
         moves: moveCount,
         resets: resetCount,
-      });
+      };
+      setBonk(gag);
+      setLastGag(gag);
       return;
     }
     lifted.current = heldCog;
@@ -242,7 +251,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <group position={[-4.7, 0.33, 2.5]} rotation-y={0.55}>
         <Tock
           scale={1.3}
-          surprisedAt={bonk ? bonk.at + BONK_IMPACT : 0}
+          surprisedAt={lastGag ? lastGag.at + BONK_IMPACT : 0}
           mood={celebrate ? 'happy' : tockMood.mood}
           lookX={held !== null ? PX[held] : hover !== null ? PX[hover] : null}
         />
@@ -258,11 +267,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         )}
       </group>
 
-      {/* Always mounted (hidden until a bonk) so its shaders are ready and the gag never hitches. */}
+      {/* Always mounted (hidden until a bonk) so its shaders are ready and the gag never hitches. Its word and stars stay with the squashed cog. */}
       <BonkFx
-        at={bonk ? bonk.at + BONK_IMPACT : 0}
-        position={bonk ? slotTop(state, bonk.under) : [0, -5, 0]}
-        radius={bonk ? radius(bonk.under) : 0.5}
+        at={lastGag ? lastGag.at + BONK_IMPACT : 0}
+        position={lastGag ? slotTop(state, lastGag.under) : [0, -5, 0]}
+        radius={lastGag ? radius(lastGag.under) : 0.5}
       />
 
       <Burst trigger={burst} position={[PX[GOAL], 2.6, 0]} />
