@@ -242,7 +242,8 @@ describe('seatClear', () => {
 
   it('takes a taller block of small words in a lane where nothing else is left', () => {
     // Level 29 at 667 by 375, before move 4: "Leap the spotted blue cricket from the front middle toadstool to the
-    // second left one". Two ringed toadstools, each with its column, on a board that fills the screen.
+    // second left one" (its words until 1.1). Two ringed toadstools, each with its column, on a board that fills the
+    // screen.
     const small = { left: 112, right: 523 };
     const lay = (size: number, lane: Lane | null): Laid => {
       const width = (lane ?? small).right - (lane ?? small).left;
@@ -288,7 +289,8 @@ describe('seatSpare and seatLeast', () => {
   const highest = 64;
   const corners = [box(12, 215, 72, 367), box(535, 291, 655, 367)];
   const board = box(205, 64, 465, 340);
-  // "Leap the striped amber cricket from the back left toadstool to the second right one": 1486 pixels long at 32.
+  // "Leap the striped amber cricket from the back left toadstool to the second right one" (its words until 1.1): 1486
+  // pixels long at 32.
   const lay = (size: number, lane: Lane | null): Laid => {
     const width = (lane ?? room).right - (lane ?? room).left;
     const long = (1486 * size) / 32;
