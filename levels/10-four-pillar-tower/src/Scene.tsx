@@ -75,6 +75,18 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
    * so the word stayed on screen, dropped to the bottom, until the next gag.
    */
   const [lastGag, setLastGag] = useState<Bonk | null>(null);
+  /**
+   * An Undo or a Restart takes the gag's word, stars and startle away with it, at any moment: the tower they stood on is
+   * set back. Kept, a gag undone before the cogs met still popped its word a moment later over the reset tower, with no
+   * gag there, and one undone while the word showed left it for the rest of its second. A move (or a put-back) still
+   * lets them run their time, as above. Dropped here, in the very drawing of the change, not an effect a frame later.
+   */
+  const [counts, setCounts] = useState({ moveCount, resetCount });
+  if (counts.moveCount !== moveCount || counts.resetCount !== resetCount) {
+    const undone = moveCount < counts.moveCount || resetCount !== counts.resetCount;
+    setCounts({ moveCount, resetCount });
+    if (undone) setLastGag(null);
+  }
   /** Bumped on each impact to shake the tower. */
   const [thud, setThud] = useState(0);
   /** Taps are ignored until the gag has played out. */
