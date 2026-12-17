@@ -58,7 +58,7 @@ const TOO_BIG = ['Too big!', 'Ouch, squish!', 'Big on small? Nope!', 'Boing! Try
 /** Squash-and-stretch wobble: 1 at rest, `amount` lower at t = 0, springing back. */
 const wobble = (t: number, amount: number) => (t < 0 || t > 1.2 ? 1 : 1 - amount * Math.exp(-5 * t) * Math.cos(17 * t));
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   /** The pillar whose top cog the player has lifted (UI only, not a move yet). */
   const [held, setHeld] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -243,6 +243,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             forward={forward}
             moveCount={moveCount}
             resetCount={resetCount}
+            movedAt={movedAt}
             held={c === heldCog && !busy}
             celebrate={celebrate}
             bonk={cogBonk && cogBonk.cog === c ? cogBonk : null}
@@ -420,6 +421,8 @@ interface CogProps {
   forward: boolean;
   moveCount: number;
   resetCount: number;
+  /** When the session made its last change (SceneProps.movedAt): a move's path counts from then. */
+  movedAt?: number;
   held: boolean;
   celebrate: boolean;
   /** Set when this cog is the one that tried to land on a smaller cog. */
@@ -431,7 +434,7 @@ interface CogProps {
   onClick(): void;
 }
 
-function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, resetCount, held, celebrate, bonk, squashAt, flying, onClick }: CogProps) {
+function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, resetCount, movedAt, held, celebrate, bonk, squashAt, flying, onClick }: CogProps) {
   const ref = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
   const r = radius(c);
@@ -522,7 +525,10 @@ function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, rese
   // move's busy time is over. Counted from the frame each leg ended in, as before, a frame of 650 ms left the cog
   // gliding for up to half a second after the game took taps again, and at 30 frames a second each leg ended a frame
   // late.
-  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key) });
+  // A move counts from when the session made it (movedAt), not from the drawing that brought it: a move from a held tap
+  // is drawn a task after the game locks for it, and a slow frame between the two left the cog gliding when the game
+  // took taps again. A lift or a bonk, no move of the session's, counts from its own drawing.
+  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key, movedAt) });
 
   const speed = useRef(0);
   useFrame(({ clock }, dt) => {
