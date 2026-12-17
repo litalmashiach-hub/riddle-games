@@ -343,8 +343,8 @@ function Actor(p: ActorProps) {
   // A rider's crossing counts from when the session made the move (`movedAt`), not from the drawing that brings it: on
   // a tap on the barge the scene first draws the emptied seats, and the move only in a later task of its own, so one
   // slow task between the two put the whole crossing that much later, and the rider was still hopping home when the
-  // game took taps again. That clock's key leaves out the seat (`mode`): emptying it is no move, and useChangedAt
-  // counts the move from `movedAt` only if the key last changed before the move was made.
+  // game took taps again. That clock's key leaves out the seat (`mode`): emptying it is no move, and a key that changes
+  // only with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
   const changedAt = useChangedAt(key);
   const rideAt = useChangedAt(`${p.moveCount}|${p.resetCount}|${danger}`, p.movedAt);
   usePath(ref, segs, key, { face: false, startedAt: rode ? rideAt : changedAt });

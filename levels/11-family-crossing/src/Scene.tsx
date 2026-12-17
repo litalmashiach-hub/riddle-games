@@ -617,7 +617,8 @@ function Actor({ who, seed, state, previous, lastMove, forward, seatIndex, reset
   // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: the 3D scene is
   // drawn in a task of its own after the move is made, so one slow task before that drawing put the whole ride that
   // much later. The clock's key leaves out the seat (`seatIndex`, in `animKey`): a seat taken or emptied is no move,
-  // and useChangedAt counts the move from `movedAt` only if the key last changed before the move was made.
+  // and a key that changes only with the session's own changes is what useChangedAt asks for when it is given
+  // `movedAt`.
   const changedAt = useChangedAt(`${moveCount}|${resetCount}|${inGag ? fail : ''}`, movedAt);
   usePath(ref, segs, animKey, { face: false, startedAt: rode ? changedAt : undefined });
 

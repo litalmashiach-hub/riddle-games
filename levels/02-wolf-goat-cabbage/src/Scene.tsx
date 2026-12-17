@@ -392,7 +392,7 @@ function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey
   // the scene first draws the emptied seat, and the move only in a later task of its own, so one slow task between the
   // two put the whole ride that much later, and with SPARE_MS to spare the passenger was still on the boat's edge when
   // the game took taps again. The key leaves out the seat (`loaded`, in `animKey`): emptying it is no move, and
-  // useChangedAt counts the move from `movedAt` only if the key last changed before the move was made.
+  // a key that changes only with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
   const changedAt = useChangedAt(`${moveKey}|${dangerKey}|${stage}`, movedAt);
   usePath(ref, segs, `${animKey}|${dangerKey}|${stage}`, { face: true, startedAt: rode ? changedAt : undefined });
 

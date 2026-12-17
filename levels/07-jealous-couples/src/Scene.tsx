@@ -340,8 +340,8 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
   // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: on a tap on Fly
   // the scene first draws the emptied basket, and the move only in a later task of its own, so one slow task between
   // the two put the whole ride that much later, and the riders were still hopping home when the game took taps again.
-  // The clock's key leaves out the basket (`loaded`, in `animKey`): emptying it is no move, and useChangedAt counts the
-  // move from `movedAt` only if the key last changed before the move was made.
+  // The clock's key leaves out the basket (`loaded`, in `animKey`): emptying it is no move, and a key that changes only
+  // with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
   const pathKey = `${animKey}|${fault?.lady ?? ''}`;
   const changedAt = useChangedAt(`${moveKey}|${fault?.lady ?? ''}`, movedAt);
   usePath(ref, segs, pathKey, { face: false, startedAt: rode ? changedAt : undefined });
