@@ -4,7 +4,7 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from '../..
 import { READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Target, type Vec3 } from '../harness';
 import { PLAYERS } from '../players';
 import { SLOTS as GOAT_SLOTS } from '../players/02-wolf-goat-cabbage';
-import { seat as raftSeat, slot as quaySlot } from '../players/11-family-crossing';
+import { LABEL as RAFT_LABEL, slot as quaySlot, SPOKEN } from '../players/11-family-crossing';
 import { pansLine, traySlot } from '../players/12-twelve-coins';
 import type { Animal as FarmAnimal, Move as FarmMove, State as FarmState } from '../../../levels/01-wolf-two-sheep/src/rules';
 import type { Move as GoatMove, State as GoatState } from '../../../levels/02-wolf-goat-cabbage/src/rules';
@@ -122,6 +122,8 @@ interface Case {
   pick(moves: any[], states: any[], after: any[][]): number;
   /** The moved piece's figure where it stands after move `index`, and where a person taps it. */
   figure(taps: Taps, moves: any[], states: any[], index: number): Promise<Target | null>;
+  /** Where a person taps the moved piece once it stops, if not the middle of its figure (a name label, say). */
+  aim?(taps: Taps, moves: any[], index: number): Promise<Point>;
   /** Whether the tap at the moment taps came back picked the moved piece. */
   picked(taps: Taps, moves: any[], states: any[], index: number, after: any[][], aim: Point): Promise<{ ok: boolean; what: string }>;
 }
@@ -342,13 +344,24 @@ const raft: Case = {
   before: true,
   pick: (moves: RaftMove[]) => moves.findIndex((m, i) => m.riders.length > 0 && i + 1 < moves.length),
   figure: (taps, moves: RaftMove[], states: RaftState[], i) => taps.targetNear(quaySlot(lastRider(moves, i), states[i + 1].raft), { handler: 'onClick', within: 0.1 }),
-  // A tap on someone who has just come ashore puts them on the raft again.
-  picked: async (taps, moves: RaftMove[], states: RaftState[], i) => {
+  // A person taps someone by their name label: on the crowded bank another's label can lie over a figure's middle.
+  aim: async (taps, moves: RaftMove[], i) => {
+    const box = await taps.page.getByRole('button', { name: SPOKEN[lastRider(moves, i)], exact: true }).boundingBox();
+    if (!box) throw new Error(`no name label for ${lastRider(moves, i)}`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  },
+  // A tap on someone who has just come ashore puts them on the raft again: the Cast off button names them.
+  picked: async (taps, moves: RaftMove[], _states, i) => {
     const p = lastRider(moves, i);
-    const t = await taps.targetNear(quaySlot(p, states[i + 1].raft), { handler: 'onClick', within: 0.1 });
-    const ok = !!t && (await seatedAt(taps, t.uuid, raftSeat(states[i + 1].raft, 0)));
+    const castOff = taps.page.getByRole('button', { name: /Cast off/ });
+    const ok = await castOff
+      .filter({ hasText: RAFT_LABEL[p] })
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
     const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
-    return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${p} on the raft` : `the tap did not put ${p} on the raft` };
+    const reads = ((await castOff.textContent({ timeout: 1000 }).catch(() => null)) ?? '').trim();
+    return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${p} on the raft (the Cast off button reads "${reads}")` : `the tap did not put ${p} on the raft (the Cast off button reads "${reads}")` };
   },
 };
 
@@ -430,7 +443,14 @@ for (const c of CASES) {
     await page.evaluate(() => {
       const w = window as any;
       w.__touches = [];
-      document.addEventListener('pointerdown', () => w.__touches.push({ busy: w.__riddle.getState().busy, at: w.__taps.targets().map((t: any) => ({ uuid: t.uuid, world: t.world })) }), true);
+      // Only a finger's own: a press that a scene hands on from a label to its canvas (level 11) is the same touch.
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (e.isTrusted) w.__touches.push({ busy: w.__riddle.getState().busy, at: w.__taps.targets().map((t: any) => ({ uuid: t.uuid, world: t.world })) });
+        },
+        true,
+      );
     });
     // A move made by taps arms the hold the moment it is made: the next drawing of the 3D scene holds the page.
     await page.evaluate(() => {
@@ -482,7 +502,7 @@ for (const c of CASES) {
     const rest = new Map((await taps.targets()).map((t) => [t.uuid, t.world]));
     const figure = await c.figure(taps, moves, states, index);
     expect(figure, 'the moved piece listens where it stops').toBeTruthy();
-    const aim: Point = taps.middleOf(figure!);
+    const aim: Point = c.aim ? await c.aim(taps, moves, index) : taps.middleOf(figure!);
 
     let last = '';
     for (let tryNo = 1; tryNo <= TRIES; tryNo++) {

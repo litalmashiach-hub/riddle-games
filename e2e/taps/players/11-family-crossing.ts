@@ -34,7 +34,7 @@ export const slot = (p: Person, side: Side): Vec3 => [sign(side) * SLOTS[p].x, Q
 /** The two places on the raft: 0 is nearest the bank it is docked at. */
 export const seat = (side: Side, i: number): Vec3 => [sign(side) * RAFT_X + sign(side) * (i === 0 ? 0.5 : -0.38), DECK_Y, 0.12];
 /** The spoken names of the name labels, from SPOKEN in Scene.tsx. */
-const SPOKEN: Record<Person, string> = {
+export const SPOKEN: Record<Person, string> = {
   father: 'Dad',
   mother: 'Mom',
   sonA: 'Son, the first',
@@ -44,7 +44,7 @@ const SPOKEN: Record<Person, string> = {
   guard: 'Guard',
   thief: 'Thief',
 };
-const LABEL: Record<Person, string> = { father: 'Dad', mother: 'Mom', sonA: 'Son', sonB: 'Son', daughterA: 'Daughter', daughterB: 'Daughter', guard: 'Guard', thief: 'Thief' };
+export const LABEL: Record<Person, string> = { father: 'Dad', mother: 'Mom', sonA: 'Son', sonB: 'Son', daughterA: 'Daughter', daughterB: 'Daughter', guard: 'Guard', thief: 'Thief' };
 
 /**
  * Level 11: tap each rider (it hops onto the raft and the Cast off button names it), then the scene's
