@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, type HeldTapOutcome, usePhases, type Vec3, grownPx, useTextGrowth, COMPACT_FROM } from '@riddle/fx';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useChangedAt, useHeldTap, usePath, type HeldTapOutcome, usePhases, type Vec3, grownPx, useTextGrowth, COMPACT_FROM } from '@riddle/fx';
 import { Bubble, HintRing, toon, useHudClear } from '@riddle/props';
 import { Html, RoundedBox, useCursor } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -41,7 +41,7 @@ const HELD_SINK = 0.05;
  */
 const HELD_LET_GO_MS = 600;
 
-export function Scene({ state, previous, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
   const lostNow = status.kind === 'lost' && !busy;
@@ -181,6 +181,7 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
             piece={piece}
             cell={cell}
             resetCount={resetCount}
+            movedAt={movedAt}
             slidable={!busy && !over && canSlide(state, cell)}
             dirYaw={DIR_YAW[slideDir(state, cell)]}
             onTap={() => press(piece)}
@@ -300,6 +301,8 @@ interface TileProps {
   piece: number;
   cell: number;
   resetCount: number;
+  /** When the session made its last change (SceneProps.movedAt): a slide counts from then. */
+  movedAt?: number;
   slidable: boolean;
   dirYaw: number;
   /** No slide plays and the level is on: the stone lifts a little under the pointer. */
@@ -311,7 +314,7 @@ interface TileProps {
   onTap(): void;
 }
 
-function Tile({ piece, cell, resetCount, slidable, dirYaw, lit, waiting, wonSince, nopeAt, onTap }: TileProps) {
+function Tile({ piece, cell, resetCount, movedAt, slidable, dirYaw, lit, waiting, wonSince, nopeAt, onTap }: TileProps) {
   const ref = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
   const outline = useRef<THREE.MeshBasicMaterial>(null);
@@ -322,6 +325,10 @@ function Tile({ piece, cell, resetCount, slidable, dirYaw, lit, waiting, wonSinc
   const stone = useMemo(() => toon(['#b9b2a2', '#b3ad9f', '#bdb6a4'][piece % 3]), [piece]);
   const home = cell === piece - 1;
 
+  // The slide counts from when the session made it (movedAt), as the game's lock does. It counted from its first effect:
+  // a slide from a held tap is drawn a task after the game locks for it, and a slow frame or task between the two (650 ms
+  // on a phone) left the stone sliding when the game took taps again. Only moves, Undo and Restart change this key.
+  const pathKey = `${cell}|${resetCount}`;
   usePath(
     ref,
     [
@@ -333,8 +340,8 @@ function Tile({ piece, cell, resetCount, slidable, dirYaw, lit, waiting, wonSinc
         onEnd: () => (home ? sfx.select() : sfx.click()),
       },
     ],
-    `${cell}|${resetCount}`,
-    { face: false },
+    pathKey,
+    { face: false, startedAt: useChangedAt(pathKey, movedAt) },
   );
 
   useFrame(({ clock }) => {

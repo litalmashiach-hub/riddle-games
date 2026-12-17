@@ -374,7 +374,8 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
   // the scene first draws the emptied seat, and the move only in a later task of its own, so one slow task between the
   // two put the whole ride that much later, and with SPARE_MS to spare the passenger was still on the boat's edge, about
   // to hop off, when the game took taps again. The key leaves out the seat (`loaded`, in `animKey`): emptying it is no
-  // move, and useChangedAt counts the move from `movedAt` only if the key last changed before the move was made.
+  // move, and a key that changes only with the session's own changes (and the danger and fail phases) is what
+  // useChangedAt asks for when it is given `movedAt`.
   const changedAt = useChangedAt(`${moveKey}|${danger}|${fail}`, movedAt);
   usePath(ref, segs, `${animKey}|${danger}|${fail}`, { face: true, startedAt: rode ? changedAt : undefined });
 
