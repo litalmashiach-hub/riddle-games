@@ -50,6 +50,9 @@ interface Bonk {
   /** The smaller cog it landed on. */
   under: number;
   at: number;
+  /** The move and restart counts when it was tried: the gag is over once either changes. */
+  moves: number;
+  resets: number;
 }
 const TOO_BIG = ['Too big!', 'Ouch, squish!', 'Big on small? Nope!', 'Boing! Try again!'];
 /** Squash-and-stretch wobble: 1 at rest, `amount` lower at t = 0, springing back. */
@@ -65,6 +68,13 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     at: number;
   }>({ mood: 'idle', say: null, at: 0 });
   const [bonk, setBonk] = useState<Bonk | null>(null);
+  /**
+   * The last gag tried, kept when the gag ends: its comic word, the squashed cog's dizzy stars and Tock's startle run
+   * their own time from it, and go on their own. Fed the gag itself, they lost it the moment it ended early, as the cog
+   * was put back or moved right as taps opened again: the word's and stars' "go away" timers were cancelled with it,
+   * so the word stayed on screen, dropped to the bottom, until the next gag.
+   */
+  const [lastGag, setLastGag] = useState<Bonk | null>(null);
   /** Bumped on each impact to shake the tower. */
   const [thud, setThud] = useState(0);
   /** Taps are ignored until the gag has played out. */
@@ -139,19 +149,25 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     if (held === p) {
       sfx.deselect();
       setHeld(null);
+      // Put back: any gag is over. Kept on, a cog's next change of path played the whole gag again.
+      setBonk(null);
       return;
     }
     if (!canMove(state, held, p)) {
       const at = performance.now();
       lockedUntil.current = at + BONK_MS + 60;
       sfx.deselect();
-      setBonk({
+      const gag = {
         cog: heldCog,
         from: held,
         target: p,
         under: topCog(state, p),
         at,
-      });
+        moves: moveCount,
+        resets: resetCount,
+      };
+      setBonk(gag);
+      setLastGag(gag);
       return;
     }
     lifted.current = heldCog;
@@ -160,6 +176,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
   // Hint: ring the pillar to lift from, or (if that cog is already lifted) the pillar to drop on.
   const hintPillar = hint && !busy ? (held === hint.from ? hint.to : hint.from) : null;
+
+  /**
+   * The gag as the cogs see it: only while its cog is still the lifted one, with no move, undo or restart since. The gag
+   * state itself is cleared only after such a change (an effect, a drawing later), and a cog shows the gag whenever its
+   * path is worked out anew while one is set. So in the drawing that brought a move, the moved cog flew the gag's path
+   * again, and a drawing later, with the gag cleared, swapped it for the short low hop of an undo: it skimmed across
+   * in place of lifting, gliding and dropping. Ended here, in the very drawing of the change, the gag goes, and the
+   * cog's path is worked out once, for what was done.
+   */
+  const cogBonk = bonk && bonk.moves === moveCount && bonk.resets === resetCount && held === bonk.from ? bonk : null;
 
   const movedCog = forward && lastMove && previous ? topCog(previous, lastMove.from) : -1;
   /** The cog in the air while the last move animates: a tap on it is for the pillar behind it. */
@@ -195,8 +221,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             resetCount={resetCount}
             held={c === heldCog && !busy}
             celebrate={celebrate}
-            bonk={bonk && bonk.cog === c ? bonk : null}
-            squashAt={bonk && bonk.under === c ? bonk.at + BONK_IMPACT : 0}
+            bonk={cogBonk && cogBonk.cog === c ? cogBonk : null}
+            squashAt={cogBonk && cogBonk.under === c ? cogBonk.at + BONK_IMPACT : 0}
             onClick={() => onPillar(state.peg[c])}
           />
         ))}
@@ -225,7 +251,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <group position={[-4.7, 0.33, 2.5]} rotation-y={0.55}>
         <Tock
           scale={1.3}
-          surprisedAt={bonk ? bonk.at + BONK_IMPACT : 0}
+          surprisedAt={lastGag ? lastGag.at + BONK_IMPACT : 0}
           mood={celebrate ? 'happy' : tockMood.mood}
           lookX={held !== null ? PX[held] : hover !== null ? PX[hover] : null}
         />
@@ -241,11 +267,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         )}
       </group>
 
-      {/* Always mounted (hidden until a bonk) so its shaders are ready and the gag never hitches. */}
+      {/* Always mounted (hidden until a bonk) so its shaders are ready and the gag never hitches. Its word and stars stay with the squashed cog. */}
       <BonkFx
-        at={bonk ? bonk.at + BONK_IMPACT : 0}
-        position={bonk ? slotTop(state, bonk.under) : [0, -5, 0]}
-        radius={bonk ? radius(bonk.under) : 0.5}
+        at={lastGag ? lastGag.at + BONK_IMPACT : 0}
+        position={lastGag ? slotTop(state, lastGag.under) : [0, -5, 0]}
+        radius={lastGag ? radius(lastGag.under) : 0.5}
       />
 
       <Burst trigger={burst} position={[PX[GOAL], 2.6, 0]} />
