@@ -137,12 +137,20 @@ describe('advancePath: one frame of a path', () => {
 
 describe('changedAtFor: when a changed key counts from (useChangedAt)', () => {
   it('counts the first drawing, and every change without the session\'s stamp, from that drawing', () => {
-    expect(changedAtFor(null, 500, 900)).toBe(900);
+    expect(changedAtFor(undefined, 500, 900)).toBe(900);
     expect(changedAtFor(100, undefined, 900)).toBe(900);
   });
 
   it('counts a change the session made since the key last changed from when the session made it, however late it is drawn', () => {
     // A held tap's move: the game locks at 1000; a slow frame of 650 ms comes before the scene draws it.
+    expect(changedAtFor(200, 1000, 1650)).toBe(1000);
+  });
+
+  it('so too after a drawing of the scene\'s own came between the move and its drawing', () => {
+    // Level 4: the lifted disc is let go as the move is made at 1000; the scene draws that (the key changes) at 1003, with
+    // the stamp still from the move before (200); then a slow task; then it draws the move at 1650.
+    const atLetGo = changedAtFor(200, 200, 1003);
+    expect(atLetGo).toBe(1003);
     expect(changedAtFor(200, 1000, 1650)).toBe(1000);
   });
 
