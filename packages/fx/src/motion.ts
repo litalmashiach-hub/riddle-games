@@ -31,6 +31,68 @@ export function legEnd(clocked: boolean, start: number, seg: Pick<PathSegment, '
   return clocked ? Math.min(now, start + (seg.delayMs ?? 0) + Math.max(seg.durationMs, 1)) : now;
 }
 
+/** A path being played: where usePath keeps its place between frames. */
+export interface PathRun {
+  segs: PathSegment[];
+  /** When the current leg counts from (its delay is waited out from here). */
+  start: number;
+  /** Where the current leg starts. */
+  from: THREE.Vector3;
+  /** The current leg. `segs.length` once the path is over. */
+  index: number;
+  /** Whether the current leg's `onStart` has been called. */
+  started: boolean;
+  /** Kept to the clock (usePath's `startedAt` was given). */
+  clocked: boolean;
+}
+
+/**
+ * One frame of a path, drawn at `now`: moves `obj` along the current leg and closes it once its time is up.
+ * A path kept to the clock closes in this one frame every leg that is already due, in order, each one's
+ * `onStart` and `onEnd` called once, and leaves the object where the clock says it is: so after a few long
+ * frames in a row no leg (like a rider's hop off the boat) is still running when the move's busy time is over.
+ * A path that is not kept to the clock closes at most one leg a frame and starts the next in the frame after,
+ * as it always has. usePath calls this from its frame loop; it is exported for tests.
+ */
+export function advancePath(r: PathRun, obj: THREE.Object3D, now: number, face = true, faceOffset = 0): void {
+  while (r.index < r.segs.length) {
+    const seg = r.segs[r.index];
+    const elapsed = now - r.start - (seg.delayMs ?? 0);
+    if (elapsed < 0) return;
+    if (!r.started) {
+      r.started = true;
+      seg.onStart?.();
+    }
+    const t = Math.min(elapsed / Math.max(seg.durationMs, 1), 1);
+    let to: THREE.Vector3;
+    if (seg.follow?.current) {
+      const [ox, oy, oz] = seg.offset ?? [0, 0, 0];
+      obj.position.copy(seg.follow.current.position).add(new THREE.Vector3(ox, oy, oz));
+      to = obj.position.clone();
+    } else {
+      to = new THREE.Vector3(...seg.to);
+      obj.position.lerpVectors(r.from, to, easeInOut(t));
+      obj.position.y += Math.sin(Math.PI * t) * (seg.height ?? 0);
+      if (face) {
+        const dx = to.x - r.from.x;
+        const dz = to.z - r.from.z;
+        if (Math.abs(dx) + Math.abs(dz) > 0.05) {
+          let d = Math.atan2(dx, dz) + faceOffset - obj.rotation.y;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          obj.rotation.y += d * 0.15;
+        }
+      }
+    }
+    if (t < 1) return;
+    seg.onEnd?.();
+    r.from = to;
+    r.start = legEnd(r.clocked, r.start, seg, now);
+    r.index += 1;
+    r.started = false;
+    if (!r.clocked) return;
+  }
+}
+
 /**
  * Plays a sequence of hops/glides on an object whenever `key` changes.
  * On the first render the object is placed at the last segment's end, no animation.
@@ -56,7 +118,7 @@ export function usePath(
   const { face = true, faceOffset = 0 } = opts;
   const startedAt = useRef(opts.startedAt);
   startedAt.current = opts.startedAt;
-  const run = useRef<{ segs: PathSegment[]; start: number; from: THREE.Vector3; index: number; started: boolean; clocked: boolean } | null>(null);
+  const run = useRef<PathRun | null>(null);
   const segsRef = useRef(segments);
   segsRef.current = segments;
   const first = useRef(true);
@@ -78,46 +140,8 @@ export function usePath(
   useFrame(() => {
     const r = run.current;
     const obj = ref.current;
-    if (!r || !obj || r.index >= r.segs.length) return;
-    const seg = r.segs[r.index];
-    const elapsed = performance.now() - r.start - (seg.delayMs ?? 0);
-    if (elapsed < 0) return;
-    if (!r.started) {
-      r.started = true;
-      seg.onStart?.();
-    }
-    const t = Math.min(elapsed / Math.max(seg.durationMs, 1), 1);
-    if (seg.follow?.current) {
-      const [ox, oy, oz] = seg.offset ?? [0, 0, 0];
-      obj.position.copy(seg.follow.current.position).add(new THREE.Vector3(ox, oy, oz));
-      if (t >= 1) {
-        seg.onEnd?.();
-        r.from = obj.position.clone();
-        r.start = legEnd(r.clocked, r.start, seg);
-        r.index += 1;
-        r.started = false;
-      }
-      return;
-    }
-    const to = new THREE.Vector3(...seg.to);
-    obj.position.lerpVectors(r.from, to, easeInOut(t));
-    obj.position.y += Math.sin(Math.PI * t) * (seg.height ?? 0);
-    if (face) {
-      const dx = to.x - r.from.x;
-      const dz = to.z - r.from.z;
-      if (Math.abs(dx) + Math.abs(dz) > 0.05) {
-        let d = Math.atan2(dx, dz) + faceOffset - obj.rotation.y;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        obj.rotation.y += d * 0.15;
-      }
-    }
-    if (t >= 1) {
-      seg.onEnd?.();
-      r.from = to.clone();
-      r.start = legEnd(r.clocked, r.start, seg);
-      r.index += 1;
-      r.started = false;
-    }
+    if (!r || !obj) return;
+    advancePath(r, obj, performance.now(), face, faceOffset);
   });
 }
 
