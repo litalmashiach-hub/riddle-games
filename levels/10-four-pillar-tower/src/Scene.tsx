@@ -50,6 +50,9 @@ interface Bonk {
   /** The smaller cog it landed on. */
   under: number;
   at: number;
+  /** The move and restart counts when it was tried: the gag is over once either changes. */
+  moves: number;
+  resets: number;
 }
 const TOO_BIG = ['Too big!', 'Ouch, squish!', 'Big on small? Nope!', 'Boing! Try again!'];
 /** Squash-and-stretch wobble: 1 at rest, `amount` lower at t = 0, springing back. */
@@ -139,6 +142,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     if (held === p) {
       sfx.deselect();
       setHeld(null);
+      // Put back: any gag is over. Kept on, a cog's next change of path played the whole gag again.
+      setBonk(null);
       return;
     }
     if (!canMove(state, held, p)) {
@@ -151,6 +156,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         target: p,
         under: topCog(state, p),
         at,
+        moves: moveCount,
+        resets: resetCount,
       });
       return;
     }
@@ -160,6 +167,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
   // Hint: ring the pillar to lift from, or (if that cog is already lifted) the pillar to drop on.
   const hintPillar = hint && !busy ? (held === hint.from ? hint.to : hint.from) : null;
+
+  /**
+   * The gag as the cogs see it: only while its cog is still the lifted one, with no move, undo or restart since. The gag
+   * state itself is cleared only after such a change (an effect, a drawing later), and a cog shows the gag whenever its
+   * path is worked out anew while one is set. So in the drawing that brought a move, the moved cog flew the gag's path
+   * again, and a drawing later, with the gag cleared, swapped it for the short low hop of an undo: it skimmed across
+   * in place of lifting, gliding and dropping. Ended here, in the very drawing of the change, the gag goes, and the
+   * cog's path is worked out once, for what was done.
+   */
+  const cogBonk = bonk && bonk.moves === moveCount && bonk.resets === resetCount && held === bonk.from ? bonk : null;
 
   const movedCog = forward && lastMove && previous ? topCog(previous, lastMove.from) : -1;
   /** The cog in the air while the last move animates: a tap on it is for the pillar behind it. */
@@ -195,8 +212,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             resetCount={resetCount}
             held={c === heldCog && !busy}
             celebrate={celebrate}
-            bonk={bonk && bonk.cog === c ? bonk : null}
-            squashAt={bonk && bonk.under === c ? bonk.at + BONK_IMPACT : 0}
+            bonk={cogBonk && cogBonk.cog === c ? cogBonk : null}
+            squashAt={cogBonk && cogBonk.under === c ? cogBonk.at + BONK_IMPACT : 0}
             onClick={() => onPillar(state.peg[c])}
           />
         ))}
