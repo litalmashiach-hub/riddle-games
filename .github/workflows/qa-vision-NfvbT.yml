@@ -139,6 +139,15 @@ jobs:
           e2e/app/ipad-job.sh summary || true
           L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
           grep -hE "won by|not won|fault|ERROR|done:" "out/$L/run-log.txt" | cut -c1-900 || true
+      # TEST ONLY (NfvbT): the results-branch push was refused for its sign-in in runs 2 and 3, so the
+      # screenshots and logs are also kept as this run's own download.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.label }}
+          path: out/${{ matrix.label }}
+          retention-days: 14
+          if-no-files-found: warn
       - name: Keep the results on the results branch, in this job's folder
         if: always()
         run: e2e/app/ipad-job.sh publish
