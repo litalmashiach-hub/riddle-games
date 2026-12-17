@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
 import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -18,6 +18,24 @@ export const MOVE_MS = 3000;
 const T_RELEASE = 200;
 const T_RESULT = 1500;
 const T_RETURN = 2300;
+/** One coin's hop from a pan back to its place on the table. */
+const RETURN_MS = 420;
+/** The weighed coins set off for the table one after another, at most this far apart. */
+const RETURN_GAP_MS = 45;
+/**
+ * Every weighed coin is back in its place by then: a frame's time before the game takes taps again (MOVE_MS), so a tap
+ * on a coin's place finds the coin there. The coins used to set off by their number (coin 12 last, 2.8 s in) and the
+ * last ones were still in the air for up to 0.2 s after the lock lifted, with nothing at the place a player taps.
+ */
+const RETURN_END = MOVE_MS - 100;
+
+/** When, after Weigh is pressed, weighed coin `i` sets off back to the table: in turn among the weighed coins, all back by RETURN_END. */
+function returnAt(w: Pick<Weighing, 'left' | 'right'>, i: number): number {
+  const weighed = [...w.left, ...w.right].sort((a, b) => a - b);
+  const k = Math.max(0, weighed.indexOf(i));
+  const gap = weighed.length > 1 ? Math.min(RETURN_GAP_MS, (RETURN_END - RETURN_MS - T_RETURN) / (weighed.length - 1)) : 0;
+  return T_RETURN + k * gap;
+}
 /** Accusation timeline. */
 const T_DOOR = 900;
 const T_PARTY = 1400;
@@ -70,6 +88,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const [rain, setRain] = useState(0);
 
   const anim = useRef<Anim | null>(null);
+  // When this move was made, read in the drawing that brought it: the weighing's choreography counts from then, as the
+  // game's lock does, however late the first frame after it is drawn.
+  const movedAt = useChangedAt(`${moveCount}|${resetCount}`);
   const beam = useRef<Beam>({ angle: 0, vel: 0, target: 0, locked: true });
   const doorOpen = useRef(0);
   const blast = useRef(0);
@@ -99,7 +120,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
     if (forward && lastMove?.kind === 'weigh') {
       const w = state.log[state.log.length - 1];
-      anim.current = { kind: 'weigh', start: now, w };
+      anim.current = { kind: 'weigh', start: Math.min(now, movedAt), w };
       at(T_RELEASE, () => {
         vaultSfx.clank();
         beam.current.locked = false;
@@ -263,9 +284,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       let key = 'tray';
       let rx = TRAY_RX;
       let spin = false;
-      let dur = 420;
+      let dur = RETURN_MS;
       traySlot(i, tgt);
-      const wl = a?.kind === 'weigh' && el < T_RETURN + i * 45 ? a.w : null;
+      const wl = a?.kind === 'weigh' && el < returnAt(a.w, i) ? a.w : null;
       if (wl && (wl.left.includes(i) || wl.right.includes(i))) {
         const side = wl.left.includes(i) ? 'L' : 'R';
         const list = side === 'L' ? wl.left : wl.right;
@@ -314,7 +335,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         const toPan = key[0] === 'L' || key[0] === 'R';
         const samePan = toPan && hp.key[0] === key[0];
         hp.from.copy(g.position);
-        hp.start = now;
+        // A weighed coin's way back keeps to the move's clock: it counts from when it was due to set off, so one late
+        // frame (a phone can hold one for half a second) does not move its landing past the lock.
+        hp.start = a?.kind === 'weigh' && key === 'tray' && (hp.key[0] === 'L' || hp.key[0] === 'R') ? Math.min(now, a.start + returnAt(a.w, i)) : now;
         hp.dur = samePan ? 220 : dur;
         hp.h = samePan ? 0.08 : hp.from.distanceTo(tgt) > 1 ? 0.9 : 0.3;
         hp.flip = fromTray && toPan ? 1 : 0;
