@@ -3,7 +3,7 @@ import { Html, useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Burst, Clickable, Shake, ambientDt, sfx, useChangedAt, useHeldTap, usePath, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
 import { Bubble, HintNamed, HintRing, toon, useHudClear } from '@riddle/props';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Citadel } from './Citadel';
 import { cogGeometry } from './cog';
@@ -91,6 +91,18 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const [thud, setThud] = useState(0);
   /** Taps are ignored until the gag has played out. */
   const lockedUntil = useRef(0);
+  /**
+   * An Undo or a Restart reopens taps at once, as it takes the gag's word away (above): the tower is set back and looks
+   * ready, so a tap on it must be taken. Kept, taps stayed dead for the rest of the gag's 1.3 s from its tap, with no
+   * sound, so the very next tap after a quick Undo did nothing. A move or a put-back keeps the gag's time, as before.
+   * A layout effect runs before the browser can hand over any tap after the change is drawn.
+   */
+  const lockCounts = useRef({ moveCount, resetCount });
+  useLayoutEffect(() => {
+    const was = lockCounts.current;
+    if (moveCount < was.moveCount || resetCount !== was.resetCount) lockedUntil.current = 0;
+    lockCounts.current = { moveCount, resetCount };
+  }, [moveCount, resetCount]);
   const [burst, setBurst] = useState(0);
   /** The cog that was already lifted when the move was played, so it skips the lift. */
   const lifted = useRef<number | null>(null);
