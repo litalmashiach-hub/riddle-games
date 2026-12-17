@@ -168,7 +168,10 @@ async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>
     };
   }
   const caps = JSON.parse(args.caps ?? '{}');
-  const b = new AppiumBackend(caps, log);
+  // TEST ONLY (NfvbT): --pointer plays by the Mac's pointer in Simulator's window (the Apple Vision Pro simulator's look and pinch).
+  const b = args.pointer
+    ? new (await import('./vision-pointer')).PointerBackend(caps, log, String(args.udid), bundleId, String(args.pointer))
+    : new AppiumBackend(caps, log);
   log(`starting the Appium session: ${JSON.stringify(caps)}`);
   await b.start();
   log(`web view found: ${b.webview}, ${b.size().width} by ${b.size().height}`);

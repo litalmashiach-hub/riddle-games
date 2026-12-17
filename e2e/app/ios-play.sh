@@ -79,7 +79,10 @@ print(json.dumps({
 # session request gave up after 20 min while Appium was still retrying. A throwaway session first (curl waits up to
 # 45 min), so WebDriverAgent is built and has started once before the run's own session.
 T0=$(date +%s)
-WARM=$(curl -s -m 2700 -H 'Content-Type: application/json' -d "{\"capabilities\":{\"alwaysMatch\":$CAPS}}" http://127.0.0.1:4723/session)
+WARM=""
+# TEST ONLY (NfvbT): on visionOS Appium's own start of WebDriverAgent gave nothing in 10 min (first run); go to the
+# start by hand at once.
+[ "$PLATS" = "iOS" ] && WARM=$(curl -s -m 2700 -H 'Content-Type: application/json' -d "{\"capabilities\":{\"alwaysMatch\":$CAPS}}" http://127.0.0.1:4723/session)
 WSID=$(echo "$WARM" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('value',{}).get('sessionId',''))" 2> /dev/null)
 echo "warm-up session: '${WSID:-none}' after $(( $(date +%s) - T0 )) s; $(echo "$WARM" | head -c 300)" | tee -a "$OUT/device.txt"
 [ -n "$WSID" ] && curl -s -m 120 -X DELETE "http://127.0.0.1:4723/session/$WSID" > /dev/null
@@ -102,6 +105,11 @@ fi
 ARGS=(--backend appium --device "$LABEL" --levels "$LEVELS" --out "$OUT" --caps "$CAPS" --bundle-id "$BUNDLE" --level-minutes 30 --udid "$UDID")
 [ "$ORIENT" != "-" ] && ARGS+=(--orientation "$ORIENT")
 [ "$EXTRAS" = "1" ] && ARGS+=(--extras)
+if [ "$PLATS" != "iOS" ]; then
+  # TEST ONLY (NfvbT): the Mac's pointer in Simulator's window is the Vision Pro simulator's look and pinch.
+  xcrun swiftc -O -o /tmp/vclick "$ROOT/e2e/app/vclick.swift" > "$OUT/vclick-build.txt" 2>&1 && ARGS+=(--pointer /tmp/vclick)
+  { /tmp/vclick trusted; /tmp/vclick screen; /tmp/vclick windows; } >> "$OUT/vclick-build.txt" 2>&1
+fi
 for F in $FLAGS; do case "$F" in *=*) ARGS+=("--${F%%=*}" "${F#*=}");; *) ARGS+=("--$F");; esac; done
 if [ -z "${SKIPRUN:-}" ]; then
   "$ROOT/e2e/app/node_modules/.bin/tsx" "$ROOT/e2e/app/run.ts" "${ARGS[@]}"
@@ -115,5 +123,9 @@ kill $APPIUMPID $LOGPID $USEPID $CKPID 2> /dev/null
 mkdir -p "$OUT/crashes"
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/device.txt" \( -name 'App*' -o -name '*WebKit*' -o -name '*WebContent*' \) -exec cp {} "$OUT/crashes/" \; 2> /dev/null
 ls "$OUT/crashes" | tee "$OUT/crashes.txt"
+# TEST ONLY (NfvbT): the first visionOS run's results never reached the results branch; keep every file small.
+for F in "$OUT/unified.txt" "$OUT/appium.txt" "$OUT"/vision-wda-try*.txt; do
+  [ -f "$F" ] && [ "$(stat -f %z "$F")" -gt 20000000 ] && { tail -c 20000000 "$F" > "$F.cut"; mv "$F.cut" "$F"; }
+done
 gzip -f "$OUT/unified.txt" "$OUT/appium.txt" 2> /dev/null
 exit $STATUS

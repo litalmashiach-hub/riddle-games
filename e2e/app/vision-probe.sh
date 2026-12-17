@@ -56,7 +56,6 @@ for w in list {
   let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
   print("\(owner) | \(name) | \(b)")
 }
-print("accessibility trusted: \(AXIsProcessTrusted())")
 SWIFT
   perl -e 'alarm shift; exec @ARGV' 180 xcrun swift /tmp/windows.swift > "$OUT/vision-mac-windows.txt" 2>&1 || true
   head -n 30 "$OUT/vision-mac-windows.txt" | tee -a "$P" > /dev/null

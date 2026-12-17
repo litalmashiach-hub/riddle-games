@@ -5,8 +5,8 @@ name: QA launch version as the iPad app on Apple Vision Pro, visionOS simulator 
 # is built once as #206's store build makes it (macos-26, Xcode 26.6 pinned, Release, unsigned, iPhone and iPad), then
 # run as the iPad app ("Designed for iPad") on an Apple Vision Pro simulator from the image's own visionOS runtime
 # (nothing is downloaded). First a look without the test tool (launch, screenshots, which processes run), then
-# levels 1, 5, 10, 17, 26 and 35 by the simulator's taps (Appium with XCUITest), with a loss round, Restart, settings,
-# close and reopen. Results go to <this branch>-out. One Mac.
+# levels 1, 5, 10, 17, 26 and 35 by the Mac's pointer in Simulator's window (the simulator's look and pinch; XCTest's
+# touches did not reach the app on visionOS), with a loss round, Restart, settings, close and reopen. Results go to <this branch>-out. One Mac.
 
 on:
   push:
