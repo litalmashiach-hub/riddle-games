@@ -79,6 +79,14 @@ export interface SceneProps<S, M> {
    */
   moveCount: number;
   /**
+   * When the last move, Undo, Redo or Restart was made (`performance.now()`), read by the session as it changed:
+   * the moment the lock for a move (`busy`) starts. An animation of that change that counts from here ends when the
+   * lock does, however late the scene draws the change: a move started from a held tap or a timer is drawn a task
+   * later than one started by a touch, and a slow frame or task in between would otherwise make it start that much
+   * later. See useChangedAt in @riddle/fx. Left out by a preview or test that has no session.
+   */
+  movedAt?: number;
+  /**
    * Tell the shell what the player has picked but not yet played (an animal put in the boat), or null when
    * nothing is. Optional: only a level with a first-play `guide` needs it, to move the guide on a step.
    */

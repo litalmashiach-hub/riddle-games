@@ -3,6 +3,9 @@ import { nextHint } from './solver';
 import type { Resume } from './levelSave';
 import type { RiddleLevel, RiddleStatus } from './types';
 
+/** The clock that `movedAt` is read on: the one scenes animate by (`performance.now()`). */
+const now = () => performance.now();
+
 /** The live state of one play-through of a level. */
 export interface SessionState<S = any, M = any> {
   level: RiddleLevel<S, M>;
@@ -18,6 +21,12 @@ export interface SessionState<S = any, M = any> {
   resetCount: number;
   /** True once the end screen should show (after endDelayMs). */
   ended: boolean;
+  /**
+   * When the last move, Undo, Redo or Restart was made: `performance.now()` read as the session changed, the moment
+   * the lock for a move starts (`busy`). A scene that animates the change counts from this (SceneProps.movedAt), so
+   * its animation and the lock keep one clock, however late the scene is drawn after the change.
+   */
+  movedAt: number;
 
   play(move: M): void;
   undo(): void;
@@ -55,6 +64,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
     hintsUsed: resume ? resume.hintsUsed : 0,
     resetCount: 0,
     ended: false,
+    movedAt: now(),
 
     play(move) {
       const s = get();
@@ -69,6 +79,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         status,
         busy: true,
         hint: null,
+        movedAt: now(),
       });
       const ms = lockMs(move, current, next);
       timers.push(setTimeout(() => set({ busy: false }), ms));
@@ -94,6 +105,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         busy: false,
         ended: false,
         hint: null,
+        movedAt: now(),
       });
     },
 
@@ -103,7 +115,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
       const [{ state, move }, ...future] = s.future;
       const status = rules.status(state);
       const ms = lockMs(move, s.history[s.history.length - 1], state);
-      set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true });
+      set({ history: [...s.history, state], moves: [...s.moves, move], future, status, hint: null, busy: true, movedAt: now() });
       timers.push(setTimeout(() => set({ busy: false }), ms));
       if (status.kind !== 'playing') {
         timers.push(setTimeout(() => set({ ended: true }), ms + (level.endDelayMs ?? 400)));
@@ -123,6 +135,7 @@ export function createSession<S, M>(level: RiddleLevel<S, M>, resume?: Resume<S,
         hintsUsed: 0,
         ended: false,
         resetCount: s.resetCount + 1,
+        movedAt: now(),
       }));
     },
 

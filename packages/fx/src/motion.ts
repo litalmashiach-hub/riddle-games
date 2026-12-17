@@ -146,12 +146,32 @@ export function usePath(
 }
 
 /**
- * When `key` last changed, as `performance.now()` read in the drawing that brought the change: what usePath's
- * `startedAt` wants. The first drawing counts as a change.
+ * When a key that has just changed counts from (useChangedAt). `lastChange` is when it last changed (null: never, this
+ * is the first drawing), `movedAt` the session's stamp of its own last change (SceneProps.movedAt), `now` the clock in
+ * the drawing that brings the change. If the session has changed since the key last did, that change is what changed
+ * the key, and it counts from when the session made it (never from a moment still to come); otherwise from now.
  */
-export function useChangedAt(key: string): number {
+export function changedAtFor(lastChange: number | null, movedAt: number | undefined, now: number): number {
+  if (lastChange == null || movedAt == null || !(movedAt > lastChange)) return now;
+  return Math.min(movedAt, now);
+}
+
+/**
+ * When `key` last changed: what usePath's `startedAt` wants. The first drawing counts as a change.
+ *
+ * Without `movedAt`, a change counts from the drawing that brought it (`performance.now()` read then). That drawing
+ * comes at once after a touch, but a task later after a move made from a held tap or a timer, and a slow frame or task
+ * in between put the whole animation that much later than the game's lock: a piece was still moving when the game
+ * took taps again.
+ *
+ * With `movedAt` (the scene's SceneProps.movedAt), a change that the session made counts from when the session made
+ * it, as the lock does. Give it only for a key that every move, Undo, Redo and Restart changes (one with the move count
+ * and the restart count in it), or that nothing else changes: a change of the key by anything else (a pick) counts
+ * from its own drawing, as long as the session has not changed since the key last changed.
+ */
+export function useChangedAt(key: string, movedAt?: number): number {
   const at = useRef<{ key: string; t: number } | null>(null);
-  if (at.current?.key !== key) at.current = { key, t: performance.now() };
+  if (at.current?.key !== key) at.current = { key, t: changedAtFor(at.current?.t ?? null, movedAt, performance.now()) };
   return at.current.t;
 }
 

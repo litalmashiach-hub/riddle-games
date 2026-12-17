@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { advancePath, legEnd, type PathRun, type PathSegment } from './motion';
+import { advancePath, changedAtFor, legEnd, type PathRun, type PathSegment } from './motion';
 
 describe('legEnd: when the next leg of a path counts from', () => {
   it('is the frame the leg ended in, for a path that is not kept to the clock', () => {
@@ -132,5 +132,26 @@ describe('advancePath: one frame of a path', () => {
     advancePath(r, obj, 5200);
     expect(r.index).toBe(1);
     expect(at(obj)).toEqual([1.5, 0, 0]);
+  });
+});
+
+describe('changedAtFor: when a changed key counts from (useChangedAt)', () => {
+  it('counts the first drawing, and every change without the session\'s stamp, from that drawing', () => {
+    expect(changedAtFor(null, 500, 900)).toBe(900);
+    expect(changedAtFor(100, undefined, 900)).toBe(900);
+  });
+
+  it('counts a change the session made since the key last changed from when the session made it, however late it is drawn', () => {
+    // A held tap's move: the game locks at 1000; a slow frame of 650 ms comes before the scene draws it.
+    expect(changedAtFor(200, 1000, 1650)).toBe(1000);
+  });
+
+  it('counts a change with no session change since the key last changed (a pick) from its own drawing', () => {
+    // The move at 1000 changed the key then; the lift at 3000 is no change of the session's.
+    expect(changedAtFor(1000, 1000, 3000)).toBe(3000);
+  });
+
+  it('never counts from a moment still to come', () => {
+    expect(changedAtFor(200, 1200, 1100)).toBe(1100);
   });
 });
