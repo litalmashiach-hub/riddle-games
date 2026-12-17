@@ -68,6 +68,18 @@ after)
   procs "at the end"
   xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process CONTAINS "GPU"' 2> /dev/null \
     | grep -i -E "webgl|context lost|gpu process|crash|terminat|jetsam" | cut -c1-300 | tail -n 40 | tee -a "$P" > /dev/null
+  # The whole run's WebKit GPU and web process events, from the run's own log stream.
+  grep -i -E "unresponsive|took [0-9.]+ seconds to launch|GPUProcessProxy|WebProcessProxy::(didClose|processDidTerminate)|context lost|webglcontext|jetsam|crash" "$OUT/unified.txt" 2> /dev/null \
+    | cut -c1-260 | tail -n 300 > "$OUT/vision-gpu-events.txt"
+  say "WebKit GPU and web process events in the run: $(wc -l < "$OUT/vision-gpu-events.txt") lines, of which unresponsive: $(grep -c -i unresponsive "$OUT/vision-gpu-events.txt")"
+  # A close and a fresh open at the end, with nothing else running, to see whether the app draws again.
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2> /dev/null; sleep 5
+  T0=$(date +%s)
+  say "reopen at the end: $(xcrun simctl launch "$UDID" "$BUNDLE" 2>&1 | head -n 2)"
+  for t in 30 90 180 300; do
+    sleep $(( T0 + t - $(date +%s) > 0 ? T0 + t - $(date +%s) : 0 ))
+    shot "91-reopen-${t}s"
+  done
   ;;
 wda)
   PROJ=$(find "${APPIUM_HOME:-$ROOT/e2e/app/.appium}" -maxdepth 9 -name WebDriverAgent.xcodeproj 2> /dev/null | head -n 1)
