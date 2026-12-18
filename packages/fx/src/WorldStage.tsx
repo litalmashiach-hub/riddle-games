@@ -59,9 +59,9 @@ function useContextRestores() {
  * play screen renders `WorldStage` at every change of the game, at the start and the end of each move, and
  * drei's `Environment` draws its picture again whenever it is rendered with lamps made anew, which an inline
  * list of them always is. That was a second picture and blurred copy at every move: about 0.9 s on a machine
- * that draws without a graphics chip, and wasted work on a phone. Kept apart and memoised, it is rendered only
- * when its look or size changes, whatever drei redraws on. `worldStageReflections.test.ts` and
- * `reflections-after-lost-context.spec.ts` count the drawings.
+ * that draws without a graphics chip, and wasted work on a phone. Kept apart and memoised, it is rendered again
+ * only when its look or size changes or its key does, so the moves no longer hand drei new lamps.
+ * `worldStageReflections.test.ts` and `reflections-after-lost-context.spec.ts` count the drawings.
  */
 const Reflections = memo(function Reflections({ look, resolution }: { look: WorldLook; resolution: number }) {
   return (
