@@ -1,7 +1,26 @@
+import { spring } from 'motion';
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, worseThan, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, HINT_SPRING, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, worseThan, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
+
+describe('HINT_SPRING', () => {
+  // The places above keep clear the band the toast rests in and `HINT_SLIDE` below it, and no more: as it springs in
+  // and out it must stay inside that band. The library's own spring went 2.4 px past each end, over level 5's "Pick"
+  // button at the largest text size on a small phone held sideways.
+  for (const [from, to] of [[HINT_SLIDE, 0], [0, HINT_SLIDE]]) {
+    it(`goes from ${from} to ${to} without going past either end, and comes to rest`, () => {
+      const run = spring({ ...HINT_SPRING, keyframes: [from, to] });
+      let t = 0;
+      for (let step = run.next(t); ; step = run.next((t += 1))) {
+        expect(step.value).toBeGreaterThanOrEqual(0);
+        expect(step.value).toBeLessThanOrEqual(HINT_SLIDE);
+        if (step.done) break;
+        expect(t).toBeLessThan(1000);
+      }
+    });
+  }
+});
 
 describe('liftClear', () => {
   // Level 1 on an iPad at 1024 by 768, at the largest text size: the toast's own place, and "Row across".
