@@ -12,7 +12,8 @@ import { expect, expectClean, passRulesCard, playMove, test, waitForSession, typ
  * before is let go.
  *
  * What the test reads, at both iPhone sizes:
- * - how bright the level is: the mean of 77 points of a fresh frame, before the loss and after each return;
+ * - how bright the level is: the mean of 77 points of a frame, read as the game draws it, before the loss and after
+ *   each return;
  * - how often the reflections are drawn: at the renderer's call that points the drawing at the last of the six
  *   faces of their picture (a cube);
  * - how many textures the renderer holds, before the loss and after each return: the old picture is let go.
@@ -46,14 +47,38 @@ const reflections = (page: Page) => page.evaluate(() => (window as any).__reflec
 const textures = (page: Page) => page.evaluate(() => (window as any).__stage.gl.info.memory.textures as number);
 
 /**
- * Mean brightness (0 to 255) of 77 points of a fresh frame, read right after the scene's own drawing, or -1
- * while no picture is drawn (the context lost, or one flat colour while the scene is made again).
+ * Mean brightness (0 to 255) of 77 points of the next frame the game draws, read right after the scene's own
+ * drawing, or -1 while no picture is drawn (the context lost, one flat colour while the scene is made again, or
+ * no frame drawn at all for 2 s).
+ *
+ * Read as the game draws its frame, not at the next frame of the display. The game draws on demand
+ * (DrawOnChange.tsx): every display frame for 4.5 s after a touch, a move or a return to the app, and 30 times a
+ * second otherwise. A display frame it does not draw holds nothing to read: the canvas's drawing buffer is
+ * cleared once a frame is shown, while the screen keeps showing the last frame drawn. Read at the next display
+ * frame, the second return (about 9 s after the move, so at the slower rate) read such empty frames about half
+ * the time in software at 667 by 375, and its brightness often failed to settle in 30 s.
  */
 const brightness = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number>((done) => {
-        requestAnimationFrame(() => {
+        const w = window as any;
+        const renderer = w.__stage.gl;
+        // Once per page: right after each drawing to the screen, which is the last of a frame (the effects draw
+        // into pictures of their own before it), the stage's renderer hands the frame to the readers waiting.
+        if (!w.__afterScreenDraw) {
+          const waiting: Array<() => void> = (w.__afterScreenDraw = []);
+          const real = renderer.render;
+          renderer.render = function (scene: unknown, camera: unknown) {
+            const toScreen = renderer.getRenderTarget() === null;
+            const drawn = real.call(this, scene, camera);
+            if (toScreen) for (const read of waiting.splice(0)) read();
+            return drawn;
+          };
+        }
+        const waiting: Array<() => void> = w.__afterScreenDraw;
+        const read = () => {
+          clearTimeout(none);
           const canvas = document.querySelector('canvas');
           const gl = canvas?.getContext('webgl2') as WebGL2RenderingContext | null | undefined;
           if (!canvas || !gl || gl.isContextLost()) return done(-1);
@@ -68,7 +93,13 @@ const brightness = (page: Page) =>
             }
           }
           done(colours.size > 8 ? sum / 77 : -1);
-        });
+        };
+        const none = setTimeout(() => {
+          const at = waiting.indexOf(read);
+          if (at >= 0) waiting.splice(at, 1);
+          done(-1);
+        }, 2000);
+        waiting.push(read);
       }),
   );
 
