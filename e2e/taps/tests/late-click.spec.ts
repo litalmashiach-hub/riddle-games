@@ -241,6 +241,9 @@ interface Figure {
   tapped(page: Page): Promise<boolean>;
 }
 
+/** A touch on the scene that ends closer than this after the last touch's end is a double tap to the page's zoom lock (apps/web/src/pwa/register.ts). */
+const ZOOM_LOCK_MS = 300;
+
 /** Where the animals stand on the left bank (levels/01-wolf-two-sheep/src/Scene.tsx, SLOTS, mirrored). */
 const WOLF: Vec3 = [-4.1, 0, -0.3];
 const SHEEP: Vec3 = [-3.9, 0, 1.4];
@@ -623,6 +626,15 @@ test.describe('level 1: what must still get through, long after a touch on the s
     const sheep = await animal(taps, SHEEP, 'the sheep');
     await lateClicks(page, { ms: 3000, how: 'idle' });
     await page.touchscreen.tap(wolf.x, wolf.y);
+    // A short breath between the touches, so that the sheep's is no double tap to the page's zoom lock (lockZoom in
+    // apps/web/src/pwa/register.ts): a touch on the scene that ends within 300 ms of the last touch's end, by the
+    // page's clock, has its click cancelled. Its tap still counts, on the lift, but then no second click comes to hand
+    // over.
+    // Tapped at once, 9 runs in 75 failed for want of that click; the 4 of them logged had touches that ended 274 to
+    // 290 ms apart, and the sheep's touch's end cancelled by the lock. The sheep's press still comes long before the
+    // wolf's late click. A sheep tapped at once after the wolf, with no click waited for, is
+    // level-1-quick-second-pick.spec.ts's.
+    await page.waitForTimeout(ZOOM_LOCK_MS + 50);
     await page.touchscreen.tap(sheep.x, sheep.y);
     await expect(row(page)).toContainText('with sheep', { timeout: 15_000 });
     // Both clicks come after both touches; neither is a tap, and the game stops both: the wolf's by its

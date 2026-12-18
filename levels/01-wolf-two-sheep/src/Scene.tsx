@@ -162,7 +162,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   }, [won]);
 
   const rowing = busy && forward && !over ? true : busy && forward;
-  const animKey = `${moveCount}|${resetCount}|${loaded}`;
 
   // ---- Boat ----
   const boat = useRef<THREE.Group>(null);
@@ -262,7 +261,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           lastMove={lastMove}
           forward={forward}
           loaded={loaded === a}
-          animKey={animKey}
           moveKey={`${moveCount}|${resetCount}`}
           movedAt={movedAt}
           danger={danger}
@@ -314,7 +312,6 @@ interface ActorProps {
   lastMove: Move | null;
   forward: boolean;
   loaded: boolean;
-  animKey: string;
   /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
   moveKey: string;
   /** When the session made the last move (SceneProps.movedAt). */
@@ -330,7 +327,7 @@ interface ActorProps {
   onClick(tap: SceneTap): void;
 }
 
-function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, moveKey, movedAt, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
+function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, moveKey, movedAt, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state[kind];
   const rode = forward && lastMove?.passenger === kind && previous != null;
@@ -341,6 +338,13 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
   const pouncing = danger && isWolf;
   // Reactions wait until the boat has landed.
   const react = !busy;
+  /**
+   * A new path at every move, Undo, Redo and Restart, and when this animal gets into the boat or out of it: not when
+   * another one does. With the whole boat's load in the key, a tap that seated the wolf sent both sheep up 0.7 in a hop
+   * on the spot for half a second, and a quick tap on a sheep then fell on the empty place where it had stood, and was
+   * lost: two taps in a row, the wolf and then a sheep, left the wolf in the boat. Level 2 keys its figures so too.
+   */
+  const animKey = `${moveKey}|${loaded}`;
 
   const segs = useMemo<PathSegment[]>(() => {
     if (rode && previous) {
@@ -353,7 +357,13 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
       ];
     }
     if (loaded) return [{ to: seat(state.farmer, state.farmer), durationMs: 480, height: 0.9 }];
-    const home: PathSegment = { to: slot(kind, side), durationMs: 480, height: 0.7 };
+    // One hop home, from the boat or the other bank. After an Undo or a Restart, an animal already standing there stays
+    // put, with no hop on the spot: they open taps at once, and such a hop had a sheep 0.6 up in the air, off the place
+    // a quick tap on it aimed at. As the boat sets off, and through a loss, the hop is kept as it was: taps wait then.
+    const to = slot(kind, side);
+    const cur = ref.current?.position;
+    const there = !forward && !danger && !!cur && Math.hypot(cur.x - to[0], cur.y - to[1], cur.z - to[2]) <= 0.05;
+    const home: PathSegment = there ? { to, durationMs: 1, height: 0 } : { to, durationMs: 480, height: 0.7 };
     // Fail scene: the wolf leaps at the sheep, and after the scuffle both end up beside the cloud.
     if (danger && (fail === 'fight' || fail === 'after') && (pouncing || lonelySheep)) {
       const spot = fightSpot(state, danger);
