@@ -1,0 +1,154 @@
+name: QA launch 1f5591b as the iPad app, the levels never played on older iPadOS (test only, S8WFq)
+
+# TEST ONLY, never for merging. Branch test/ipad-unplayed-1f5591b-S8WFq: the launch version 1f5591b (#204's head) plus
+# exactly the iPad play kit of test/oldest-ipados-launch-AJmUr-r2 (git diff 8ce25a9..d6d4a52: test tools, the read-only
+# test hook and the inspectable web view; no game code). Plays only what the earlier iPad plays never reached: level 27
+# on iPadOS 16.4 (iPad mini 6th gen) and levels 28-35 on iPadOS 17.5 (iPad Pro 13-inch), by real touches, held sideways.
+# Built once as #206's store build (macos-26, Xcode 26.6, Release, unsigned). Results go to <this branch>-out.
+
+on:
+  push:
+    branches: ['test/ipad-unplayed-1f5591b-S8WFq']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-oldest-ipados-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  XCODE_VERSION: "26.6"
+  PLAN_FILE: e2e/app/oldest-ipados-plan.json
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "matrix=$(jq -c '.' "$PLAN_FILE")" >> "$GITHUB_OUTPUT"
+          cat "$PLAN_FILE"
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode (pinned as in #206's store build)
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION missing here:"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"; unset DEVELOPER_DIR
+          xcodebuild -version; sw_vers
+          xcrun simctl list runtimes
+          grep -n IPHONEOS_DEPLOYMENT_TARGET apps/mobile/ios/App/App.xcodeproj/project.pbxproj
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          pnpm ios:sync
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the test app for the simulator (Release, Xcode 26.6)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "warning:|error:|BUILD" | sort | uniq -c | sort -rn | head -n 60
+          APPDIR=build/ios/Build/Products/Release-iphonesimulator/App.app
+          plutil -p "$APPDIR/Info.plist" | grep -E "DTSDK|DTXcode|MinimumOS|UIRequiresFullScreen"
+          vtool -show-build "$APPDIR/App" | head -n 20 || true
+          echo "libraries the app links:"; otool -L "$APPDIR/App" || true
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  play:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 255
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PLAN: ${{ toJSON(matrix) }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Xcode
+        run: |
+          ls -d /Applications/Xcode* || true
+          PICK="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$PICK" ]; then
+            PICK=$(ls -d /Applications/Xcode_26*.app 2> /dev/null | grep -viE "beta|release_candidate|_rc" | sort -V | tail -n 1)
+            echo "PIN MISSING, took $PICK"
+          fi
+          sudo xcode-select -s "$PICK/Contents/Developer"; echo "PICKED $PICK"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          echo "simulator systems on this image, before any fetch:"
+          xcrun simctl list runtimes
+      - name: Fetch the iOS ${{ matrix.runtime }} simulator system if the image lacks it
+        timeout-minutes: 40
+        run: |
+          have() { xcrun simctl list runtimes -j | python3 -c "import json,sys; v='${{ matrix.runtime }}'; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable'] and (x['version']==v or x['version'].startswith(v+'.'))]; print(r[0]['identifier'] + ' ' + r[0]['version'] + ' ' + r[0].get('buildversion','') if r else '')"; }
+          H=$(have); if [ -n "$H" ]; then echo "already here: $H"; exit 0; fi
+          T0=$(date +%s)
+          if which xcodes > /dev/null; then
+            echo "xcodes $(xcodes version 2>&1 | head -n 1)"
+            sudo xcodes runtimes install "iOS ${{ matrix.runtime }}" 2>&1 | tail -n 15 || true
+          fi
+          H=$(have)
+          if [ -z "$H" ]; then
+            echo "xcodes did not give it; trying xcodebuild -downloadPlatform"
+            sudo xcodebuild -downloadPlatform iOS -buildVersion "${{ matrix.runtime }}" 2>&1 | tail -n 15 || true
+            H=$(have)
+          fi
+          echo "took $(( $(date +%s) - T0 )) s"
+          xcrun simctl list runtimes
+          [ -n "$H" ] || { echo "iOS ${{ matrix.runtime }} could not be fetched onto this Mac"; exit 1; }
+          echo "fetched: $H"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 225
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: |
+          e2e/app/ipad-job.sh summary || true
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          grep -hE "won by|not won|fault|ERROR|done:" "out/$L/run-log.txt" | cut -c1-900 || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
