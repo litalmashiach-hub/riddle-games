@@ -29,7 +29,7 @@ import { forgetLostPointers } from '../lostPointers';
 import { currentTextGrowth, useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { useHowToPlace } from '../rulesPlace';
-import { HINT_SLIDE, useLiftClear, type NamedBox } from '../hintPlace';
+import { HINT_FADE, HINT_SLIDE, HINT_SPRING, useLiftClear, type NamedBox } from '../hintPlace';
 import { TIP_SLIDE, useTipClear } from '../tipPlace';
 import { namedBoxes, type StageView } from '../hintNamed';
 import { hintPlaceNames } from '../placeNames';
@@ -458,7 +458,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
       <div role="status" aria-live="polite" data-testid="hint-spoken">
       <AnimatePresence>
         {hintText && (
-          <motion.div initial={{ y: HINT_SLIDE, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: HINT_SLIDE, opacity: 0 }} className="pointer-events-none absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+2.75rem+1.5rem*var(--text-grow))] z-10 flex justify-center px-4 short:bottom-[max(0.75rem,env(safe-area-inset-bottom))] short:px-28 grown:short:pr-36" data-hint-lift="0">
+          <motion.div initial={{ y: HINT_SLIDE, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: HINT_SLIDE, opacity: 0 }} transition={{ y: HINT_SPRING, opacity: HINT_FADE }} className="pointer-events-none absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+2.75rem+1.5rem*var(--text-grow))] z-10 flex justify-center px-4 short:bottom-[max(0.75rem,env(safe-area-inset-bottom))] short:px-28 grown:short:pr-36" data-hint-lift="0">
             <div ref={hintPill} data-testid="hint-toast" data-refusal-avoid className="relative rounded-2xl bg-amber-300 py-2 hint-toast-pad font-display text-lg font-semibold text-amber-950 shadow-xl max-sm:text-base max-sm:leading-snug short:py-2 short:text-base">
               {/* The bulb is only a picture: VoiceOver reads the hint's words alone, not "light bulb" before each one. */}
               <span aria-hidden="true">💡</span>{' '}
