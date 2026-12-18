@@ -1,5 +1,6 @@
 import { createSession, guideLearned, starsFor, type RiddleLevel } from '@riddle/engine';
 import { HeldTaps, WORLDS, WorldStage, musicLevelEnded, playWhenHeard, reducedMotion, restartView, restingPose, sceneCaughtUp, sfx, steadyClock, takeBackSounds, useSettings, viewTurned } from '@riddle/fx';
+import { HeldTapNote } from '@riddle/props';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion, useIsPresent, type Variants } from 'motion/react';
@@ -365,6 +366,8 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
                 movedAt={s.movedAt}
                 onPick={setPicked}
               />
+              {/* A tap turned away because the line of waiting taps is full shows the usual refusal note (HeldTapNote.tsx). */}
+              <HeldTapNote />
             </HeldTaps>
           </WorldStage>
           <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} resetCount={s.resetCount + viewResets} onTurned={setViewTurnedNow} />
