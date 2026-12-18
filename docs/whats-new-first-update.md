@@ -5,7 +5,7 @@ is sent. It covers every pull request merged into `claude/first-update` up to #3
 (18 December 2026), and says only what a player of the 1.0 launch version (the launch branch at `1f5591b`) will notice.
 Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (3,988 characters)
+## The text (3,980 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
@@ -14,7 +14,7 @@ Thanks for playing! This update polishes taps, sounds and saving, and works bett
 
 TAPS AND SOUNDS
 • Taps land where you mean them: name labels in level 5, hats in level 7, the raft in level 11, stones in levels 19 and 28.
-• In the boat levels (1, 2, 6, 7, 11), a quick double tap no longer seats a rider and takes it straight back out.
+• In levels 1, 2, 6, 7 and 11, a quick double tap no longer seats a rider and takes it straight back out.
 • If your phone stalls mid-move, the moved piece has landed by the time you can tap again: levels 1, 2, 4–7, 9–13, 15, 18–20, 23, 24, 27, 28, 30.
 • Figures in place no longer hop on the spot when you pick another (levels 1, 7) or after Undo or Restart (levels 1, 2, 7). In level 1's loss scene, the animal that crossed stays ashore.
 • Taps beyond the six a move can hold now show "Too many taps at once", not just a sound.
@@ -63,7 +63,10 @@ Happy puzzling!
 
 Two merged fixes help only an iPad that runs the game in a window that truly resizes. The text above leaves them out.
 If the update is built with Xcode 27 (#243, not merged) and they are seen working there, add this just above
-"Happy puzzling!" (+233 characters):
+"Happy puzzling!" (+233 characters). The text is now 3,980 characters, so with this paragraph it would be
+4,213, over Apple's 4,000: cut at least 213 characters first. The two lines to drop, by least loss to players, are
+"If a notification or swipe cuts a touch short…" (109 with its line break) and "Level 10: putting a cog back after the
+"too big" gag…" (114), which leaves 3,990 with the iPad paragraph in. Move both to "Dropped for length" below:
 
 ```
 ON IPAD
@@ -89,7 +92,7 @@ heard under real VoiceOver (each pull request says what it ran).
 | Line | Pull requests | What changed for a player |
 | --- | --- | --- |
 | Taps land where you mean them | #215, #216, #217, #220 | Level 5's name labels answer again after a crossing; level 7's hats pick the gent mid-sway; level 11's paddle wheel and seated riders take taps; in levels 19 and 28 a stone tapped during a slide shows it is waiting, and a double tap no longer slides it back. #328 (merged 15 Dec) closes a one-frame gap in level 19's rule: a tap in the very frame a kept slide starts no longer slides the stone back |
-| Double tap in the boat levels | #315 | A quick second tap (about 80 ms, on a slow phone up to 400 ms) on a figure just seated took it straight back out, or now and then boarded the figure behind; the launch version does this in all five boat levels (its own probe). A tap within 500 ms of a seating tap that would unseat the same figure, or lands on the same spot, is now let go; a calm second tap, a tap on another figure, and VoiceOver, switch or key presses act as before |
+| Double tap in levels 1, 2, 6, 7 and 11 | #315 | A quick second tap (about 80 ms, on a slow phone up to 400 ms) on a figure just seated took it straight back out, or now and then boarded the figure behind; the launch version does this in all five of these crossing levels (boat, barge, balloon and raft; its own probe). A tap within 500 ms of a seating tap that would unseat the same figure, or lands on the same spot, is now let go; a calm second tap, a tap on another figure, and VoiceOver, switch or key presses act as before |
 | A slow moment mid-move | #347, #349, #351, #352, #354, #355, #356, #357, #359 | A phone can hold one frame for about half a second. A move's animation counted from the frame or the drawing after it, while the game's tap lock counted from the move itself, so the piece could still be moving (up to about 5 scene units away, for about half a second) when taps came back, and a tap where it stops met nothing. Every moved piece now counts from the move itself: level 1 (#349, #356), 2, 7 and 20 (#349, #359), 4, 9 and 10 (#347, #357), 5, 13 and 18 (#354, #359), 6, 11 and 12 (#359; level 12's coins also all land before the lock lifts even at normal speed, #351), 15 and 19 (#357), with the levels that reuse those scenes (23, 24, 27, 28 and 30). #352 and #355 are the shared clock they use. Measured in a test browser with a 650 ms hold, not on a phone. Levels not named were not changed, so the line names its levels. In levels 4, 20 and 30 the moving piece takes no taps itself, so the line says the piece "has landed" rather than promising a tap on it. Levels 1 and 2's rider (by about 30 ms) and level 12's last coins (by up to 0.2 s) were late even with no stall; that is fixed too |
 | Figures no longer hop on the spot; level 1's loss scene | #364, #365, #366, #367 | Each figure's path was keyed to the whole boat or basket, so a pick, an Undo or a Restart restarted every figure's path and those already in place hopped on the spot (0.4 to 0.7 high, for about 400 to 500 ms); a quick tap on a figure in the air could miss it (level 1: after picking the wolf; level 2: 2 of 7 taps after Undo). Level 1 (#364): picks and Undo/Restart; level 7 (#365): picks and Undo/Restart; level 2 (#366): Undo/Restart only (its picks were already per figure). In level 1's loss scene the animal that just crossed snapped back into the boat at each beat, and a sheep with the farmer hopped; now only the two in the scuffle move (#367). The launch version has the same keys (read in its level 1 scene). Hops as the boat sets off and in loss scenes elsewhere stay, since taps wait then |
 | Too many taps at once | #362 | While a move plays the game keeps up to six taps waiting and turns one more away (`HELD_TAPS_MAX`, 6), so the line says "beyond the six". In 1.0 that refusal was only the short "no" sound, so with sound off the tap did nothing. Now it also shows the red refused-tap note "Too many taps at once" over the spot, on every level, read by VoiceOver like the other notes; a quick run of turned-away taps shares one note |
