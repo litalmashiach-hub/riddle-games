@@ -119,6 +119,13 @@ library with it, back into the first script. The same goes for `three`, `@react-
 in a file the map uses. `e2e/tests/level-loading.spec.ts` fails if the first script comes to need a level, the
 play screen or the 3D library, or grows past 650 kB.
 
+A shared package that the map imports from (`@riddle/fx`) holds 3D modules too, such as `WorldStage.tsx`. The
+bundler leaves such a module out of the first script only if it can tell that the module does nothing on import. A
+call at the module's top level, like `const Reflections = memo(...)`, it must assume does something, and then it
+keeps the module, and the whole 3D library with it. Mark such a call `/* @__PURE__ */`. Every build checks this
+(`apps/web/firstScript.ts`): one whose first script needs the 3D library, a level, the play screen or the endless
+mode fails and names what got in, so the repository's checks catch it on the pull request.
+
 ## Tests
 
 - `packages/engine/src/levels.test.ts`, `levelSave.test.ts`, `apps/web/src/movesList.test.ts`: load every

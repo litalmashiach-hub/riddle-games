@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { firstScriptChecks } from './firstScript';
 import { freshLevelImports } from './freshImports';
 import { releaseChecks } from './releaseChecks';
 import { nameForMode, withShownName } from './src/about/pageName';
@@ -86,7 +87,7 @@ export default defineConfig(({ mode }) => {
     define: { __AGE_CHECK__: JSON.stringify(ageCheck) },
     // Relative base so the build works on GitHub Pages, Vercel or any static host.
     base: './',
-    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks(ageCheck)],
+    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks(ageCheck), firstScriptChecks()],
     build: {
       outDir: appShell ? 'dist-app' : 'dist',
       chunkSizeWarningLimit: 2000,

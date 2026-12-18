@@ -62,8 +62,12 @@ function useContextRestores() {
  * that draws without a graphics chip, and wasted work on a phone. Kept apart and memoised, it is rendered again
  * only when its look or size changes or its key does, so the moves no longer hand drei new lamps.
  * `worldStageReflections.test.ts` and `reflections-after-lost-context.spec.ts` count the drawings.
+ *
+ * `memo(...)` is marked pure: the map imports from this package too, and a call at the top of a module that the
+ * bundler must assume has side effects keeps the module, with drei and the whole 3D library, in the game's first
+ * script (docs/level-loading.md; the build fails if it does, apps/web/firstScript.ts).
  */
-const Reflections = memo(function Reflections({ look, resolution }: { look: WorldLook; resolution: number }) {
+const Reflections = /* @__PURE__ */ memo(function Reflections({ look, resolution }: { look: WorldLook; resolution: number }) {
   return (
     <Environment resolution={resolution} frames={1}>
       <Lightformer intensity={2} color={look.hemiSky} position={[0, 6, -8]} scale={[20, 6, 1]} />

@@ -96,8 +96,8 @@ export function releaseChecks(ageCheck = false): Plugin {
       this.info(appBuild ? 'app build: holds the privacy policy, the contact line and the working name' : 'website build: holds no privacy policy, no contact line and no working name');
       this.info(`open-source notices cover all ${shipped.size} packages in the bundle`);
     },
-    // The page itself, as written to disk: its title and the loading mark's spoken label carry this build's name.
-    closeBundle() {
+    // The page itself, as written to disk (so only once a build has written it): its title and the loading mark's spoken label carry this build's name.
+    writeBundle() {
       const problems = pageNameProblems(readFileSync(join(outDir, 'index.html'), 'utf8'), mode);
       if (problems.length > 0) this.error(`The built index.html does not carry this build's one name:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
       this.info(`index.html: title and loading label say the shown name`);
