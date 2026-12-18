@@ -1,0 +1,155 @@
+name: QA iOS app at f284515 after the loading split (test only)
+
+# TEST ONLY, never for merging. Branch test/ios-app-f284515-RgK1b: the first update's tip f284515 (claude/first-update,
+# after #368 moved the 3D library out of the first script) with the app test tools of test/app-play-1f5591b-1zf3k on
+# top (e2e/app, the read-only test hooks for the app build), built unsigned as the iOS app for the simulator on a
+# hosted Mac. Then, from a fresh install and cold start: the level map, levels 1, 7 and 13 played by real touches,
+# the app closed and reopened before each level after the first (relaunch-each), then the extras (stars kept over a
+# restart, a cold launch filmed, the map, level 1 entered again). Each level logs which script files the page
+# fetched and whether a canvas is drawn. Two jobs: a large and a small iPhone. Results go to the branch
+# test/ios-app-f284515-RgK1b-out, one folder for each job. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/ios-app-f284515-RgK1b']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-ios-app-f284515-RgK1b-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/ios-app-f284515-RgK1b-out
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      a: ${{ steps.read.outputs.a }}
+      b: ${{ steps.read.outputs.b }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "a=$(jq -c '.a // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          echo "b=$(jq -c '.b // empty' e2e/app/final-plan.json)" >> "$GITHUB_OUTPUT"
+          cat e2e/app/final-plan.json
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Which commit, and the game's tree
+        run: git log -5 --format='%H tree %T %s'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and Mac
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          if [ -d /Applications/Xcode_26.6.app ]; then sudo xcode-select -s /Applications/Xcode_26.6.app; fi
+          xcode-select -p
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -iE "ipad|iphone"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+          echo "--- the app's index.html scripts and the files in its assets folder"
+          grep -o '<script[^>]*>' apps/mobile/ios/App/App/public/index.html
+          ls -l apps/mobile/ios/App/App/public/assets | grep -E 'index-|three-|PlayScreen-|level-0[17]-|level-13-' 
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
+  play-a:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.a != '' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    env:
+      PLAN: ${{ needs.plan.outputs.a }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: |
+          e2e/app/ipad-job.sh summary || true
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          grep -hE "page at|could not read the loaded|extras" "out/$L/run-log.txt" | cut -c1-900 || true
+          echo "--- web view and app log lines about failed loads"
+          gzip -dc "out/$L/unified.txt.gz" 2>/dev/null | grep -iE "fail|error|denied|not found|could not|unable" | grep -viE "GPU|Metal|IOSurface|RBS|assertion" | head -60 || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
+
+  play-b:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.b != '' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    env:
+      PLAN: ${{ needs.plan.outputs.b }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: |
+          e2e/app/ipad-job.sh summary || true
+          L=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["label"])')
+          grep -hE "page at|could not read the loaded|extras" "out/$L/run-log.txt" | cut -c1-900 || true
+          echo "--- web view and app log lines about failed loads"
+          gzip -dc "out/$L/unified.txt.gz" 2>/dev/null | grep -iE "fail|error|denied|not found|could not|unable" | grep -viE "GPU|Metal|IOSurface|RBS|assertion" | head -60 || true
+      - name: Keep the results on the results branch, in this job's folder
+        if: always()
+        run: e2e/app/ipad-job.sh publish
