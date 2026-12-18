@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useLineFullTaps, type TapPoint, type Vec3 } from '@riddle/fx';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { RefusalMark, useRefusal } from './RefusalMark';
 
@@ -13,7 +13,8 @@ import { RefusalMark, useRefusal } from './RefusalMark';
  *
  * One for the whole play screen, inside <HeldTaps> and the scene's canvas: it hears every level's taps, including
  * the levels that have no refusal note of their own. It shares the canvas's one live region with the scene's own
- * mark (so VoiceOver hears it the same way), and the newest note puts away one still up.
+ * mark (so VoiceOver hears it the same way), and the newest note puts away one still up. Taps turned away in a
+ * quick run share one note (LINE_FULL_AGAIN_MS).
  */
 
 /** The note's words: why the tap did nothing. Short enough for one line on the smallest iPhone held sideways. */
@@ -52,6 +53,19 @@ export function useScenePointAt() {
 export function HeldTapNote() {
   const nope = useRefusal();
   const placeOf = useScenePointAt();
-  useLineFullTaps((at) => nope.refuse(placeOf(at), LINE_FULL_SAY));
+  const last = useRef(-Infinity);
+  useLineFullTaps((at) => {
+    // Taps turned away in a quick run (two fingers at once, a key held down and repeating every 30 ms) share one
+    // note: a new one at each would restart its shake and say the same words to VoiceOver again and again.
+    const now = performance.now();
+    if (!lineFullNoteAgain(last.current, now)) return;
+    last.current = now;
+    nope.refuse(placeOf(at), LINE_FULL_SAY);
+  });
   return <RefusalMark refusal={nope.refusal} />;
 }
+
+/** Within this long of the last note, a tap turned away for a full line raises no new one: it is still up (REFUSAL_MS). */
+export const LINE_FULL_AGAIN_MS = 700;
+/** Whether a tap turned away now raises a new note, the last one having come up at `last`. */
+export const lineFullNoteAgain = (last: number, now: number) => now - last >= LINE_FULL_AGAIN_MS;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELD_TAPS_MAX, TapQueue, letsHeldTapsGo, offerTap, takeHeldTap, tapPointOf, type TapPoint } from './heldTaps';
+import { HELD_TAPS_MAX, LAST_PRESS_MS, TapQueue, letsHeldTapsGo, offerTap, recentPress, takeHeldTap, tapPointOf, watchPresses, type TapPoint } from './heldTaps';
 
 const playing = (busy = false) => ({ busy, status: { kind: 'playing' } });
 
@@ -243,5 +243,40 @@ describe('a tap turned away because the line is full', () => {
     expect(tapPointOf([0.5, 0, -1.2])).toBeNull();
     expect(tapPointOf([3, 1234.5])).toBeNull();
     expect(tapPointOf([{ x: 1, y: 2 }])).toBeNull();
+  });
+});
+
+describe('the place of a tap handed over with no point (level 4 pillar, level 15 ice, level 18 log, level 19 stone)', () => {
+  /** A press as the window hears it. */
+  const press = (type: string, clientX: number, clientY: number) => Object.assign(new Event(type), { clientX, clientY });
+
+  it('is the last press, touch or click on the page, kept for a moment only', () => {
+    const page = new EventTarget();
+    watchPresses(page);
+    page.dispatchEvent(press('pointerdown', 120, 80));
+    page.dispatchEvent(press('pointerup', 124, 82));
+    const now = performance.now();
+    expect(recentPress(now)).toEqual({ x: 124, y: 82 });
+    expect(recentPress(now + LAST_PRESS_MS + 50), 'a press long gone is no place').toBeNull();
+  });
+
+  it('is not taken from a click that no pointer made (a key, VoiceOver), which carries 0, 0', () => {
+    const page = new EventTarget();
+    watchPresses(page);
+    page.dispatchEvent(press('pointerup', 300, 200));
+    page.dispatchEvent(press('click', 0, 0));
+    expect(recentPress()).toEqual({ x: 300, y: 200 });
+    page.dispatchEvent(press('click', 310, 205));
+    expect(recentPress()).toEqual({ x: 310, y: 205 });
+  });
+
+  it('is heard once per page, however many levels open', () => {
+    const page = new EventTarget();
+    let added = 0;
+    const real = page.addEventListener.bind(page);
+    page.addEventListener = ((...a: Parameters<EventTarget['addEventListener']>) => (added++, real(...a))) as EventTarget['addEventListener'];
+    watchPresses(page);
+    watchPresses(page);
+    expect(added).toBe(3);
   });
 });

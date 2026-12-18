@@ -188,22 +188,26 @@ export function tapPointOf(args: readonly unknown[]): TapPoint | null {
  * level 18's log): the tap is handed to it within the very event that made it. Kept no longer than a moment.
  */
 let lastPress: (TapPoint & { t: number }) | null = null;
-let pressesWatched = false;
-const LAST_PRESS_MS = 1000;
-function watchPresses() {
-  if (pressesWatched || typeof window === 'undefined') return;
-  pressesWatched = true;
+const watched = new WeakSet<EventTarget>();
+/** How long a press is taken as the place of a tap handed over without one. */
+export const LAST_PRESS_MS = 1000;
+/** Starts keeping the last press on `target` (the window). Once per target. Exported for its tests. */
+export function watchPresses(target: EventTarget | undefined = typeof window === 'undefined' ? undefined : window) {
+  if (!target || watched.has(target)) return;
+  watched.add(target);
   const seen = (e: Event) => {
     const p = e as PointerEvent;
+    if (typeof p.clientX !== 'number' || typeof p.clientY !== 'number') return;
     // A click with no pointer (a key, VoiceOver on some engines) carries 0, 0: no place.
     if (e.type === 'click' && p.clientX === 0 && p.clientY === 0) return;
     lastPress = { x: p.clientX, y: p.clientY, t: performance.now() };
   };
   // Capture, on the window: heard before the scene's own handlers act on the same event.
-  for (const type of ['pointerdown', 'pointerup', 'click']) window.addEventListener(type, seen, { capture: true, passive: true });
+  for (const type of ['pointerdown', 'pointerup', 'click']) target.addEventListener(type, seen, { capture: true, passive: true });
 }
-function recentPress(): TapPoint | null {
-  if (!lastPress || performance.now() - lastPress.t > LAST_PRESS_MS) return null;
+/** The last press kept by watchPresses, if it came within LAST_PRESS_MS. Exported for its tests. */
+export function recentPress(now = performance.now()): TapPoint | null {
+  if (!lastPress || now - lastPress.t > LAST_PRESS_MS) return null;
   return { x: lastPress.x, y: lastPress.y };
 }
 
@@ -232,7 +236,7 @@ export function HeldTaps({
   children?: ReactNode;
 }) {
   const [queue] = useState(() => new TapQueue());
-  useEffect(watchPresses, []);
+  useEffect(() => watchPresses(), []);
   // Closed as this draws, before any effect of the same draw can act on a held tap. Never opened again: a level
   // left is left (each one opened is a new screen, App.tsx).
   if (left && !queue.closed) queue.close();

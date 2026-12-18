@@ -2,7 +2,7 @@ import { LEVELS } from '../../levels';
 import { SETTINGS_KEY, expect, expectClean, passRulesCard, seedProgress, test, waitForSession } from '../../tests/fixtures';
 import { READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Vec3 } from '../harness';
 import { HELD_TAPS_MAX } from '../../../packages/fx/src/heldTaps';
-import { LINE_FULL_SAY } from '../../../packages/props/src/HeldTapNote';
+import { LINE_FULL_AGAIN_MS, LINE_FULL_SAY } from '../../../packages/props/src/HeldTapNote';
 
 /**
  * A tap turned away because the line of waiting taps is full (packages/fx/src/heldTaps.tsx) shows the usual red
@@ -32,6 +32,9 @@ const RECORD = () => {
   const w = window as any;
   w.__touches = [];
   w.__notes = [];
+  // Listeners once per page: a try after a miss only starts the lists again.
+  if (w.__recording) return;
+  w.__recording = true;
   for (const type of ['pointerdown', 'pointerup']) {
     document.addEventListener(
       type,
@@ -145,8 +148,10 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     const held = next.slice(0, HELD_TAPS_MAX / 2);
     const points = await pillarPoints(taps);
     const at = (p: number) => points[p];
-    // The two touches past the limit: any pillar will do, as they are turned away.
-    const burst = [...held.flatMap((m) => [at(m.from), at(m.to)]), ...Array.from({ length: EXTRA }, () => at(1))];
+    // The two touches past the limit: any pillar will do, as they are turned away. The left one, away from the
+    // middle of the screen, where a note with no known place would go.
+    const extraAt = at(0);
+    const burst = [...held.flatMap((m) => [at(m.from), at(m.to)]), ...Array.from({ length: EXTRA }, () => extraAt)];
     expect(burst).toHaveLength(HELD_TAPS_MAX + EXTRA);
 
     const cdp = await page.context().newCDPSession(page);
@@ -203,10 +208,18 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     const { touches, notes } = came!;
     const lifts = touches.filter((t) => t.type === 'pointerup').slice(-burst.length);
     const full = notes.filter((n) => n.say === LINE_FULL_SAY);
-    expect(notes.map((n) => n.say), 'only notes for the taps turned away came up, one for each').toEqual(Array(EXTRA).fill(LINE_FULL_SAY));
+    // Taps turned away in a quick run share one note (LINE_FULL_AGAIN_MS): one for the two, or one each if they came apart.
+    const apart = lifts[HELD_TAPS_MAX + 1].at - lifts[HELD_TAPS_MAX].at >= LINE_FULL_AGAIN_MS;
+    expect(notes.map((n) => n.say), `only notes for the taps turned away came up (lifts ${apart ? '' : 'not '}apart)`).toEqual(Array(apart ? EXTRA : 1).fill(LINE_FULL_SAY));
     // None before the seventh touch of the burst lifted: no note for a tap that went into the line.
-    expect(full[0].at, 'the first note comes only with the first tap past the limit').toBeGreaterThanOrEqual(lifts[HELD_TAPS_MAX].at);
-    expect(full[1].at, 'the second note comes with the second tap past the limit').toBeGreaterThanOrEqual(lifts[HELD_TAPS_MAX + 1].at);
+    expect(full[0].at, 'the note comes only with the first tap past the limit').toBeGreaterThanOrEqual(lifts[HELD_TAPS_MAX].at);
+    if (apart) expect(full[1].at, 'the second note comes with the second tap past the limit').toBeGreaterThanOrEqual(lifts[HELD_TAPS_MAX + 1].at);
+    // Where the tap was made: over the left pillar, not at the middle of the screen.
+    const size = page.viewportSize()!;
+    for (const look of full) {
+      const mid = look.rect.x + look.rect.width / 2;
+      expect(Math.abs(mid - extraAt.x), `the note stands over the pillar tapped (note at ${mid}, pillar at ${Math.round(extraAt.x)})`).toBeLessThan(Math.abs(mid - size.width / 2));
+    }
 
     for (const look of full) {
       expect(look.text).toBe(`\u2715${LINE_FULL_SAY}`);
