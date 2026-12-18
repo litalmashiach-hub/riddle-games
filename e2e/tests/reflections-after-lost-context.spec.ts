@@ -16,6 +16,10 @@ import { expect, expectClean, passRulesCard, playMove, test, waitForSession, typ
  * - how often the reflections are drawn: at the renderer's call that points the drawing at the last of the six
  *   faces of their picture (a cube);
  * - how many textures the renderer holds, before the loss and after each return: the old picture is let go.
+ *
+ * And that they are drawn once per level otherwise: not again at each move (the play screen renders the world
+ * at a move's start and end, and each of those drew them again, about 0.9 s a time in software), but again at
+ * each switch between SD and HD, which makes their picture anew at another size.
  */
 
 const [one] = LEVELS;
@@ -149,5 +153,34 @@ test('a context lost and handed back during play: the world is drawn with its re
   // The level still plays.
   await playMove(page, one.moves[1], 2);
   dropPlanted(faults);
+  expectClean(faults);
+});
+
+test('the reflections are drawn once per level: not at each move, and again at each switch between SD and HD', async ({ page, faults }) => {
+  await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  await expect(curtain(page)).toHaveCount(0, { timeout: 120_000 });
+  await countReflections(page);
+
+  // Each move renders the world at its start and at its end.
+  for (const [i, move] of one.moves.slice(0, 3).entries()) await playMove(page, move, i + 1);
+  await page.waitForTimeout(1000);
+  expect(await reflections(page), 'three moves draw the reflections no more').toBe(0);
+
+  const quality = page.getByRole('switch', { name: 'HD graphics' });
+  for (const [press, checked] of [[1, true], [2, false]] as const) {
+    await quality.tap();
+    if (checked) await expect(quality).toBeChecked();
+    else await expect(quality).not.toBeChecked();
+    await expect.poll(() => reflections(page), { message: `switch ${press}: the reflections are drawn again, once`, timeout: 30_000 }).toBe(press);
+    await page.waitForTimeout(1000);
+    expect(await reflections(page), `switch ${press}: and once only`).toBe(press);
+  }
+
+  // A move after the switches draws them no more either.
+  await playMove(page, one.moves[3], 4);
+  await page.waitForTimeout(1000);
+  expect(await reflections(page), 'a move after the switches draws them no more').toBe(2);
   expectClean(faults);
 });
