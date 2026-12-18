@@ -381,6 +381,12 @@ function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey
     if (stage === 1 && danger) return [{ to: gagSpots(danger).eaterAt, durationMs: LUNGE_MS, height: kind === 'wolf' ? 1.3 : 0.6 }];
     // Already home when a loss shows up: stay put (no hop) until the gag starts.
     if (eater) return [{ to: home, durationMs: 10 }];
+    // One hop home, from the boat or the other bank. After an Undo or a Restart, a figure already standing there stays
+    // put, with no hop on the spot: taps are open again at once, and the hop had the figure 0.7 up in the air, off the
+    // place a quick tap on it aimed at, and the tap was lost. As the boat sets off, and on a loss, the hop is kept as it
+    // was: taps wait then. (Levels 1 and 6 do the same.)
+    const cur = ref.current?.position;
+    if (!forward && !danger && !!cur && Math.hypot(cur.x - home[0], cur.y - home[1], cur.z - home[2]) <= 0.05) return [{ to: home, durationMs: 1, height: 0 }];
     return [{ to: home, durationMs: 480, height: 0.7 }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, dangerKey, stage]);
