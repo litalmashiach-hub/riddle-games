@@ -22,6 +22,7 @@ import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, shapes, spots, type Bo
  *   docs/larger-text.md). Grown, they may take two lines, so the note stays narrow enough to step aside.
  * - Its words are spoken through one live region (role "status", polite) that lasts as long as the scene,
  *   so it is in the page before the tap and VoiceOver reads each new note. The cross is hidden from it.
+ *   Every mark in the canvas shares that region, and the newest note puts away any other still up.
  * - It gives a short shake as it comes up. With Reduce Motion on it does not move at all: it is just there,
  *   and then it is gone.
  * - White words on #c8243f read at 5.6 to 1; the white rim keeps the pill apart from any scene behind it.
@@ -102,20 +103,49 @@ export function RefusalMark({ refusal, avoid }: { refusal: Refusal | null; avoid
   useEffect(() => {
     const parent = gl.domElement.parentNode as HTMLElement | null;
     if (!parent) return;
+    const region = spokenRegion(parent);
+    setRegion(region.div);
+    return () => {
+      region.release();
+      setRegion(null);
+    };
+  }, [gl]);
+  if (!refusal || !region) return null;
+  return <RefusalPill key={refusal.n} region={region} at={refusal.at} say={refusal.say} avoid={avoid} />;
+}
+
+/**
+ * The one lasting live region of a canvas, shared by every RefusalMark in it (the scene's own, and HeldTapNote's for
+ * a tap turned away while taps wait), so that VoiceOver hears all the notes through one region, there before any tap.
+ * Made by the first mark, and taken off the page when the last one goes.
+ */
+const regions = new WeakMap<HTMLElement, { div: HTMLDivElement; users: number }>();
+function spokenRegion(parent: HTMLElement) {
+  let shared = regions.get(parent);
+  if (!shared || shared.div.parentNode !== parent) {
     const div = document.createElement('div');
     div.dataset.refusalSpoken = '';
     div.setAttribute('role', 'status');
     div.setAttribute('aria-live', 'polite');
     div.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:6;pointer-events:none;';
     parent.appendChild(div);
-    setRegion(div);
-    return () => {
-      div.remove();
-      setRegion(null);
-    };
-  }, [gl]);
-  if (!refusal || !region) return null;
-  return <RefusalPill key={refusal.n} region={region} at={refusal.at} say={refusal.say} avoid={avoid} />;
+    shared = { div, users: 0 };
+    regions.set(parent, shared);
+  }
+  const held = shared;
+  held.users += 1;
+  let released = false;
+  return {
+    div: held.div,
+    release() {
+      if (released) return;
+      released = true;
+      held.users -= 1;
+      if (held.users > 0) return;
+      held.div.remove();
+      if (regions.get(parent) === held) regions.delete(parent);
+    },
+  };
 }
 
 const KEYFRAMES =
@@ -404,6 +434,9 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     }
     lift.append(pill);
     div.append(lift);
+    // One note at a time: a newer note of another mark in the same region (the scene's own, or one for a tap
+    // turned away while taps wait) puts away the one still up, as a mark's own newer note does.
+    for (const older of Array.from(region.children)) (older as HTMLElement).style.display = 'none';
     // Into the lasting live region, so VoiceOver speaks the words as they are added.
     region.appendChild(div);
     el.current = div;
