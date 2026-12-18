@@ -345,6 +345,13 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, m
    * lost: two taps in a row, the wolf and then a sheep, left the wolf in the boat. Level 2 keys its figures so too.
    */
   const animKey = `${moveKey}|${loaded}`;
+  /**
+   * The fail scene's beats, for the two animals in the scuffle alone. With every animal's path started again at each
+   * beat, the animal that had just crossed was put back in the boat (its ride, following the boat, began again) at the
+   * windup, the fight and the end, and sat there for most of the scene; and a sheep standing with the farmer, out of
+   * it, hopped 0.7 on the spot at each beat.
+   */
+  const failKey = pouncing || lonelySheep ? fail : null;
 
   const segs = useMemo<PathSegment[]>(() => {
     if (rode && previous) {
@@ -375,7 +382,7 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, m
     }
     return [home];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animKey, danger, fail]);
+  }, [animKey, danger, failKey]);
 
   // A passenger's ride and hop off keep to the move's own clock, as the boat does: the hop is over before the game
   // takes taps again, however late a frame was drawn. Counted from the frame the ride ended in, as before, one frame
@@ -384,10 +391,10 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, m
   // the scene first draws the emptied seat, and the move only in a later task of its own, so one slow task between the
   // two put the whole ride that much later, and with SPARE_MS to spare the passenger was still on the boat's edge, about
   // to hop off, when the game took taps again. The key leaves out the seat (`loaded`, in `animKey`): emptying it is no
-  // move, and a key that changes only with the session's own changes (and the danger and fail phases) is what
-  // useChangedAt asks for when it is given `movedAt`.
-  const changedAt = useChangedAt(`${moveKey}|${danger}|${fail}`, movedAt);
-  usePath(ref, segs, `${animKey}|${danger}|${fail}`, { face: true, startedAt: rode ? changedAt : undefined });
+  // move, and a key that changes only with the session's own changes (and the danger, and the fail phases for the two
+  // in the scuffle) is what useChangedAt asks for when it is given `movedAt`.
+  const changedAt = useChangedAt(`${moveKey}|${danger}|${failKey}`, movedAt);
+  usePath(ref, segs, `${animKey}|${danger}|${failKey}`, { face: true, startedAt: rode ? changedAt : undefined });
 
   // Face the river when standing on a bank.
   const facing = useRef<THREE.Group>(null);
