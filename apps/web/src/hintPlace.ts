@@ -33,9 +33,9 @@ export const HINT_SLIDE = 20;
 /**
  * How the toast springs in and out over `HINT_SLIDE`: damped just enough that it never passes its end, so it stays
  * inside the place kept clear above. The motion library's own spring for a move (stiffness 500, damping 25) went
- * past its place by about 2 px for a tenth of a second: at the largest text size on a small phone held sideways,
- * level 5's toast, resting flush under the "Pick" button after the second crossing, rode up over its bottom edge.
- * The same stiffness, critically damped, comes to rest as soon, without going past.
+ * past each end by 2.4 px for a tenth of a second: at the largest text size on a small phone held sideways, level
+ * 5's toast, resting flush under the "Pick" button after the second crossing, rode up over its bottom edge. The same
+ * stiffness, critically damped, never goes past, and comes to rest in 250 ms (the old one in 295).
  */
 export const HINT_SPRING = { type: 'spring', stiffness: 500, damping: 2 * Math.sqrt(500), restSpeed: 10 } as const;
 
