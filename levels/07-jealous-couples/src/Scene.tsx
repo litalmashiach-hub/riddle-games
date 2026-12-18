@@ -73,7 +73,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   }, [won]);
 
   const flying = busy && forward;
-  const animKey = `${moveCount}|${resetCount}|${loaded.join(',')}`;
   // If the riders weren't already in the basket (redo), give them a moment to hop in before take-off.
   const riders = forward && lastMove ? lastMove.riders : [];
   const boardMs = riders.length && !riders.every((b) => boarded.current.includes(b)) ? BOARD_MS : 0;
@@ -185,7 +184,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           forward={forward}
           boardMs={boardMs}
           seatIndex={loaded.indexOf(b)}
-          animKey={animKey}
           moveKey={`${moveCount}|${resetCount}`}
           movedAt={movedAt}
           fault={fault}
@@ -279,7 +277,6 @@ interface ActorProps {
   boardMs: number;
   /** Index in the basket if the player loaded this bird, else -1. */
   seatIndex: number;
-  animKey: string;
   /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
   moveKey: string;
   /** When the session made the last move (SceneProps.movedAt). */
@@ -291,7 +288,7 @@ interface ActorProps {
   onClick(tap: SceneTap): void;
 }
 
-function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, seatIndex, animKey, moveKey, movedAt, fault, won, busy, disabled, onClick }: ActorProps) {
+function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, seatIndex, moveKey, movedAt, fault, won, busy, disabled, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state.at[bird];
   const rideIndex = forward && previous && lastMove ? lastMove.riders.indexOf(bird) : -1;
@@ -303,6 +300,12 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
   const isRival = fault?.rival === bird;
   const isJealous = fault ? gent(coupleOf(fault.lady)) === bird : false;
   const react = !busy;
+  /**
+   * A new path at every move, Undo, Redo and Restart, and when this bird gets into the basket, out of it, or moves to
+   * the other place in it: not when another bird does. With the whole basket in the key, every pick sent each of the
+   * other five birds up 0.4 in a hop on the spot, both islands' birds alike, and an Undo or a Restart did the same.
+   */
+  const animKey = `${moveKey}|${seatIndex}`;
 
   const segs = useMemo<PathSegment[]>(() => {
     const home = slot(bird, side);
@@ -317,7 +320,13 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
     } else if (loaded) {
       out = [{ to: seat(state.balloon, seatIndex), durationMs: 480, height: 0.9 }];
     } else {
-      out = [{ to: home, durationMs: forward ? 480 : 380, height: forward ? 0.7 : 0.4 }];
+      // One hop home, from the basket or the other island. After an Undo or a Restart, a bird already standing there
+      // stays put, with no hop on the spot: taps are open again at once, and the hop had the bird 0.4 up in the air,
+      // off the place a quick tap on it aimed at. As the balloon sets off, and on a loss, the hop is kept as it was:
+      // taps wait then. (Levels 1 and 6 do the same.)
+      const cur = ref.current?.position;
+      const there = !forward && !fault && !!cur && Math.hypot(cur.x - home[0], cur.y - home[1], cur.z - home[2]) <= 0.05;
+      out = [there ? { to: home, durationMs: 1, height: 0 } : { to: home, durationMs: forward ? 480 : 380, height: forward ? 0.7 : 0.4 }];
     }
     if (isJealous && fault) {
       // Storm toward the lady: across the island if she is here, else to the end of the dock.
@@ -340,8 +349,8 @@ function BirdActor({ bird, seed, state, previous, lastMove, forward, boardMs, se
   // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: on a tap on Fly
   // the scene first draws the emptied basket, and the move only in a later task of its own, so one slow task between
   // the two put the whole ride that much later, and the riders were still hopping home when the game took taps again.
-  // The clock's key leaves out the basket (`loaded`, in `animKey`): emptying it is no move, and a key that changes only
-  // with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
+  // The clock's key leaves out the bird's place in the basket (`seatIndex`, in `animKey`): emptying it is no move, and
+  // a key that changes only with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
   const pathKey = `${animKey}|${fault?.lady ?? ''}`;
   const changedAt = useChangedAt(`${moveKey}|${fault?.lady ?? ''}`, movedAt);
   usePath(ref, segs, pathKey, { face: false, startedAt: rode ? changedAt : undefined });
