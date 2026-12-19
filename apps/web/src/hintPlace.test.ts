@@ -1,6 +1,6 @@
 import { spring } from 'motion';
 import { describe, expect, it } from 'vitest';
-import { CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, HINT_SPRING, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, worseThan, type Box, type Laid, type Lane, type Seat } from './hintPlace';
+import { BUTTON_ROOM, CLEAR_GAP, clearOf, COVER_WORTH, coverOf, firstSeat, FIT_STEP, fitClear, HINT_SLIDE, HINT_SPRING, KEEP_LOW, LANE_LINES, lanesBeside, liftClear, placeClear, REGROW_MOVED, regrowDue, sameBoxes, seatClear, seatHolds, seatLeast, seatSpare, SEEK_EVERY, SETTLE, sideRoom, SPARE_LINES, sparings, STEADY, strayedFrom, TALL_LINES, underFoot, worseThan, type Box, type Laid, type Lane, type Seat } from './hintPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -153,6 +153,85 @@ describe('fitClear', () => {
       expect(p).toEqual(fitClear(measure, 32, 16, buttons, 66, room));
       expect(clearOf(p.own, p, buttons)).toBe(true);
     });
+  });
+});
+
+describe('BUTTON_ROOM', () => {
+  // A box that keeps room (`Box.keep`): nearer than that above or below it counts as lying over it.
+  const button = { ...box(0, 100, 100, 140), keep: BUTTON_ROOM };
+  const still = { lift: 0, shift: 0 };
+
+  it('counts a toast that touches a box that keeps room, or comes nearer, as lying over it', () => {
+    // Under it, touching its bottom edge, and a pixel short of its room.
+    expect(clearOf(box(0, 140, 100, 180), still, [button])).toBe(false);
+    expect(clearOf(box(0, 140 + BUTTON_ROOM - 1, 100, 180), still, [button])).toBe(false);
+    // Above it, the toast's slide reaching down to its top.
+    expect(clearOf(box(0, 60, 100, 100), still, [button])).toBe(false);
+    // Its room apart, or more: clear. Beside it, the room is the steps' and lanes' (`CLEAR_GAP`), not this.
+    expect(clearOf(box(0, 140 + BUTTON_ROOM, 100, 180), still, [button])).toBe(true);
+    expect(clearOf(box(0, 56, 100, 100 - BUTTON_ROOM), still, [button])).toBe(true);
+    expect(clearOf(box(100, 100, 200, 140), still, [button])).toBe(true);
+    // A box that keeps none: only lying over it counts, as ever.
+    expect(clearOf(box(0, 140, 100, 180), still, [box(0, 100, 100, 140)])).toBe(true);
+  });
+
+  it('is less than the gap a lift keeps, which lifts a toast near a box just clear of it', () => {
+    expect(BUTTON_ROOM).toBeGreaterThan(0);
+    expect(BUTTON_ROOM).toBeLessThan(CLEAR_GAP);
+    expect(liftClear(box(0, 40, 100, 100), [button], 0)).toBe(CLEAR_GAP);
+    expect(liftClear(box(0, 40, 100, 100), [box(0, 100, 100, 140)], 0)).toBe(0);
+  });
+
+  // Level 5 at 667 by 375, at the largest text size, after the second crossing, as measured in the game: the toast's
+  // words take two lines down to 18 pixels, and at 20 its top came to rest on the "Pick" button's bottom edge, 0
+  // pixels apart. The explorers' labels on both banks leave no place above or beside it.
+  const labels = [box(55, 119, 217, 202), box(450, 104, 612, 175)];
+  const pick = box(253, 245, 414, 287);
+  const room = { left: CLEAR_GAP, right: 667 - CLEAR_GAP };
+  // Its own place, its slide below it included (useLiftClear's `ownAt`).
+  const twoLines = (size: number) => box(112, 363 - ((size > 16 ? 2 : 1) * size * 1.375 + 21), 523, 363 + HINT_SLIDE);
+
+  it('in level 5 on a small phone, keeps the room under "Pick" with words a step smaller, where it rested flush', () => {
+    const p = fitClear(twoLines, 32, 16, [...labels, pick], 66, room);
+    expect(p).toMatchObject({ size: 18, lift: 0, shift: 0 });
+    expect(p.own.top - pick.bottom).toBeGreaterThanOrEqual(BUTTON_ROOM);
+    // Without the room it took 20, flush: the step the room asks.
+    const flush = twoLines(20);
+    expect(flush.top - pick.bottom).toBe(0);
+    expect(clearOf(flush, still, [...labels, pick])).toBe(true);
+    expect(clearOf(twoLines(22), still, [...labels, pick])).toBe(false);
+  });
+
+  it('keeps the place it found where the room would take the words more than a step smaller', () => {
+    // One line of words: a step smaller lowers its top by under BUTTON_ROOM. A button across the whole room, with no
+    // way over it under `highest`: the words shrink to 20, which rests on its bottom edge.
+    const oneLine = (size: number) => box(112, 363 - (size * 1.375 + 21), 523, 363 + HINT_SLIDE);
+    const bar = box(0, 280, 667, oneLine(20).top);
+    const p = fitClear(oneLine, 32, 16, [bar], 270, room);
+    expect(p).toEqual({ size: 20, own: oneLine(20), lift: 0, shift: 0 });
+    expect(oneLine(18).top - bar.bottom).toBeLessThan(BUTTON_ROOM);
+  });
+
+  it('takes the room where it was found, never by lifting the toast over the button it rested against', () => {
+    // Level 11 at 852 by 393, at the largest text size: the toast, one line, came to rest at 20 pixels with its top
+    // 0.13 pixels under "Cast off". Lifted to the gap above the button it would fit under `highest` at 20, but not
+    // at 24 or 22, so it was found under it; the room is had a step smaller, where it was.
+    const castOff = box(302, 255, 550, 326);
+    const oneLine = (size: number) => box(201 - (size - 20) * 9, 372 - (size * 1.5 + 16), 583 + (size - 20) * 9, 372 + HINT_SLIDE);
+    const wide = { left: CLEAR_GAP, right: 852 - CLEAR_GAP };
+    const p = fitClear(oneLine, 24, 16, [castOff], 180, wide);
+    expect(p).toMatchObject({ size: 18, lift: 0, shift: 0 });
+    expect(p.own.top - castOff.bottom).toBeGreaterThanOrEqual(BUTTON_ROOM);
+    // Without the room it rested flush at 20; lifting over the button there was within reach.
+    expect(oneLine(20).top).toBe(castOff.bottom);
+    expect(liftClear(oneLine(20), [{ ...castOff, keep: BUTTON_ROOM }], 180)).toBeGreaterThan(0);
+  });
+
+  it('keeps clear of a readout it was clear of, as it takes the room', () => {
+    const clock = box(238, 92, 429, 152);
+    const p = fitClear(twoLines, 32, 16, [...labels, pick], 66, room, CLEAR_GAP, [clock]);
+    expect(p).toEqual(fitClear(twoLines, 32, 16, [...labels, pick], 66, room));
+    expect(clearOf(p.own, p, [clock])).toBe(true);
   });
 });
 

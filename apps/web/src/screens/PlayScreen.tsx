@@ -45,11 +45,16 @@ const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 /**
  * The turn-your-phone tip slides down and fades in, and leaves the same way, up. When a hint ends it (`cut`, given
  * through AnimatePresence's `custom`, since the leaving tip keeps its last props), it is gone in the same frame.
+ *
+ * It slides on the hint's own spring (`HINT_SPRING`), which never goes past either end, so it stays inside the
+ * `TIP_SLIDE` that tipPlace.ts keeps clear. The motion library's own spring dropped it about 2 pixels below its place
+ * before it settled, and on leaving carried it as far above its slide. The fade is the library's own, as it was.
  */
+const TIP_MOVE = { y: HINT_SPRING, opacity: HINT_FADE };
 const TIP_MOTION: Variants = {
   away: { y: -TIP_SLIDE, opacity: 0 },
-  up: { y: 0, opacity: 1 },
-  gone: (cut: boolean) => (cut ? { opacity: 0, transition: { duration: 0 } } : { y: -TIP_SLIDE, opacity: 0 }),
+  up: { y: 0, opacity: 1, transition: TIP_MOVE },
+  gone: (cut: boolean) => (cut ? { opacity: 0, transition: { duration: 0 } } : { y: -TIP_SLIDE, opacity: 0, transition: TIP_MOVE }),
 };
 
 interface Props {

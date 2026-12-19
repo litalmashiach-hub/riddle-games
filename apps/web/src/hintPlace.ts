@@ -16,10 +16,24 @@ export interface Box {
   top: number;
   right: number;
   bottom: number;
+  /**
+   * Room the toast keeps above and below this box, in CSS pixels: nearer than that, it counts as lying over it.
+   * Left out, only lying over some of it does (`fitClear` gives the scene's buttons `BUTTON_ROOM` where it can).
+   */
+  keep?: number;
 }
 
 /** The gap kept between the toast and a button it steps over, in CSS pixels. */
 export const CLEAR_GAP = 8;
+
+/**
+ * The room the toast keeps, where it can, from a scene button above or below it, in CSS pixels (`fitClear`). At the
+ * largest text size on a small phone held sideways, level 5's toast after the second crossing took words just small
+ * enough to fit under the "Pick" button, and came to rest with its top on the button's bottom edge, 0 pixels apart:
+ * clear, but cramped, with nothing to spare. Level 11's under "Cast off" rested 0.13 pixels apart, and level 9's
+ * under "Pick" 2.91. Under `CLEAR_GAP`, so a toast lifted or stepped over a button keeps it already.
+ */
+export const BUTTON_ROOM = 3;
 
 /**
  * How far below its place the toast is drawn as it springs in and as it leaves (PlayScreen's `y`), in CSS pixels.
@@ -35,15 +49,19 @@ export const HINT_SLIDE = 20;
  * inside the place kept clear above. The motion library's own spring for a move (stiffness 500, damping 25) went
  * past each end by 2.4 px for a tenth of a second: at the largest text size on a small phone held sideways, level
  * 5's toast, resting flush under the "Pick" button after the second crossing, rode up over its bottom edge. The same
- * stiffness, critically damped, never goes past, and comes to rest in 250 ms (the old one in 295).
+ * stiffness, critically damped, never goes past, and comes to rest in 250 ms (the old one in 295). The turn-your-phone
+ * tip slides on it too (PlayScreen's `TIP_MOTION`).
  */
 export const HINT_SPRING = { type: 'spring', stiffness: 500, damping: 2 * Math.sqrt(500), restSpeed: 10 } as const;
 
 /** The toast's fade as it springs in and out: the motion library's own for opacity, kept as it was. */
 export const HINT_FADE = { duration: 0.3, ease: [0.25, 0.1, 0.35, 1] } as const;
 
-/** True when `a` lies over some of `b`. Only touching, or near, is no cover: then the toast keeps its place. */
-const overlaps = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+/**
+ * True when `a` lies over some of `b`, or comes nearer above or below it than `b` keeps (`Box.keep`). Only touching,
+ * or near, is no cover otherwise: then the toast keeps its place.
+ */
+const overlaps = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -(b.keep ?? 0);
 
 const covered = (a: Box, buttons: Box[]) =>
   buttons.reduce((sum, b) => sum + Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), 0);
@@ -119,6 +137,10 @@ export const FIT_STEP = 2;
  * "Torch time" clock. The toast keeps clear of them too where it can: it first looks for a place, at any size down
  * to the floor, that covers neither a button nor a readout. Only where there is none does it place itself as if
  * they weren't there, so a button is never covered to spare a readout.
+ *
+ * Last, where the place found lies nearer a button above or below it than `BUTTON_ROOM` (level 5's toast came to
+ * rest on the "Pick" button's bottom edge), its words shrink one step where that gives it the room in the
+ * same place, clear of all it was clear of. Else it stays where it was found, at the size found.
  */
 export function fitClear(
   measure: (size: number) => Box,
@@ -137,12 +159,23 @@ export function fitClear(
       if (clearOf(own, p, avoid) || s <= floor) return { size: s, own, ...p };
     }
   };
+  // Then `BUTTON_ROOM` from the buttons above and below it, where the words one step smaller give it in the same place
+  // (the toast keeps its bottom edge, so smaller words bring its top down): else the place found stays, as it was
+  // before the room counted. The room is worth a step of the words the player chose, and never a move: looked for
+  // anywhere, it lifted level 11's toast from under "Cast off" to over the scene, onto the people the hint names.
+  const roomy = (placed: ReturnType<typeof fit>, avoid: Box[]) => {
+    const kept = [...buttons.map((b) => ({ left: b.left, top: b.top, right: b.right, bottom: b.bottom, keep: BUTTON_ROOM })), ...avoid];
+    if (clearOf(placed.own, placed, kept) || placed.size <= floor) return placed;
+    const size = Math.max(floor, placed.size - FIT_STEP);
+    const own = measure(size);
+    return clearOf(own, placed, kept) ? { ...placed, size, own } : placed;
+  };
   if (readouts.length) {
     const all = [...buttons, ...readouts];
     const placed = fit(all);
-    if (clearOf(placed.own, placed, all)) return placed;
+    if (clearOf(placed.own, placed, all)) return roomy(placed, readouts);
   }
-  return fit(buttons);
+  return roomy(fit(buttons), []);
 }
 
 /** A strip of the screen, from `left` to `right`, that the toast may lay its words out in. */
