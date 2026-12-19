@@ -138,18 +138,27 @@ test.describe('a double tap on a button that leaves the play screen for the map'
     expectClean(faults);
   });
 
-  test('a second touch on the place made past a double tap\'s time opens that level, though the play screen may still be fading', async ({ page, faults }) => {
+  test('a second touch on the place, made past a double tap\'s time once the map is drawn, opens that level', async ({ page, faults }) => {
     const at = await wonWithEveryLevelSolved(page);
     await forget(page);
-    await timedTaps(page, at, at, DOUBLE_TAP + 150);
-    const under = await mapCardAt(page, at);
-    expect(under, 'a level card that opens a level lies where "All levels" was').toMatch(/^Level \d+: .*stars$/);
-    const n = Number(under!.match(/^Level (\d+):/)![1]);
-    await expect(page, `the touch on "${under}" opened it`).toHaveURL(new RegExp(`#/level/${LEVELS.find((l) => l.number === n)!.id}$`));
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(DOUBLE_TAP + 100);
+    // A page that stalled as the screens changed has not yet drawn the map: a touch made in that stall was aimed at
+    // "All levels", and is kept (cardLeave.ts). The player's own touch comes once the map is drawn.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page).toHaveURL(/#\/level\//);
     const ev = await seen(page);
     const downs = ev.filter((e) => e.type === 'pointerdown');
+    const click = ev.find((e) => e.type === 'click' && e.button === 'All levels');
     expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
-    expect(downs[1].made - downs[0].made, 'the second finger came down past a double tap\'s time').toBeGreaterThan(DOUBLE_TAP);
+    expect(click, `the first touch pressed "All levels": ${written(ev)}`).toBeTruthy();
+    expect(downs[1].made - click!.made, 'the second finger came down past a double tap\'s time from the press').toBeGreaterThan(DOUBLE_TAP);
+    // What the second finger came down on: the level card that lay where "All levels" was.
+    const under = downs[1].button;
+    expect(under, `a level card that opens a level lies where "All levels" was: ${written(ev)}`).toMatch(/^Level \d+: .*stars$/);
+    const n = Number(under!.match(/^Level (\d+):/)![1]);
+    await expect(page, `the touch on "${under}" opened it`).toHaveURL(new RegExp(`#/level/${LEVELS.find((l) => l.number === n)!.id}$`));
     expect(downs[1].reached, `the second touch went on to the map: ${written(ev)}`).toBe(true);
     expectClean(faults);
   });
