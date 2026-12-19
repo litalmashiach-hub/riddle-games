@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { setBoldText } from '../boldText';
 import { LEVELS } from '../levels';
-import { setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
+import { scrollMapToEnd, setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
 import { expect, seedProgress, test } from './fixtures';
 
 /**
@@ -86,7 +86,7 @@ test.describe('Bold Text', () => {
         await expect(page.getByRole('button', { name: 'About and settings' })).toBeVisible();
         expect((await weights(page)).body).toBe(700);
         await expectFits(page, 'level map, at its start');
-        await page.locator('.no-scrollbar').evaluate((row) => row.scrollBy({ left: 1e5 }));
+        await scrollMapToEnd(page);
         await expectFits(page, 'level map, at its end');
 
         await page.getByRole('button', { name: 'About and settings' }).tap();

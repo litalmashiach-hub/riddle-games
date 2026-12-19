@@ -180,3 +180,21 @@ export function textFaults(page: Page): Promise<TextFault[]> {
 export function fontSizeOf(page: Page, selector: string) {
   return page.locator(selector).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
 }
+
+/**
+ * Scrolls the level map to its end, whichever map the screen shows: the phone's one row of cards that scrolls
+ * sideways, or the taller screen's page of worlds that scrolls down (an iPad's). Every box around Endless Jugs'
+ * card, the map's last, goes as far as it scrolls, in the direction it scrolls.
+ */
+export function scrollMapToEnd(page: Page) {
+  return page.getByTestId('endless-card').evaluate((card) => {
+    for (let box = card.parentElement; box; box = box.parentElement) {
+      const c = getComputedStyle(box);
+      box.scrollBy({
+        left: /auto|scroll/.test(c.overflowX) ? 1e5 : 0,
+        top: /auto|scroll/.test(c.overflowY) ? 1e5 : 0,
+        behavior: 'instant',
+      });
+    }
+  });
+}
