@@ -25,9 +25,22 @@ export const CLEAR_GAP = 8;
  * How far below its place the toast is drawn as it springs in and as it leaves (PlayScreen's `y`), in CSS pixels.
  * It passes over all of that, so the place it keeps clear reaches that far down: else, lifted to just above a
  * button, it would slide onto it for its first and last moments, and longer on a busy phone (level 5's "Pick"
- * button at the largest text size, on an iPad and on a small phone held sideways).
+ * button at the largest text size, on an iPad and on a small phone held sideways). It never goes past either end
+ * (`HINT_SPRING`), so that is all the room it moves in.
  */
 export const HINT_SLIDE = 20;
+
+/**
+ * How the toast springs in and out over `HINT_SLIDE`: damped just enough that it never passes its end, so it stays
+ * inside the place kept clear above. The motion library's own spring for a move (stiffness 500, damping 25) went
+ * past each end by 2.4 px for a tenth of a second: at the largest text size on a small phone held sideways, level
+ * 5's toast, resting flush under the "Pick" button after the second crossing, rode up over its bottom edge. The same
+ * stiffness, critically damped, never goes past, and comes to rest in 250 ms (the old one in 295).
+ */
+export const HINT_SPRING = { type: 'spring', stiffness: 500, damping: 2 * Math.sqrt(500), restSpeed: 10 } as const;
+
+/** The toast's fade as it springs in and out: the motion library's own for opacity, kept as it was. */
+export const HINT_FADE = { duration: 0.3, ease: [0.25, 0.1, 0.35, 1] } as const;
 
 /** True when `a` lies over some of `b`. Only touching, or near, is no cover: then the toast keeps its place. */
 const overlaps = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
