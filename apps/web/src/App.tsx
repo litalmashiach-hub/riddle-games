@@ -284,18 +284,24 @@ const PAGE: Place = { left: 0, top: 0, width: 0, height: 0 };
  * top bar's "Back to levels", a level's card on the map, and About's and Endless Jugs' ways back.
  *
  * The leaving card's own guard never saw these: the card leaves with the whole screen, and is never "not present".
- * So the screen keeps the place itself: from the press, by its time (`DOUBLE_TAP`) and by the frames after the screen
- * has left the page. A touch anywhere else counts at once, and so does a touch on the place once a double tap's time
- * has passed and the screen has gone. A screen brought back before it had gone (a quick tap back) keeps nothing more.
+ * So the screen keeps the place itself, by the same rules (`keepPressedPlace`). It counts as out of sight from the
+ * press: the screen under it shows through from the first frame, and its fade is drawn by the screen's compositor,
+ * on time even while the page is busy building the next level. So a touch on the place is kept if it was made within
+ * a double tap's time of the press (`DOUBLE_TAP`, by the touches' own times). Counted from the screen's leaving the
+ * page instead, the place would take deliberate taps for as long as a busy page kept the faded screen in it: "Let's
+ * go!" under the place a map card had, say. Where a touch's time can't be used, the frames count from the screen's
+ * leaving the page, as for a card. A touch anywhere else counts at once. A screen brought back before it had gone (a
+ * quick tap back to the map) keeps nothing more.
  *
  * Only the press that makes the screen leave is kept: its click's update is drawn before the next frame, so a press
- * still noted then has left nothing (a leave by the browser's back, or a key, keeps no place).
+ * still noted then has left nothing (a leave by the browser's back keeps no place). Nor does a click from a key or
+ * from VoiceOver (`detail` 0): no finger is there to come down twice.
  */
 function useKeptLeavingPress(present: boolean) {
   const pressed = useRef<{ box: Place; at: number } | null>(null);
   const kept = useRef<KeptPlace | null>(null);
   const notePress = (e: MouseEvent) => {
-    const button = (e.target as Element).closest?.('button');
+    const button = e.detail > 0 ? (e.target as Element).closest?.('button') : null;
     const press = button ? { box: pressedPlace(button.getBoundingClientRect(), PAGE), at: e.timeStamp } : null;
     pressed.current = press;
     if (press)
@@ -309,6 +315,7 @@ function useKeptLeavingPress(present: boolean) {
       kept.current = null;
     } else if (pressed.current) {
       kept.current = keepPressedPlace(pressed.current.box, pressed.current.at);
+      kept.current.outOfSight();
     }
     pressed.current = null;
   }, [present]);
