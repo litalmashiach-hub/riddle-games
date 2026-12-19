@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
 import { lossCases } from '../loss-paths';
-import { fontSizeOf, setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
+import { fontSizeOf, scrollMapToEnd, setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
 import { expect, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
@@ -114,7 +114,7 @@ for (const size of GROWN) {
       expect(await fontSizeOf(page, 'body')).toBeCloseTo(16 * Number(size.grow), 1);
       await expect(page.getByRole('button', { name: 'About and settings' })).toBeVisible();
       await expectFits(page, 'level map, at its start');
-      await page.locator('.no-scrollbar').evaluate((row) => row.scrollBy({ left: 1e5 }));
+      await scrollMapToEnd(page);
       await expectFits(page, 'level map, at its end');
 
       await page.getByRole('button', { name: 'About and settings' }).tap();
