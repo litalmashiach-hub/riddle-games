@@ -43,9 +43,10 @@ function here(entry: LevelEntry): Ready | null {
  *
  * Give it a `key` per level, so that each level opened is a new gate.
  */
-export function LevelGate({ entry, ...play }: { entry: LevelEntry } & PlayProps) {
+export function LevelGate({ entry, onOpened, ...play }: { entry: LevelEntry; onOpened?(): void } & PlayProps) {
   return (
     <Gate
+      onReady={onOpened}
       world={entry.world}
       mark={entry.number}
       opening={`Opening level ${entry.number}`}
@@ -81,6 +82,11 @@ interface GateProps<T> {
   /** The title of the card for a load that failed. */
   failed: string;
   onExit(): void;
+  /**
+   * Called once, when what was wanted is here and shown. Until then nothing of it was played: leaving the gate
+   * before that keeps a level's saved moves (App.tsx).
+   */
+  onReady?(): void;
   /** What is wanted, if it is already here. */
   here(): T | null | undefined;
   /** Fetches it. Called anew for each try. */
@@ -88,7 +94,7 @@ interface GateProps<T> {
   children(got: T): React.ReactNode;
 }
 
-function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load, children }: GateProps<T>) {
+function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, here, load, children }: GateProps<T>) {
   const [ready, setReady] = useState<{ got: T } | null>(() => {
     const got = here();
     return got ? { got } : null;
@@ -132,6 +138,16 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, here, load
     // `load` and `opening` are the same for the life of a gate (it has a key per level).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tries, waiting]);
+
+  const isReady = !!ready;
+  const readyCalled = useRef(false);
+  useEffect(() => {
+    if (!isReady || readyCalled.current) return;
+    readyCalled.current = true;
+    onReady?.();
+    // `onReady` is the same for the life of a gate (it has a key per level).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isReady]);
 
   if (ready) return <>{children(ready.got)}</>;
   return (
@@ -190,7 +206,7 @@ function LoadingSign({ words, onExit }: { words: string; onExit(): void }) {
       )}
       <div role="status" data-testid="level-loading" className="pointer-events-none absolute inset-0 grid place-items-center px-4">
         {late && (
-          <div className="fade-in flex items-center gap-3 rounded-full bg-[rgb(15_34_54/0.8)] px-5 py-2 text-center font-display text-lg font-semibold text-white ring-1 ring-white/15">
+          <div className="fade-in flex items-center gap-3 rounded-full bg-[rgb(15_34_54/0.8)] px-5 py-2 text-center font-display text-lg font-semibold text-white ring-1 ring-white/15 contrast-more:bg-[rgb(15_34_54/0.95)] contrast-more:ring-white/50">
             <span className="loading-dots shrink-0" aria-hidden>
               <i /><i /><i />
             </span>
@@ -214,14 +230,14 @@ function LoadFailed({ title, onRetry, onExit }: { title: string; onRetry(): void
       tabIndex={-1}
       aria-labelledby="level-load-title"
       aria-describedby="level-load-text"
-      className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/90 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] outline-none"
+      className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/90 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] windowed:pt-[max(0.75rem,env(safe-area-inset-top),var(--window-controls-top,0px))] outline-none"
     >
       <div className="panel flex max-h-full w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-[2rem] p-5 text-center sm:p-6 short:p-4">
         <h2 id="level-load-title" className="font-display text-3xl font-bold short:text-2xl">
           <span className="block text-5xl short:mr-2 short:inline short:text-2xl" aria-hidden>🧩</span>
           {title}
         </h2>
-        <p id="level-load-text" className="mt-3 text-white/85 short:mt-2">
+        <p id="level-load-text" className="mt-3 text-white/85 contrast-more:text-white short:mt-2">
           Its files couldn't be read this time. Try again, or go back and pick a level.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2 short:mt-3">

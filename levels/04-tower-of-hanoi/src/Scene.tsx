@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, ambientDt, sfx, useChangedAt, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
@@ -60,7 +60,7 @@ function where(s: State, size: number): [Peg, number] {
 }
 const restPos = (p: Peg, i: number): Vec3 => [PEG_X[p], BASE_Y + i * DISC_H, 0];
 
-export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   /** How tall the tower is: every disc is always on some pillar. */
   const discs = state.pegs[0].length + state.pegs[1].length + state.pegs[2].length;
   /** The pillar whose top disc the player has lifted (UI only, not a move yet). */
@@ -191,6 +191,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
           forward={forward}
           selected={lifted === size}
           animKey={animKey}
+          movedAt={movedAt}
           bonk={bonk && (bonk.size === size || bonk.under === size) ? bonk : null}
           face={party ? 'happy' : dazed && bonk?.size === size ? 'dizzy' : dazed && bonk?.under === size ? 'angry' : 'none'}
           party={party}
@@ -370,13 +371,15 @@ interface DiscProps {
   forward: boolean;
   selected: boolean;
   animKey: string;
+  /** When the session made its last change (SceneProps.movedAt): a move's path counts from then. */
+  movedAt?: number;
   /** Set when this disc bounced off, or got bonked by, a bigger one. */
   bonk: Bonk | null;
   face: FaceMood;
   party: boolean;
 }
 
-function Disc({ size, state, lastMove, forward, selected, animKey, bonk, face, party }: DiscProps) {
+function Disc({ size, state, lastMove, forward, selected, animKey, movedAt, bonk, face, party }: DiscProps) {
   const ref = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
   const squash = useRef<THREE.Group>(null);
@@ -418,7 +421,15 @@ function Disc({ size, state, lastMove, forward, selected, animKey, bonk, face, p
     return [{ to: rest, durationMs: 260 }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, selected, bouncer ? bonkAt : 0]);
-  usePath(ref, segs, `${animKey}|${selected}|${bouncer ? bonkAt : 0}`, { face: false });
+  // Kept to the clock from the change itself, as level 6's and level 10's paths are: each leg starts when the one before
+  // was due to end, so one long frame mid-move (a shader compiled, memory freed, the app back from the background)
+  // costs no more than that frame, and the disc is down when the move's busy time is over. Counted from the frame each
+  // leg ended in, it landed that much later than the game took taps again.
+  // A move counts from when the session made it (movedAt), not from the drawing that brought it: a move from a held tap
+  // is drawn a task after the game locks for it, and a slow frame between the two (650 ms on a phone) left the disc in
+  // the air when the game took taps again. A lift or a bonk, no move of the session's, counts from its own drawing.
+  const pathKey = `${animKey}|${selected}|${bouncer ? bonkAt : 0}`;
+  usePath(ref, segs, pathKey, { face: false, startedAt: useChangedAt(pathKey, movedAt) });
 
   const inlay = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: new THREE.Color('#ffb347'), emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.3, flatShading: true }),

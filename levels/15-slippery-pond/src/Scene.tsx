@@ -1,9 +1,9 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, type Vec3 } from '@riddle/fx';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, Shake, clickGuard, liftTapped, reducedMotion, sfx, useChangedAt, useHeldTap, type Vec3 } from '@riddle/fx';
 import { Bubble, HintRing, PlaceLabels, RefusalMark, useRefusal } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { pond } from './audio';
 import {
@@ -37,7 +37,7 @@ const PRESS_SLOP = 12;
 /** After an arrow press, the click that the browser sends for the same touch is not a second tap on the ice. */
 const PRESS_ECHO_MS = 600;
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   const puzzle = usePond();
   const { basket: BASKET, rules } = puzzle;
   const SNOW = useMemo(() => puzzle.cellsOf('S'), [puzzle]);
@@ -265,8 +265,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   return (
     <Shake trigger={shake} intensity={0.1}>
       <Pond ice={{ onPointerDown: iceDown, onPointerUp: iceUp, onClick: iceClick }} water={water} drifts={drifts} eaten={ate} />
-      {/* The row and column numbers that the moves list counts by. */}
-      <PlaceLabels labels={GRID_LABELS} size={0.62} rotation={[-Math.PI / 2 + 0.45, 0, 0]} />
+      {/* The row and column numbers that the moves list counts by, each on a solid disc (`solid`): on the pale ice a
+          soft one read at under 2.5 to 1. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} rotation={[-Math.PI / 2 + 0.45, 0, 0]} solid />
       <Particles ref={particles} />
       <RefusalMark refusal={refusal.refusal} />
 
@@ -276,6 +277,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         lastMove={lastMove}
         forward={forward}
         animKey={`${moveCount}|${resetCount}`}
+        movedAt={movedAt}
         won={won}
         dizzy={dizzy > 0}
         nope={nope}
@@ -303,7 +305,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <>
           <ComicWord position={[here[0], 1.6, here[2]]} text="SPLASH!" color="#7fdcff" ink="#0b2e4a" size={40} />
           <Bubble position={[here[0] + 0.55, 0.85, here[2]]} tone="white">
-            Brrr! 🥶
+            Brrr! <span aria-hidden="true">🥶</span>
           </Bubble>
         </>
       )}
@@ -347,6 +349,7 @@ function OtterActor({
   lastMove,
   forward,
   animKey,
+  movedAt,
   won,
   dizzy,
   nope,
@@ -357,6 +360,8 @@ function OtterActor({
   lastMove: Move | null;
   forward: boolean;
   animKey: string;
+  /** When the session made its last change (SceneProps.movedAt): a slide counts from then. */
+  movedAt?: number;
   won: boolean;
   dizzy: boolean;
   /** Counts up each time a press asks for a slide the otter can't make. */
@@ -373,8 +378,14 @@ function OtterActor({
   const shakeG = useRef<THREE.Group>(null);
   const nopeAt = useRef({ n: nope, t: -Infinity });
   if (nopeAt.current.n !== nope) nopeAt.current = { n: nope, t: performance.now() };
+  // A slide (or the glide back after Undo or Restart) counts from when the session made it, as the game's lock does. It
+  // counted from the effect below: a slide from a held tap is drawn a task after the game locks for it, and its effects
+  // run later still, so a slow frame or task between the two (650 ms on a phone) left the otter sliding when the game
+  // took taps again. The slide starts in the drawing's own commit (a layout effect), so that no frame is drawn with the
+  // move made and the otter not yet on its way.
+  const startAt = useChangedAt(animKey, movedAt);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const m = mover.current;
     if (!m) return;
     const target = new THREE.Vector3(...cellPos(state.x, state.y));
@@ -386,9 +397,9 @@ function OtterActor({
     const yawFrom = yawG.current?.rotation.y ?? 0;
     if (forward && lastMove && previous) {
       const s = slide(previous, lastMove.dir);
-      run.current = { kind: 'slide', start: performance.now(), from: new THREE.Vector3(...cellPos(previous.x, previous.y)), to: target, dir: lastMove.dir, steps: s.steps, stopper: s.stopper, fired: new Set(), yawFrom };
+      run.current = { kind: 'slide', start: startAt, from: new THREE.Vector3(...cellPos(previous.x, previous.y)), to: target, dir: lastMove.dir, steps: s.steps, stopper: s.stopper, fired: new Set(), yawFrom };
     } else {
-      run.current = { kind: 'back', start: performance.now(), from: m.position.clone(), to: target, dir: 'down', steps: 0, stopper: 'edge', fired: new Set(), yawFrom };
+      run.current = { kind: 'back', start: startAt, from: m.position.clone(), to: target, dir: 'down', steps: 0, stopper: 'edge', fired: new Set(), yawFrom };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey]);

@@ -9,7 +9,7 @@ const level: RiddleLevel<State, Move> = {
   world: 'citadel',
   tagline: 'Hanoi with an extra pillar and a bigger stack.',
   instructions: [
-    'Move the whole tower of six cogs to the golden pillar on the right.',
+    'Move the whole tower of six cogs (cog 1 is the smallest, cog 6 the biggest) to the golden pillar on the right.',
     'Move one cog at a time, and only the top cog of a pillar.',
     'A cog can never sit on a smaller cog.',
     'You have four pillars, not three. Use the spare ones well!',

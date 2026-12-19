@@ -33,6 +33,41 @@ export function ringBands(radius: number): RingBands {
 }
 
 /**
+ * A ring that marks a pick (a ring in another colour than Hint's gold) is drawn dashed: broken into
+ * short pieces with a clear gap between them, each piece with the dark edge all round it. Hint's own
+ * ring stays whole. So the two differ by shape and not by colour alone, and a player who can't tell
+ * green from gold (red-green colour-blindness) still sees which is the pick and which is Hint's.
+ */
+export interface PickDashes {
+  /** How many pieces the band is broken into: an even number, at least PICK_DASH_MIN. */
+  count: number;
+  /** How long each piece's coloured part is, along the middle of the band, in scene units. */
+  dash: number;
+  /** How long the clear gap between two pieces is, along the middle of the band, dark edges left out. */
+  gap: number;
+}
+
+/** A dashed ring is broken into this many pieces at least, so it reads as dashes even round a small figure. */
+export const PICK_DASH_MIN = 6;
+/** And at most this many, so the pieces stay longer than the band is wide on a large ring. */
+export const PICK_DASH_MAX = 16;
+
+/** The pieces of a dashed ring asked for with this radius: see PickDashes. */
+export function pickDashes(radius: number): PickDashes {
+  const b = ringBands(radius);
+  const width = b.outer - b.inner;
+  const mid = (b.inner + b.outer) / 2;
+  const around = 2 * Math.PI * mid;
+  // A piece and its gap take about three band widths, rounded to an even count so the ring looks the same both ways.
+  const count = Math.min(PICK_DASH_MAX, Math.max(PICK_DASH_MIN, 2 * Math.round(around / (width * 3) / 2)));
+  // The clear gap is most of a band width wide: plainly open, not a hairline, on the smallest ring at the small iPhone size.
+  const gap = width * 0.75;
+  // Each piece's dark end is as wide as the edge even at the inside of the band, so a little wider along its middle.
+  const dash = around / count - gap - (2 * b.edge * mid) / b.inner;
+  return { count, dash, gap };
+}
+
+/**
  * How far a mark's gentle pulse swells and shrinks it: from 1 - HINT_SWELL to 1 + HINT_SWELL of its size,
  * about once in 1.26 seconds. A test that aims at a mark aims where the band lies at both ends of the swell.
  */

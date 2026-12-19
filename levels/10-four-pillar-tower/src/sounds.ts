@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafe } from '@riddle/fx';
 
 /**
  * Level-only sound effects, synthesized with WebAudio so no files are needed. They play on the game's one sound
@@ -25,15 +25,15 @@ function note(a: AudioContext, freq: number, start: number, dur: number, type: O
 }
 
 /** A short metallic clank. Higher pitch for smaller cogs. */
-export function clank(pitch = 1) {
+export const clank = soundSafe(function clank(pitch: number = 1) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   [1, 2.76, 5.4].forEach((m, i) => note(a, 330 * pitch * m, t, 0.35 / (i + 1), i === 0 ? 'triangle' : 'sine', 0.12 / (i + 1)));
-}
+});
 
 /** A soft cartoon "bonk" with a puff of air. */
-export function bonk() {
+export const bonk = soundSafe(function bonk() {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
@@ -52,13 +52,13 @@ export function bonk() {
   g.gain.value = 0.16;
   src.connect(f).connect(g).connect(a.destination);
   src.start(t + 0.02);
-}
+});
 
 /** Tock's little "uh-oh". */
-export function uhOh() {
+export const uhOh = soundSafe(function uhOh() {
   const a = audio();
   if (!a) return;
   const t = a.currentTime + 0.12;
   note(a, 620, t, 0.16, 'triangle', 0.1, 600);
   note(a, 440, t + 0.17, 0.26, 'triangle', 0.1, 400);
-}
+});

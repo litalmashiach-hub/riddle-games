@@ -29,6 +29,8 @@ export interface PlayerDeps {
   heard(): boolean;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(handle: unknown): void;
+  /** Hears of each note the music makes, before it starts: an Undo leaves them alone (soundLife.ts). */
+  ownNote?(node: AudioScheduledSourceNode): void;
 }
 
 /**
@@ -99,7 +101,18 @@ export class MusicPlayer {
     const ctx = this.deps.audio();
     if (!ctx) return;
     if (!this.engine || this.engine.ctx !== ctx) {
-      this.engine = new MusicEngine(ctx, { onNode: (n) => this.mine.add(n), later: (fn, ms) => this.deps.setTimer(fn, ms) });
+      try {
+        this.engine = new MusicEngine(ctx, {
+          onNode: (n) => {
+            this.mine.add(n);
+            this.deps.ownNote?.(n);
+          },
+          later: (fn, ms) => this.deps.setTimer(fn, ms),
+        });
+      } catch {
+        // The sound engine refused the music's mixer: no music for now, and the next switch, return or touch tries again.
+        return;
+      }
     }
     if (this.timer === null) this.tick();
   }
@@ -174,18 +187,28 @@ export class MusicPlayer {
     this.ticks++;
     const engine = this.engine;
     if (!this.wanted || !engine) return;
-    const running = (engine.ctx.state as string) === 'running';
-    if (running && this.deps.heard()) {
-      if (!engine.playing) {
-        const last = this.lastBar.get(this.scene);
-        // Go on from the start of the next eight-bar block: a phrase is not picked up in its middle.
-        engine.start(PIECES[this.scene], engine.ctx.currentTime + 0.05, last === undefined ? 0 : Math.ceil(last / 8) * 8);
+    try {
+      const running = (engine.ctx.state as string) === 'running';
+      if (running && this.deps.heard()) {
+        if (!engine.playing) {
+          const last = this.lastBar.get(this.scene);
+          // Go on from the start of the next eight-bar block: a phrase is not picked up in its middle.
+          engine.start(PIECES[this.scene], engine.ctx.currentTime + 0.05, last === undefined ? 0 : Math.ceil(last / 8) * 8);
+        }
+        engine.schedule(engine.ctx.currentTime + AHEAD_S);
+      } else if (engine.playing) {
+        // A call came in, or the moment after a return: what was to come is cut, and the music fades in again after.
+        this.remember(engine);
+        engine.stop(CUT_FADE_S);
       }
-      engine.schedule(engine.ctx.currentTime + AHEAD_S);
-    } else if (engine.playing) {
-      // A call came in, or the moment after a return: what was to come is cut, and the music fades in again after.
-      this.remember(engine);
-      engine.stop(CUT_FADE_S);
+    } catch {
+      // The sound engine refused a note: this run of the music ends here, so that no bar is planned twice, and the
+      // next turn starts it again.
+      try {
+        if (engine.playing) engine.stop();
+      } catch {
+        // Nothing more to stop.
+      }
     }
     this.timer = this.deps.setTimer(this.tick, TICK_MS);
   };

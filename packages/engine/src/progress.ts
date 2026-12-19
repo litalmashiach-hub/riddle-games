@@ -1,4 +1,4 @@
-import { readStored, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -24,15 +24,60 @@ const KEY = 'riddle-games:progress:v1';
 export function loadProgress(): Progress {
   try {
     const raw = readStored(KEY);
-    if (raw) return { stars: {}, ...JSON.parse(raw) };
+    if (raw) {
+      // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
+      // storage's own business (backup.ts): every save keeps what is stored of them.
+      const p = readProgress(JSON.parse(raw)) as Progress & Record<string, unknown>;
+      for (const k of PROGRESS_BOOKKEEPING) delete p[k];
+      return p;
+    }
   } catch {
-    /* private mode or blocked storage: start fresh */
+    /* private mode, blocked storage or an entry that isn't JSON: start fresh */
   }
   return { stars: {} };
 }
 
+/**
+ * A stored entry as progress. A damaged part is dropped alone, so that the rest is kept and the game still opens:
+ * stars that aren't a map of level ids (a null there left a blank screen at every start) count as none, a level whose
+ * count isn't a number above 0 counts as unsolved, and a count above 3 counts as 3. Every other field is kept as it
+ * is: its readers check it (`hasSeenGuide`, rating.ts).
+ */
+function readProgress(v: unknown): Progress {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return { stars: {} };
+  const { stars, ...rest } = v as Record<string, unknown>;
+  const kept: Record<string, number> = {};
+  if (stars && typeof stars === 'object' && !Array.isArray(stars)) {
+    for (const [id, n] of Object.entries(stars)) {
+      const count = typeof n === 'string' ? Number(n) : n;
+      if (typeof count === 'number' && Number.isFinite(count) && count >= 1) kept[id] = Math.min(3, Math.floor(count));
+    }
+  }
+  return { stars: kept, ...rest } as Progress;
+}
+
+/**
+ * Saves progress. A save only ever adds: a level's stars that are stored already are never lowered, and a guide
+ * noted as seen stays seen, so that a screen holding older progress (one drawn before the app's copy came back,
+ * backup.ts) can never write over newer stars. Only `resetSavedProgress` takes them away.
+ */
 export function saveProgress(p: Progress): void {
-  writeStored(KEY, JSON.stringify(p));
+  const text = JSON.stringify(p);
+  const stored = readStored(KEY);
+  writeStored(KEY, stored ? mergeProgressText(text, stored) : text);
+}
+
+/**
+ * Reset progress: no stars, and the guides show again. This replaces the stars in the app's copy too, also when
+ * the copy has not been read back yet: it is never merged with them (backup.ts). The settings are kept apart, and stay.
+ * In the app, the stored progress counts the reset (`RESETS` in backup.ts), so that the start can tell the reset
+ * from an older copy of the stars, whichever of the two stores missed it. The website stores no count.
+ */
+export function resetSavedProgress(): Progress {
+  const empty: Progress = { stars: {} };
+  const stored = copyInUse() ? { ...empty, [RESETS]: resetsIn(readStored(KEY)) + 1 } : empty;
+  writeStored(KEY, JSON.stringify(stored), { replacesCopy: true });
+  return empty;
 }
 
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {

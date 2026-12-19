@@ -78,11 +78,22 @@ export function raftProblem(riders: Person[]): string | null {
   return null;
 }
 
-const REASONS: Record<Trouble, string> = {
-  thief: 'The thief was left with the family and no guard. He pinched everything in their pockets!',
-  dad: 'Dad was left with the girls without Mom. His terrible jokes made them cry!',
-  mom: 'Mom was left with the boys without Dad. They ran wild and she lost her temper!',
-};
+/**
+ * The loss card's words. They name the children as the name tags do (Son, Daughter), and as many as the scene
+ * shows in trouble: one son runs wild alone, both brawl together.
+ */
+export function lossReason(p: Problem): string {
+  const both = p.who.length > 2;
+  if (p.kind === 'dad')
+    return both
+      ? 'Dad was left with both daughters without Mom. His terrible jokes made them cry!'
+      : 'Dad was left with a daughter without Mom. His terrible jokes made her cry!';
+  if (p.kind === 'mom')
+    return both
+      ? 'Mom was left with both sons without Dad. They ran wild and she lost her temper!'
+      : 'Mom was left with a son without Dad. He ran wild and she lost her temper!';
+  return 'The thief was left with the family and no guard. He pinched everything in their pockets!';
+}
 
 export const rules: RiddleRules<State, Move> = {
   initialState: {
@@ -118,7 +129,7 @@ export const rules: RiddleRules<State, Move> = {
 
   status(s) {
     const t = trouble(s);
-    if (t) return { kind: 'lost', reason: REASONS[t.kind] };
+    if (t) return { kind: 'lost', reason: lossReason(t) };
     if (s.raft === 'R' && PEOPLE.every((p) => s[p] === 'R')) return { kind: 'won' };
     return { kind: 'playing' };
   },
@@ -129,21 +140,12 @@ export const rules: RiddleRules<State, Move> = {
     return `${s.raft}${s.father}${s.mother}${s.guard}${s.thief}${n('sonA', 'sonB')}${n('daughterA', 'daughterB')}`;
   },
 
-  describeMove(m, s) {
-    const dir = s.raft === 'L' ? 'across' : 'back';
-    const names = m.riders.map((p) => NAMES[roleOf(p)]);
-    // Name the one who steers first.
-    const sorted = [...m.riders].sort((a, b) => Number(canSteer(b)) - Number(canSteer(a))).map((p) => NAMES[roleOf(p)]);
-    const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-    if (names.length === 1) return `${cap(names[0])} crosses ${dir} alone`;
-    return `${cap(sorted[0])} takes ${sorted[1]} ${dir}`;
-  },
-
-  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
+  // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button says who rides, the one who steers first, and which way: "Send Dad and a son across", "Send the
-  // guard back". Not the scene's own names ("Cast off, …", a name label "First son"): the two sons are one button,
+  // guard back". Not the scene's own names ("Cast off, …", a name label "Son, the first"): the two sons are one button,
   // as the rules count sons, not which one.
-  moveLabel(m, s) {
+  describeMove(m, s) {
     const riders = [...m.riders].sort((a, b) => Number(canSteer(b)) - Number(canSteer(a)) || PEOPLE.indexOf(a) - PEOPLE.indexOf(b));
     return `Send ${andList(riders.map((p) => NAMES[roleOf(p)]))} ${s.raft === 'L' ? 'across' : 'back'}`;
   },

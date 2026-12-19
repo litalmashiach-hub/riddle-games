@@ -76,7 +76,7 @@ for (const allow of [0, 2, 6]) {
     await expect(hd).not.toHaveAttribute('aria-checked', hdWas!);
     await hd.tap();
     await expect(hd).toHaveAttribute('aria-checked', hdWas!);
-    await page.getByRole('button', { name: 'Back to levels' }).tap();
+    await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
 
     // A win from the map, its card, and on to the next level by the card's button.
     await mapButton(page, two.number, two.title).tap();
@@ -257,7 +257,14 @@ for (const c of APP_CASES) {
     await expect(page.getByRole('heading', { name: one.title, exact: true }).or(page.getByRole('heading', { level: 1 })).first()).toBeVisible({ timeout: 20_000 });
 
     const calls = await nativeCalls(page);
-    expect(calls.some((x) => x.method === 'set' && x.failed), "the copy's writes were made, and failed").toBe(true);
+    if (c.get === 'reject') {
+      // The first update writes an entry's copy only once that copy has been read: with every read failing, the copy
+      // is left alone for the run (docs/ios-app.md), and the game plays on from the page.
+      expect(calls.some((x) => x.method === 'get' && x.failed), "the copy's reads were made, and failed").toBe(true);
+      expect(calls.filter((x) => x.method === 'set'), 'a copy that was never read is never written').toEqual([]);
+    } else {
+      expect(calls.some((x) => x.method === 'set' && x.failed), "the copy's writes were made, and failed").toBe(true);
+    }
   });
 }
 

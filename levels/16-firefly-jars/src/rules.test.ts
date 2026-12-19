@@ -44,10 +44,10 @@ describe('Firefly Jars', () => {
   it('gives every colour a shape of its own, and names both in a hint', () => {
     const all: Color[] = [...COLORS, 'violet'];
     expect(new Set(all.map((c) => SHAPES[c])).size).toBe(all.length);
-    // Jar 1's top firefly is blue: a hint must not name it by colour alone.
-    expect(rules.describeMove({ from: 0, to: 4 }, rules.initialState)).toBe('Move a blue bubble into an empty jar');
+    // Jar 1's top firefly is blue: a hint must not name it by colour alone. It names both jars, as its button does.
+    expect(rules.describeMove({ from: 0, to: 4 }, rules.initialState)).toBe('Move the blue bubble from jar 1 to empty jar 5');
     const s: State = { jars: [['gold'], ['gold'], [], []], moves: 0 };
-    expect(rules.describeMove({ from: 0, to: 1 }, s)).toBe('Move a gold star onto its own kind');
+    expect(rules.describeMove({ from: 0, to: 1 }, s)).toBe('Move the gold star from jar 1 onto jar 2');
   });
 
   it('leaves room to make mistakes', () => {

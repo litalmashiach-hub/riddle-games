@@ -1,6 +1,6 @@
 import type { Progress } from '@riddle/engine';
-import { describe, expect, it } from 'vitest';
-import { afterWin, dayOf, daysFrom, RATING_ON, RATING_RULE, solvedCount, withAsk } from './rating';
+import { afterEach, describe, expect, it } from 'vitest';
+import { afterWin, askOverCard, dayOf, daysFrom, keepWin, RATING_ON, RATING_RULE, solvedCount, withAsk } from './rating';
 
 /** Progress with riddles 1..n solved (two stars each), and the given rating marks. */
 const solved = (n: number, marks: Partial<Progress> = {}): Progress => ({
@@ -77,5 +77,33 @@ describe('when the app asks for an App Store rating', () => {
 
   it('is off in the website build, where these tests run', () => {
     expect(RATING_ON).toBe(false);
+  });
+});
+
+describe('a win kept at its move (keepWin), on the website and in tests (no rating)', () => {
+  const PROGRESS = 'riddle-games:progress:v1';
+  const data = new Map<string, string>();
+  const local = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+  afterEach(() => {
+    data.clear();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('saves the stars on the device at once, before React draws, and never lowers them', () => {
+    (globalThis as { localStorage?: unknown }).localStorage = local;
+    const updates: ((p: Progress) => Progress)[] = [];
+    const kept = keepWin((u) => updates.push(u), { stars: { a: 1 } }, 'b', 3);
+    expect(kept.ask).toBe(false);
+    expect(JSON.parse(data.get(PROGRESS)!).stars, 'stored before any state update ran').toEqual({ a: 1, b: 3 });
+    expect(updates).toHaveLength(1);
+    expect(updates[0]({ stars: { a: 1 } }).stars).toEqual({ a: 1, b: 3 });
+    // The same win kept twice (an Undo of the win and another winning move), or a lesser one: no change.
+    keepWin((u) => updates.push(u), { stars: { a: 1, b: 3 } }, 'b', 2);
+    expect(JSON.parse(data.get(PROGRESS)!).stars).toEqual({ a: 1, b: 3 });
+    expect(updates[1]({ stars: { a: 1, b: 3 } }).stars).toEqual({ a: 1, b: 3 });
+    // And nothing to ask for over the card.
+    askOverCard(() => {
+      throw new Error('no rating here');
+    }, kept);
   });
 });

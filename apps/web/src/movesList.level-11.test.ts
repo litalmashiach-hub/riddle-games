@@ -20,8 +20,8 @@ type Move = { riders: Person[] };
 const level = familyCrossing;
 const r = level.rules as unknown as RiddleRules<State, Move>;
 const labels = (s: State) => moveChoices(r, s).map((c) => c.label);
-// The scene's own buttons ("Cast off, …", a name label "Dad", "First son", "Guard") and the bottom bar's.
-const SCENE_WORDS = /^(Cast|Dad|Mom|First|Second|Guard|Thief|Undo|Redo|Restart|Hint)\b/;
+// The scene's own buttons ("Cast off, …", a name label "Dad", "Son, the first", "Guard") and the bottom bar's.
+const SCENE_WORDS = /^(Cast|Dad|Mom|Son|Daughter|Guard|Thief|Undo|Redo|Restart|Hint)\b/;
 
 /** Every position the level can reach, and the ends one move past the playing ones. */
 function positions() {
@@ -263,8 +263,8 @@ describe('the moves list (level 11)', () => {
     expect(r.status(state).kind).toBe('won');
   });
 
-  it("keeps the hint's words as they were", () => {
-    expect(r.describeMove({ riders: ['guard', 'thief'] }, r.initialState)).toBe('The guard takes the thief across');
-    expect(r.describeMove({ riders: ['father'] }, r.initialState)).toBe('Dad crosses across alone');
+  it("says the hint in its button's words", () => {
+    expect(r.describeMove({ riders: ['guard', 'thief'] }, r.initialState)).toBe('Send the guard and the thief across');
+    expect(r.describeMove({ riders: ['father'] }, r.initialState)).toBe('Send Dad across');
   });
 });

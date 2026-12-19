@@ -55,14 +55,10 @@ export const rules: RiddleRules<State, Move> = {
   // The two sheep are identical, so count them rather than track which is which.
   key: (s) => `${s.farmer}${s.wolf}${(s.sheepA === 'R' ? 1 : 0) + (s.sheepB === 'R' ? 1 : 0)}`,
 
+  // The hint's words, and the moves list's button names (which fall back to these): one name for one move, so a
+  // VoiceOver player who hears the hint finds its button by ear. Not "Row … across": the scene has its own "Row
+  // across" button, and two buttons that sound alike would leave a VoiceOver player guessing which one they are on.
   describeMove(m, s) {
-    const dir = s.farmer === 'L' ? 'across' : 'back';
-    return m.passenger ? `Row ${NAMES[m.passenger]} ${dir}` : `Row ${dir} alone`;
-  },
-
-  // The moves list's button names. Not the hint's "Row … across": the scene has its own "Row across" button,
-  // and two buttons that sound alike would leave a VoiceOver player guessing which one they are on.
-  moveLabel(m, s) {
     const across = s.farmer === 'L';
     if (!m.passenger) return across ? 'Cross alone' : 'Cross back alone';
     return across ? `Take ${NAMES[m.passenger]} across` : `Bring ${NAMES[m.passenger]} back`;

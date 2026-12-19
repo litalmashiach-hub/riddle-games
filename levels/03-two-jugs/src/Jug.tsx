@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { Clickable, ambientDt, reducedMotion, tapPadRaycast, type Vec3 } from '@riddle/fx';
+import { Clickable, ambientDt, reducedMotion, tapPadRaycast, type Vec3, grownPx } from '@riddle/fx';
 import { toon } from '@riddle/props';
 import { useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
@@ -23,7 +23,7 @@ import {
 } from './layout';
 import { sloshSound } from './audio';
 import { Overlay } from './Overlay';
-import { LEVEL_3, otherJug, type JugId, type JugSpec, type State } from './rules';
+import { LEVEL_3, jugSpoken, otherJug, type JugId, type JugSpec, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
 const jugPad = { small: tapPadRaycast({ axis: DIMS.small.h + 0.4 }), big: tapPadRaycast({ axis: DIMS.big.h + 0.4 }) };
@@ -366,7 +366,11 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
     if (label.current) {
       const shown = Math.round(c.litres);
       const text = `${shown} / ${cap} L`;
-      if (label.current.textContent !== text) label.current.textContent = text;
+      if (label.current.textContent !== text) {
+        label.current.textContent = text;
+        // Read by VoiceOver in place of "0 / 5 L", whose "L" it says as a letter.
+        label.current.setAttribute('aria-label', jugSpoken(cap, shown));
+      }
       // Gold only once the water has settled at the goal, not while it flows past it.
       const settledAtGoal = shown === GOAL && Math.abs(c.litres - GOAL) < 1e-3;
       label.current.parentElement!.style.background = settledAtGoal ? 'linear-gradient(#fff3b0,#ffd166)' : 'rgba(255,255,255,.92)';
@@ -413,7 +417,8 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
           style={{
             fontFamily: 'Fredoka, system-ui, sans-serif',
             fontWeight: 700,
-            fontSize: 15,
+            // Grows with the player's text size setting (docs/larger-text.md): how full a jug is, the level's whole puzzle.
+            fontSize: grownPx(15),
             padding: '3px 10px',
             borderRadius: 999,
             color: '#1f2937',
@@ -421,9 +426,12 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, 
             boxShadow: `0 3px 0 ${id === 'small' ? '#3aa58d' : '#e07a5f'}, 0 8px 16px rgba(0,0,0,.25)`,
             whiteSpace: 'nowrap',
             transition: 'background .3s',
+            // Grown, its top stays (a little lower, if anything) and it grows down toward its own jug: the buttons over a held jug
+            // stand just above it (Scene.tsx), and its taller words would otherwise reach up under them.
+            transform: 'translateY(calc((var(--text-grow, 1) - 1) * 12px))',
           }}
         >
-          <span ref={label} />
+          <span ref={label} role="img" />
         </div>
       </Overlay>
     </group>

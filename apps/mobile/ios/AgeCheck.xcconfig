@@ -1,0 +1,36 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  THE ONE SWITCH for the optional age check — OFF.
+//
+//  Off (NO), the app is exactly as it was without it: no age code is compiled
+//  into the app or bundled into its page, no Declared Age Range entitlement is
+//  asked for, nothing new is shown, stored or sent. On (YES), the iPhone and
+//  iPad app asks iOS (Apple's Declared Age Range, iOS 26.2 and later) for the
+//  player's age range once per launch, only where Apple says the player's
+//  region requires it. See docs/ios-app.md, "The optional age check".
+//
+//  Turning it on is the owner's decision, and needs the Declared Age Range
+//  capability on the App ID in the Apple developer account first. The website
+//  never has it, whatever this says. The build of the game's page reads this
+//  file too (apps/web/vite.config.ts), so the two sides cannot disagree.
+//
+//  Included by AppIdentity.xcconfig, so every build (Debug and Release) reads it.
+// ─────────────────────────────────────────────────────────────────────────────
+
+AGE_CHECK = NO
+
+// What the switch turns into. Nothing below needs changing by hand: with NO, each resolves to nothing.
+
+// Compiles AgeRangePlugin.swift and its registration in GameViewController.swift (`#if AGE_CHECK`).
+AGE_CHECK_SWIFT_CONDITION_YES = AGE_CHECK
+AGE_CHECK_SWIFT_CONDITION_NO =
+AGE_CHECK_SWIFT_CONDITION = $(AGE_CHECK_SWIFT_CONDITION_$(AGE_CHECK))
+
+// The entitlement Apple requires for the API (com.apple.developer.declared-age-range).
+AGE_CHECK_ENTITLEMENTS_YES = App/AgeCheck.entitlements
+AGE_CHECK_ENTITLEMENTS_NO =
+CODE_SIGN_ENTITLEMENTS = $(AGE_CHECK_ENTITLEMENTS_$(AGE_CHECK))
+
+// The framework exists from iOS 26 only, and the app runs from 16.4: linked weakly, so older iPhones still start.
+AGE_CHECK_LDFLAGS_YES = -weak_framework DeclaredAgeRange
+AGE_CHECK_LDFLAGS_NO =
+OTHER_LDFLAGS = $(inherited) $(AGE_CHECK_LDFLAGS_$(AGE_CHECK))

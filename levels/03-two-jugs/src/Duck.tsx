@@ -138,7 +138,7 @@ function QuackBubble({ follow }: { follow: RefObject<THREE.Group | null> }) {
   if (!on) return null;
   return (
     <Overlay follow={follow} position={[0, 0.95, 0]}>
-      <Pill>QUACK!! 💦</Pill>
+      <Pill>QUACK!! <span aria-hidden="true">💦</span></Pill>
     </Overlay>
   );
 }

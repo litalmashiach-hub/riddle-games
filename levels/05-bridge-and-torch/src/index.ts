@@ -1,6 +1,6 @@
 import type { RiddleLevel } from '@riddle/engine';
 import { rules, type Move, type State } from './rules';
-import { MOVE_MS, Scene } from './Scene';
+import { crossingMs, MOVE_MS, Scene } from './Scene';
 
 const level: RiddleLevel<State, Move> = {
   id: 'bridge-and-torch',
@@ -23,6 +23,10 @@ const level: RiddleLevel<State, Move> = {
   // Every win takes 5 crossings, so the time is what a player has to watch, not the count.
   starLine: 'Get everyone over before the torch burns out, with no hint, for three stars.',
   moveDurationMs: MOVE_MS,
+  // The scene takes taps again as soon as the walkers are off the bridge: Pip's walk is over 1.5 s before Grandpa
+  // Mo's, and a lock as long as his left the name labels standing still and refusing taps meanwhile. A crossing that
+  // wins or loses keeps the full time, so the win's and the dark's scenes and their cards come as before.
+  moveMsFor: (move, _before, after) => (rules.status(after).kind === 'playing' ? crossingMs(move) : MOVE_MS),
   endDelayMs: 2800,
   camera: { position: [0, 4.6, 9.4], target: [0, -0.1, 0], fov: 46, fitAspect: 2 },
   Scene,

@@ -8,5 +8,7 @@ export * from './HintHalo';
 export * from './HintNamed';
 export * from './hintMark';
 export * from './RefusalMark';
+export * from './HeldTapNote';
 export * from './PlaceLabels';
 export * from './topBar';
+export * from './goButton';

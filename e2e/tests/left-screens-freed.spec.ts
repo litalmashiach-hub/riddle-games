@@ -53,7 +53,7 @@ test('the map, a level and About are taken apart once the player has left them',
   // Map to About and back: About leaves.
   await page.getByRole('button', { name: 'About and settings' }).tap();
   await expect(page.getByRole('heading', { name: 'About & settings' })).toBeVisible();
-  const toMap = page.getByRole('button', { name: 'Back to levels' });
+  const toMap = page.getByRole('button', { name: 'Levels, back to the map' });
   await hold(toMap, '__heldAbout');
   await toMap.tap();
   await expect(mapHeading(page)).toBeVisible();

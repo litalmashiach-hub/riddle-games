@@ -119,7 +119,7 @@ test('the screen opens from the map, shows every section, and leads back', async
   }
 
   // The way back.
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await expect(page.getByRole('button', { name: /^Level 1:/ })).toBeVisible();
   await expect(page).not.toHaveURL(/about/);
 
@@ -164,7 +164,7 @@ test('nothing overflows or is cut off, at every screen size', async ({ page }) =
       expect(box.bottom, at).toBeLessThanOrEqual(box.h);
       expect(box.bottom - box.top, `${at}: the card has room to read in`).toBeGreaterThanOrEqual(200);
       // The way back, every page name and the version stay on screen whatever the card shows.
-      await expect(page.getByRole('button', { name: 'Back to levels' }), at).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: 'Levels, back to the map' }), at).toBeInViewport({ ratio: 1 });
       for (const tab of pagesHere()) await expect(page.getByRole('tab', { name: tab }), at).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId('version').filter({ visible: true }), at).toBeInViewport({ ratio: 1 });
     }
@@ -218,7 +218,7 @@ test('reset clears the stars after the confirm, not before, and leaves the setti
   expect(await settings(page), 'the settings stay').toEqual(before);
 
   // The map agrees, also after a reload (the seeding above leaves saved progress alone): no stars, level 2 locked again, sound still off.
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await expect(page.getByText(`0 / ${LEVELS.length * 3}`)).toBeVisible();
   await page.reload();
   await expect(page.getByText(`0 / ${LEVELS.length * 3}`)).toBeVisible();
@@ -241,7 +241,7 @@ test('the sound and graphics switches work and are remembered', async ({ page })
   expect(await settings(page)).toEqual({ sound: false, music: true, quality: hdAtStart ? 'low' : 'high' });
 
   // The map's own sound button shows the same choice, and a fresh start keeps both.
-  await page.getByRole('button', { name: 'Back to levels' }).tap();
+  await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
   await expect(page.getByRole('button', { name: 'Sound', pressed: false })).toBeVisible();
   await page.goto('about:blank');
   await page.goto('#/about');

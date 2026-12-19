@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafeAll } from '@riddle/fx';
 import { useEffect } from 'react';
 
 // Level sounds, synthesized with WebAudio (no files). They play on the game's one sound engine (`gameAudio` in
@@ -61,7 +61,7 @@ function noise(dur: number, gain: number, freq: number, delay = 0, type: BiquadF
   src.start(t);
 }
 
-export const moonSfx = {
+export const moonSfx = soundSafeAll({
   /** A crystal turning: a glassy two-note chime. */
   turn: () => {
     tone(1568, 0.5, 'sine', 0.07);
@@ -94,4 +94,4 @@ export const moonSfx = {
   },
   yawn: () => tone(260, 1.2, 'triangle', 0.07, 0, 140),
   rumble: () => noise(0.4, 0.2, 140, 0, 'lowpass'),
-};
+});

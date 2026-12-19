@@ -1,5 +1,5 @@
 import { HUD_PANEL, TOP_BAR, UNDER_BAR } from '@riddle/props';
-import { useLayoutEffect, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * Where the website's "Turn your phone sideways" tip sits. On a phone held upright, the first level of a visit shows
@@ -11,6 +11,12 @@ import { useLayoutEffect, type RefObject } from 'react';
  * to just below the lowest of them that it would meet. Where nothing is pinned there it keeps its own place. It keeps
  * below the top bar too, which grows with the player's text size: at the largest, the move counter reached 15 pixels
  * down over the tip's words.
+ *
+ * Where no step within its reach (TIP_LOWEST) leaves it clear, it gives way entirely: it is taken away before it is
+ * drawn, and kept for the next level. With the words grown, level 12 stands its ledger in a left column that runs from
+ * under the top bar to above the undo buttons, beside a right column of buttons, so on a phone held upright no place
+ * on the screen is clear for it: beside the left column it lay over Weigh and Name the fake, and the space between the
+ * columns is narrower than its longest word at that size.
  */
 
 /** A box on the screen, in CSS pixels. */
@@ -53,6 +59,15 @@ export function tipDrop(tip: Box, panels: Box[], gap = TIP_GAP, most = Infinity,
   return Math.max(0, Math.ceil(Math.min(drop, most)));
 }
 
+/** Whether the tip, laid out at `tip` and moved `drop` down, meets any of `panels`, keeping `gap` from each. */
+export function tipMeets(tip: Box, panels: Box[], drop: number, gap = TIP_GAP): boolean {
+  return panels.some(
+    (p) =>
+      Math.min(tip.right, p.right) - Math.max(tip.left, p.left) > -gap &&
+      Math.min(tip.bottom + drop, p.bottom) - Math.max(tip.top + drop, p.top) > -gap,
+  );
+}
+
 /** A box that is drawn: one with no width or height is hidden. */
 const drawn = (b: DOMRect) => b.width >= 4 && b.height >= 4;
 
@@ -72,13 +87,21 @@ function barBottom() {
  * place is read without its slide and without the step it already has, and it keeps clear of the panels along the
  * whole of its slide (TIP_SLIDE), as it comes and as it goes. At rest it keeps TIP_GAP below the top bar, which it
  * slides out from under (the bar is drawn over it).
+ *
+ * Where it would still meet a panel at the lowest it may go, it calls `noRoom` once, and is placed no more: the screen
+ * takes the tip away. Measured first in the layout effect, before the tip's first frame is drawn (it comes in from
+ * fully faded), so a tip with no room is never seen.
  */
-export function useTipClear(shown: boolean, holder: RefObject<HTMLElement | null>) {
+export function useTipClear(shown: boolean, holder: RefObject<HTMLElement | null>, noRoom?: () => void) {
+  const gone = useRef(noRoom);
+  gone.current = noRoom;
   useLayoutEffect(() => {
     if (!shown) return;
     let frame = 0;
     let drop = -1;
+    let given = false;
     const place = () => {
+      if (given) return;
       const el = holder.current;
       const tip = el?.firstElementChild;
       if (!el || !tip) return;
@@ -91,6 +114,11 @@ export function useTipClear(shown: boolean, holder: RefObject<HTMLElement | null
       const panels = [...document.querySelectorAll<HTMLElement>(UNDER_BAR)].map((p) => p.getBoundingClientRect()).filter(drawn);
       const least = barBottom() + TIP_GAP - (own.top + TIP_SLIDE);
       const next = tipDrop(own, panels, TIP_GAP, Math.max(0, window.innerHeight * TIP_LOWEST - own.bottom), least);
+      if (tipMeets(own, panels, next)) {
+        given = true;
+        gone.current?.();
+        return;
+      }
       if (next === drop) return;
       if (drop >= 0) el.style.transition = 'margin-top 250ms ease-out';
       drop = next;

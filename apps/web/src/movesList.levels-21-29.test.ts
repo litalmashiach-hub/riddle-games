@@ -83,7 +83,10 @@ function hear(line: string, patch: Patch): Heard {
 }
 
 function hearButton(label: string): { team: 'A' | 'B'; from: string; to: string } {
-  const m = label.match(/^Leap the (striped amber|spotted blue) cricket from the (.+) toadstool to the (.+) one$/);
+  // Level 21: "from the back left toadstool to the middle right one"; level 29, bare: "from back left to mid-back right".
+  const m =
+    label.match(/^Leap the (striped amber|spotted blue) cricket from the (.+) toadstool to the (.+) one$/) ??
+    label.match(/^Leap the (striped amber|spotted blue) cricket from (?!the )(.+) to (.+)$/);
   check(m, label);
   return { team: TEAM[m![1]], from: m![2], to: m![3] };
 }
@@ -160,21 +163,21 @@ describe('the moves list (levels 21 and 29)', () => {
       'Striped amber crickets: back left, back middle and back right. Spotted blue crickets: front left, front middle and front right.',
     );
     expect(r29.describeMap!(r29.initialState)).toEqual([
-      'The patch has 4 rows of 3 toadstools: the back, second, third and front rows, each with a left, middle and right toadstool.',
+      'The patch has 4 rows of 3 toadstools: the back, mid-back, mid-front and front rows, each with a left, middle and right toadstool.',
       'Home for the spotted blue crickets: back left, back middle and back right.',
       'Home for the striped amber crickets: front left, front middle and front right.',
-      'From back left, a leap lands on second right or third middle.',
-      'From back middle, a leap lands on third left or third right.',
-      'From back right, a leap lands on second left or third middle.',
-      'From second left, a leap lands on back right, third right or front middle.',
-      'From second middle, a leap lands on front left or front right.',
-      'From second right, a leap lands on back left, third left or front middle.',
-      'From third left, a leap lands on back middle, second right or front right.',
-      'From third middle, a leap lands on back left or back right.',
-      'From third right, a leap lands on back middle, second left or front left.',
-      'From front left, a leap lands on second middle or third right.',
-      'From front middle, a leap lands on second left or second right.',
-      'From front right, a leap lands on second middle or third left.',
+      'From back left, a leap lands on mid-back right or mid-front middle.',
+      'From back middle, a leap lands on mid-front left or mid-front right.',
+      'From back right, a leap lands on mid-back left or mid-front middle.',
+      'From mid-back left, a leap lands on back right, mid-front right or front middle.',
+      'From mid-back middle, a leap lands on front left or front right.',
+      'From mid-back right, a leap lands on back left, mid-front left or front middle.',
+      'From mid-front left, a leap lands on back middle, mid-back right or front right.',
+      'From mid-front middle, a leap lands on back left or back right.',
+      'From mid-front right, a leap lands on back middle, mid-back left or front left.',
+      'From front left, a leap lands on mid-back middle or mid-front right.',
+      'From front middle, a leap lands on mid-back left or mid-back right.',
+      'From front right, a leap lands on mid-back middle or mid-front left.',
     ]);
     expect(labels(r29, r29.initialState)).toHaveLength(12);
   });

@@ -235,7 +235,7 @@ async function mapAndAbout(page: Page) {
   for (const chosen of names) {
     await page.getByRole('tab', { name: chosen, exact: true }).tap();
     await expect(page.getByRole('tab', { name: chosen, exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expectTouchable(page, ['Back to levels', ...names], `the About screen, on its ${chosen} page`);
+    await expectTouchable(page, ['Levels, back to the map', ...names], `the About screen, on its ${chosen} page`);
   }
   // Reset progress lies in the page that scrolls: brought to the middle of it first.
   await page.getByRole('tab', { name: 'Settings', exact: true }).tap();
@@ -307,13 +307,18 @@ async function levelButtons(page: Page) {
 }
 
 /** The other levels with a button of their own in the scene, and how that button's name starts. */
+/**
+ * Each level's own button, by the start of its spoken name. Levels 5 and 9 hold their Cross button dimmed until
+ * a walker is picked; its name then starts with the words it shows, "Pick 1 or 2 explorers first, then cross" (level
+ * 5) or "Pick 1 or 2 travellers first, …" (level 9), so it is found by that name.
+ */
 const OWN_BUTTON: [id: string, name: RegExp][] = [
   ['wolf-two-sheep', /^Row /],
   ['wolf-goat-cabbage', /^Row /],
-  ['bridge-and-torch', /^Pick /],
+  ['bridge-and-torch', /^Pick 1 or 2 explorers first/],
   ['explorers-guardians', /^Sail /],
   ['jealous-couples', /^Fly /],
-  ['bridge-five', /^Tap /],
+  ['bridge-five', /^Pick 1 or 2 travellers first/],
   ['family-crossing', /^Cast off/],
 ];
 
@@ -332,6 +337,19 @@ test("levels 3 and 12: the scene's own buttons take touches over 44 by 44 points
   test.skip(isApp(info.project.name), 'the levels are the same in the app build');
   await levelButtons(page);
 });
+
+/**
+ * The same with the words grown. The shell's words grow (its Hint button among them), and on a phone held sideways
+ * level 12's column of buttons once came down so far that the pad of "Clues on" reached the Hint button's: at the
+ * largest size with a coin on a pan, and from the largest size without the accessibility sizes with six coins on each pan.
+ */
+for (const [name, body] of [['largest plain', SYSTEM_BODY.xxxLarge], ['first accessibility', SYSTEM_BODY.ax1], ['largest', SYSTEM_BODY.ax5]] as const) {
+  test(`levels 3 and 12 at the ${name} text size: the scene's own buttons take touches over 44 by 44 points`, async ({ page }, info) => {
+    test.skip(isApp(info.project.name), 'the levels are the same in the app build');
+    await setSystemBodySize(page, body);
+    await levelButtons(page);
+  });
+}
 
 test("the other levels' own buttons take touches over 44 by 44 points", async ({ page }, info) => {
   test.skip(isApp(info.project.name), 'the levels are the same in the app build');

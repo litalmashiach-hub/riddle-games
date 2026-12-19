@@ -15,8 +15,6 @@ export interface Move {
   to: Flask;
 }
 
-export const NAMES: Record<Flask, string> = { 0: 'the 8 L flask', 1: 'the 5 L flask', 2: 'the 3 L flask' };
-
 /** How many litres a pour would move. 0 means the pour is pointless (empty source or full target). */
 export function pourAmount(s: State, from: Flask, to: Flask): number {
   if (from === to) return 0;
@@ -48,23 +46,29 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => s.join(','),
 
-  describeMove(m, s) {
-    const n = pourAmount(s, m.from, m.to);
-    return `Pour ${NAMES[m.from]} into ${NAMES[m.to]} (${n} L)`;
-  },
-
-  // The moves list's button names (apps/web/src/movesList.ts): "litre" in full, as VoiceOver reads the hint's "L"
-  // as a letter, and the amount first, so a player hears what the pour does before which flasks.
-  moveLabel(m, s) {
-    const n = pourAmount(s, m.from, m.to);
-    return `Pour ${litres(n)} from ${SPOKEN[m.from]} into ${SPOKEN[m.to]}`;
-  },
+  // The hint's words: which flask into which, as level 3 says its jugs. "Litre" in full, as VoiceOver reads "L" as a
+  // letter. The moves list's button (apps/web/src/movesList.ts) says the same, then what the pour moves: "Pour the 8
+  // litre flask into the 5 litre flask: 5 litres". A VoiceOver player who hears the hint finds its button by ear,
+  // the one whose name starts with it; the hint stays short enough to keep off the flasks it names at the largest
+  // text size on a small iPhone (e2e/tests/hint-names-in-view.spec.ts), which the amount too did not.
+  describeMove: (m) => pourWords(m),
+  moveLabel: (m, s) => `${pourWords(m)}: ${litres(pourAmount(s, m.from, m.to))}`,
 
   // Spoken after every pour: what each flask holds. "8 litre flask: 3 litres. 5 litre flask: 5 litres, full. 3 litre flask: empty."
   describeState(s) {
-    return FLASKS.map((f) => `${CAPACITY[f]} litre flask: ${s[f] === 0 ? 'empty' : s[f] === CAPACITY[f] ? `${litres(s[f])}, full` : litres(s[f])}.`).join(' ');
+    return FLASKS.map((f) => `${flaskSpoken(f, s[f])}.`).join(' ');
   },
 };
 
+/**
+ * What one flask holds, as VoiceOver says it: "8 litre flask: 3 litres", "…: empty", "…: 5 litres, full". The state
+ * line says it after every pour, and the flask's plaque in the scene too, in place of its "3 / 8 L".
+ */
+export function flaskSpoken(f: Flask, n: number) {
+  return `${CAPACITY[f]} litre flask: ${n === 0 ? 'empty' : n === CAPACITY[f] ? `${litres(n)}, full` : litres(n)}`;
+}
+
 const SPOKEN: Record<Flask, string> = { 0: 'the 8 litre flask', 1: 'the 5 litre flask', 2: 'the 3 litre flask' };
+/** "Pour the 8 litre flask into the 5 litre flask": the hint, and the start of the move's button. */
+const pourWords = (m: Move) => `Pour ${SPOKEN[m.from]} into ${SPOKEN[m.to]}`;
 const litres = (n: number) => (n === 1 ? '1 litre' : `${n} litres`);

@@ -292,3 +292,30 @@ export function outlineTexture(): THREE.CanvasTexture {
   outline.colorSpace = THREE.SRGBColorSpace;
   return outline;
 }
+
+let held: THREE.CanvasTexture | null = null;
+/**
+ * The frame on a stone whose tap waits for the slide to end (heldStones.ts): a plain rounded frame, no arrow,
+ * so it promises no direction. A pale jade line, the table's gems' colour, on a dark rim, so it reads on any part of
+ * the picture, light or dark.
+ */
+export function heldTexture(): THREE.CanvasTexture {
+  if (held) return held;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(16, 40, 34, 0.85)';
+  g.lineWidth = 16;
+  g.beginPath();
+  g.roundRect(10, 10, 108, 108, 16);
+  g.stroke();
+  g.strokeStyle = '#b6f5e3';
+  g.lineWidth = 8;
+  g.beginPath();
+  g.roundRect(10, 10, 108, 108, 16);
+  g.stroke();
+  held = new THREE.CanvasTexture(c);
+  held.colorSpace = THREE.SRGBColorSpace;
+  return held;
+}

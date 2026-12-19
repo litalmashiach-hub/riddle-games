@@ -201,7 +201,7 @@ async function checkBoard(page: Page, board: (typeof BOARDS)[number], when: stri
   }
   expect(glowsAfterLabels, `no glow is drawn over the labels at ${size}`).toEqual([]);
   if (board.solid) {
-    // A jar's hint may name none ("Move a blue bubble into an empty jar"): then only its ring shows the way.
+    // A jar's hint names both jars ("Move the blue bubble from jar 1 to empty jar 5"): the one Hint rings and the other.
     for (const name of board.solid(hint)) {
       // A row and a column can share a number ("row 5, column 3" and column 5): one of them stands solid.
       const label = seen.filter((l) => l.text === name);

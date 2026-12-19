@@ -273,7 +273,7 @@ describe('the moves list (level 9)', () => {
     expect(r.status(state).kind).toBe('won');
   });
 
-  it("keeps the hint's words as they were", () => {
-    expect(r.describeMove({ walkers: ['zip', 'mira'] }, r.initialState)).toBe('Send Zip and Mira across (3 min)');
+  it("says the hint in its button's words", () => {
+    expect(r.describeMove({ walkers: ['zip', 'mira'] }, r.initialState)).toBe('Send Zip and Mira across, 3 minutes');
   });
 });

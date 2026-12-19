@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, sfx, tapPadRaycast } from '@riddle/fx';
-import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { HintNamed, HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { Glide, Hollow, Nutkin } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { BRANCH, FIELD_LABELS, FREE_TOP, PERCH_X, PERCH_Y, SPACING, STUMP_R, WATCHED_TOP, perchPos, stumpPos } from './layout';
+import { BRANCH, FIELD_LABELS, FREE_TOP, NUTKIN, NUTKIN_NAMED, PERCH_X, PERCH_Y, SPACING, STUMP_R, STUMP_SPARES, WATCHED_TOP, perchPos, stumpPos, waitingBox } from './layout';
 import { FIXED, SIZE, cellName, hasOwl, watcher, type Move, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): it lies behind every stump's and owl's own shape. */
@@ -31,7 +31,7 @@ function Owl({ coat, belly = '#f3dfb8', asleep = false, hoot = 0, party = false 
   });
   const fur = toon(coat);
   return (
-    <group ref={g} scale={1.2}>
+    <group ref={g} name="owl" scale={1.2}>
       <mesh position-y={0.34} scale={[0.3, 0.36, 0.27]} material={fur} castShadow>
         <icosahedronGeometry args={[1, 1]} />
       </mesh>
@@ -140,8 +140,12 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   return (
     <group>
       <Hollow clearing={5.6} earth="#b9a565" />
-      {/* The field's letters and numbers that the hint names stumps by. */}
-      <PlaceLabels labels={FIELD_LABELS} size={0.56} />
+      {/* The field's letters and numbers that the hint names stumps by: the hint's words keep off them all (`spare`). */}
+      <PlaceLabels labels={FIELD_LABELS} size={0.56} spare />
+      {/* Each stump, for the words to keep off too, the owls they don't name with them (HintSpare). */}
+      {STUMP_SPARES.map(({ key, position, size }) => (
+        <HintSpare key={key} position={position} size={size} />
+      ))}
       {Array.from({ length: SIZE * SIZE }, (_, cell) => {
         const owl = hasOwl(state, cell);
         return (
@@ -190,12 +194,17 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
         </mesh>
       ))}
 
+      {/* The owls still waiting on the branch: the hint's "an owl", for its words to keep off (HintNamed). */}
+      {hinted && seats.current.map((cell, owl) => cell === null && <HintNamed key={owl} {...waitingBox(owl)} />)}
       {hinted && <HintRing position={[stumpPos(hinted.cell)[0], topOf(hinted.cell) + 0.03, stumpPos(hinted.cell)[2]]} radius={STUMP_R + 0.08} />}
       <RefusalMark refusal={nope.refusal} />
 
-      <group position={[4.5, 0, 0.9]} rotation-y={-0.8} scale={1.5}>
+      {/* Nutkin, named for the play-through test that keeps the hint's words off him (e2e/tests/hint-off-board.spec.ts). */}
+      <group name="nutkin" position={NUTKIN.position} rotation-y={NUTKIN.turn} scale={NUTKIN.scale}>
         <Nutkin mood={won ? 'happy' : 'idle'} nope={shake} />
       </group>
+      {/* He takes no tap, so the words keep off him only where the level says he is (HintNamed). */}
+      {hinted && <HintNamed {...NUTKIN_NAMED} />}
       <Burst trigger={burst} position={[0, 2.4, 0]} />
     </group>
   );

@@ -22,7 +22,7 @@ const level: RiddleLevel<State, Move> = {
   ],
   controls: [
     'Tap a crystal to turn it between / and \\.',
-    'Dots show where the beam would go if you turned a crystal it touches. A red ! means the toad would wake.',
+    'Dots show where the beam would go if you turned a crystal it touches. Little crosses and a red ! mean the toad would wake.',
   ],
   rules,
   bestMoves: 9,

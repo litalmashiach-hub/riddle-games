@@ -149,9 +149,9 @@ test('level 18: running out of slides is said as the loss, and Undo brings the l
   expect(await pointers(page)).toBe(0);
 });
 
-// The hint, asked for with the keyboard as VoiceOver would, names its log as the moves list does: where two logs
-// share a line (column 6 and row 1 on level 18, row 6 on level 27), the hint says which one. Each hint is followed
-// by pressing the one button that makes the same slide, all the way to the win.
+// The hint, asked for with the keyboard as VoiceOver would, is the name of one button of the moves list, so it names
+// its log as the list does: where two logs share a line (column 6 and row 1 on level 18, row 6 on level 27), the
+// hint says which one. Each hint is followed by pressing the button of that name, all the way to the win.
 for (const number of [18, 27]) {
   test(`level ${number}: every hint on the way to the win names its log as the moves list does`, async ({ page }) => {
     test.slow();
@@ -168,12 +168,12 @@ for (const number of [18, 27]) {
       await hint.press('Enter');
       const toast = page.getByTestId('hint-toast');
       // The toast leads with a bulb, a picture only: the words after it are the hint.
-      await expect(toast).toHaveText(/^\W*Slide .+ (?:left|right|up|down) \d+ spaces?$/);
+      await expect(toast).toHaveText(/^\W*Slide .+ (?:left|right|up|down) \d+, to (?:rows|columns) \d+ (?:and|to) \d+$/);
       // Read the toast once: it hides itself 5 seconds after it shows, and a second read after that waits forever.
-      const text = (await toast.innerText()).trim();
-      const [, name, dir, n] = /^\W*Slide (.+) (left|right|up|down) (\d+) spaces?$/.exec(text)!;
+      const text = (await toast.innerText()).trim().replace(/^\W*/, '');
+      const [, name] = /^Slide (.+) (?:left|right|up|down) \d+, to /.exec(text)!;
       names.add(name);
-      const button = moves(page).getByRole('button').filter({ hasText: new RegExp(`^Slide ${name} ${dir} ${n}, to `) });
+      const button = moves(page).getByRole('button', { name: text, exact: true });
       await expect(button, `the button for hint ${i + 1}, ${text}`).toHaveCount(1);
       await press(button);
       await expect(toast, 'the hint leaves once its slide is made').toHaveCount(0);

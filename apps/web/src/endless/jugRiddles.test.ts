@@ -133,19 +133,19 @@ describe('Endless Jugs: a riddle as a level', () => {
     expect(level.number).toBe(12);
     expect(level.bestMoves).toBe(8);
     expect(level.instructions[0]).toBe('Get exactly 6 litres of water into one jug.');
-    expect(level.instructions[1]).toBe('You have a 4 L jug and a 9 L jug, with no marks in between.');
+    expect(level.instructions[1]).toBe('You have a 4 litre jug and a 9 litre jug, with no marks in between.');
     expect(jugLevel(checkRiddle(3, 5, 1)!, 1).instructions[0]).toBe('Get exactly 1 litre of water into one jug.');
     // "an" before a number said with a vowel first: the card read "a 8 L jug".
-    expect(jugLevel(checkRiddle(5, 8, 2)!, 1).instructions[1]).toBe('You have a 5 L jug and an 8 L jug, with no marks in between.');
-    expect(jugLevel(checkRiddle(8, 11, 2)!, 1).instructions[1]).toBe('You have an 8 L jug and an 11 L jug, with no marks in between.');
-    for (let size = MIN_SIZE; size <= MAX_SIZE; size++) expect(aJug(size)).toBe(`${size === 8 || size === 11 ? 'an' : 'a'} ${size} L jug`);
-    expect(aJug(18)).toBe('an 18 L jug');
-    expect(aJug(80)).toBe('an 80 L jug');
+    expect(jugLevel(checkRiddle(5, 8, 2)!, 1).instructions[1]).toBe('You have a 5 litre jug and an 8 litre jug, with no marks in between.');
+    expect(jugLevel(checkRiddle(8, 11, 2)!, 1).instructions[1]).toBe('You have an 8 litre jug and an 11 litre jug, with no marks in between.');
+    for (let size = MIN_SIZE; size <= MAX_SIZE; size++) expect(aJug(size)).toBe(`${size === 8 || size === 11 ? 'an' : 'a'} ${size} litre jug`);
+    expect(aJug(18)).toBe('an 18 litre jug');
+    expect(aJug(80)).toBe('an 80 litre jug');
     expect(level.world).toBe('meadow');
     expect(level.moveDurationMs).toBe(twoJugs.moveDurationMs);
-    // Level 3 itself: the same words and the same six moves as before.
+    // Level 3 itself: the same words and the same six moves as before. Its hint says its button's words, litres in full.
     expect(twoJugs.rules.describeState!(twoJugs.rules.initialState)).toBe('3 litre jug: empty. 5 litre jug: empty.');
-    expect(twoJugs.rules.describeMove({ kind: 'pour', jug: 'small' }, twoJugs.rules.initialState)).toBe('Pour the 3 L jug into the 5 L jug');
+    expect(twoJugs.rules.describeMove({ kind: 'pour', jug: 'small' }, twoJugs.rules.initialState)).toBe('Pour the 3 litre jug into the 5 litre jug');
     expect(solve(twoJugs.rules)!.moves.length).toBe(6);
   });
 
