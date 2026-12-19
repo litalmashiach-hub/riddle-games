@@ -1,7 +1,8 @@
 import { setMusicScene } from '@riddle/fx';
 import { hasSeenGuide, loadProgress, markGuideSeen, onStoredRestored, resetSavedProgress, storedRestoreCount, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { keepPressedPlace, pressedPlace, type KeptPlace, type Place } from './cardLeave';
 import { freeWhenLeft } from './freeLeftScreens';
 import { finaleLine } from './hint';
 import { ENDLESS_TITLE } from './endless/card';
@@ -263,9 +264,62 @@ function Screen({ children, duration }: { children: ReactNode; duration: number 
       if (screen) freeWhenLeft(screen);
     };
   }, []);
+  const notePress = useKeptLeavingPress(present);
   return (
-    <motion.div ref={self} className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
+    <motion.div ref={self} className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} onClickCapture={notePress} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
       {children}
     </motion.div>
   );
+}
+
+/** The screen's own corner: a button's place on the screen is its place in the page, which the screens fill. */
+const PAGE: Place = { left: 0, top: 0, width: 0, height: 0 };
+
+/**
+ * The place of the button that made the screen leave, kept for a double tap's second touch, as a leaving card keeps
+ * its pressed button's place (cardLeave.ts). The screen under it takes touches at once: the map comes in under the
+ * play screen as that fades, and the play screen leaving takes no touch (`inert`). So the second touch of a double
+ * tap on the win card's "All levels" landed on the map and opened the level card that lay there (level 35, on a
+ * small phone held sideways, with every level solved: QA's look at #373, 19 December 2026). The same goes for the
+ * top bar's "Back to levels", a level's card on the map, and About's and Endless Jugs' ways back.
+ *
+ * The leaving card's own guard never saw these: the card leaves with the whole screen, and is never "not present".
+ * So the screen keeps the place itself, by the same rules (`keepPressedPlace`). It counts as out of sight from the
+ * press: the screen under it shows through from the first frame, and its fade is drawn by the screen's compositor,
+ * on time even while the page is busy building the next level. So a touch on the place is kept if it was made within
+ * a double tap's time of the press (`DOUBLE_TAP`, by the touches' own times). Counted from the screen's leaving the
+ * page instead, the place would take deliberate taps for as long as a busy page kept the faded screen in it: "Let's
+ * go!" under the place a map card had, say. Where a touch's time can't be used, the frames count from the screen's
+ * leaving the page, as for a card. A touch anywhere else counts at once. A screen brought back before it had gone (a
+ * quick tap back to the map) keeps nothing more.
+ *
+ * Only the press that makes the screen leave is kept: its click's update is drawn before the next frame, so a press
+ * still noted then has left nothing (a leave by the browser's back keeps no place). Nor does a click from a key or
+ * from VoiceOver (`detail` 0): no finger is there to come down twice.
+ */
+function useKeptLeavingPress(present: boolean) {
+  const pressed = useRef<{ box: Place; at: number } | null>(null);
+  const kept = useRef<KeptPlace | null>(null);
+  const notePress = (e: MouseEvent) => {
+    const button = e.detail > 0 ? (e.target as Element).closest?.('button') : null;
+    const press = button ? { box: pressedPlace(button.getBoundingClientRect(), PAGE), at: e.timeStamp } : null;
+    pressed.current = press;
+    if (press)
+      requestAnimationFrame(() => {
+        if (pressed.current === press) pressed.current = null;
+      });
+  };
+  useLayoutEffect(() => {
+    if (present) {
+      kept.current?.dispose();
+      kept.current = null;
+    } else if (pressed.current) {
+      kept.current = keepPressedPlace(pressed.current.box, pressed.current.at);
+      kept.current.outOfSight();
+    }
+    pressed.current = null;
+  }, [present]);
+  // Out of the page: the frames that show the screen under it are counted from here.
+  useLayoutEffect(() => () => kept.current?.left(), []);
+  return notePress;
 }

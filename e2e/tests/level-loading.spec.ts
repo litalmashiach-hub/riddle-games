@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { DOUBLE_TAP } from '../../apps/web/src/cardLeave';
 import { LEVELS } from '../levels';
 import { expect, expectClean, mapButton, passRulesCard, playMove, savedStars, seedProgress, test, waitForSession, type PageFaults } from './fixtures';
 
@@ -548,6 +549,9 @@ for (const [name, base] of [['website', ''], ['app', APP_URL]] as const) {
     await expect(failedCard(page)).toBeVisible();
     await failedCard(page).getByRole('button', { name: 'All levels' }).tap();
     await expect(mapButton(page, five.number, five.title)).toBeVisible();
+    // Level 5's card lies where "All levels" was, and the map keeps that place from a double tap's second touch for
+    // DOUBLE_TAP after the press (App.tsx, useKeptLeavingPress): the player's own tap on the card comes after it.
+    await page.waitForTimeout(DOUBLE_TAP);
 
     // The file is back. Its first address stays failed in this page, as Safari's engine keeps it: the card on the
     // map asks for the file under a new address, and the level opens, in this very page.
