@@ -4,6 +4,7 @@ import { DIRS, POND, SIZE as POND_SIZE, type Dir, type Move as PondMove, type St
 import { SOLVED, START as TILES_START, SIZE as TILES_SIZE, canSlide } from '../../../levels/19-picture-tiles/src/rules';
 import { LEVELS } from '../../levels';
 import { expect, expectClean, playMove, seedProgress, test, waitForSession } from '../../tests/fixtures';
+import { DOUBLE_TAP, PRESS_MARGIN } from '../../../apps/web/src/cardLeave';
 import { ALLOW_FAKE_POINTER, READ_SCENE, Taps, waitCameraStill, waitIdle, type Point, type Vec3 } from '../harness';
 
 /**
@@ -36,7 +37,6 @@ const NOTE_TOUCHES = () => {
         w.__card.push({
           type,
           on: on.tagName,
-          kept: !!on.closest?.('[data-testid="card-pressed-place"]'),
           button: on.closest?.('button')?.textContent?.trim() || on.closest?.('button')?.getAttribute('aria-label') || null,
           card: !!document.querySelector('[role="dialog"]'),
           made: e.timeStamp,
@@ -45,31 +45,32 @@ const NOTE_TOUCHES = () => {
       },
       true,
     );
-  // The page's own listeners come after this one: a touch that the place kept never gets here.
-  document.addEventListener(
-    'pointerdown',
-    () => {
-      const last = w.__card[w.__card.length - 1];
-      if (last?.type === 'pointerdown') last.reached = true;
-    },
-    true,
-  );
+  // The page's own listeners come after this one: a touch that the place kept never gets here (cardLeave.ts listens on
+  // the window, after this note, and stops what it keeps).
+  for (const type of ['pointerdown', 'click'])
+    document.addEventListener(
+      type,
+      () => {
+        const last = w.__card[w.__card.length - 1];
+        if (last?.type === type) last.reached = true;
+      },
+      true,
+    );
 };
 interface Seen {
   type: 'pointerdown' | 'click';
   on: string;
-  kept: boolean;
   button: string | null;
   card: boolean;
   /** When the finger came down, on the page's clock. */
   made: number;
-  /** A press: whether it went on into the page past the window, to the scene or a button. */
+  /** Whether it went on into the page past the window, to the scene or a button: not kept by the pressed place. */
   reached: boolean;
 }
 const seen = (page: Page) => page.evaluate(() => (window as any).__card as Seen[]);
 const forget = (page: Page) => page.evaluate(() => ((window as any).__card = []));
 const written = (ev: Seen[]) =>
-  ev.map((e) => `${e.type} on ${e.kept ? "the pressed button's place" : e.button ? `"${e.button}"` : e.on}${e.card ? ' (card in the page)' : ''}${e.type === 'pointerdown' && !e.kept && !e.reached ? ', kept from the page' : ''}`).join(', ');
+  ev.map((e) => `${e.type} on ${e.button ? `"${e.button}"` : e.on}${e.card ? ' (card in the page)' : ''}${e.reached ? '' : ', kept from the page'}`).join(', ');
 
 const moves = (page: Page) => page.evaluate(() => window.__riddle!.getState().moves as unknown[]);
 
@@ -216,8 +217,8 @@ function onScene(t: Tried, what: string) {
 }
 /** The second touch of a double tap stayed off the scene, and the card's button was pressed once. */
 function kept(t: Tried, name: string) {
-  expect(t.second.kept || !t.second.reached, `the second touch was kept on the place "${name}" had, off the scene: ${written(t.ev)}`).toBe(true);
-  expect(t.ev.filter((e) => e.type === 'click' && e.button).length, `"${name}" was pressed once: ${written(t.ev)}`).toBe(1);
+  expect(t.second.reached, `the second touch was kept on the place "${name}" had, off the scene: ${written(t.ev)}`).toBe(false);
+  expect(t.ev.filter((e) => e.type === 'click' && e.button && e.reached).length, `"${name}" was pressed once: ${written(t.ev)}`).toBe(1);
 }
 /** Near a button's upper left corner: the leaving card shrinks and sinks, and its button leaves that spot. */
 const corner = (b: { box: { x: number; y: number } }): Point => ({ x: b.box.x + 4, y: b.box.y + 4 });
@@ -347,14 +348,17 @@ test.describe('with Reduce Motion on', () => {
  * The finger comes down a second time while the page is busy; the card ends its leave and is taken from the
  * page in that same stall, and only then does the page get the second touch. The card, and the place it kept,
  * are gone by then, though the screen has not yet drawn a frame without them. The test makes that order on any
- * machine: the page's clock is held still, the button is touched, the clock jumps on once (one long frame, in
- * which the leave ends: the card is gone from the page), and then the second touch comes, before the page draws
- * another frame. A touch made then was aimed at the card, whatever the page saw last.
+ * machine: the page's clock is held still, the button is touched, the page draws one frame (the card starts to
+ * leave: its fade runs on the page's frames), the clock jumps on once (one long frame, in which the leave ends: the
+ * card is gone from the page), and then the second touch comes, before the page draws another frame. A touch made
+ * then was aimed at the card, whatever the page saw last, though long past a double tap's time: the frames keep it.
  */
 async function touchAcrossStall(page: Page, name: string, button: Point, second: Point): Promise<Tried> {
   await forget(page);
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
   await page.touchscreen.tap(button.x, button.y);
+  // The leave starts on the next frame.
+  await page.clock.runFor(20);
   // One stall as long as the whole leave: the page's frames have waited, and the frame that was due comes once.
   await page.clock.fastForward(2000);
   await expect(page.getByRole('dialog'), `the card has left the page in the stall after "${name}"`).toHaveCount(0);
@@ -453,17 +457,22 @@ test.describe('with Reduce Motion on, while the page stalls', () => {
 
 /**
  * A real stall, with the page's clock left alone (QA's look at #205). The page stalls, in a long task, at the very
- * moment the card is taken out of it, and the second finger comes down during that stall. When the stall ends the
+ * moment the card goes out of sight, and the second finger comes down during that stall. When the stall ends the
  * browser may draw two or three frames before it hands the waiting touch over: a place kept for a few frames is
  * gone by then. The touch is the card's all the same: it was made before the screen showed anything without it.
+ *
+ * Out of sight, not out of the page: the place is let go two frames after the card has faded (its opacity, as drawn,
+ * 0.05 or less), though the card stays in the page until its spring settles (cardLeave.ts). The stall begins as the
+ * page draws the card faded, and the second finger comes down well past a double tap's time from the press
+ * (`DOUBLE_TAP`), so the frames alone keep it.
  */
 const STALL = () => {
   const w = window as any;
   w.__stall = { armed: 0, at: [] as number[][] };
-  const hasCard = (n: Node) => n instanceof Element && (n.matches('[role="dialog"]') || !!n.querySelector('[role="dialog"]'));
   const watch = () =>
     new MutationObserver((recs) => {
-      if (!w.__stall.armed || !recs.some((r) => [...r.removedNodes].some(hasCard))) return;
+      const faded = recs.some((r) => r.target instanceof HTMLElement && r.target.matches('[role="dialog"]') && r.target.style.opacity !== '' && parseFloat(r.target.style.opacity) <= 0.05);
+      if (!w.__stall.armed || !faded) return;
       const len = w.__stall.armed;
       w.__stall.armed = 0;
       const t = performance.now();
@@ -473,22 +482,22 @@ const STALL = () => {
         /* the stall */
       }
       w.__stall.at.push([t, performance.now()]);
-    }).observe(document, { childList: true, subtree: true });
+    }).observe(document, { attributes: true, attributeFilter: ['style'], subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
   else watch();
 };
 const STALL_MS = 2500;
 
 
-/** A real double tap (or a tap at `second`) across a real stall that begins as the card is taken out. */
+/** A real double tap (or a tap at `second`) across a real stall that begins as the card goes out of sight. */
 async function touchInStall(page: Page, name: string, button: Point, second: Point = button): Promise<Tried> {
   await forget(page);
   await page.evaluate((n) => ((window as any).__stall.armed = n), STALL_MS);
   const began = page.waitForEvent('console', { predicate: (m) => m.text() === 'stall begins', timeout: 30_000 });
   await page.touchscreen.tap(button.x, button.y);
   await began;
-  // A short beat, as a finger's second tap comes: well inside the stall.
-  await new Promise((r) => setTimeout(r, 150));
+  // Well inside the stall, and past a double tap's time from the press: only the frames can keep it.
+  await new Promise((r) => setTimeout(r, DOUBLE_TAP + 100));
   await page.touchscreen.tap(second.x, second.y);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const ev = await seen(page);
@@ -497,10 +506,10 @@ async function touchInStall(page: Page, name: string, button: Point, second: Poi
   const downs = ev.filter((e) => e.type === 'pointerdown');
   expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
   expect(click, `the first touch pressed "${name}": ${written(ev)}`).toBeGreaterThan(-1);
-  expect(stall, 'the page stalled as the card was taken out').toBeTruthy();
-  expect(downs[1].made, `the second finger came down during the stall, after the card was out of the page (made at ${Math.round(downs[1].made)}, stall ${stall.map(Math.round).join(' to ')})`).toBeGreaterThanOrEqual(stall[0]);
+  expect(stall, 'the page stalled as the card went out of sight').toBeTruthy();
+  expect(downs[1].made, `the second finger came down during the stall, after the card had faded (made at ${Math.round(downs[1].made)}, stall ${stall.map(Math.round).join(' to ')})`).toBeGreaterThanOrEqual(stall[0]);
   expect(downs[1].made).toBeLessThanOrEqual(stall[1]);
-  expect(downs[1].card, `the page got the second touch after the card had gone: ${written(ev)}`).toBe(false);
+  expect(downs[1].made - ev[click].made, `the second finger came down past a double tap's time from the press: ${written(ev)}`).toBeGreaterThan(DOUBLE_TAP);
   return { ev, second: downs[1] };
 }
 
@@ -620,7 +629,8 @@ test.describe('slippery-pond: an iPhone touch numbered below zero, as the card g
     await forget(page);
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
     await page.touchscreen.tap(go.mid.x, go.mid.y);
-    // One stall as long as the whole leave (see touchAcrossStall): the card is gone from the page.
+    // One frame, and one stall as long as the whole leave (see touchAcrossStall): the card is gone from the page.
+    await page.clock.runFor(20);
     await page.clock.fastForward(2000);
     await expect(page.getByRole('dialog'), 'the card has left the page in the stall').toHaveCount(0);
     await page.evaluate(() => ((window as any).__clicksReached = []));
@@ -650,6 +660,125 @@ test.describe('slippery-pond: an iPhone touch numbered below zero, as the card g
     expect(downs[1].reached, `the second touch was kept off the scene: ${written(ev)}`).toBe(false);
     expect(reached, `the second touch's click, moved onto the ${sent}, was kept: clicks that went on into the page: ${JSON.stringify(reached)}`).toEqual([]);
     expect(await moves(page), 'no slide after the double tap on "Let\'s go!"').toEqual([]);
+    expectClean(faults);
+  });
+});
+
+/**
+ * What lies under the kept place: Hint, held upright on a small phone. At 375 by 667, "Let's go!" sits just above
+ * the bottom bar on 20 of the 35 levels, and on level 5 the place it keeps (the button and its 12 px margin) covers
+ * the top half of Hint. Kept until the card left the page, about 0.7 s, that half took no tap, though Hint showed:
+ * a tap on it did nothing (the rotate-tip test's Hint, 19 December 2026). Both sides, by the page's clock held still
+ * and moved on by hand, so that each touch is made exactly when the case needs it: Playwright's clock stamps the
+ * touches too (`timeStamp`).
+ * - A double tap on "Let's go!" whose second touch lands on Hint, after the card has faded but within a double tap's
+ *   time (`DOUBLE_TAP`): kept, no hint. A hint costs the level's third star.
+ * - A tap on Hint once that time has passed and the card has faded, while the card is still in the page: the
+ *   player's own, and the hint shows.
+ */
+test.describe('bridge-and-torch, upright on a small phone: Hint under the place "Let\'s go!" keeps', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+  test.beforeEach(() => test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here'));
+
+  /** The middle of Hint's part under the kept place: on Hint, and inside the place. */
+  async function hintUnderPlace(page: Page, go: { box: { x: number; y: number; width: number; height: number } }): Promise<Point> {
+    const hint = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('button[aria-label="Hint"]')].find((e) => e.getClientRects().length > 0)!;
+      const r = b.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    const placeBottom = go.box.y + go.box.height + PRESS_MARGIN;
+    expect(hint.y, `Hint (${Math.round(hint.y)} down) lies under the place "Let's go!" keeps (to ${Math.round(placeBottom)})`).toBeLessThan(placeBottom - 4);
+    return { x: hint.x + hint.width / 2, y: (hint.y + placeBottom) / 2 };
+  }
+
+  /** Presses "Let's go!" with the page's clock held still, then moves the clock on by `ms`: the card leaves that far. */
+  async function pressAndRun(page: Page, go: Point, ms: number) {
+    await forget(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+    await page.touchscreen.tap(go.x, go.y);
+    await page.clock.runFor(ms);
+    return page.evaluate(() => {
+      const d = document.querySelector<HTMLElement>('[role="dialog"]');
+      return { inPage: !!d, opacity: d ? parseFloat(getComputedStyle(d).opacity) : 0 };
+    });
+  }
+
+  const hintsUsed = (page: Page) => page.evaluate(() => window.__riddle!.getState().hintsUsed as number);
+
+  test('a double tap on "Let\'s go!" whose second touch lands on Hint, after the card faded, asks for no hint', async ({ page, faults }) => {
+    await openAtCard(page, 'bridge-and-torch');
+    const go = await cardButton(page, "Let's go!");
+    const at = await hintUnderPlace(page, go);
+    const card = await pressAndRun(page, go.mid, DOUBLE_TAP - 150);
+    expect(card.opacity, 'the card has faded: the frames alone would let the touch through').toBeLessThanOrEqual(0.05);
+    await page.touchscreen.tap(at.x, at.y);
+    const ev = await seen(page);
+    await page.clock.resume();
+    const click = ev.find((e) => e.type === 'click' && e.button === "Let's go!");
+    const downs = ev.filter((e) => e.type === 'pointerdown');
+    expect(click, `the first touch pressed "Let's go!": ${written(ev)}`).toBeTruthy();
+    expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
+    expect(downs[1].made - click!.made, `the second finger came down within a double tap's time: ${written(ev)}`).toBeLessThanOrEqual(DOUBLE_TAP);
+    expect(downs[1].button, `the second touch landed on Hint: ${written(ev)}`).toBe('Hint');
+    kept({ ev, second: downs[1] }, "Let's go!");
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForTimeout(800);
+    await expect(page.getByTestId('hint-toast'), 'no hint').toHaveCount(0);
+    expect(await hintsUsed(page), 'no hint counted').toBe(0);
+    expectClean(faults);
+  });
+
+  test('a tap on Hint once a double tap\'s time has passed and the card has faded asks for the hint, the card still leaving', async ({ page, faults }) => {
+    await openAtCard(page, 'bridge-and-torch');
+    const go = await cardButton(page, "Let's go!");
+    const at = await hintUnderPlace(page, go);
+    const card = await pressAndRun(page, go.mid, DOUBLE_TAP + 60);
+    expect(card.opacity, 'the card has faded').toBeLessThanOrEqual(0.05);
+    expect(card.inPage, 'the card is still in the page, leaving: before, its place kept Hint until it left').toBe(true);
+    await page.touchscreen.tap(at.x, at.y);
+    const ev = await seen(page);
+    const click = ev.find((e) => e.type === 'click' && e.button === "Let's go!");
+    const downs = ev.filter((e) => e.type === 'pointerdown');
+    expect(downs.length, `two touches reached the page: ${written(ev)}`).toBe(2);
+    expect(downs[1].made - click!.made, `the finger came down past a double tap's time: ${written(ev)}`).toBeGreaterThan(DOUBLE_TAP);
+    expect(downs[1].card, `the card was still in the page: ${written(ev)}`).toBe(true);
+    expect(downs[1].button, `the touch landed on Hint: ${written(ev)}`).toBe('Hint');
+    expect(downs[1].reached, `the touch went on to Hint: ${written(ev)}`).toBe(true);
+    expect(ev.some((e) => e.type === 'click' && e.button === 'Hint' && e.reached), `Hint was pressed: ${written(ev)}`).toBe(true);
+    await page.clock.resume();
+    await expect(page.getByTestId('hint-toast'), 'the hint shows').toBeVisible({ timeout: 10_000 });
+    expect(await hintsUsed(page), 'one hint counted').toBe(1);
+    expectClean(faults);
+  });
+});
+
+/**
+ * A card brought back before it has gone: Rules pressed just after "Let's go!", as the rules card fades. The card
+ * comes back, and the place its "Let's go!" kept as it left is let go (PlayScreen.tsx, Modal): its own buttons are
+ * there again. Kept on, it took every touch on "Let's go!" for as long as the card stayed up.
+ */
+test.describe('slippery-pond: the rules card brought back as it fades', () => {
+  test('Rules just after "Let\'s go!": the card comes back, and its "Let\'s go!" works', async ({ page, faults }) => {
+    test.skip(test.info().project.name !== 'iphone-landscape', 'run once');
+    await openAtCard(page, 'slippery-pond');
+    const go = await cardButton(page, "Let's go!");
+    await forget(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+    await page.touchscreen.tap(go.mid.x, go.mid.y);
+    // The card fades on the page's frames: a tenth of a second on, it is leaving, and the top bar's Rules is back.
+    await page.clock.runFor(100);
+    const rules = (await page.getByRole('button', { name: 'Rules', exact: true }).filter({ visible: true }).boundingBox())!;
+    await page.touchscreen.tap(rules.x + rules.width / 2, rules.y + rules.height / 2);
+    await page.clock.runFor(1500);
+    await page.clock.resume();
+    await expect(page.getByRole('dialog'), 'the rules card is back').toHaveCount(1);
+    const again = await cardButton(page, "Let's go!");
+    await forget(page);
+    await page.touchscreen.tap(again.mid.x, again.mid.y);
+    const ev = await seen(page);
+    expect(ev.some((e) => e.type === 'click' && e.button === "Let's go!" && e.reached), `"Let's go!" was pressed: ${written(ev)}`).toBe(true);
+    await expect(page.getByRole('dialog'), 'the rules card goes').toHaveCount(0, { timeout: 10_000 });
     expectClean(faults);
   });
 });

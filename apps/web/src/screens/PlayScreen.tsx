@@ -24,7 +24,7 @@ import { hyphenParts } from '../hyphenParts';
 import { firstFocusable, placeFocus, returnFocus } from '../focusReturn';
 import { useKeyboardLikely } from '../keyboard';
 import { fitFor } from '../cameraFit';
-import { keepAfterCard, pressedPlace, PRESS_MARGIN, type Place } from '../cardLeave';
+import { keepPressedPlace, pressedPlace, PRESS_MARGIN, type KeptPlace, type Place } from '../cardLeave';
 import { forgetLostPointers } from '../lostPointers';
 import { currentTextGrowth, useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
@@ -617,6 +617,9 @@ const HINT_BUTTON = 'button[aria-label="Hint"]';
 /** The id of the last win card's closing line, which describes the card to VoiceOver. */
 const FINALE_ID = 'finale-line';
 
+/** The leaving card's opacity, as drawn, at which it counts as out of sight (cardLeave.ts). */
+const OUT_OF_SIGHT = 0.05;
+
 function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RULES_BUTTON] }: { children: React.ReactNode; aside?: React.ReactNode; tone?: 'red'; wide?: boolean; label: string; describedBy?: string; returnTo?: string[] }) {
   // VoiceOver starts reading at the card when it opens, not at whatever was touched before it.
   const panel = useRef<HTMLDivElement>(null);
@@ -631,27 +634,36 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
   const present = useIsPresent();
   const words = useWholeLines<HTMLDivElement>();
   // Once it is leaving, the card takes no touch and does nothing more: a tap goes to the scene under it. Only the
-  // place of the button that was just pressed still takes touches, for a double tap's second one (cardLeave.ts).
-  const [pressed, setPressed] = useState<Place | null>(null);
-  // The same place on the screen, kept once the card is taken out of the page for the touches made while it showed (cardLeave.ts).
+  // place of the button that was just pressed is kept, for a double tap's second touch (cardLeave.ts): on the screen,
+  // with its margin, and with the press's own time.
   const pressedOnScreen = useRef<Place | null>(null);
+  const pressedAt = useRef<number | null>(null);
   const notePress = (e: React.MouseEvent) => {
     const button = (e.target as Element).closest?.('button');
-    const c = cover.current;
-    setPressed(button && c ? pressedPlace(button.getBoundingClientRect(), c.getBoundingClientRect()) : null);
     pressedOnScreen.current = button ? pressedPlace(button.getBoundingClientRect(), { left: 0, top: 0, width: 0, height: 0 }, PRESS_MARGIN) : null;
+    pressedAt.current = e.timeStamp;
   };
-  // In the same commit that takes the leaving card out, before the page can hand over a touch that waited behind it.
-  const leaving = useRef(false);
+  // Kept from the commit that starts the card's leaving, before the page can hand over a touch that waited behind it.
+  // A card brought back before it had gone (the rules opened again at once) keeps nothing more: its own buttons are
+  // there again. Each press is kept once.
+  const kept = useRef<KeptPlace | null>(null);
   useLayoutEffect(() => {
-    leaving.current = !present;
+    if (present) {
+      kept.current?.dispose();
+      kept.current = null;
+    } else if (pressedOnScreen.current) {
+      kept.current = keepPressedPlace(pressedOnScreen.current, pressedAt.current);
+    }
+    pressedOnScreen.current = null;
+    pressedAt.current = null;
   }, [present]);
-  useLayoutEffect(
-    () => () => {
-      if (leaving.current && pressedOnScreen.current) keepAfterCard(pressedOnScreen.current);
-    },
-    [],
-  );
+  // The card is out of sight once it has faded (its opacity, as drawn), or at the latest once it leaves the page.
+  // Read only as it leaves: with it, motion runs the fade on the page's own frames, so what it reads is what is drawn.
+  // Its coming in is left as it was.
+  const fading = (drawn: { opacity?: unknown }) => {
+    if (!present && typeof drawn.opacity === 'number' && drawn.opacity <= OUT_OF_SIGHT) kept.current?.outOfSight();
+  };
+  useLayoutEffect(() => () => kept.current?.left(), []);
   useEffect(() => {
     if (!present) returnFocus({ from: cover.current, opener: opener.current, root: cover.current?.parentElement, fallbacks: returnTo });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -665,10 +677,10 @@ function Modal({ children, aside, tone, wide, label, describedBy, returnTo = [RU
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
-      {!present && pressed && <div aria-hidden data-testid="card-pressed-place" className="pointer-events-auto absolute" style={pressed} />}
       <motion.div
         ref={panel}
         onClickCapture={notePress}
+        onUpdate={present ? undefined : fading}
         role="dialog"
         aria-modal="true"
         aria-label={label}
