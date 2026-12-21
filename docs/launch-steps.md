@@ -75,8 +75,8 @@ You can revoke the key at any time on the same page; the workflow then stops wor
 **Only you**, since every merge to main publishes the live website at once, and changes to the repository's workflows are yours to merge. A second role of the team looks at each before you do. In this order, each with **Create a merge commit**, not squash or rebase:
 
 1. "The launch version: everything on the launch branch, into main" (pull request 204).
-2. "iPhone build tools in one merge" (pull request 206). It replaces the older pull requests 43, 73, 93, 152 and 153. Its TestFlight check stays red until the five release details are in ("Before you start"); that is expected.
-3. "TestFlight upload: keep the keys in a protected environment", the small pull request that this step comes from. Merge it before step 9, which sets up what it needs.
+2. "iPhone build tools in one merge" (pull request 206). It replaces the older pull requests 43, 73, 93, 152 and 153. Two of its checks are red, and that is expected: "testflight" until the five release details are in ("Before you start"), and "app build, privacy manifest, short play-through" because main lacked the launch version's privacy entry when it ran. GitHub doesn't run that one again when 204 merges. If GitHub shows Update branch, pressing it does run it again, and it should then pass. If there is no such button, merge it as it is: the same check runs on main after the merge.
+3. "TestFlight upload: keep the keys in a protected environment" (pull request 377). It shows the same two red checks, for the same reasons. It was built on 206's branch, so **before you merge it, check that its page says it merges into `main`**; merged into any other branch, it protects nothing. The team points it at main and marks it ready once 206 is in. Merge it before step 9, which sets up what it needs.
 
 After this, the script of step 8 is on main.
 
@@ -106,6 +106,8 @@ The certificate lasts a year, and the profile as long as the certificate. When A
 **Only you.** No one in the team sees these values, now or later.
 
 The six secrets go into a protected place, a GitHub environment named `testflight`: only a run from main can use it, and only after you approve that run. The protection is in these settings, so set it up before you add any secret.
+
+What the approval proves: that your GitHub account approved the run, not that you did. The team's sessions work on GitHub through that same account, so GitHub may not be able to tell an approval of theirs from yours. The team's rule is that no session ever approves a run. If you see an approval that you didn't give, tell the mission, and revoke the key (step 6).
 
 1. Open github.com/litalmashiach-hub/riddle-games, then Settings, then **Environments**, then New environment. Name it exactly `testflight` and press Configure environment. (If `testflight` is already in the list, open it: GitHub made it, with no protection, when the upload was run before this step.)
 2. Protect it:
@@ -138,7 +140,7 @@ Before you press it:
 
 1. On the repository's page, open Actions, then "TestFlight upload" on the left, then Run workflow.
 2. Branch: main (no other branch can use your keys). Leave "Check mode" unticked. Press Run workflow.
-3. The run waits for you. Open it, press **Review deployments**, tick `testflight`, and press **Approve and deploy**. Approve only a run you started yourself. A run with "Check mode" ticked asks the same way, and each new run asks again.
+3. The run waits for you to approve it. Only you do this: no session of the team ever approves a run. Open it, press **Review deployments**, tick `testflight`, and press **Approve and deploy**. Approve only a run you started yourself. A run with "Check mode" ticked asks the same way, and each new run asks again. If an earlier run is still waiting for approval, approve it or cancel it (Cancel workflow) before you start another: the new one may not start while the old one waits.
 4. It takes about 20 to 40 minutes.
 
 **It worked when** the run is green and its summary says "Uploaded to App Store Connect" with a build number. If it starts without asking for your approval, the environment isn't protected: press Cancel workflow and go back to step 9, part 2. If it stops at its first step, the run lists exactly which secret or variable is missing or wrong; fix that and run again. If it stops at "Import your certificate and profile", it says which of the files of step 8 is wrong and how. If it fails later, tell the mission and the team reads the log.
