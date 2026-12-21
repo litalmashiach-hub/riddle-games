@@ -12,7 +12,7 @@
 #   3. make-signing-files.sh finish <the .cer file> <the .mobileprovision file>
 #        Checks that the certificate belongs to the key, and that the profile is an App Store profile that holds
 #        this certificate. Then writes three small text files, one per GitHub secret, to paste into the
-#        repository's settings, and says which is which.
+#        repository's environment "testflight", and says which is which.
 #
 # Nothing leaves the computer: the script sends nothing anywhere, and prints no key and no password.
 # The key and the files stay in the folder until the owner deletes it. Keep the key (or the .p12) in a safe place
@@ -105,7 +105,7 @@ case "${1:-}" in
 
     echo "The certificate belongs to your key${profile:+, and the profile is an App Store profile that holds it}."
     echo "Made in $dir, one file per GitHub secret. Open each in a text editor, copy all of it, and paste it as the"
-    echo "secret of the same name (Settings, Secrets and variables, Actions, Secrets, New repository secret):"
+    echo "secret of the same name (Settings, Environments, testflight, Add environment secret):"
     echo "  APPLE_DISTRIBUTION_CERTIFICATE.txt           -> secret APPLE_DISTRIBUTION_CERTIFICATE"
     echo "  APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD.txt  -> secret APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD"
     if [ -n "$profile" ]; then

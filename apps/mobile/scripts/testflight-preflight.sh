@@ -19,7 +19,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 identity="${IDENTITY_FILE:-$here/../ios/AppIdentity.xcconfig}"
-settings="the repository on GitHub: Settings, then Secrets and variables, then Actions"
+settings="the repository's Settings on GitHub (secrets: Environments, testflight, Environment secrets; variables: Secrets and variables, Actions, Variables tab)"
 
 missing=()
 
