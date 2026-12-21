@@ -1,5 +1,6 @@
 // First: a cancelled Web Animation must let go of its screen (freeCancelledAnimations.ts).
 import './freeCancelledAnimations';
+import './shoot/boot'; // TEST ONLY: store screenshots
 import '@fontsource/fredoka/latin-500.css';
 import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/fredoka/latin-700.css';
