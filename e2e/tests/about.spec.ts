@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_ONLY_WORDS } from '../../apps/web/src/about/appInfo';
 import { policyPhrases } from '../../apps/web/src/about/privacyPolicy';
+import { PUBLIC_PAGES } from '../../apps/web/src/about/publicPages';
 import { LEVELS } from '../levels';
 import { expect, savedStars, seedProgress, SETTINGS_KEY, test } from './fixtures';
 
@@ -24,10 +25,11 @@ const pagesHere = () => (appBuild() ? ALL_PAGES : WEBSITE_PAGES);
 const nameHere = () => (appBuild() ? APP_ONLY_WORDS.name : 'Riddle Games');
 
 /** Every built file of a build, as text. */
-function builtText(dir: string): string {
+function builtText(dir: string, leaveOut: readonly string[] = []): string {
   const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
   return walk(dir)
     .filter((f) => /\.(js|css|html|json|webmanifest|txt|map)$/.test(f))
+    .filter((f) => !leaveOut.some((page) => f === join(dir, page)))
     .map((f) => readFileSync(f, 'utf8'))
     .join('\n');
 }
@@ -283,7 +285,7 @@ test('the confirm card invites keeping the stars, not erasing them', async ({ pa
   expect(top).toBe(true);
 });
 
-test('the website build leaves the policy, the contact and the working name out; the app build has them', async ({ page }) => {
+test('the game on the website leaves the policy, the contact and the working name out; the app build has them', async ({ page }) => {
   // On screen. No tab leads to them, and their words are on no page.
   await openAbout(page);
   if (appBuild()) {
@@ -304,7 +306,8 @@ test('the website build leaves the policy, the contact and the working name out;
     }
   }
   // In the built files themselves, as served.
-  const web = builtText(fileURLToPath(new URL('../../apps/web/dist', import.meta.url)));
+  // The website's public privacy and support pages, apart from the game, are the one place it says them (public-pages.spec.ts).
+  const web = builtText(fileURLToPath(new URL('../../apps/web/dist', import.meta.url)), Object.values(PUBLIC_PAGES));
   const app = builtText(fileURLToPath(new URL('../../apps/web/dist-app', import.meta.url)));
   for (const [what, words] of Object.entries(APP_ONLY_WORDS)) {
     expect(web.includes(words), `the website's files hold no ${what} text`).toBe(false);

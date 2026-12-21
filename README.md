@@ -31,6 +31,8 @@ Open https://litalmashiach-hub.github.io/riddle-games/ in Safari, tap Share, the
 
 The offline service worker is generated at build time (`apps/web/vite.config.ts` + `src/pwa/`); app icon art lives in `apps/web/public/icons/icon.svg`.
 
+The app's privacy policy and support page are published beside the game, at `privacy/` and `support/`, from the same text as the app's own pages ([docs/about-screen.md](docs/about-screen.md#the-public-privacy-and-support-pages)).
+
 ## Levels
 
 | # | World | Riddle | Status |
