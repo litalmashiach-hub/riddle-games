@@ -7,8 +7,10 @@ The website's own build (`pnpm build` → `apps/web/dist`) and its deploy are no
 ## The one place for the app's identity
 
 `apps/mobile/ios/AppIdentity.xcconfig` holds the bundle identifier, the name under the icon, the version and the
-build number. Xcode and `capacitor.config.ts` both read it. The version is 1.0, build 1. **The identifier and the
-name are placeholders** until the owner picks the final ones. Raise `APP_BUILD` for every upload to App Store Connect.
+build number. Xcode and `capacitor.config.ts` both read it. The version is 1.0, build 1. The name is Riddle Isles,
+the team's pick, and must match `APP_NAME` in `apps/web/src/about/appInfo.ts`. **The bundle identifier is a
+placeholder** (`com.example.riddleisles`) until the owner gives their own prefix. Raise `APP_BUILD` for every
+upload to App Store Connect.
 
 ## The app build of the game
 
