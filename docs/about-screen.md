@@ -74,6 +74,11 @@ bundle identifier are in `apps/mobile/ios/AppIdentity.xcconfig`; the title on th
 The contact email, the publisher's name and the policy's date are **placeholders** (`null`) until the owner gives
 them. Meanwhile the screen leaves those lines out.
 
+A value that only stands in for one counts as a placeholder too: an example address (`@example.com`, `todo@…`),
+a publisher's name such as "TODO", "TBD", "TBA", "placeholder" or "[[PUBLISHER]]", and a date that is not a real
+day written out like "1 December 2026" (or "December 1, 2026"). The release check and the website's publishing
+check below both refuse them.
+
 ## The release check
 
 A store build must not ship with a placeholder. Build and test a release with `RELEASE=1`:
