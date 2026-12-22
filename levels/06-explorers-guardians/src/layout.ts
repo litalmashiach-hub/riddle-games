@@ -73,3 +73,27 @@ const SLOTS: Record<Who, { x: number; z: number }> = {
 
 /** Where someone stands on a bank. */
 export const slot = (w: Who, side: Side): Vec3 => [sign(side) * SLOTS[w].x, DECK_Y, SLOTS[w].z];
+
+/** How long someone takes to hop home from somewhere else on the bank or from the barge, and how high. */
+export const HOME_HOP_MS = 480;
+export const HOME_HOP_HEIGHT = 0.7;
+/** A rider who is still in the air when the crossing is over comes down this fast: milliseconds for each unit left. */
+const LAND_MS_PER_UNIT = 300;
+
+/**
+ * The way home for someone who is not riding and not seated, from where they are now (`from`, null before the
+ * first drawing).
+ *
+ * - At home already (others moved, they did not): no hop on the spot.
+ * - `landing`: a rider whose own hop off the barge is still in the air when the busy time ends (its last frame
+ *   was drawn late). They come straight down the rest of the way, with no new leap: a second hop, 0.7 high, kept
+ *   an explorer in the air in front of the guardian behind for half a second after the game took taps again, and
+ *   a tap meant for the guardian seated the explorer.
+ * - Anyone else: one hop home.
+ */
+export function homeLeg(from: Vec3 | null, home: Vec3, landing: boolean): { to: Vec3; durationMs: number; height: number } {
+  const left = from ? Math.hypot(from[0] - home[0], from[1] - home[1], from[2] - home[2]) : 0;
+  if (left <= 0.05) return { to: home, durationMs: 1, height: 0 };
+  if (landing) return { to: home, durationMs: Math.max(1, Math.min(HOME_HOP_MS, Math.round(left * LAND_MS_PER_UNIT))), height: 0 };
+  return { to: home, durationMs: HOME_HOP_MS, height: HOME_HOP_HEIGHT };
+}

@@ -50,15 +50,15 @@ export const HOME: Record<JugId, Vec3> = {
 };
 
 /** Height (above the jug's base) of the water when it holds `litres`. */
-export const waterHeight = (id: JugId, litres: number) => DIMS[id].base + (litres / CAPACITY[id]) * DIMS[id].hc;
+export const waterHeight = (id: JugId, litres: number, capacity: Record<JugId, number> = CAPACITY) => DIMS[id].base + (litres / capacity[id]) * DIMS[id].hc;
 
 /** Where the moving jug goes for a move, which way it tips, how far, and where its lip ends up. */
-export function moverSpot(m: Move, prev: State): { base: Vec3; dir: 1 | -1; tilt: number; lip: Vec3 } {
+export function moverSpot(m: Move, prev: State, capacity: Record<JugId, number> = CAPACITY): { base: Vec3; dir: 1 | -1; tilt: number; lip: Vec3 } {
   const d = DIMS[m.jug];
   if (m.kind === 'fill') {
     return { base: FILL_BASE, dir: 1, tilt: 0, lip: [FILL_BASE[0], FILL_BASE[1] + d.h, FILL_BASE[2]] };
   }
-  const fullness = prev[m.jug] / CAPACITY[m.jug];
+  const fullness = prev[m.jug] / capacity[m.jug];
   // Less water means tipping further to get it out.
   const tilt = 1.2 + (1 - fullness) * 0.45;
   if (m.kind === 'empty') {
@@ -73,17 +73,17 @@ export function moverSpot(m: Move, prev: State): { base: Vec3; dir: 1 | -1; tilt
 }
 
 /** Start and end of the water stream for a move. `ctrl` bends it like water leaving a lip. */
-export function streamPath(m: Move, prev: State, next: State): { from: Vec3; ctrl: Vec3; to: Vec3; river: boolean } {
+export function streamPath(m: Move, prev: State, next: State, capacity: Record<JugId, number> = CAPACITY): { from: Vec3; ctrl: Vec3; to: Vec3; river: boolean } {
   if (m.kind === 'fill') {
-    const to: Vec3 = [FILL_BASE[0], FILL_BASE[1] + waterHeight(m.jug, next[m.jug]), FILL_BASE[2]];
+    const to: Vec3 = [FILL_BASE[0], FILL_BASE[1] + waterHeight(m.jug, next[m.jug], capacity), FILL_BASE[2]];
     return { from: SPOUT, ctrl: [(SPOUT[0] + to[0]) / 2, (SPOUT[1] + to[1]) / 2, SPOUT[2]], to, river: false };
   }
-  const { lip, dir } = moverSpot(m, prev);
+  const { lip, dir } = moverSpot(m, prev, capacity);
   const from: Vec3 = [lip[0] + dir * 0.02, lip[1], lip[2]];
   const ctrl: Vec3 = [lip[0] + dir * 0.2, lip[1] + 0.05, lip[2]];
   if (m.kind === 'empty') return { from, ctrl, to: [lip[0] - 0.6, 0.0, lip[2]], river: true };
   const t = otherJug(m.jug);
-  const to: Vec3 = [HOME[t][0], HOME[t][1] + waterHeight(t, next[t]), HOME[t][2]];
+  const to: Vec3 = [HOME[t][0], HOME[t][1] + waterHeight(t, next[t], capacity), HOME[t][2]];
   return { from, ctrl, to, river: false };
 }
 

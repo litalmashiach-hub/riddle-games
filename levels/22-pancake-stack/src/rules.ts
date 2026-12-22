@@ -40,4 +40,12 @@ export const rules: RiddleRules<State, Move> = {
   },
   key: (s) => `${s.stack.join('')}|${s.flips}`,
   describeMove: (m) => (m.count === PANCAKES ? 'Flip the whole stack' : `Flip the top ${m.count} pancakes`),
+  // The moves list's words (apps/web/src/movesList.ts), for VoiceOver: the buttons keep the hint's words. Spoken
+  // after every flip: the pancakes' sizes from the top (1 the smallest), and the flips left, as the string of
+  // lanterns shows them. With none left the tower topples, and the loss card says so: the line doesn't repeat it.
+  describeState: (s) => {
+    const left = MAX_FLIPS - s.flips;
+    const sizes = `Sizes from the top: ${s.stack.join(', ')}.`;
+    return left > 0 ? `${sizes} ${left} ${left === 1 ? 'flip' : 'flips'} left.` : sizes;
+  },
 };

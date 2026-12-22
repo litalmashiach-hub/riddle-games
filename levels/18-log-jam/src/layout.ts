@@ -1,4 +1,5 @@
 import type { Vec3 } from '@riddle/fx';
+import type { PlaceLabel } from '@riddle/props';
 import { EXIT_ROW, PIECES, SIZE, type Piece } from './rules';
 
 /** One grid cell is one world unit. The pond is centred on the origin. */
@@ -10,6 +11,19 @@ export const EXIT_Z = cellZ(EXIT_ROW);
 /** Logs float half sunk; this is the height of a log's axis. */
 export const FLOAT_Y = 0.1;
 export const LOG_R = 0.34;
+
+/**
+ * The row and column numbers round the pond, as the hint and the moves list count them: columns 1 to 6 from the
+ * left, along the front, and rows 1 (the back) to 6 (the front), along the left, away from the gap and the lagoon on
+ * the right. Each lies on the ring of stones, just over their tops, so the front ones stay clear of the hint's words
+ * on a small iPhone. Drawn by the scene (PlaceLabels).
+ */
+export const LABEL_OUT = HALF + 0.42;
+export const BANK_TOP = 0.66;
+export const GRID_LABELS: PlaceLabel[] = [
+  ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellX(c), BANK_TOP, LABEL_OUT], word: 'column' })),
+  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [-LABEL_OUT, BANK_TOP, cellZ(r)], word: 'row' })),
+];
 
 /** World centre of piece `i` when its start is at `p`. */
 export function pieceCenter(i: number, p: number, pieces: Piece[] = PIECES): Vec3 {

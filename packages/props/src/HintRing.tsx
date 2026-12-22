@@ -2,13 +2,20 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { reducedMotion } from '@riddle/fx';
-import { HINT_EDGE, HINT_GOLD, RING_OPACITY, ringBands } from './hintMark';
+import { HINT_EDGE, HINT_GOLD, HINT_SWELL, RING_OPACITY, ringBands } from './hintMark';
 
 /** A mark is looked at, never tapped: no ray hits it, so it takes no touch from what it marks. */
 export const noHit = () => null;
 
 /** The name every hint mark's mesh carries, so a test can find the marks without asking how they pick. */
 export const HINT_MARK = 'hint-mark';
+
+/**
+ * The name a level gives a mesh of its own that shows where a move can go, such as the soft rings on the toadstools
+ * the picked cricket can leap to (levels 21 and 29). It is no hint, but the player must still see it: a refused
+ * tap's note (RefusalMark) steps aside from it as from Hint's marks, and a test can find it by this name.
+ */
+export const PLAY_MARK = 'play-mark';
 
 /** Flat bands round the middle, one colour each, as one mesh: the dark edges can never be drawn over the band. */
 function bandsGeometry(bands: { from: number; to: number; color: string }[], segments: number, thetaStart = 0) {
@@ -63,7 +70,7 @@ export function useHintPulse(ref: React.RefObject<THREE.Mesh | null>) {
     const m = ref.current;
     if (!m) return;
     const wave = reducedMotion() ? 1 : Math.sin(clock.elapsedTime * 5);
-    const s = 1 + wave * 0.08;
+    const s = 1 + wave * HINT_SWELL;
     m.scale.set(s, s, s);
     (m.material as THREE.MeshBasicMaterial).opacity = (RING_OPACITY.low + RING_OPACITY.high) / 2 + (wave * (RING_OPACITY.high - RING_OPACITY.low)) / 2;
   });
@@ -73,6 +80,10 @@ export function useHintPulse(ref: React.RefObject<THREE.Mesh | null>) {
  * A glowing pulsing ring on the ground, to point at something (hints, selection).
  * It has a dark edge, so it shows on ground of its own colour too, and it takes no taps.
  * Where the ground at a figure's feet can be hidden by other figures, add a `HintHalo` round the figure.
+ *
+ * The hint's words keep clear of Hint's own rings and of what stands in them (apps/web/src/hintNamed.ts). The ring
+ * says which it is in its `userData`: `hintOwn`, true for a gold ring and false for one in another colour, which
+ * marks a pick; and `stands`, as it lies on the ground at the feet of what it marks.
  */
 export function HintRing({
   position,
@@ -80,6 +91,7 @@ export function HintRing({
   color = HINT_GOLD,
   visible = true,
   renderOrder = 0,
+  hint,
 }: {
   position: [number, number, number];
   radius?: number;
@@ -87,6 +99,8 @@ export function HintRing({
   visible?: boolean;
   /** Raise it where a glow is drawn over the ground late (a sprite with a `renderOrder` of its own), so the glow doesn't wash the ring out. */
   renderOrder?: number;
+  /** Whether this is Hint's own mark. By default a gold ring is, and a ring in another colour (a pick) is not: say so where Hint's ring wears another colour (level 12). */
+  hint?: boolean;
 }) {
   const ref = useRef<THREE.Mesh>(null);
   useHintPulse(ref);
@@ -96,7 +110,7 @@ export function HintRing({
   }, [radius, color]);
   if (!visible) return null;
   return (
-    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} geometry={geometry} renderOrder={renderOrder} raycast={noHit} name={HINT_MARK}>
+    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} geometry={geometry} renderOrder={renderOrder} raycast={noHit} name={HINT_MARK} userData={{ hintOwn: hint ?? color === HINT_GOLD, stands: true }}>
       {/* No fog: a world's haze would fade the mark towards the colour of the ground it lies on. */}
       <meshBasicMaterial vertexColors transparent toneMapped={false} depthWrite={false} fog={false} />
     </mesh>

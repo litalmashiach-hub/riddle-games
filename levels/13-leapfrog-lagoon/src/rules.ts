@@ -102,6 +102,12 @@ export function makeRules(start: State): RiddleRules<State, Move> {
       const other = c === 'G' ? 'O' : 'G';
       return isJump(s, m) ? `The ${NAME[c]} frog on pad ${m.from + 1} leaps over the ${NAME[other]} frog` : `The ${NAME[c]} frog on pad ${m.from + 1} hops forward`;
     },
+    // Spoken after every hop (apps/web/src/movesList.ts): every pad, left to right, numbered as the buttons
+    // number them. The hint's words already do as button names. "Pads 1 to 7: green, green, empty, green, …"
+    describeState(s) {
+      const word = { G: 'green', O: 'orange', '.': 'empty' } as const;
+      return `Pads 1 to ${s.length}: ${s.split('').map((c) => word[c as Cell]).join(', ')}.`;
+    },
   };
   return rules;
 }

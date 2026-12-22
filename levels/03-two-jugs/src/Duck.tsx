@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { quackSound } from './audio';
 import { FLOW_START, streamPath, type Anim } from './layout';
+import type { JugId } from './rules';
 import { Overlay, Pill } from './Overlay';
 
 const HOME_X = 1.8;
@@ -14,7 +15,7 @@ const HOME_Z = -1.75;
  * A little duck paddling by the pier. When a jug is emptied on top of it, it gets
  * soaked: it pops out of the water, spins, quacks, then shakes itself dry and sulks back.
  */
-export function Duck({ anim }: { anim: RefObject<Anim> }) {
+export function Duck({ anim, capacity }: { anim: RefObject<Anim>; capacity?: Record<JugId, number> }) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const wingL = useRef<THREE.Mesh>(null);
@@ -41,7 +42,7 @@ export function Duck({ anim }: { anim: RefObject<Anim> }) {
     // Where the water lands on an "empty" move. The duck wanders into it, of course.
     let target = new THREE.Vector3(HOME_X + Math.cos(t * 0.35) * 0.35, 0, HOME_Z + Math.sin(t * 0.5) * 0.25);
     if (a.forward && a.move?.kind === 'empty') {
-      const p = streamPath(a.move, a.prev, a.next).to;
+      const p = streamPath(a.move, a.prev, a.next, capacity).to;
       const el = now - a.start;
       if (el < FLOW_START + 1100) target = new THREE.Vector3(p[0] + 0.05, 0, p[2] + 0.08);
       if (el > FLOW_START + 180 && splashedId.current !== a.id) {

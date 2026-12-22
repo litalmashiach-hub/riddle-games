@@ -1,8 +1,8 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, reducedMotion, sfx, useSettings } from '@riddle/fx';
-import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintRing, noHit, toon } from '@riddle/props';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings } from '@riddle/fx';
+import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
@@ -32,6 +32,8 @@ const bodyH = (f: Flask) => CAPACITY[f] * LITRE;
 const NECK = 0.46;
 /** Height of a flask's mouth above its base. */
 const mouthH = (f: Flask) => bodyH(f) + NECK;
+/** The highest a picked flask hovers over its pedestal. */
+const PICKED = 0.27;
 
 const POTION = new THREE.Color('#7417ff');
 const POTION_GLOW = new THREE.Color('#d63cff');
@@ -91,15 +93,11 @@ function useShownLevels(state: State, anim: MutableRefObject<Anim | null>) {
   return shown;
 }
 
-// ---- Sound: a bubbly glug while potion flows ----
-let ctx: AudioContext | null = null;
+// ---- Sound: a bubbly glug while potion flows, on the game's one sound engine ----
 function glug(durationMs: number) {
   if (!useSettings.getState().sound || typeof window === 'undefined') return;
-  const AC = window.AudioContext || (window as any).webkitAudioContext;
-  if (!AC) return;
-  ctx ??= new AC();
-  if (ctx.state === 'suspended') void ctx.resume();
-  const a = ctx;
+  const a = gameAudio();
+  if (!a) return;
   const n = Math.round(durationMs / 70);
   for (let i = 0; i < n; i++) {
     const t = a.currentTime + (i / n) * (durationMs / 1000) + Math.random() * 0.03;
@@ -160,11 +158,21 @@ interface FlaskProps {
   winBlend: MutableRefObject<number>;
   /** Hint points at this flask: its plaque wears the hint's gold band. */
   hinted: boolean;
+  /**
+   * The hint's words name this flask: the one to pour from and the one to pour into. Hint rings one of them only,
+   * so the flask says where it stands, and the hint's words keep clear of both (HintNamed).
+   */
+  named: boolean;
+  /**
+   * A hint is up. Its words tell the flasks apart by their litres, and the plaques are the only place that says
+   * which empty flask is which: every plaque says where it is, so the hint's words keep clear of all three.
+   */
+  hintUp: boolean;
   disabled: boolean;
   onTap(): void;
 }
 
-function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, disabled, onTap }: FlaskProps) {
+function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, hintUp, disabled, onTap }: FlaskProps) {
   const high = useSettings((s) => s.quality) === 'high';
   const mover = useRef<THREE.Group>(null);
   const tilter = useRef<THREE.Group>(null);
@@ -206,7 +214,7 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, disabled
       g.position.copy(p.pos);
       tl.rotation.z = p.tilt + Math.sin(t / 60) * 0.02 * p.flow;
     } else {
-      const lift = selected ? 0.24 + Math.sin(clock.elapsedTime * 4) * 0.03 : 0;
+      const lift = selected ? PICKED - 0.03 + Math.sin(clock.elapsedTime * 4) * 0.03 : 0;
       const k = Math.min(1, dt * 10);
       g.position.x += (X[f] - g.position.x) * k;
       g.position.y += (PEDESTAL + M + lift - g.position.y) * k;
@@ -283,6 +291,15 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, disabled
           <octahedronGeometry args={[0.06, 0]} />
         </mesh>
         <Plaque f={f} shown={shown} hinted={hinted} />
+        {named && (
+          <>
+            {/* The pedestal, and the glass up to its lip (as high as it hovers when picked). */}
+            <HintNamed position={[0, PEDESTAL / 2, 0]} size={[1.2, PEDESTAL, 1.26]} />
+            <HintNamed position={[0, PEDESTAL + (M + (selected ? PICKED : 0)) / 2, 0]} size={[2 * R + 0.08, M + (selected ? PICKED : 0), 2 * R + 0.08]} />
+          </>
+        )}
+        {/* The plaque, with its bob and its shadow: a box that holds still. */}
+        {hintUp && <HintNamed position={[0, 0.2, 0.98]} rotation={[-0.45, 0, 0]} size={[1.15, 0.52, 0.02]} />}
       </group>
 
       {/* the flask: pivot is the mouth, so tipping pours from the lip */}
@@ -379,58 +396,25 @@ function PlaqueBand() {
   );
 }
 
+/**
+ * The flask's "n / 8 L" label. It is page text laid onto the scene (drei's Html), not paint on a texture: the
+ * sky's bloom washed painted letters out to under 3 to 1, and page text stays crisp and is read by VoiceOver too.
+ */
 function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number[]>; hinted: boolean }) {
   const ref = useRef<THREE.Group>(null);
-  const { canvas, tex } = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 96;
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return { canvas: c, tex: t };
-  }, []);
+  const pill = useRef<HTMLDivElement>(null);
+  const num = useRef<HTMLSpanElement>(null);
+  const cap = useRef<HTMLSpanElement>(null);
   const drawn = useRef(-1);
   const draw = (n: number) => {
-    const g = canvas.getContext('2d');
-    if (!g) return;
+    if (!pill.current || !num.current || !cap.current) return;
     const goal = n === GOAL && f !== 2;
-    g.clearRect(0, 0, 256, 96);
-    const grad = g.createLinearGradient(0, 0, 0, 96);
-    grad.addColorStop(0, goal ? '#fff3c4' : '#ffffff');
-    grad.addColorStop(1, goal ? '#ffc94a' : '#e0e7ff');
-    g.fillStyle = 'rgba(30,27,75,.28)';
-    g.beginPath();
-    g.roundRect(6, 12, 244, 80, 40);
-    g.fill();
-    g.fillStyle = grad;
-    g.beginPath();
-    g.roundRect(6, 4, 244, 80, 40);
-    g.fill();
-    g.textBaseline = 'middle';
-    g.textAlign = 'right';
-    g.fillStyle = goal ? '#7c2d12' : '#312e81';
-    g.font = '700 54px Fredoka, system-ui, sans-serif';
-    g.fillText(String(n), 112, 46);
-    g.textAlign = 'left';
-    g.globalAlpha = 0.6;
-    g.font = '600 36px Fredoka, system-ui, sans-serif';
-    g.fillText(`/ ${CAPACITY[f]} L`, 124, 48);
-    g.globalAlpha = 1;
-    tex.needsUpdate = true;
+    num.current.textContent = String(n);
+    pill.current.style.background = goal ? 'linear-gradient(#fff3c4,#ffc94a)' : 'linear-gradient(#ffffff,#e0e7ff)';
+    pill.current.style.color = goal ? '#7c2d12' : '#312e81';
+    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more.
+    cap.current.style.opacity = goal ? '1' : '0.8';
   };
-  // Fonts may load after the first draw, so draw again once they are ready.
-  useEffect(() => {
-    let alive = true;
-    document.fonts?.ready.then(() => {
-      if (!alive) return;
-      drawn.current = -1;
-    });
-    return () => {
-      alive = false;
-      tex.dispose();
-    };
-  }, [tex]);
   useFrame(({ clock }) => {
     const n = Math.round(Math.max(0, shown.current[f]));
     if (n !== drawn.current) {
@@ -442,10 +426,33 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
   return (
     <group ref={ref} position={[0, 0.22, 0.98]} rotation-x={-0.45}>
       {hinted && <PlaqueBand />}
-      <mesh renderOrder={4}>
-        <planeGeometry args={[1.15, 0.43]} />
-        <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
-      </mesh>
+      {/* 244 by 80 page pixels at this scale are 1.1 by 0.36 of the scene's units: the plaque the band is drawn round. */}
+      <Html transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+        <div
+          ref={pill}
+          style={{
+            width: 244,
+            height: 80,
+            borderRadius: 40,
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'center',
+            gap: 12,
+            paddingTop: 6,
+            boxSizing: 'border-box',
+            fontFamily: 'Fredoka, system-ui, sans-serif',
+            fontWeight: 700,
+            color: '#312e81',
+            background: 'linear-gradient(#ffffff,#e0e7ff)',
+            boxShadow: '0 8px 0 rgba(30,27,75,.28)',
+            whiteSpace: 'nowrap',
+            userSelect: 'none',
+          }}
+        >
+          <span ref={num} style={{ fontSize: 54, lineHeight: 1 }} />
+          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: 0.8 }}>/ {CAPACITY[f]} L</span>
+        </div>
+      </Html>
     </group>
   );
 }
@@ -655,6 +662,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           gags={gags}
           winBlend={winBlend}
           hinted={hintFlask === f && !busy && !over}
+          named={!!hint && !busy && !over && (f === hint.from || f === hint.to)}
+          hintUp={!!hint && !busy && !over}
           disabled={busy || over}
           onTap={() => tap(f)}
         />
