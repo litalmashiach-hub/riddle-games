@@ -7,6 +7,10 @@ on:
     inputs:
       label: { type: string, required: true }
       sim: { type: string, required: true }
+    outputs:
+      ran:
+        description: is yes once a Mac took the job
+        value: ${{ jobs.visit.outputs.ran }}
 
 permissions:
   contents: write
@@ -15,12 +19,16 @@ jobs:
   visit:
     runs-on: macos-26
     timeout-minutes: 200
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
     env:
       LABEL: ${{ inputs.label }}
       SIM: ${{ inputs.sim }}
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

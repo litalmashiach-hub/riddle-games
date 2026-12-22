@@ -52,22 +52,22 @@ jobs:
     with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
   pro-2:
     needs: [build, pro-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.pro-1.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-1.result != 'success' && needs.pro-1.result != 'skipped' && needs.pro-1.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
   pro-3:
     needs: [build, pro-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.pro-2.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-2.result != 'success' && needs.pro-2.result != 'skipped' && needs.pro-2.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
   pro-4:
     needs: [build, pro-3]
-    if: ${{ always() && needs.build.result == 'success' && needs.pro-3.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-3.result != 'success' && needs.pro-3.result != 'skipped' && needs.pro-3.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
   pro-5:
     needs: [build, pro-4]
-    if: ${{ always() && needs.build.result == 'success' && needs.pro-4.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-4.result != 'success' && needs.pro-4.result != 'skipped' && needs.pro-4.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
   se-1:
@@ -76,21 +76,21 @@ jobs:
     with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
   se-2:
     needs: [build, se-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.se-1.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.se-1.result != 'success' && needs.se-1.result != 'skipped' && needs.se-1.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
   se-3:
     needs: [build, se-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.se-2.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.se-2.result != 'success' && needs.se-2.result != 'skipped' && needs.se-2.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
   se-4:
     needs: [build, se-3]
-    if: ${{ always() && needs.build.result == 'success' && needs.se-3.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.se-3.result != 'success' && needs.se-3.result != 'skipped' && needs.se-3.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
   se-5:
     needs: [build, se-4]
-    if: ${{ always() && needs.build.result == 'success' && needs.se-4.result == 'cancelled' }}
+    if: ${{ always() && needs.build.result == 'success' && needs.se-4.result != 'success' && needs.se-4.result != 'skipped' && needs.se-4.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
     with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
