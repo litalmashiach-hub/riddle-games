@@ -1,4 +1,4 @@
-import type { RiddleRules } from '@riddle/engine';
+import { isPickOf, type RiddleRules } from '@riddle/engine';
 
 /**
  * The Twelve Coins.
@@ -216,6 +216,12 @@ export const rules: RiddleRules<State, Move> = {
     if (s.log.length < MAX_WEIGHINGS) for (const sp of splits(countsOf(s.know))) moves.push({ kind: 'weigh', ...concrete(s.know, sp) });
     for (let coin = 0; coin < COINS; coin++) for (const heavy of [true, false]) moves.push({ kind: 'accuse', coin, heavy });
     return moves;
+  },
+
+  // Any weighing with as many coins on each pan, put there in any order. Every naming of a coin is listed above.
+  isLegal(s, m) {
+    if (m.kind !== 'weigh' || s.accused || s.log.length >= MAX_WEIGHINGS || m.left.length !== m.right.length) return false;
+    return isPickOf([...m.left, ...m.right], s.know.map((_, coin) => coin), COINS);
   },
 
   apply(s, m) {

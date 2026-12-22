@@ -1,4 +1,4 @@
-import type { RiddleRules } from '@riddle/engine';
+import { isPickOf, type RiddleRules } from '@riddle/engine';
 
 export type Side = 'L' | 'R';
 export type Person = 'father' | 'mother' | 'sonA' | 'sonB' | 'daughterA' | 'daughterB' | 'guard' | 'thief';
@@ -120,6 +120,9 @@ export const rules: RiddleRules<State, Move> = {
     }
     return moves;
   },
+
+  // A pair in either order.
+  isLegal: (s, m) => isPickOf(m.riders, onBank(s, s.raft), 2) && !raftProblem(m.riders),
 
   apply(s, m) {
     const next = { ...s, raft: other(s.raft) };
