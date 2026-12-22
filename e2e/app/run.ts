@@ -726,6 +726,8 @@ async function main() {
   clearInterval(mem.timer);
   const won = results.filter((r) => r.won).length;
   log(`done: ${won} of ${results.length} levels won, ${results.filter((r) => r.wonByTaps).length} by taps alone`);
+  // TEST ONLY (task PbhDK): the run's exit status says whether every level asked for was won by taps alone.
+  if (results.length !== levels.length || results.some((r) => !r.wonByTaps)) process.exitCode = 1;
 }
 
 /** Plays the rest of the level through the debug hook, from where the taps left it. */

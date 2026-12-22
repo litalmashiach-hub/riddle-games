@@ -295,6 +295,10 @@ export async function reopenPlay(c: ReopenCtx): Promise<boolean> {
         res.state = e instanceof Failed ? `FAILED: ${e.message}` : `STOPPED: ${String(e instanceof Error ? e.message : e).slice(0, 700)}`;
         process.exitCode = 1;
         await c.shot(`reopen-L${nn(n)}-${round}-stopped`);
+        // What the page saw of the last touches: a touch that the system cut off shows as a pointercancel.
+        const events = await page.evaluate(() => ((window as any).__appEvents ?? []).slice(-60).map((e: any) => `${e.type}@${e.t}:${e.on}(${e.x},${e.y})#${e.id}`).join(' ')).catch((x: unknown) => String(x));
+        log(`REOPEN ${tag}: page events before it stopped: ${events}`);
+        log(`REOPEN ${tag}: last touches sent: ${J(taps.log.slice(-6))}`);
       } finally {
         clearTimeout(timer);
       }
