@@ -1,4 +1,5 @@
-import { makeRules, type Layout } from '@riddle/level-17-moonbeam-mirrors/rules';
+import type { RiddleRules } from '@riddle/engine';
+import { makeRules, spokenWords, type Layout, type Move, type State } from '@riddle/level-17-moonbeam-mirrors/rules';
 
 /**
  * Moonbeam Mirrors (level 17) with a fuller pond: same scene, same rules, eleven crystals and five flowers.
@@ -34,4 +35,9 @@ export const LAYOUT: Layout = {
   maxTurns: 14,
 };
 
-export const rules = makeRules(LAYOUT);
+/**
+ * The moves list's words for VoiceOver (apps/web/src/movesList.ts) are level 17's, on this pond: its map row by
+ * row, a short line after each turn, and each crystal's button. They were checked against this layout line by
+ * line (apps/web/src/movesList.level-26.test.ts); the scene and the rules for a sighted player are unchanged.
+ */
+export const rules: RiddleRules<State, Move> = { ...makeRules(LAYOUT), ...spokenWords(LAYOUT) };

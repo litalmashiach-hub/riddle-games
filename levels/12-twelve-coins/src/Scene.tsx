@@ -1,13 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, reducedMotion, seeded, sfx, useSettings, tapPadRaycast } from '@riddle/fx';
-import { Bubble, HINT_MARK, HintRing, RefusalMark, edgedBandGeometry, noHit, toon, useHintPulse, useRefusal } from '@riddle/props';
+import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import * as THREE from 'three';
 import { coinFaceTexture, vaultSfx } from './art';
 import { Balance, PIVOT_Y, SCALE_POS, panCentre, type Beam } from './Balance';
-import { COINS, MAX_WEIGHINGS, coinName, revealFake, type Know, type Move, type State, type Tilt, type Weighing } from './rules';
+import { COINS, MAX_WEIGHINGS, coinName, fakeLine, revealFake, type Know, type Move, type State, type Tilt, type Weighing } from './rules';
 import { DOOR_POS, TABLE_Y, TABLE_Z, Vault } from './Vault';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -145,7 +145,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           vaultSfx.steam();
           vaultSfx.giggle();
           setGag(2);
-          setBubble({ text: `Hehe! I was ${fake.heavy ? 'heavier' : 'lighter'}!`, pos: [SHOWCASE.x, SHOWCASE.y + 1.2, SHOWCASE.z], tone: 'red' });
+          setBubble({ text: fakeLine(state)!, pos: [SHOWCASE.x, SHOWCASE.y + 1.2, SHOWCASE.z], tone: 'red' });
         });
         at(T_CUCKOO, () => {
           sfx.boing();
@@ -216,7 +216,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     () =>
       Array.from({ length: COINS }, (_, i) => {
         const map = coinFaceTexture(coinName(i));
-        return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0, metalness: 0.75, roughness: 0.3 });
+        return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0, metalness: 0.2, roughness: 0.45 });
       }),
     [],
   );
@@ -397,12 +397,20 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </group>
       ))}
 
+      {/* A coin's place on the table still answers while the coin is on a pan: "tap again" works where the
+          player tapped the first time, as well as on the coin itself. */}
+      {canAct &&
+        !accusing &&
+        Array.from({ length: COINS }, (_, i) => i)
+          .filter((i) => left.includes(i) || right.includes(i))
+          .map((i) => <EmptySpot key={i} coin={i} onTap={() => onCoin(i)} />)}
+
       {hintRings.map(({ coin, color, square }) => {
         const p = traySlot(coin);
         return square ? (
           <HintSquare key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} color={color} />
         ) : (
-          <HintRing key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} radius={0.4} color={color} />
+          <HintRing key={`${coin}${color}`} position={[p.x, TABLE_Y + 0.012, p.z]} radius={0.4} color={color} hint />
         );
       })}
       {accusing && picked != null && (
@@ -428,8 +436,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           {canAct && (
             <Controls
               used={used}
-              left={left.length}
-              right={right.length}
+              left={left}
+              right={right}
               accusing={accusing}
               picked={picked}
               clues={clues}
@@ -780,10 +788,22 @@ function CoinRain({ trigger, count }: { trigger: number; count: number }) {
  * Pins its children to the screen (not to a point in 3D), in a DOM layer over the canvas.
  * Our own root rather than drei's <Html>: when the shell's Suspense hides and re-shows the scene,
  * <Html> recreates its root while the old one is still unmounting, which empties it.
+ *
+ * The layer carries `--bar-clear`: TOP_BAR_GAP below the top bar's lower edge, kept up to date on each drawn frame.
+ * The ledger hangs no higher (CONTROLS_CSS): the bar's panels grow with the player's text size, and at the largest,
+ * on an iPad held sideways, the level's name panel reached 9 points down over the ledger's fixed place.
  */
 function Overlay({ children }: { children: ReactNode }) {
   const gl = useThree((s) => s.gl);
   const holder = useRef<{ el: HTMLDivElement; root: Root; kill?: ReturnType<typeof setTimeout> } | null>(null);
+  const barBottom = useMemo(() => topBarReader(gl.domElement), [gl]);
+  const clearBar = () => {
+    const el = holder.current?.el;
+    if (!el) return;
+    const v = `${Math.ceil(barBottom() + TOP_BAR_GAP)}px`;
+    if (el.style.getPropertyValue('--bar-clear') !== v) el.style.setProperty('--bar-clear', v);
+  };
+  useFrame(clearBar);
   useLayoutEffect(() => {
     let h = holder.current;
     if (h?.kill) clearTimeout(h.kill);
@@ -794,6 +814,7 @@ function Overlay({ children }: { children: ReactNode }) {
     }
     const parent = gl.domElement.parentElement;
     if (parent && h.el.parentElement !== parent) parent.appendChild(h.el);
+    clearBar();
     const mine = h;
     return () => {
       mine.kill = setTimeout(() => {
@@ -840,13 +861,14 @@ function Chip({ n, tone }: { n: number; tone: 'L' | 'R' }) {
 }
 
 function Ledger({ log }: { log: Weighing[] }) {
+  // data-under-bar: the website's turn-your-phone tip steps down below the ledger (apps/web/src/tipPlace.ts).
   return (
-    <div className="tc-ledger" style={{ ...panel, position: 'absolute', pointerEvents: 'none' }}>
+    <div className="tc-ledger" data-under-bar style={{ ...panel, position: 'absolute', pointerEvents: 'none' }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#ffd27a' }}>Weighing ledger</div>
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];
         return (
-          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.45, fontSize: 13 }}>
+          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.72, fontSize: 13 }}>
             <span style={{ width: 9, height: 9, borderRadius: 99, flexShrink: 0, background: w ? '#4a3a34' : '#ffb84a', boxShadow: w ? 'none' : '0 0 8px #ffae2b' }} />
             {w ? (
               <>
@@ -896,8 +918,8 @@ const btn = (tone: 'gold' | 'plain' | 'red' | 'blue', disabled = false): CSSProp
 
 interface ControlsProps {
   used: number;
-  left: number;
-  right: number;
+  left: number[];
+  right: number[];
   accusing: boolean;
   picked: number | null;
   clues: boolean;
@@ -923,7 +945,7 @@ interface ControlsProps {
  * rounds each pad to whole points, so one point is spare). Side by side on an upright phone, the rows are 11 apart.
  */
 const CONTROLS_CSS = `
-.tc-ledger{left:12px;top:84px;padding:10px 12px;width:min(250px,calc(100vw - 24px))}
+.tc-ledger{left:12px;top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
 .tc-row{gap:6px;margin-top:7px}
 .tc-chips{display:flex;flex-wrap:wrap;gap:2px;max-width:92px}
 .tc-chip{width:20px;height:20px;font-size:11px}
@@ -931,6 +953,7 @@ const CONTROLS_CSS = `
 .tc-buttons{display:flex;flex-wrap:wrap;gap:11px 8px;justify-content:center}
 .tc-buttons button{position:relative}
 .tc-buttons button::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}
+.tc-short{display:none}
 @media (min-width:760px){
   .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
@@ -938,7 +961,7 @@ const CONTROLS_CSS = `
   .tc-buttons .tc-small{margin-top:3px}
 }
 @media (max-height:500px){
-  .tc-ledger{top:60px;left:max(12px,env(safe-area-inset-left));padding:8px;width:196px}
+  .tc-ledger{top:max(60px,var(--bar-clear,0px));left:max(12px,env(safe-area-inset-left));padding:8px;width:196px}
   .tc-row{gap:4px;margin-top:5px}
   .tc-chips{max-width:70px}
   .tc-chip{width:16px;height:16px;font-size:10px}
@@ -948,14 +971,74 @@ const CONTROLS_CSS = `
 }
 @media (max-height:500px) and (max-width:759px){
   .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:60px;width:172px;padding:0}
+  .tc-long{display:none}
+  .tc-short{display:inline}
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
 }`;
 
+/**
+ * A status line with a shorter form for the narrow column of a small phone held sideways (667 by 375). There the
+ * pans line already names every coin on each pan, and the long form took two more lines, which pushed "Clues"
+ * down under the shell's Hint button. Only one of the two is shown, and only that one is read out.
+ */
+const withShort = (long: ReactNode, short: ReactNode) => (
+  <>
+    <span className="tc-long">{long}</span>
+    <span className="tc-short">{short}</span>
+  </>
+);
+
+/**
+ * What "Clues on" shows, in words: the arrow over a coin that can only be heavier (orange, up) or only lighter (blue,
+ * down), drawn as the Heavier and Lighter buttons draw them, and the coins the weighings have proven real, faded.
+ * Shown under the pans line once a weighing has left marks. A screen reader hears the same after each weighing
+ * (rules.describeState), so the arrows are not read out.
+ */
+const CLUES_KEY = (
+  <>
+    Clues: <span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> can only be heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded coins are real.
+  </>
+);
+
+/** The same, for the narrow column of a small phone held sideways. */
+const CLUES_SHORT = (
+  <>
+    Clues: <span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> only heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded: real.
+  </>
+);
+
+/** "1, 2, 5" in the order of the numbers, or "none". */
+const panList = (coins: number[]) => (coins.length ? [...coins].sort((a, b) => a - b).map(coinName).join(', ') : 'none');
+
+/**
+ * The empty place on the table of a coin that is on a pan. It answers a tap as the coin does (left pan,
+ * then right pan, then back), and a faint ring shows that it is there.
+ */
+function EmptySpot({ coin, onTap }: { coin: number; onTap(): void }) {
+  const p = traySlot(coin);
+  return (
+    <group position={[p.x, TABLE_Y + 0.014, p.z]}>
+      <Clickable onClick={onTap} hoverScale={1.08}>
+        <mesh rotation-x={-Math.PI / 2} raycast={noHit}>
+          <ringGeometry args={[COIN_R * 0.86, COIN_R, 36]} />
+          <meshBasicMaterial color="#ffe6b0" transparent opacity={0.35} depthWrite={false} />
+        </mesh>
+        <mesh visible={false} raycast={coinPad} position-y={0.12}>
+          <cylinderGeometry args={[0.4, 0.4, 0.34, 10]} />
+        </mesh>
+      </Clickable>
+    </group>
+  );
+}
+
 function Controls(p: ControlsProps) {
   const left = MAX_WEIGHINGS - p.used;
-  let message: string;
+  const nL = p.left.length;
+  const nR = p.right.length;
+  let pans: string | null = null;
+  let message: ReactNode;
   let buttons: ReactNode;
   if (p.accusing) {
     message = p.picked == null ? 'Tap the coin you think is fake.' : `Coin ${coinName(p.picked)} is the fake, and it is…`;
@@ -974,14 +1057,19 @@ function Controls(p: ControlsProps) {
     message =
       left === 0
         ? 'The balance is spent. Name the fake!'
-        : p.left + p.right === 0
-          ? 'Tap coins to load the pans.'
-          : p.left !== p.right
-            ? `Left ${p.left} · Right ${p.right}: the pans need the same number.`
-            : `Left ${p.left} · Right ${p.right}: ready to weigh.`;
+        : nL + nR === 0
+          ? p.clues && p.used > 0
+            ? // The marks the weighings leave on the coins, said where "Clues on" is, once there are marks to see.
+              withShort(<>Tap coins to load the pans. {CLUES_KEY}</>, CLUES_SHORT)
+            : 'Tap coins to load the pans.'
+          : nL !== nR
+            ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
+            : withShort(`${nL} against ${nR}: ready to weigh.`, 'Ready to weigh.');
+    // Which coins lie on each pan: on the pans they lie flat in a pile, and their numbers can't be read there.
+    if (left > 0 && nL + nR > 0) pans = `Left: ${panList(p.left)} · Right: ${panList(p.right)}`;
     buttons = (
       <>
-        {p.left + p.right > 0 && (
+        {nL + nR > 0 && (
           <button style={btn('plain')} onClick={p.onClear}>Clear</button>
         )}
         {left > 0 && (
@@ -999,6 +1087,11 @@ function Controls(p: ControlsProps) {
   return (
     <div className="tc-controls">
       <div style={{ ...panel, padding: '8px 10px', maxWidth: 560 }}>
+        {pans && (
+          <div className="tc-pans" style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, marginBottom: 2, color: '#fff3d6' }}>
+            {pans}
+          </div>
+        )}
         <div style={{ textAlign: 'center', fontSize: 13, marginBottom: 6, color: '#ffe6b0' }}>{message}</div>
         <div className="tc-buttons">{buttons}</div>
       </div>
