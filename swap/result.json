@@ -251,6 +251,72 @@
      "Level 35: Lantern Lock, locked"
     ]
    }
+  },
+  "3 new, later visit": {
+   "page": "new",
+   "stars": {
+    "1": 3,
+    "2": 3
+   },
+   "settings": {
+    "quality": "low",
+    "sound": false
+   },
+   "level": null,
+   "worker": {
+    "caches": [
+     "new"
+    ],
+    "controlled": true,
+    "active": "activated",
+    "waiting": false
+   },
+   "served": [
+    "304 index.html",
+    "304 sw.js"
+   ],
+   "errors": [],
+   "map": {
+    "total": "6 of 105 stars",
+    "sound": "false",
+    "cards": [
+     "Level 1: Wolf and Two Sheep, 3 of 3 stars",
+     "Level 2: Wolf, Goat and Cabbage, 3 of 3 stars",
+     "Level 3: Two Jugs, not solved yet",
+     "Level 4: Tower of Hanoi, locked",
+     "Level 5: Bridge and Torch, locked",
+     "Level 6: Explorers and Guardians, locked",
+     "Level 7: Three Jealous Couples, locked",
+     "Level 8: Three Jugs, locked",
+     "Level 9: Bridge of Five, locked",
+     "Level 10: Four-Pillar Tower, locked",
+     "Level 11: Family Crossing, locked",
+     "Level 12: The Twelve Coins, locked",
+     "Level 13: Leapfrog Lagoon, locked",
+     "Level 14: Firefly Lanterns, locked",
+     "Level 15: Slippery Pond, locked",
+     "Level 16: Firefly Jars, locked",
+     "Level 17: Moonbeam Mirrors, locked",
+     "Level 18: Log Jam, locked",
+     "Level 19: Picture Tiles, locked",
+     "Level 20: Berry Bridges, locked",
+     "Level 21: Cricket Swap, locked",
+     "Level 22: Pancake Stack, locked",
+     "Level 23: Frog Parade, locked",
+     "Level 24: Frosty Maze, locked",
+     "Level 25: Firefly Rainbow, locked",
+     "Level 26: Moonbeam Maze, locked",
+     "Level 27: Timber Tangle, locked",
+     "Level 28: Family Portrait, locked",
+     "Level 29: Cricket Crossing, locked",
+     "Level 30: Moonlit Tower, locked",
+     "Level 31: The Last Acorn, locked",
+     "Level 32: Pumpkin Shuffle, locked",
+     "Level 33: Five Watchful Owls, locked",
+     "Level 34: Bunny Hop, locked",
+     "Level 35: Lantern Lock, locked"
+    ]
+   }
   }
  },
  "checks": [
@@ -303,6 +369,21 @@
    "what": "settings page: Sound and HD graphics off as left",
    "ok": true,
    "saw": "{\"Sound\":\"false\",\"Music\":\"true\",\"HD graphics\":\"false\"}"
+  },
+  {
+   "what": "a later visit is the launch version, its files from the offline copy, stars kept",
+   "ok": true,
+   "saw": "{\"page\":\"new\",\"worker\":{\"caches\":[\"new\"],\"controlled\":true,\"active\":\"activated\",\"waiting\":false},\"stars\":{\"1\":3,\"2\":3},\"fromTheServer\":[\"304 index.html\",\"304 sw.js\"]}"
+  },
+  {
+   "what": "3 a later visit, then one with no network ran to its end",
+   "ok": false,
+   "saw": "Error: timed out waiting for ()=>document.readyState!==\"loading\"&&!!document.body (last error: Error: webdriver POST /session/*/execute/sync: javascript error: EvalError: call to eval() blocked by CSP)\n    at FakePage.waitForFunction (/home/runner/work/riddle-games/riddle-games/e2e/firefox/fake-page.ts:142:35)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async helpers (/home/runner/work/riddle-games/riddle-games/e2e/firefox/run.ts:67:5)\n    at async <anonymous> (/home/runner/work/riddle-games/riddle-games/e2e/firefox/run.ts:321:7)\n    at async part (/home/runner/work/riddle-games/riddle-games/e2e/firefox/run.ts:220:11)\n    at async main (/home/runner/work/riddle-games/riddle-games/e2e/firefox/run.ts:307:5)"
+  },
+  {
+   "what": "level 3 won on the new website by the mouse, star saved",
+   "ok": true,
+   "saw": "{\"version\":\"new\",\"page\":\"new\",\"level\":3,\"id\":\"two-jugs\",\"from\":0,\"byMouse\":6,\"of\":6,\"clicks\":12,\"fault\":null,\"savedStars\":3,\"seconds\":40,\"errors\":[\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\",\"console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')\"]}"
   }
  ],
  "levels": [
@@ -341,6 +422,33 @@
     "console: warn console: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.",
     "console: warn console: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
    ]
+  },
+  {
+   "version": "new",
+   "page": "new",
+   "level": 3,
+   "id": "two-jugs",
+   "from": 0,
+   "byMouse": 6,
+   "of": 6,
+   "clicks": 12,
+   "fault": null,
+   "savedStars": 3,
+   "seconds": 40,
+   "errors": [
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+    "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')"
+   ]
   }
  ],
  "speed": {},
@@ -354,6 +462,68 @@
    "console: warn console: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
    "console: warn console: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.",
    "console: warn console: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+  ],
+  "L3 on new": [
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')",
+   "console: error javascript: Content-Security-Policy: The page’s settings blocked a JavaScript eval (script-src) from being executed because it violates the following directive: “default-src chrome:” (Missing 'unsafe-eval')"
   ]
  }
 }
