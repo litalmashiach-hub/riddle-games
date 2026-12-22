@@ -45,40 +45,52 @@ jobs:
           name: sites
           path: sites.tgz
 
-  safari:
-    needs: build
-    runs-on: macos-26
-    timeout-minutes: 200
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { label: iphone-17-pro, sim: iPhone 17 Pro }
-          - { label: iphone-se, sim: iPhone SE (3rd generation) }
-    env:
-      LABEL: ${{ matrix.label }}
-      SIM: ${{ matrix.sim }}
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: sites
-      - name: Visit in Mobile Safari
-        timeout-minutes: 185
-        run: e2e/safari/job.sh
-      - name: What happened
-        if: always()
-        run: cut -c1-1500 "out/$LABEL/run-log.txt" || true
-      - name: Keep the results on the results branch
-        if: always()
-        run: |
-          pkill -f checkpoint-loop || true
-          sleep 5
-          e2e/app/publish-out.sh "out/$LABEL" "$LABEL" "results of run $GITHUB_RUN_ID" final
+  # GitHub drops a job that has waited 15 minutes for a Mac: then the next one asks again, up to five times for each phone.
+  pro-1:
+    needs: [build]
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-2:
+    needs: [build, pro-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-1.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-3:
+    needs: [build, pro-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-2.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-4:
+    needs: [build, pro-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-3.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-5:
+    needs: [build, pro-4]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-4.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  se-1:
+    needs: [build]
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-2:
+    needs: [build, se-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-1.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-3:
+    needs: [build, se-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-2.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-4:
+    needs: [build, se-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-3.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-5:
+    needs: [build, se-4]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-4.result == 'cancelled' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-JbzYM.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }

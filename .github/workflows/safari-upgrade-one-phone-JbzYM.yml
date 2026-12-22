@@ -1,0 +1,45 @@
+name: Safari upgrade check, one phone (test only, JbzYM)
+
+# TEST ONLY, never for merging. Called by safari-upgrade-JbzYM.yml.
+
+on:
+  workflow_call:
+    inputs:
+      label: { type: string, required: true }
+      sim: { type: string, required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  visit:
+    runs-on: macos-26
+    timeout-minutes: 200
+    env:
+      LABEL: ${{ inputs.label }}
+      SIM: ${{ inputs.sim }}
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Visit in Mobile Safari
+        timeout-minutes: 185
+        run: e2e/safari/job.sh
+      - name: What happened
+        if: always()
+        run: cut -c1-1500 "out/$LABEL/run-log.txt" || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/$LABEL" "$LABEL" "results of run $GITHUB_RUN_ID" final
