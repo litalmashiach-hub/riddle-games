@@ -138,6 +138,11 @@ export class AppiumBackend implements Backend {
         this.log(`tapChain: the chain was refused (${String(e).slice(0, 300)}); from now on one touch call after another`);
       }
     }
+    if (points.length === 3 && points[1].x === points[2].x && points[1].y === points[2].y) {
+      await this.tap(points[0].x, points[0].y);
+      await this.doubleTap(points[1].x, points[1].y);
+      return "a touch, then XCTest's own double tap";
+    }
     for (const [i, p] of points.entries()) {
       if (i > 0) await sleep(gaps[i - 1]);
       await this.tap(p.x, p.y);
@@ -154,8 +159,11 @@ export class AppiumBackend implements Backend {
     const HOLD = 60;
     const seqs = points.map((p, i) => {
       const d = this.device(p);
-      const acts: any[] = [{ type: 'pointerMove', duration: 0, x: Math.round(d.x), y: Math.round(d.y) }];
+      // The waits come before the finger is placed: the driver puts a finger down at its first move, so with the move
+      // first, finger 2 came down at once (seen on 22 December: both at the same moment, then finger 2 again).
+      const acts: any[] = [];
       for (let k = 0; k < i; k++) acts.push({ type: 'pause', duration: 0 }, { type: 'pause', duration: HOLD }, { type: 'pause', duration: 0 }, { type: 'pause', duration: gaps[k] });
+      acts.push({ type: 'pointerMove', duration: 0, x: Math.round(d.x), y: Math.round(d.y) });
       acts.push({ type: 'pointerDown', button: 0 }, { type: 'pause', duration: HOLD }, { type: 'pointerUp', button: 0 });
       return { type: 'pointer', id: `finger${i + 1}`, parameters: { pointerType: 'touch' }, actions: acts };
     });
@@ -317,7 +325,10 @@ export class ChromiumBackend implements Backend {
     if (!r.ok) throw new Error(`in the page: ${r.e}`);
     return r.v as T;
   }
+  private taps = 0;
   async tap(x: number, y: number) {
+    // Local try of the run itself: DROP_TAP=n leaves out the n-th touch, as if the simulator had lost it.
+    if (++this.taps === Number(process.env.DROP_TAP)) return;
     await this.page.touchscreen.tap(x, y);
   }
   async tapChain(points: Point[], gaps: number[]): Promise<string> {

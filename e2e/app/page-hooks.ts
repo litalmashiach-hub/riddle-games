@@ -102,6 +102,21 @@ export const PAGE_HOOKS = () => {
     setTimeout(() => { rec.stopped = e.defaultPrevented; }, 0);
   }, true);
 
+  // TEST ONLY (PbhDK): what lay under each finger at the moment the page got the touch and the click: the page element,
+  // the things of the scene that listen there (first the one the game's own picking would report), and whether a move ran.
+  const under: any[] = [];
+  w.__appUnder = under;
+  for (const type of ['pointerdown', 'click'])
+    window.addEventListener(type, (e: any) => {
+      try {
+        const s = w.__riddle?.getState();
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const hit = onCanvas(e) ? w.__taps?.firstHit(e.clientX, e.clientY) : undefined;
+        under.push({ type, id: e.pointerId, t: Date.now(), x: Math.round(e.clientX * 10) / 10, y: Math.round(e.clientY * 10) / 10, on: el ? el.tagName + ' ' + String((el as HTMLElement).className ?? '').slice(0, 40) : 'nothing', hit: hit ? { uuid: hit.uuid, world: hit.world.map((n: number) => Math.round(n * 100) / 100) } : hit, moves: s?.moves.length, busy: !!s?.busy });
+        if (under.length > 200) under.splice(0, 100);
+      } catch (x) { under.push({ type, t: Date.now(), error: String(x) }); }
+    }, true);
+
   // Look-ups for the run's stand-in of Playwright's locators: by role and name, by text, by CSS.
   const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
   const visible = (el: Element) => {

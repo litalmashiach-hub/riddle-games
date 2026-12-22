@@ -21,6 +21,8 @@ import { ipadExtras } from './ipad-extras';
 import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
+import { quickPlay } from './quick-play';
+import { whyNothing } from './why-nothing';
 import { levelRules } from '../loss-paths';
 
 void READ_SCENE;
@@ -282,15 +284,7 @@ async function main() {
     await waitMap();
   };
 
-  if (args['reopen-play']) {
-    // TEST ONLY (task PbhDK): the app closed and opened again in the middle of seven levels (reopen-play.ts), before anything else.
-    const only = typeof args['reopen-levels'] === 'string' ? String(args['reopen-levels']).split('+').map(Number) : REOPEN_LEVELS;
-    const rounds = String(args['reopen-play']) === 'true' ? ['sample', 'random'] : String(args['reopen-play']).split('+');
-    await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
-  }
-
-  // After the reopen play the last level's win card is up: level 1 must then be opened from the map, not by "Next level".
-  let onWinCardOf = args['reopen-play'] ? -1 : 0;
+  let onWinCardOf = 0;
   /** The number of the level played just before, for a levels list that jumps. */
   let lastPlayed = 0;
   /** True when the map is showing because the run went back to it by a touch on "Back to levels". */
@@ -543,6 +537,7 @@ async function main() {
             log(`L${nn(level.number)}: tap fault at step ${fault.step} (${fault.kind}, ${known ? 'known' : 'NEW'}): ${fault.detail}`);
             log(`L${nn(level.number)}: page events before the fault: ${JSON.stringify(await page.evaluate(() => (window as any).__appEvents?.slice(-40) ?? null).catch((x: unknown) => String(x)))}`);
             r.shots.push(await shot(`L${nn(level.number)}-fault-step-${fault.step}`));
+            (r as any).why = await whyNothing({ page, backend, log, shot }, taps, `L${nn(level.number)}`);
             await finishByHook(page, level);
             r.finishedByHook = true;
           }
@@ -687,9 +682,24 @@ async function main() {
           ? 'won'
           : `not won${r.error ? `: ${r.error.slice(0, 200)}` : ''}`;
     log(`L${nn(level.number)} ${level.id}: ${r.state}; stars ${r.stars} (saved ${r.savedStars}); open ${r.seconds.open}s, play ${r.seconds.play}s, total ${r.seconds.total}s; page errors ${r.pageErrors.length}, console errors ${r.consoleErrors.length}; frames per second ${(r as any).fps ?? '?'}`);
+    // TEST ONLY (PbhDK): a level not won by taps is played three times more at the end. The first try still counts for the exit status.
+    const again = results.filter((x) => x.level === level.number).length;
+    if (again) log(`L${nn(level.number)}: replay ${again} of 3 after the first try failed: ${r.state}`);
+    else if (!r.wonByTaps && args.replays) levels.push(level, level, level);
     results.push(r);
-    writeFileSync(join(out, `level-${nn(level.number)}-${level.id}.json`), JSON.stringify(r, null, 1));
+    writeFileSync(join(out, `level-${nn(level.number)}-${level.id}${again ? `-replay-${again}` : ''}.json`), JSON.stringify(r, null, 1));
     writeFileSync(join(out, 'results.json'), JSON.stringify(results.map(({ log: _l, ...rest }) => rest), null, 1));
+  }
+
+  // TEST ONLY (task PbhDK): quick second taps in levels 31 and 32, with a close and reopen (quick-play.ts), after the levels.
+  if (args['quick-play']) {
+    await quickPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: String(args['quick-play']).split('+').map(Number), rounds: [] });
+  }
+  if (args['reopen-play']) {
+    // TEST ONLY (task PbhDK): the app closed and opened again in the middle of seven levels (reopen-play.ts), after the levels.
+    const only = typeof args['reopen-levels'] === 'string' ? String(args['reopen-levels']).split('+').map(Number) : REOPEN_LEVELS;
+    const rounds = String(args['reopen-play']) === 'true' ? ['sample', 'random'] : String(args['reopen-play']).split('+');
+    await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
   }
 
   if (args['ipad-extras']) {

@@ -1,15 +1,14 @@
-name: QA app play of the launch fix e197cda (test only)
+name: QA app play (test only, PbhDK)
 
-# TEST ONLY, never for merging. The game's commit e197cda (#378, on the launch head 1f5591b) with test tools only on top
-# (e2e/app, the read-only test hooks for the app build), built unsigned as the iOS app for the simulator on a hosted
-# Mac, then played by real touches (Appium with XCUITest). One play job for each entry of e2e/app/final-plan.json:
-# the app closed and opened again in the middle of seven levels (e2e/app/reopen-play.ts), or every level played to a
-# win. A play's job is green only if its own exit status is 0. Results go to the branch
-# test/app-play-e197cda-PbhDK-out, one folder for each job. No signing, no secrets.
+# TEST ONLY, never for merging. The game's commit named in the branch, with test tools only on top (e2e/app, the
+# read-only test hooks for the app build), built unsigned as the iOS app for the simulator on a hosted Mac, then played
+# by real touches (Appium with XCUITest). One play job for each entry of e2e/app/final-plan.json: seven levels closed
+# and opened again mid-puzzle (e2e/app/reopen-play.ts), and every level played to a win. A play's job is green only if
+# its own exit status is 0. Results go to the branch <this branch>-out, one folder for each job. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/app-play-e197cda-PbhDK', 'test/app-play-1f5591b-PbhDK']
+    branches: ['test/app-play-*-PbhDK']
 
 permissions:
   contents: write
@@ -19,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OUT_BRANCH: test/app-play-e197cda-PbhDK-out
+  OUT_BRANCH: ${{ github.ref_name }}-out
 
 jobs:
   plan:
@@ -109,9 +108,10 @@ jobs:
         if: always()
         run: e2e/app/ipad-job.sh publish
 
+  # After play-a, whatever became of it: GitHub drops a job that has waited 15 minutes for a Mac, so at most two ask at once.
   play-b:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.b != '' }}
+    needs: [plan, build, play-a]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.b != '' }}
     runs-on: macos-26
     timeout-minutes: 300
     env:
@@ -171,9 +171,10 @@ jobs:
         if: always()
         run: e2e/app/ipad-job.sh publish
 
+  # After play-c, whatever became of it: GitHub drops a job that has waited 15 minutes for a Mac, so at most two ask at once.
   play-d:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.d != '' }}
+    needs: [plan, build, play-c]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.d != '' }}
     runs-on: macos-26
     timeout-minutes: 300
     env:

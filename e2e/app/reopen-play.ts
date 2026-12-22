@@ -20,10 +20,11 @@ import { PLAYERS } from '../taps/players';
 import type { Taps } from '../taps/harness';
 import { solve } from '../../packages/engine/src/solver';
 import { sleep, type Backend, type FakePage } from './fake-page';
+import { whyNothing } from './why-nothing';
 
 const J = JSON.stringify;
 /** The same text for the same content, whatever the order of an object's keys (a run brought back lists them in another order). */
-const same = (v: unknown): string => J(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+export const same = (v: unknown): string => J(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
 function seeded(seed: number): () => number {
   let a = seed;
@@ -121,6 +122,7 @@ export interface ReopenCtx {
 }
 
 class Failed extends Error {}
+
 
 export async function reopenPlay(c: ReopenCtx): Promise<boolean> {
   const { page, backend, log } = c;
@@ -318,6 +320,7 @@ export async function reopenPlay(c: ReopenCtx): Promise<boolean> {
         process.exitCode = 1;
         await c.shot(`reopen-L${nn(n)}-${round}-stopped`);
         // What the page saw of the last touches: a touch that the system cut off shows as a pointercancel.
+        await whyNothing(c, taps, `REOPEN ${tag}`);
         const events = await page.evaluate(() => ((window as any).__appEvents ?? []).slice(-60).map((e: any) => `${e.type}@${e.t}:${e.on}(${e.x},${e.y})#${e.id}`).join(' ')).catch((x: unknown) => String(x));
         log(`REOPEN ${tag}: page events before it stopped: ${events}`);
         log(`REOPEN ${tag}: last touches sent: ${J(taps.log.slice(-6))}`);
