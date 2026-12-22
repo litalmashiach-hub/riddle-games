@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, sfx, tapPadRaycast, usePhases } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, sfx, tapPadRaycast, useHeldTap, usePhases } from '@riddle/fx';
 import { HintRing, toon } from '@riddle/props';
 import { useEffect, useRef, useState } from 'react';
 import { Glide, Hollow, Nutkin, type NutkinMood } from './hollow';
@@ -118,6 +118,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   }, [fail]);
 
   const locked = busy || over;
+  // Takes the acorn and every one to its right. Through useHeldTap, so that a tap held during a move is read against
+  // the rows as they are when the tap is taken: an earlier turn may have taken the acorn, and its tap target, gone
+  // too, only knows the old rows.
+  const take = useHeldTap((row: number, i: number) => {
+    if (i < state.rows[row]) play({ row, take: state.rows[row] - i });
+  }, locked);
   const hinted = hint && !locked ? hint : null;
   const mood: NutkinMood = fail ? 'cheeky' : won ? 'happy' : 'idle';
 
@@ -146,7 +152,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {state.rows.map((n, row) =>
         Array.from({ length: n }, (_, i) => (
           <group key={`${row}-${i}`} position={acornPos(row, i)}>
-            <Clickable onClick={() => !locked && play({ row, take: n - i })} disabled={locked} hoverScale={1}>
+            <Clickable onClick={() => take(row, i)} disabled={locked} hoverScale={1}>
               <mesh visible={false} scale={[1, 1.15, 1]}>
                 <sphereGeometry args={[ACORN_R * 1.1, 10, 8]} />
               </mesh>

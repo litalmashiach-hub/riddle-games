@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, sfx, tapPadRaycast, usePhases } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, sfx, tapPadRaycast, useHeldTap, usePhases } from '@riddle/fx';
 import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
 import { Glide, Hollow, Nutkin, type NutkinMood } from '@riddle/level-31-last-acorn/hollow';
 import { useEffect, useRef, useState } from 'react';
@@ -113,8 +113,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   const [shake, setShake] = useState(0);
   const locked = busy || over;
   // A tap picks the thing and its right-hand neighbour; with nobody on its right, its left-hand neighbour.
-  const tap = (slot: number) => {
-    if (locked) return;
+  // Through useHeldTap, so that a tap held during a move is read against the row as it is when the tap is taken:
+  // an earlier held tap may have carried the thing away, and its tap target, gone too, only knows the old row.
+  const tap = useHeldTap((slot: number) => {
+    if (state.row[slot] === null) return;
     const right = slot + 1 < SLOTS && state.row[slot + 1] !== null;
     const left = slot > 0 && state.row[slot - 1] !== null;
     if (right) play({ at: slot });
@@ -124,7 +126,7 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
       setShake((n) => n + 1);
       nope.refuse([slotX(slot), BENCH_TOP + 1.0, 0], 'No neighbour to go with');
     }
-  };
+  }, locked);
 
   const hinted = hint && !locked ? hint : null;
   const gap = gapAt(state.row);
