@@ -29,7 +29,7 @@ export interface PrivacyPolicy {
  * flag; the sound, music and graphics choices; and the moves, undone moves and hint count of a level left
  * unfinished, which levelSave.ts clears on a win, a loss, a restart and on leaving the level); Reset progress
  * clears the stars and the pointer flag, and keeps the three choices (App.tsx). With ASK_FOR_RATING on (appInfo.ts),
- * the app also keeps two dates in the stars' entry, for the App Store rating request (rating.ts); Reset progress
+ * the app also keeps two dates in the stars' entry, the second with the count of riddles solved by then, for the App Store rating request (rating.ts); Reset progress
  * clears them with the stars, and the first point and the Apple section say so. With it off, neither does. It is reached only from the About
  * screen, and opening that screen has already cleared the unfinished level. The Contact page's one link opens the
  * player's own email app (AboutStorePages.tsx). A fourth entry in STORED_KEYS needs a fourth point here and in
@@ -64,7 +64,7 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
           {
             points: [
               info.asksForRating
-                ? 'the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating;'
+                ? 'the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating, with how many riddles you had solved by then;'
                 : 'the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;',
               'your choices for graphics quality, sound and music;',
               'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that it opens as you left it; the game erases them when you solve the riddle, restart it or leave it for another screen.',

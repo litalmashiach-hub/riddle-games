@@ -96,7 +96,7 @@ describe('the privacy policy text', () => {
     const apple = (info: AppInfo) => privacyPolicy(info).sections.find((s) => s.heading === 'Apple')!.blocks;
     const asks = { ...READY, asksForRating: true };
     expect(points(asks)).toHaveLength(STORED_KEYS.length);
-    expect(points(asks)[0]).toBe('the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating;');
+    expect(points(asks)[0]).toBe('the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating, with how many riddles you had solved by then;');
     expect(points(asks).slice(1)).toEqual(points(READY).slice(1));
     expect(apple(asks)).toHaveLength(2);
     expect(apple(asks)[1]).toMatch(/^After you have solved a few riddles, the game may ask your device to show Apple's own request for an App Store rating\..*the game itself sends nothing\.$/);
