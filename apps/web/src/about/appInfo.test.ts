@@ -87,7 +87,7 @@ describe('the privacy policy text', () => {
     expect(list.points).toEqual([
       'the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;',
       'your choices for graphics quality, sound and music;',
-      'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that it opens as you left it; the game erases them when you solve the riddle, restart it or leave it for another screen.',
+      'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that you can go on from there; the game erases them when you solve or lose the riddle or restart it, and usually when you leave it for another screen.',
     ]);
   });
 
@@ -96,7 +96,7 @@ describe('the privacy policy text', () => {
     const apple = (info: AppInfo) => privacyPolicy(info).sections.find((s) => s.heading === 'Apple')!.blocks;
     const asks = { ...READY, asksForRating: true };
     expect(points(asks)).toHaveLength(STORED_KEYS.length);
-    expect(points(asks)[0]).toBe('the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating;');
+    expect(points(asks)[0]).toBe('the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating, with how many riddles you had solved by then;');
     expect(points(asks).slice(1)).toEqual(points(READY).slice(1));
     expect(apple(asks)).toHaveLength(2);
     expect(apple(asks)[1]).toMatch(/^After you have solved a few riddles, the game may ask your device to show Apple's own request for an App Store rating\..*the game itself sends nothing\.$/);

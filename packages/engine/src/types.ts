@@ -15,8 +15,18 @@ export type RiddleStatus =
  */
 export interface RiddleRules<S, M> {
   initialState: S;
-  /** Every move the player is allowed to make from this state. */
+  /**
+   * The moves the player is allowed to make from this state: what the solver, the hints and the moves list choose
+   * from. Of moves that are alike it may list just one, and it may leave out one that gets nowhere: see `isLegal`.
+   */
   legalMoves(state: S): M[];
+  /**
+   * Must be there where the scene can send a move that `legalMoves` doesn't list as it is sent: a pair tapped in the
+   * other order, another of three like explorers, any weighing. True if the player may make this move from this state.
+   * A run left unfinished is brought back by it (allowed.ts): a move it turns down loses the whole run. It is asked
+   * only about moves that `legalMoves` doesn't list. The move may come from a damaged save, so check all of it.
+   */
+  isLegal?(state: S, move: M): boolean;
   /** Returns the next state. Must not mutate `state`. */
   apply(state: S, move: M): S;
   /** Won, lost (with a short, player-facing reason) or still playing. */

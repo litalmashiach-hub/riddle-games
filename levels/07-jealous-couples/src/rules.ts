@@ -1,4 +1,4 @@
-import type { RiddleRules } from '@riddle/engine';
+import { isPickOf, type RiddleRules } from '@riddle/engine';
 
 export type Side = 'L' | 'R';
 /** Three couples of sky birds. Each couple has a gent (top hat) and a lady (flower bow). */
@@ -77,6 +77,9 @@ export const rules: RiddleRules<State, Move> = {
     }
     return moves;
   },
+
+  // A pair in either order.
+  isLegal: (s, m) => isPickOf(m.riders, onIsland(s, s.balloon), 2),
 
   apply(s, m) {
     const at = { ...s.at };
