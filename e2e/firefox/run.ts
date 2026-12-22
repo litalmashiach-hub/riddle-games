@@ -55,7 +55,7 @@ class MouseTaps extends Taps {
 }
 
 async function main() {
-  const web = await site({ old: resolve(args.old), new: resolve(args.new) }, PORT);
+  let web = await site({ old: resolve(args.old), new: resolve(args.new) }, PORT);
   const profile = resolve(args.profile);
   const pc: Desktop = args.browser === 'firefox'
     ? new Firefox({ profile, out, geckodriver: args.geckodriver, binary: args.binary || undefined, log, width: 1440, height: 900 })
@@ -398,6 +398,54 @@ async function main() {
         const s = await note(`5 visit ${i} within ten minutes`, { map: await mapNow() });
         check(`visit ${i} within ten minutes opens whole, every star there`, (s.page === 'old' || s.page === 'new') && Object.keys(s.stars).length === 5, [s.page, s.map.total, s.worker.caches]);
       }
+    });
+  } else if (args.part.startsWith('offline-')) {
+    // The same tries on each version: which ways of coming back work when the website can't be reached?
+    const v = args.part.slice(8) as Version;
+    web.version = v;
+    const xdo = (...a: string[]) => new Promise<string>((d) => execFile('xdotool', a, { timeout: 20_000 }, (e, o) => d(e ? `failed: ${String(e).slice(0, 200)}` : o.trim())));
+    const look = async (how: string, name: string) => {
+      let r: any = null;
+      for (const end = Date.now() + 25_000; Date.now() < end; await sleep(700)) {
+        r = await js<any>(`() => ({ href: location.href, first: (document.querySelector('script[type="module"][src*="index-"]') || { getAttribute: () => 'none' }).getAttribute('src').split('/').pop(), cards: document.querySelectorAll('button[aria-label^="Level "]').length, opened: Math.round(performance.timeOrigin), via: (performance.getEntriesByType('navigation')[0] || {}).type, worker: ((performance.getEntriesByType('navigation')[0] || {}).workerStart || 0) > 0, controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller) })`).catch((e) => ({ errorPage: String(e).slice(0, 160) }));
+        if (r.cards > 0) break;
+      }
+      const ok = r.cards > 0 && SCRIPT[r.first] === v;
+      check(`${v}, ${how}: the map shows`, ok, { ...r, served: web.log.splice(0).slice(0, 4) });
+      await shot(name);
+      if (!ok) await screen(`${name}-screen`);
+    };
+    const fresh = async () => { await pc.open(web.url).catch((e) => log(`open: ${String(e).slice(0, 260)}`)); };
+    const byPage = async () => { await js('() => { setTimeout(() => location.reload(), 100); return true; }').catch((e) => log(`location.reload: ${String(e).slice(0, 160)}`)); await sleep(5000); };
+    const byKey = (k: string) => async () => { log(`key ${k}: window ${await xdo('search', '--onlyvisible', '--class', 'firefox')}, ${await xdo('key', k) || 'sent'}`); await sleep(5000); };
+    const byDriver = async () => { await pc.reload().catch((e) => log(`driver refresh: ${String(e).slice(0, 260)}`)); };
+    await part(`8 ${v}, no way to the website`, async () => {
+      await visit();
+      await onMap();
+      log(`worker: ${JSON.stringify(await settled(v))}`);
+      await visit();
+      await onMap();
+      const id = (await xdo('search', '--onlyvisible', '--class', 'firefox')).split('\n').pop()!;
+      log(`focus ${id}: ${await xdo('windowfocus', '--sync', id) || 'ok'}`);
+      web.log.splice(0);
+      await byKey('F5')();
+      await look('website up, reload by F5 (does the key arrive?)', `8-${v}-up-f5`);
+      for (const way of ['cut', 'refused'] as const) {
+        if (way === 'cut') web.down = true; else web.close();
+        const tries: [string, () => Promise<void>][] = [['address opened', fresh], ['page reloads itself', byPage], ['F5 key', byKey('F5')], ['driver refresh', byDriver], ['address opened again', fresh]];
+        for (const [i, [how, go]] of tries.entries()) { await go(); await look(`connection ${way}, ${how}`, `8-${v}-${way}-${i + 1}`); await fresh(); await sleep(2500); }
+        if (way === 'cut') web.down = false;
+      }
+      await pc.quit();
+      await pc.start();
+      await fresh();
+      await look('connection refused, Firefox closed and opened, address opened', `8-${v}-refused-new-start`);
+      await helpers();
+      await page.getByRole('button', { name: /^Level 1: / }).tap();
+      await page.getByRole('button', { name: "Let's go!" }).waitFor({ state: 'visible', timeout: 60_000 });
+      await sleep(5000);
+      await shot(`8-${v}-refused-level-1`);
+      check(`${v}, connection refused: level 1 opens`, true, await js('() => (document.querySelector("[role=dialog]") || document.body).innerText.replace(/\\s+/g, " ").slice(0, 120)'));
     });
   } else {
     web.version = 'new';

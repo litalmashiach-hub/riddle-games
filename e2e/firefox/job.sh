@@ -11,7 +11,7 @@ FOX="$(command -v firefox || true)"
   echo "firefox: $FOX -> $(readlink -f "$FOX") $("$FOX" --version 2>&1 | tail -1)"; echo "geckodriver: $GECKO $("$GECKO" --version 2>&1 | head -1)"
   nproc; free -g | head -2; lspci 2>/dev/null | grep -iE 'vga|3d|display'; } | tee "$OUT/RUN.txt"
 [ -n "$FOX" ] && [ -x "$GECKO" ] || { echo "Firefox or geckodriver is missing on this runner" | tee "$OUT/run-log.txt"; exit 1; }
-sudo apt-get update -q > /dev/null 2>&1; sudo apt-get install -yq xvfb imagemagick libgl1-mesa-dri libegl1 libgl1 > "$OUT/apt.txt" 2>&1 || tail -3 "$OUT/apt.txt"
+sudo apt-get update -q > /dev/null 2>&1; sudo apt-get install -yq xvfb xdotool imagemagick libgl1-mesa-dri libegl1 libgl1 > "$OUT/apt.txt" 2>&1 || tail -3 "$OUT/apt.txt"
 npm --prefix e2e/firefox install --no-audit --no-fund > "$OUT/npm.txt" 2>&1 || { tail -20 "$OUT/npm.txt"; exit 1; }
 # What there is so far goes to the results branch every two minutes.
 bash -c 'while sleep 120; do e2e/firefox/publish-out.sh "$0" "$1" "so far"; done # checkpoint-loop' "$OUT" "$PART" > /dev/null 2>&1 &

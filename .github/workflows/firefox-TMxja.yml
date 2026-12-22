@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [swap, levels]
+        part: [offline-old, offline-new]
     env:
       PART: ${{ matrix.part }}
       LABEL: ${{ matrix.part }}
