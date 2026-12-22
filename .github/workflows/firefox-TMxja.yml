@@ -1,0 +1,79 @@
+name: Firefox check (test only, TMxja)
+
+# TEST ONLY, never for merging. Builds today's website (main, b640272) and the launch version (87da314, this branch's
+# parent) as pages.yml builds them, serves them in turn at one address, and visits them in the Firefox that the runner
+# comes with, with a real mouse (geckodriver). Results go to the branch <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/firefox-87da314-TMxja']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  OLD: b640272b58ede8510a34b63d44a8897173284736
+  NEW: 87da314e27c82390f75b7d57b9d726d234889fa3
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build both websites from their own commits
+        run: |
+          mkdir -p "$RUNNER_TEMP/sites"
+          for V in old new; do
+            C="$OLD"; [ "$V" = new ] && C="$NEW"
+            git worktree add "$RUNNER_TEMP/$V" "$C"
+            (cd "$RUNNER_TEMP/$V" && pnpm install --frozen-lockfile && pnpm build)
+            cp -R "$RUNNER_TEMP/$V/apps/web/dist" "$RUNNER_TEMP/sites/$V"
+            echo "$V $C: $(grep -o 'index-[A-Za-z0-9_-]*\.js' "$RUNNER_TEMP/sites/$V/index.html" | head -1)"
+          done
+          tar -czf sites.tgz -C "$RUNNER_TEMP/sites" old new
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites
+          path: sites.tgz
+
+  firefox:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [swap, levels]
+    env:
+      PART: ${{ matrix.part }}
+      LABEL: ${{ matrix.part }}
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Visit in Firefox
+        timeout-minutes: 65
+        run: e2e/firefox/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 3
+          e2e/firefox/publish-out.sh "out/$PART" "$PART" "results of run $GITHUB_RUN_ID" final
