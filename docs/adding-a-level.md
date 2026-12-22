@@ -35,6 +35,16 @@ See `packages/engine/src/types.ts`. State and Move are plain data.
   Where the board paints the same name twice (rows 1 to 5 and columns 1 to 5), give each label its `word` ("row",
   "column"): the hint's words keep clear of the numbers they name, and need to know which "5" that is.
 - If a move is not legal, don't offer it in the scene (or play `sfx.denied()`); `play()` trusts the scene.
+- Where the scene can send a move that `legalMoves` doesn't list exactly as it is sent (a pair picked in the other
+  order, another of three like explorers, a move left out because it gets nowhere), the rules need `isLegal(state, move)`.
+  An unfinished game is saved as the moves the scene sent, and opening it plays them again from the start
+  (`packages/engine/src/levelSave.ts`). If neither `legalMoves` nor `isLegal` takes one of them, the level opens at its
+  start with every move gone. So `isLegal` says yes to every such move, a losing one too (Redo needs it), and no to
+  anything a player can't do: the move may come from a damaged save. `isPickOf` from `@riddle/engine` checks a pick of
+  riders or coins (levels 6 and 12); level 16 checks another kind of move.
+  `packages/engine/src/levelSave.everyMove.test.ts` closes and opens every level after random moves, but only moves from
+  `legalMoves` unless its `SCENE_MOVES` says what your scene can send. Add the level there, and moves it must refuse to
+  `IMPOSSIBLE`, in a small pull request after the level's own.
 
 ## 3. Build the scene (`SceneProps<State, Move>`)
 
@@ -59,6 +69,13 @@ The shell gives the scene `state`, `previous`, `lastMove`, `status`, `play(move)
 - Do not add lights, sky, fog or post-processing: `WorldStage` does that per world. Add only local lights
   (torches, glowing potions).
 - Make tap targets big (add an invisible hit sphere) so it works on phones. Give that invisible mesh `raycast={pad}`, with `const pad = tapPadRaycast()` from `@riddle/fx` made once outside the component: the padding then never takes a tap from a figure drawn behind it. A big thing that others stand on (a boat, a bridge) goes in a `<group raycast={tapBackdropRaycast()}>`, so a tap beside a passenger still picks the passenger.
+- Where a piece's tap target leaves the scene with the piece (a taken acorn, a pumpkin that moved), read the tap through
+  `useHeldTap` from `@riddle/fx`, called in the scene itself. A tap made during a move is held until the move is over,
+  and by then an earlier held tap may have used up the piece; the target's own `onClick` still knows only the old board.
+  So pass on what was tapped, not the move, and work the move out from `state` inside the handler: on a piece that has
+  gone, the tap does nothing. See `take` in level 31's scene and `tap` in level 32's.
+  `e2e/taps/tests/quick-taps-gone-piece.spec.ts` shows it in both with real touches; CI runs no tap tests, so run it by
+  hand ([real-tap-tests.md](real-tap-tests.md)).
 - UI that belongs to the level (like the "Row across" button) can be drawn with drei's `<Html>`.
 
 ## 4. Register it
