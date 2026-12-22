@@ -1,0 +1,68 @@
+{
+ "browser": "firefox 162.0 (20261206204416) on linux, headless false",
+ "machine": {
+  "webgl2": true,
+  "renderer": "llvmpipe, or similar",
+  "unmasked": "llvmpipe, or similar",
+  "version": "WebGL 2.0",
+  "pixel": [
+   51,
+   178,
+   76,
+   255
+  ],
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
+  "floatTargets": true
+ },
+ "steps": {},
+ "checks": [
+  {
+   "what": "old, website up, reload by F5 (does the key arrive?): the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797979974667,\"via\":\"navigate\",\"worker\":false,\"controlled\":true,\"served\":[\"304 sw.js\"]}"
+  },
+  {
+   "what": "old, connection cut, address opened: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797979980250,\"via\":\"navigate\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  },
+  {
+   "what": "old, connection cut, page reloads itself: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797979983714,\"via\":\"reload\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  },
+  {
+   "what": "old, connection cut, F5 key: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797979988813,\"via\":\"navigate\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  },
+  {
+   "what": "old, connection cut, driver refresh: the map shows",
+   "ok": false,
+   "saw": "{\"errorPage\":\"Error: webdriver POST /session/*/execute/sync: javascript error: EvalError: call to eval() blocked by CSP\",\"served\":[]}"
+  },
+  {
+   "what": "old, connection cut, address opened again: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797980028672,\"via\":\"navigate\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  },
+  {
+   "what": "old, connection refused, address opened: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797980032002,\"via\":\"navigate\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  },
+  {
+   "what": "old, connection refused, page reloads itself: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797980035452,\"via\":\"reload\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  },
+  {
+   "what": "old, connection refused, F5 key: the map shows",
+   "ok": true,
+   "saw": "{\"href\":\"http://127.0.0.1:8123/riddle-games/\",\"first\":\"index-7VvDwqaz.js\",\"cards\":30,\"opened\":1797980040556,\"via\":\"navigate\",\"worker\":false,\"controlled\":true,\"served\":[]}"
+  }
+ ],
+ "levels": [],
+ "speed": {},
+ "faults": {}
+}
