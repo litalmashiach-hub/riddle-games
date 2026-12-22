@@ -271,6 +271,12 @@ export class AppiumBackend implements Backend {
     await sleep(2500);
     await this.measure();
   }
+  /** TEST ONLY (task PbhDK): a new test session after the tool's link to the page has died. It starts the app anew. */
+  async restartSession() {
+    const old = this.driver;
+    await Promise.race([old?.deleteSession().catch((e: unknown) => this.log(`deleteSession: ${String(e).slice(0, 200)}`)), sleep(60_000)]);
+    await this.start();
+  }
   async end() {
     await this.driver?.deleteSession().catch(() => undefined);
   }

@@ -157,12 +157,16 @@ export async function reopenPlay(c: ReopenCtx): Promise<boolean> {
       };
       const taps = c.makeTaps(level);
       const player = PLAYERS[level.id];
+      /** Where "Let's go!" was at the last opening of this level. */
+      let lastGo: { x: number; y: number } | null = null;
 
       const ready = async () => {
         const go = page.getByRole('button', { name: "Let's go!" });
         await go.waitFor({ state: 'visible', timeout: 180_000 });
         await page.waitForFunction(() => (window as any).__taps?.ready(), undefined, { timeout: 180_000 });
         await sleep(1500);
+        const gb = await go.boundingBox();
+        if (gb) lastGo = { x: gb.x + gb.width / 2, y: gb.y + gb.height / 2 };
         for (let k = 1; k <= 3; k++) {
           await go.tap();
           try {
@@ -193,7 +197,25 @@ export async function reopenPlay(c: ReopenCtx): Promise<boolean> {
           check(`close ${res.closes} (${how}): the app is not running`, Number(st) === 1, `app state ${st}`);
           await app.activate(c.bundleId);
           await sleep(5000);
-          await app.toWebview();
+          try {
+            await app.toWebview();
+          } catch (e) {
+            // The test tool can lose its link to a page that opened well (seen on the iPhone SE, level 7). So that a dead
+            // link is told from a dead game: a picture, a touch on "Let's go!" without the page's help, and a picture
+            // after it. Then a new test session, which starts the app once more from the same save.
+            res.linkLost = (res.linkLost ?? 0) + 1;
+            log(`REOPEN ${tag}: close ${res.closes}: the test tool got no answer from the page (${String(e).slice(0, 160)})`);
+            await c.shot(`reopen-L${nn(n)}-${round}-${res.closes}-no-link-1`);
+            if (lastGo) {
+              await app.tap(lastGo.x, lastGo.y);
+              await sleep(6000);
+              await c.shot(`reopen-L${nn(n)}-${round}-${res.closes}-no-link-2-after-lets-go`);
+              await sleep(4000);
+              await c.shot(`reopen-L${nn(n)}-${round}-${res.closes}-no-link-3`);
+            }
+            await app.restartSession();
+            log(`REOPEN ${tag}: close ${res.closes}: a new test session is up; the app started once more`);
+          }
         } else {
           await app.page.goto('about:blank');
           await app.page.goto(app.url);
