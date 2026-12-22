@@ -47,7 +47,7 @@ import json,sys
 print(json.dumps({'platformName':'iOS','browserName':'Safari','appium:automationName':'XCUITest','appium:udid':sys.argv[1],
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1800000,'appium:wdaConnectionTimeout':1800000,
  'appium:webviewConnectTimeout':120000,'appium:webviewConnectRetries':20,'appium:nativeWebScreenshot':True,'appium:waitForIdleTimeout':0,
- 'appium:safariInitialUrl':'http://127.0.0.1:4190/blank.html'}))" "$UDID")
+}))" "$UDID")
 e2e/app/node_modules/.bin/tsx e2e/safari/run.ts --browser safari --fps "${FPS:-6}" --old sites/old --new sites/new --out "$OUT" --caps "$CAPS"
 STATUS=$?
 kill $APPIUMPID $CKPID 2> /dev/null

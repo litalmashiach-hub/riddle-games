@@ -34,8 +34,25 @@ export class SafariPhone extends AppiumBackend implements Phone {
     const { remote } = await import('webdriverio');
     this.driver = await remote({ hostname: '127.0.0.1', port: 4723, path: '/', logLevel: 'warn', connectionRetryTimeout: 30 * 60_000, connectionRetryCount: 1, capabilities: this.caps as any });
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${e}`));
-    await this.toWebview(600_000);
+    // Safari starts on an empty tab: take it as it is, then go to this run's address.
+    await this.anyTab(300_000);
+    await this.driver.url(`${this.origin}blank.html`);
+    await this.toWebview(300_000);
     this.log(`log types: ${JSON.stringify(await this.driver.getLogTypes().catch((e: unknown) => String(e).slice(0, 200)))}`);
+  }
+  /** Any tab of Safari, whatever it shows. */
+  private async anyTab(timeout: number) {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const contexts: any[] = await this.driver.getContexts().catch((x: unknown) => { this.log(`getContexts: ${String(x).slice(0, 200)}`); return []; });
+      const web = contexts.map((c) => (typeof c === 'string' ? c : c.id)).filter((n: string) => n.startsWith('WEBVIEW')).pop();
+      if (web) {
+        await this.driver.switchContext(web);
+        return;
+      }
+      if (Date.now() > end) throw new Error(`Safari shows no tab in ${timeout / 1000} s`);
+      await sleep(1500);
+    }
   }
   /** The tab that shows this run's address. */
   override async toWebview(timeout = 180_000) {
@@ -86,7 +103,15 @@ export class SafariPhone extends AppiumBackend implements Phone {
   async comeBack() {
     await this.activate(SAFARI);
     await sleep(4000);
-    await this.toWebview(240_000);
+    try {
+      await this.toWebview(120_000);
+    } catch (e) {
+      // Safari did not bring the page's tab back by itself: the visitor types the address.
+      this.log(`Safari reopened without the page's tab (${String(e).slice(0, 300)}); the address is opened anew`);
+      await this.anyTab(60_000);
+      await this.driver.url(`${this.origin}riddle-games/`);
+      await this.toWebview(120_000);
+    }
   }
   async turn(o: 'PORTRAIT' | 'LANDSCAPE') {
     await this.driver.switchContext('NATIVE_APP');
