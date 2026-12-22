@@ -76,6 +76,9 @@ export function makeRules(start: Jar[], patience: number): RiddleRules<State, Mo
       return out;
     },
 
+    // Also the lone firefly into an empty jar.
+    isLegal: (s, m) => Number.isInteger(m.from) && Number.isInteger(m.to) && canMove(s, m),
+
     apply(s, m) {
       const jars = s.jars.map((j) => j.slice());
       const c = jars[m.from].pop()!;

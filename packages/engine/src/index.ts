@@ -5,4 +5,5 @@ export * from './progress';
 export * from './session';
 export * from './backup';
 export * from './levelSave';
+export * from './allowed';
 export * from './labels';
