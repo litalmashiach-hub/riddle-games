@@ -1,4 +1,4 @@
-import type { RiddleRules } from '@riddle/engine';
+import { isPickOf, type RiddleRules } from '@riddle/engine';
 
 export type Side = 'L' | 'R';
 export type Traveller = 'zip' | 'mira' | 'bo' | 'elm' | 'tuk';
@@ -54,6 +54,9 @@ export const rules: RiddleRules<State, Move> = {
     for (const t of here) moves.push({ walkers: [t] });
     return moves;
   },
+
+  // A pair in either order.
+  isLegal: (s, m) => isPickOf(m.walkers, TRAVELLERS.filter((t) => s.pos[t] === s.lantern), BRIDGE_CAPACITY),
 
   apply(s, m) {
     const pos = { ...s.pos };

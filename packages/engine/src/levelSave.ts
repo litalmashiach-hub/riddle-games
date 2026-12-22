@@ -1,3 +1,4 @@
+import { allowedMove } from './allowed';
 import { readStored, writeStored } from './backup';
 import { starsFor } from './stars';
 import type { RiddleLevel, RiddleRules, RiddleStatus } from './types';
@@ -143,14 +144,10 @@ export function writeLevelSave<S, M>(
   if (readStored(LEVEL_SAVE_KEY) !== text) writeStored(LEVEL_SAVE_KEY, text);
 }
 
-/**
- * Plays one saved move. It must be one the rules offer in this state: the very move from `legalMoves` is
- * played, matched by its stored form, so a level that compares moves by identity gets its own object.
- */
+/** Plays one saved move. It must be one the rules allow the player in this state (allowed.ts). */
 function replayOne<S, M>(rules: RiddleRules<S, M>, state: S, saved: unknown): { move: M; state: S } | null {
   if (rules.status(state).kind !== 'playing') return null;
-  const want = JSON.stringify(saved);
-  const move = rules.legalMoves(state).find((m) => JSON.stringify(m) === want);
+  const move = allowedMove(rules, state, saved);
   if (move === undefined) return null;
   return { move, state: rules.apply(state, move) };
 }

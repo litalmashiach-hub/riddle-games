@@ -1,4 +1,4 @@
-import type { RiddleRules } from '@riddle/engine';
+import { isPickOf, type RiddleRules } from '@riddle/engine';
 
 export type Side = 'L' | 'R';
 export type Explorer = 'e0' | 'e1' | 'e2';
@@ -72,6 +72,9 @@ export const rules: RiddleRules<State, Move> = {
     if (gs.length >= 1) groups.push([gs[0]]);
     return groups.map((riders) => ({ riders }));
   },
+
+  // Any explorer and any guardian at the boat, a pair in either order.
+  isLegal: (s, m) => isPickOf(m.riders, EVERYONE.filter((w) => s[w] === s.boat), BOAT_SEATS),
 
   apply(s, m) {
     const next: State = { ...s, boat: other(s.boat) };
