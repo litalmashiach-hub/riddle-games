@@ -20,7 +20,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>
 const out = resolve(args.out);
 const shotsDir = join(out, 'shots');
 mkdirSync(shotsDir, { recursive: true });
-const PORT = Number(args.port ?? 4190);
+const PORT = Number(args.port ?? 8123);
 const K = { progress: 'riddle-games:progress:v1', settings: 'riddle-games:settings:v1', level: 'riddle-games:level:v1' };
 const SCRIPT: Record<string, Version> = { 'index-7VvDwqaz.js': 'old', 'index-C9SjnuIe.js': 'new' };
 const WORKER: Record<string, Version> = { 'riddle-games-da101b2fb0ee': 'old', 'riddle-games-14277a1e5dcf': 'new' };
