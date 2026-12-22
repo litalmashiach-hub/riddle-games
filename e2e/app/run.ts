@@ -289,7 +289,8 @@ async function main() {
     await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
   }
 
-  let onWinCardOf = 0;
+  // After the reopen play the last level's win card is up: level 1 must then be opened from the map, not by "Next level".
+  let onWinCardOf = args['reopen-play'] ? -1 : 0;
   /** The number of the level played just before, for a levels list that jumps. */
   let lastPlayed = 0;
   /** True when the map is showing because the run went back to it by a touch on "Back to levels". */
