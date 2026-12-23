@@ -1,3 +1,5 @@
+// Before React loads: its work goes on when Safari's engine drops the page's message channel (steadyScheduler.ts).
+import './steadyScheduler';
 // First: a cancelled Web Animation must let go of its screen (freeCancelledAnimations.ts).
 import './freeCancelledAnimations';
 import '@fontsource/fredoka/latin-500.css';
