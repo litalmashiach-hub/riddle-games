@@ -1,0 +1,32 @@
+  446.9s log types: ["syslog","crashlog","performance","safariConsole","safariNetwork","server"]
+  446.9s browser open
+  446.9s ===== 1 today's website
+  463.1s OK   the first visit shows today's website: old
+  463.3s offline worker on today's website: {"caches":["old"],"controlled":true,"active":"activated","waiting":false,"afterMs":157}
+  493.6s FAIL 1 today's website ran to its end: Error: touches do not land where sent: window 874x402, page 874x338; touched [{"x":306,"y":201},{"x":568,"y":273},{"x":437,"y":161}], the page saw [{"x":306,"y":137},{"x":null,"y":null},{"x":437,"y":97}]: none, offset 0,0 (error Infinity pt)
+    at SafariPhone.aim (/Users/runner/work/riddle-games/riddle-games/e2e/safari/browsers.ts:165:33)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async aim (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:95:17)
+    at async openLevel (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:199:7)
+    at async win (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:261:34)
+    at async <anonymous> (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:313:5)
+    at async part (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:283:7)
+    at async main (
+  522.4s page then: {"href":"http://127.0.0.1:8765/riddle-games/?debug","text":"Riddle Games 30 LEGENDARY PUZZLES 0 / 90 WORLD 1 Meadow River 1 Wolf and Two Sheep Never leave the wolf with a lonely sheep. 2 Wolf, Goat and Cabbage Everyone wants to eat someone. 3 Two Jugs Measure exactly 4 litres with a 3 and a 5. WORLD 2 Ancient Temple 4 Tower of Hanoi Move the jade tower, one "}
+  522.4s ===== 2 the launch version goes live and the visitor comes back
+  621.9s 2 Safari reopened, its tab as it came back: {"page":"old","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":"68 answers, first 200 sw.js; 200 index.html; 200 assets/Sparkles-Dix_GJpT.js; 200 assets/Bubble-CnydFPfF.js","errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 90 stars"}
+  622.0s the tab that Safari brought back shows: old
+  646.1s 2 new, first visit: {"page":"new","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":["200 blank page","200 index.html","200 sw.js"],"errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 105 stars"}
+  646.1s OK   the launch version loads on coming back: {"restoredTab":"old","now":"new"}
+  646.1s FAIL the stars are still there: {"before":{},"now":{},"map":"0 of 105 stars","cards":["Level 1: Wolf and Two Sheep, not solved yet","Level 2: Wolf, Goat and Cabbage, locked","Level 3: Two Jugs, locked","Level 4: Tower of Hanoi, locked","Level 5: Bridge and Torch, locked"]}
+  646.1s FAIL the sound is still off: {"button":"true","settings":null}
+  655.8s 2-new-map-sideways: crowding {"screen":[874,338],"overlaps":[],"outside":[{"what":"text \"Ancient Temple\"","box":[687,60,126,24]}]}
+  674.7s OK   the new offline worker takes over and the old one's files go: {"caches":["new"],"controlled":true,"active":"activated","waiting":false,"afterMs":59}
+  674.7s ===== 3 a second visit, then one with no network
+  685.8s 3 new, second visit: {"page":"new","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":["200 blank page","304 index.html","200 sw.js"],"errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 105 stars"}
+  685.8s OK   the second visit is the launch version, its files from the offline copy: {"page":"new","worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"fromTheServer":["200 blank page","304 index.html","200 sw.js"]}
+  685.8s OK   stars kept on the second visit: {}
+  706.3s 3 new, no network: {"page":"new","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":[],"errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 105 stars"}
+  708.6s 3-new-offline-map: crowding {"screen":[874,338],"overlaps":[],"outside":[{"what":"text \"Ancient Temple\"","box":[687,60,126,24]}]}
+  708.6s OK   with no network the offline copy opens, launch version, stars there: {"page":"new","stars":{}}
+  719.8s aim: window 874x402, page 874x338; touched [{"x":306,"y":201},{"x":568,"y":273},{"x":437,"y":161}], the page saw [{"x":306,"y":137},{"x":568,"y":209},{"x":437,"y":97}]: same, offset 0,-64 (error 0.0 pt)
