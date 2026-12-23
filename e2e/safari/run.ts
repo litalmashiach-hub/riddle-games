@@ -290,7 +290,13 @@ async function main() {
   };
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-  await phone.start();
+  try {
+    await phone.start();
+  } catch (e) {
+    await shot('no-page-at-start');
+    log(`asked of the server: ${JSON.stringify(web.log)}`);
+    throw e;
+  }
   log('browser open');
   let kept: Record<string, number> = {};
 

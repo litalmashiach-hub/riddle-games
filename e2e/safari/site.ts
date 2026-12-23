@@ -19,6 +19,7 @@ export async function site(dist: Record<Version, string>, port: number) {
   const server = createServer((req, res) => {
     if (s.down) return void req.socket.destroy();
     const p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    if (p === '/blank.html') s.log.push('200 blank page');
     if (p === '/blank.html') return void res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end('<!doctype html><title>blank</title><body>');
     if (p === '/riddle-games') return void res.writeHead(301, { location: '/riddle-games/' }).end();
     if (!p.startsWith('/riddle-games/')) {

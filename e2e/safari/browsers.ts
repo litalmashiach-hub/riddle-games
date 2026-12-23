@@ -2,6 +2,7 @@
  * TEST ONLY. The two browsers of this run: Mobile Safari in the iPhone simulator (Appium, touches by XCTest), and the
  * local Chromium, to try the run before it goes to a Mac.
  */
+import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { AppiumBackend, ChromiumBackend } from '../app/backends';
 import { sleep, type Backend, type Point } from '../app/fake-page';
@@ -34,25 +35,25 @@ export class SafariPhone extends AppiumBackend implements Phone {
     const { remote } = await import('webdriverio');
     this.driver = await remote({ hostname: '127.0.0.1', port: 4723, path: '/', logLevel: 'warn', connectionRetryTimeout: 30 * 60_000, connectionRetryCount: 1, capabilities: this.caps as any });
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${e}`));
-    // Safari starts on an empty tab: take it as it is, then go to this run's address.
-    await this.anyTab(300_000);
-    await this.driver.url(`${this.origin}blank.html`);
-    await this.toWebview(300_000);
+    // Safari starts on its own start page, whose hidden empty tab goes nowhere when a script sends it: the address is
+    // opened as a tapped link would open it.
+    await sleep(3000);
+    await this.openLink(`${this.origin}blank.html`);
+    try {
+      await this.toWebview(180_000);
+    } catch (e) {
+      this.log(`first try: ${String(e).slice(0, 300)}; once more`);
+      await this.openLink(`${this.origin}blank.html`);
+      await this.toWebview(240_000);
+    }
     this.log(`log types: ${JSON.stringify(await this.driver.getLogTypes().catch((e: unknown) => String(e).slice(0, 200)))}`);
   }
-  /** Any tab of Safari, whatever it shows. */
-  private async anyTab(timeout: number) {
-    const end = Date.now() + timeout;
-    for (;;) {
-      const contexts: any[] = await this.driver.getContexts().catch((x: unknown) => { this.log(`getContexts: ${String(x).slice(0, 200)}`); return []; });
-      const web = contexts.map((c) => (typeof c === 'string' ? c : c.id)).filter((n: string) => n.startsWith('WEBVIEW')).pop();
-      if (web) {
-        await this.driver.switchContext(web);
-        return;
-      }
-      if (Date.now() > end) throw new Error(`Safari shows no tab in ${timeout / 1000} s`);
-      await sleep(1500);
-    }
+  /** As a link tapped in another app: iOS hands the address to Safari. */
+  private openLink(url: string) {
+    return new Promise<void>((done) => execFile('xcrun', ['simctl', 'openurl', String((this.caps as any)['appium:udid']), url], { timeout: 120_000 }, (e, o, x) => {
+      if (e) this.log(`openurl: ${String(x || e).slice(0, 300)}`);
+      done();
+    }));
   }
   /** The tab that shows this run's address. */
   override async toWebview(timeout = 180_000) {
@@ -89,7 +90,18 @@ export class SafariPhone extends AppiumBackend implements Phone {
   }
   async open(url: string) {
     await this.driver.url(url);
-    await this.toWebview();
+    const there = async () => {
+      await this.toWebview();
+      return (await this.exec<string>('() => location.href')).split('#')[0] === url.split('#')[0];
+    };
+    for (let i = 0; i < 10; i++) {
+      if (await there()) return;
+      await sleep(1500);
+    }
+    this.log(`the script could not send the tab to ${url}; opened as a link`);
+    await this.openLink(url);
+    await sleep(4000);
+    if (!(await there())) throw new Error(`Safari did not open ${url}`);
   }
   async reload() {
     await this.exec('() => { setTimeout(() => location.reload(), 50); return true; }');
@@ -108,9 +120,8 @@ export class SafariPhone extends AppiumBackend implements Phone {
     } catch (e) {
       // Safari did not bring the page's tab back by itself: the visitor types the address.
       this.log(`Safari reopened without the page's tab (${String(e).slice(0, 300)}); the address is opened anew`);
-      await this.anyTab(60_000);
-      await this.driver.url(`${this.origin}riddle-games/`);
-      await this.toWebview(120_000);
+      await this.openLink(`${this.origin}riddle-games/`);
+      await this.toWebview(180_000);
     }
   }
   async turn(o: 'PORTRAIT' | 'LANDSCAPE') {
