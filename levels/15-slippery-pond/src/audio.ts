@@ -73,7 +73,7 @@ export const pond = soundSafeAll({
   }),
   whistle: run((a, t) => tone(a, t, 1800, 0.34, 0.05, 'sine', 300)),
   splash: run((a, t) => {
-    hiss(a, t, 0.9, 0.35, 'lowpass', 4000, 300);
+    hiss(a, t, 0.9, 0.1, 'lowpass', 4000, 300);
     tone(a, t, 300, 0.4, 0.12, 'sine', 80);
     [0.15, 0.3, 0.42, 0.55].forEach((d, i) => tone(a, t + d, 700 + i * 180, 0.08, 0.05, 'sine', 1300 + i * 200));
   }),
