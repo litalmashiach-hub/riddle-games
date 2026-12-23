@@ -87,8 +87,10 @@ level that connects its sound there needs to do nothing. The figures above and i
   would have to press on the fanfare and on most knocks and splashes, and the balance would go.
 - **The limiter.** Many copies of one sound in the same instant add up: level 19's fifteen tiles click together
   after a Restart, level 12's coins land together after a weighing. Behind the gain, a limiter holds those about
-  2 dB under full scale. It is a browser's own compressor, set so that nothing under -8 dBFS is touched, and it
-  delays all sound by 6 thousandths of a second. No single sound of the game reaches it by more than a decibel or two.
+  1 to 2 dB under full scale. It is a browser's own compressor, set so that nothing under -8 dBFS is touched, and it
+  delays all sound by 6 thousandths of a second. Of the game's single sounds only level 12's clank of metal is
+  heard less for it, by 1.5 dB. The first sound after the game opens, a tap's click, comes out as quiet
+  as written, while the limiter starts.
 - **A new sound.** The limiter holds peaks, not loudness. Keep a sound's loudest 0.4 seconds no higher than about
   -23.5 LUFS as written, where the loudest ones are now. Measure noise above all: at a gain of 0.35 behind a
   high-pass, level 17's sneeze was 13 dB louder than the fanfare until it was turned down.

@@ -9,7 +9,8 @@
  *
  * Behind the gain stands a limiter, for one thing: many copies of a sound in the same instant. All fifteen tiles of
  * level 19 click together after a Restart, and up to eight coins of level 12 land together after a weighing: the
- * copies add up, and would clip once lifted. Single sounds, the fanfare over the music too, pass it untouched.
+ * copies add up, and would clip once lifted. Single sounds, the fanfare over the music too, pass it as they are, but
+ * for level 12's clank of metal (1.5 dB less) and the first tap after the game opens, while the limiter starts.
  */
 
 /** How much louder the whole mix plays than it is written, in decibels. */
