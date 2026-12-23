@@ -1,8 +1,8 @@
 # What's New for the first update
 
 The text for the App Store's "What's New in This Version" field when the first update (the first version after 1.0)
-is sent. It covers every pull request merged into `claude/first-update` up to #383, at head `5e7e09b`
-(23 December 2026), and says only what a player of the 1.0 launch version (the launch branch at `87da314`) will notice.
+is sent. It covers every pull request merged into `claude/first-update` up to #385, at head `9360b27`
+(23 December 2026), and #386, which wrote this line, and says only what a player of the 1.0 launch version (the launch branch at `87da314`) will notice.
 Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
 ## The text (3,994 characters)
@@ -136,14 +136,14 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Left out on purpose
 
-- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, #291 (the tip test), #292 (this text), #293 (the scene words test waits for words to settle), #296 (level 12's tap player at larger text), #305 (the speech bubble test counts the first-play guide's words), #306 (this text), #309, #321, #330, #337, #339, #341, #363 and #372 (tests only), #369 (this text), #382 (this text and the guide to new levels), and the notes added straight to the branch.
+- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, #291 (the tip test), #292 (this text), #293 (the scene words test waits for words to settle), #296 (level 12's tap player at larger text), #305 (the speech bubble test counts the first-play guide's words), #306 (this text), #309, #321, #330, #337, #339, #341, #363 and #372 (tests only), #369 (this text), #382 (this text and the guide to new levels), #384 (the steps for sending this update, and this text), and the notes added straight to the branch.
 - **#289:** a larger keep-off box round Nutkin in level 33 and its test. The note's place and word size don't change, and nothing Nutkin does changes.
 - **Level 12's reading order (#290):** #287 moved Clear on screen only, so with larger text a screen reader read Clear first while it showed third. #290 mended that, and #277's two columns keep Clear first both on screen and when read. In 1.0 the order already matched the screen, so players never had it wrong.
 - **Slips #277 made and mended before it merged:** level 9 after a live text-size change, level 14's "Blub!" under a grown "SPLOOSH!", and level 12's grown Clues switch on the light wall.
 - **Upright phones only:** #299 (level 12's Weigh, Heavier and Lighter whole in the narrow right column), #302 (level 12's ledger whole in the narrow left column) and #304 (level 12's status words whole there) act only where level 12's columns are under 160 points wide, which is a phone held upright at the largest text, on the website. The app is always held sideways, so on iPhone and on a full-screen iPad its players never see that layout.
 - **The optional age check (#236):** it ships switched off, and while off nothing changes for players.
 - **Label taps only Chrome's engine needed:** #228 and #234. The iPhone's engine takes a path they leave unchanged.
-- **Website-only fixes:** #223 and part of #237 change the "Turn your phone sideways" tip, which the app never shows; #298 keeps that tip off level 12's ledger on an upright phone.
+- **Website-only fixes:** #223 and part of #237 change the "Turn your phone sideways" tip, which the app never shows; #298 keeps that tip off level 12's ledger on an upright phone. #385: with the game open in two browser tabs, stars erased by Reset progress in one stay erased when a level is won in the other, and that win always counts; the app has one window and saves as it did.
 - **Slips this update made and mended itself:** "hee hee!" under the loss card and the hint on Chef Pom's face (#254); level 12's ledger title read in two VoiceOver stops after #277 (#297; 1.0 read it in one); the grown moonset banner over the back row of levels 17 and 26 at the largest text on 667- and 852-wide iPhones (#300; 1.0's banner didn't grow); level 1's grown "GRRR!" under the first-play guide's Skip button and the move counter (#301; 1.0's bubbles didn't grow).
 - **Already in the launch version:** #311 (a win kept at the winning move, a start that waits at most a second for the app's copy), #312 (stars kept on a full device), #314 (the app reloads a page that died before its first load), #316 (cut-off touches in levels 15 and 18), #343 (iOS 16 and 17: a tap on a figure no longer toggles a name label beside it), #378 (an unfinished game in levels 6, 7, 9, 11, 12, 16 and 25 comes back whole) and #380 (levels 31 and 32: a quick second tap on a piece that an earlier tap took away no longer wastes a move, makes a pumpkin vanish or takes acorns nobody picked) went into the launch branch, so 1.0 players have them; #313, #318, #346, #379 and #381 bring them into this branch, and #344 is #343's twin here. The old progress line's win and slow-start parts were cut for this reason.
 - **The update's own tap guard, mended before any player had it:** #345 closes two limits that a separate check found in this branch's rewritten guard for iOS 16 and 17 (a long-pressed name label, Undo's icon); its order probes compare against this branch's earlier guard, not 1.0's. #323 and #325 mend #320 for older iPhones.
@@ -152,16 +152,17 @@ heard under real VoiceOver (each pull request says what it ran).
 - **Reflections drawn once per level (#361) and the first script (#368):** #361 stops the scene's reflections being drawn again at every move (about 0.9 s a move on the test machines, which draw in software; not measured on a phone). It also put the whole 3D library into the first script, and #368 put it back, to about the launch version's size (493,664 bytes against 477,511). Next to 1.0 neither is something a player is shown to notice.
 - **Damaged saved data (#327) and leftovers (#329):** #327 opens the game when saved data is damaged in ways the game's own writes can't make. #329: level 19's waiting mark on a stone tapped as the level fades out after Back, keys Z, Y, R and H acting on a leaving level, and text star counts kept by the start's merge.
 - **The newer stars kept at the app's start (#232, #233):** where the app's two saved copies of the stars differ, the newer wins and a reset isn't undone. The fault was read from the code and shown in a model, never seen in play.
+- **A slip in the app's saving that this update made and mended (#386):** when the web view's storage went back to an older state, or was emptied, with the app open, a level played again with no better result and then a new win lost the stars won since from both saved copies, and a win after Reset progress could bring the erased stars back. 1.0 keeps the stars there. Seen in the app builds in a test browser, with its storage process ended by hand, never on an iPhone.
 - **Slips this update made and mended:** the firefly jars' "Full jar" cheer under the top bar and off the screen at the largest text on the small iPhone (#310; 1.0's cheer has a fixed size, it grew only with #277); level 9's lantern note over HD, Sound and Rules after #277 (#322 mends it, and the line keeps its 1.0-to-1.1 claim).
 - **Dropped for length on 18 December:** "Restart in levels 18 and 27 puts back a view you turned before your first move" (#221) and "Each hint names its move in the words of that move's button in the moves list" (#267). Both still hold; add them back if room frees up.
 - **Too small for the list:** the hint note slides in without passing its place (#370) and at larger text leaves a few pixels where it rested against a button in levels 5, 9 and 11 (#374); on iPad, Back to levels sits on the round buttons' line (#371); level 1's "GRRR!" touching the move counter on 3 of its 28 frames at the standard size on the smallest iPhone (#308); level 7's win hearts (#222); level 11's labels fading as they pass (#246); level 9's dimmed Cross showing "Pick 1 or 2 travellers", as level 5's does (#271); level 6's state line saying "barge"; the level map's cards reading each level's pitch to VoiceOver (#266).
 
 ## Not in yet
 
-Every pull request merged into `claude/first-update` up to #383 (`5e7e09b`) is accounted for above. None was open into it when this was written. Add a line for any later fix only once it merges.
+Every pull request merged into `claude/first-update` up to #385 (`9360b27`), and #386, is accounted for above. No other was open into it when this was written. Add a line for any later fix only once it merges.
 
 ## Before pasting
 
 - If any fix is taken out of the update, cut its words from its line.
 - If the update's own look on a real device finds a line untrue, cut it.
-- If anything merges into `claude/first-update` after `5e7e09b`, this text needs one more look.
+- If anything merges into `claude/first-update` after #386, this text needs one more look.
