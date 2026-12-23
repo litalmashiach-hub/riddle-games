@@ -1,0 +1,38 @@
+  407.6s log types: ["syslog","crashlog","performance","safariConsole","safariNetwork","server"]
+  407.6s browser open
+  407.6s ===== 1 today's website
+  429.0s OK   the first visit shows today's website: old
+  429.3s offline worker on today's website: {"caches":["old"],"controlled":true,"active":"activated","waiting":false,"afterMs":267}
+  460.0s FAIL 1 today's website ran to its end: Error: touches do not land where sent: window 667x375, page 667x311; touched [{"x":233,"y":188},{"x":434,"y":255},{"x":334,"y":150}], the page saw [{"x":233,"y":124},{"x":null,"y":null},{"x":334,"y":86}]: none, offset 0,0 (error Infinity pt)
+    at SafariPhone.aim (/Users/runner/work/riddle-games/riddle-games/e2e/safari/browsers.ts:165:33)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async aim (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:95:17)
+    at async openLevel (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:199:7)
+    at async win (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:261:34)
+    at async <anonymous> (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:313:5)
+    at async part (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:283:7)
+    at async main (
+  465.1s page then: {"href":"http://127.0.0.1:8765/riddle-games/?debug","text":"Riddle Games 30 LEGENDARY PUZZLES 0 / 90 WORLD 1 Meadow River 1 Wolf and Two Sheep Never leave the wolf with a lonely sheep. 2 Wolf, Goat and Cabbage Everyone wants to eat someone. 3 Two Jugs Measure exactly 4 litres with a 3 and a 5. WORLD 2 Ancient Temple 4 Tower of Hanoi Move the jade tower, one "}
+  465.1s ===== 2 the launch version goes live and the visitor comes back
+  518.6s 2 Safari reopened, its tab as it came back: {"page":"old","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":"68 answers, first 200 sw.js; 200 index.html; 200 assets/Sparkles-Dix_GJpT.js; 200 assets/Bubble-CnydFPfF.js","errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 90 stars"}
+  518.6s the tab that Safari brought back shows: old
+  529.2s 2 new, first visit: {"page":"new","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":["200 blank page","304 index.html","200 sw.js"],"errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 105 stars"}
+  529.2s OK   the launch version loads on coming back: {"restoredTab":"old","now":"new"}
+  529.2s FAIL the stars are still there: {"before":{},"now":{},"map":"0 of 105 stars","cards":["Level 1: Wolf and Two Sheep, not solved yet","Level 2: Wolf, Goat and Cabbage, locked","Level 3: Two Jugs, locked","Level 4: Tower of Hanoi, locked","Level 5: Bridge and Torch, locked"]}
+  529.3s FAIL the sound is still off: {"button":"true","settings":null}
+  559.2s OK   the new offline worker takes over and the old one's files go: {"caches":["new"],"controlled":true,"active":"activated","waiting":false,"afterMs":221}
+  559.2s ===== 3 a second visit, then one with no network
+  566.8s 3 new, second visit: {"page":"new","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":["200 blank page","304 index.html","200 sw.js"],"errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 105 stars"}
+  567.2s OK   the second visit is the launch version, its files from the offline copy: {"page":"new","worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"fromTheServer":["200 blank page","304 index.html","200 sw.js"]}
+  567.5s OK   stars kept on the second visit: {}
+  582.7s 3 new, no network: {"page":"new","stars":{},"settings":null,"level":null,"worker":{"caches":["new"],"controlled":true,"active":"activated","waiting":false},"served":[],"errors":["console log: (no console log: unknown error: WebDriverError: safariConsole logs are not enabled. Make sure you've set a proper value to the 'appium:showSafariConsoleLog' capability. when run)"],"map":"0 of 105 stars"}
+  588.7s OK   with no network the offline copy opens, launch version, stars there: {"page":"new","stars":{}}
+  611.7s aim: window 667x375, page 667x311; touched [{"x":233,"y":188},{"x":434,"y":255},{"x":334,"y":150}], the page saw [{"x":233,"y":124},{"x":434,"y":191},{"x":334,"y":86}]: same, offset 0,-64 (error 0.0 pt)
+  735.7s FAIL 3 a second visit, then one with no network ran to its end: Error: timed out waiting for button "Let's go!" to be visible
+    at FakeLocator.waitFor (/Users/runner/work/riddle-games/riddle-games/e2e/app/fake-page.ts:81:35)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async <anonymous> (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:378:5)
+    at async part (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:283:7)
+    at async main (/Users/runner/work/riddle-games/riddle-games/e2e/safari/run.ts:359:3)
+  746.9s page then: {"href":"http://127.0.0.1:8765/riddle-games/","text":"Riddle Games 35 LEGENDARY PUZZLES 0 / 105 WORLD 1 Meadow River 1 Wolf and Two Sheep Never leave the wolf with a lonely sheep. 2 Wolf, Goat and Cabbage Everyone wants to eat someone. 3 Two Jugs Measure exactly 4 litres with a 3 and a 5. WORLD 2 Ancient Temple 4 Tower of Hanoi Move the jade tower, one"}
+  747.1s ===== 4 settings, a win and an unfinished level on the launch version
