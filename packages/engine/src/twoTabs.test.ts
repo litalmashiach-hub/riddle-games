@@ -19,6 +19,12 @@ beforeEach(() => {
     removeItem: (k: string) => void data.delete(k),
   };
 });
+/** The app's second copy (backup.ts), which takes every save. Without it, the game is the website. */
+function appCopy(): Map<string, string> {
+  const copy = new Map<string, string>();
+  setBackup({ set: (k, v) => void copy.set(k, v) });
+  return copy;
+}
 afterEach(() => {
   setBackup(null);
   delete (globalThis as { localStorage?: unknown }).localStorage;
@@ -78,17 +84,62 @@ describe('without a reset, two tabs lose nothing', () => {
 
 describe('storage lost while the game is open is no reset', () => {
   // A reset stores progress with no stars. An entry that is gone, or can't be read, was lost: the page has the rest.
-  it.each([
-    ['gone', null],
-    ['damaged', '{"stars":{"a":3'],
-  ])('an entry that is %s: the next win saves all that the page holds, in both copies', (_what, left) => {
-    const copy = new Map<string, string>();
-    setBackup({ set: (k, v) => void copy.set(k, v) });
-    const p = recordStars(recordStars(loadProgress(), 'a', 3), 'b', 2);
-    if (left === null) data.delete(KEY);
-    else data.set(KEY, left);
+  describe.each([
+    ['the website', false],
+    ['the app, with its second copy', true],
+  ])('%s', (_where, app) => {
+    it.each([
+      ['gone', null],
+      ['damaged', '{"stars":{"a":3'],
+    ])('an entry that is %s: the next win saves all that the page holds', (_what, left) => {
+      const copy = app ? appCopy() : null;
+      const p = recordStars(recordStars(loadProgress(), 'a', 3), 'b', 2);
+      if (left === null) data.delete(KEY);
+      else data.set(KEY, left);
+      recordStars(p, 'c', 1);
+      expect(stored()).toEqual({ stars: { a: 3, b: 2, c: 1 } });
+      if (copy) expect(copy.get(KEY)).toBe(data.get(KEY));
+    });
+  });
+});
+
+/**
+ * The app has one window, so its page is never behind another tab's reset, but its web storage can fall behind the
+ * page: when WebKit's storage process ends before the last saves reached the disk (on a full device none does), the
+ * entry goes back to an older one that reads well. The page then holds the wins made since, and must save them.
+ */
+describe('the app: web storage that goes back to an older entry while the game is open', () => {
+  it('the next win keeps every star won since, in both copies', () => {
+    const copy = appCopy();
+    let p = recordStars(loadProgress(), 'a', 3);
+    const older = data.get(KEY)!;
+    p = recordStars(markGuideSeen(recordStars(p, 'b', 2), 'b'), 'a2', 1);
+    data.set(KEY, older);
     recordStars(p, 'c', 1);
-    expect(stored()).toEqual({ stars: { a: 3, b: 2, c: 1 } });
+    expect(stored()).toEqual({ stars: { a: 3, b: 2, a2: 1, c: 1 }, guidesSeen: ['b'] });
+    expect(copy.get(KEY)).toBe(data.get(KEY));
+  });
+
+  it('a guide noted then keeps them too', () => {
+    const copy = appCopy();
+    let p = recordStars(loadProgress(), 'a', 3);
+    const older = data.get(KEY)!;
+    p = recordStars(p, 'b', 2);
+    data.set(KEY, older);
+    markGuideSeen(p, 'c');
+    expect(stored()).toEqual({ stars: { a: 3, b: 2 }, guidesSeen: ['c'] });
+    expect(copy.get(KEY)).toBe(data.get(KEY));
+  });
+
+  it('Reset progress still clears both copies, and wins after it bring nothing back', () => {
+    const copy = appCopy();
+    recordStars(markGuideSeen(recordStars(loadProgress(), 'a', 3), 'a'), 'b', 2);
+    let p = resetSavedProgress();
+    expect(stored()).toEqual({ stars: {}, resets: 1 });
+    expect(copy.get(KEY)).toBe(data.get(KEY));
+    p = recordStars(p, 'b', 1);
+    recordStars(p, 'c', 3);
+    expect(stored()).toEqual({ stars: { b: 1, c: 3 }, resets: 1 });
     expect(copy.get(KEY)).toBe(data.get(KEY));
   });
 });

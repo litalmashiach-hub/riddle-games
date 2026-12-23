@@ -62,7 +62,7 @@ function readProgress(v: Record<string, unknown>): Progress {
  * Saves progress. A save only ever adds: a level's stars that are stored already are never lowered, and a guide
  * noted as seen stays seen, so that a screen holding older progress (one drawn before the app's copy came back,
  * backup.ts) can never write over newer stars. Only `resetSavedProgress` takes them away. All that `p` holds is
- * saved, so `p` must come from what is stored now, or a reset made in another tab is undone (`latest`).
+ * saved, so on the website `p` must come from what is stored now, or a reset made in another tab is undone (`latest`).
  */
 export function saveProgress(p: Progress): void {
   const text = JSON.stringify(p);
@@ -84,14 +84,21 @@ export function resetSavedProgress(): Progress {
 }
 
 /**
- * What a win or a guide is added to: the progress stored now, not `p`, the progress on the page. On the website the
- * game can be open in two tabs, and an older tab's page still holds the stars from before a Reset progress made in
- * the other: saved with its next win, they all came back. The page's progress counts only when none can be read, as
- * after the browser cleared its storage with the game open: a reset stores progress with no stars, never nothing.
+ * What a win or a guide is added to; the save then joins it with what is stored (`saveProgress`).
+ * - On the website, the progress stored now, not `p`, the progress on the page. The game can be open in two tabs, and
+ *   an older tab's page still holds the stars from before a Reset progress made in the other: saved with its next win,
+ *   they all came back. The page's progress counts only when none can be read, as after the browser cleared its storage
+ *   with the game open: a reset stores progress with no stars, never nothing.
+ * - In the app, the page's own progress. There is one window, so no other tab's reset can be missed, but the web
+ *   view's storage can go back to an older entry while the game is open: when WebKit's storage process ends before the
+ *   last saves reached the disk, which on a full device they never do. The page then holds the wins made since, and
+ *   saving without them would take them out of the app's second copy too.
+ * On the website, storage gone back so still costs the wins made since: telling it from a reset in another tab would
+ * take one more saved field.
  */
-const latest = (p: Progress): Progress => storedProgress() ?? p;
+const latest = (p: Progress): Progress => (copyInUse() ? p : (storedProgress() ?? p));
 
-/** Keeps a win's stars if they are the level's best. Returns the progress as it is now, with what another tab saved. */
+/** Keeps a win's stars if they are the level's best. Returns the progress to show; on the website, with what another tab saved. */
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {
   const now = latest(p);
   if (stars <= (now.stars[levelId] ?? 0)) return now;
