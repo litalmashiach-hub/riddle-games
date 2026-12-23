@@ -133,7 +133,23 @@ export class SafariPhone extends AppiumBackend implements Phone {
       await this.toWebview();
     }
   }
+  /**
+   * On a first visit iOS 26 shows a tip of Safari's own over the page, and a touch can be spent on it or lost: the
+   * clear sheet (which presses nothing of the game) is then touched again, up to five times. Every miss is logged.
+   */
   async aim(): Promise<string> {
+    for (let n = 1; ; n++) {
+      try {
+        return `${await this.aimOnce()}${n > 1 ? ` (at try ${n})` : ''}`;
+      } catch (e) {
+        await this.exec(`() => { document.querySelectorAll('#__calib').forEach((d) => d.remove()); return true; }`);
+        if (n >= 5) throw e;
+        this.log(`aim, try ${n}: ${String(e).slice(0, 400)}`);
+        await sleep(4000);
+      }
+    }
+  }
+  private async aimOnce(): Promise<string> {
     await this.measure();
     await this.driver.switchContext('NATIVE_APP');
     const win = await this.driver.getWindowRect();

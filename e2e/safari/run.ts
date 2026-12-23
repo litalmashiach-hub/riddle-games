@@ -4,7 +4,7 @@
  * comes back. What is loaded, what is kept, and does the new version play? Then the same with today's website put back.
  *
  *   tsx e2e/safari/run.ts --browser safari --old DIR --new DIR --out DIR --caps JSON
- *   tsx e2e/safari/run.ts --browser chromium --old DIR --new DIR --out DIR
+ *   tsx e2e/safari/run.ts --browser chromium --old DIR --new DIR --out DIR [--small yes: the small iPhone's page]
  */
 import { appendFileSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -49,6 +49,16 @@ class PhoneTaps extends Taps {
   constructor(readonly fake: FakePage, level: LevelCase) {
     super(fake as any, level, fake.viewportSize());
   }
+  /** A figure whose middle lies under a name label (small screens) is touched where it shows clear of every label, as a person would. */
+  override async tapTarget(t: Parameters<Taps['tapTarget']>[0], what: string): Promise<TapRecord> {
+    try {
+      return await super.tapTarget(t, what);
+    } catch (e) {
+      if (!(e instanceof TapFault) || e.kind !== 'covered') throw e;
+      this.log.pop(); // aimed, not touched
+      return this.tapSeen(t, what);
+    }
+  }
   override async dragAt(from: Point, to: Point, what: string, o: { steps?: number; stepMs?: number; holdMs?: number } = {}): Promise<TapRecord> {
     const seen = await (this as any).look(from, what);
     const rec: TapRecord = { step: this.step, what, kind: 'drag', at: from, to, ...seen };
@@ -62,7 +72,7 @@ async function main() {
   const web = await site({ old: resolve(args.old), new: resolve(args.new) }, PORT);
   const phone: Phone = args.browser === 'safari'
     ? new SafariPhone(JSON.parse(args.caps), log, `http://127.0.0.1:${PORT}/`)
-    : new ChromiumPhone(join(out, 'profile'), { width: 402, height: 714 }, { width: 874, height: 340 });
+    : new ChromiumPhone(join(out, 'profile'), args.small ? { width: 375, height: 549 } : { width: 402, height: 714 }, args.small ? { width: 667, height: 311 } : { width: 874, height: 340 });
   const page = new FakePage(phone);
   const js = <T>(src: string, arg?: unknown) => phone.exec<T>(src, arg);
 
@@ -188,6 +198,14 @@ async function main() {
     }
     throw new Error('the camera never came to rest');
   }
+  async function touchCard(n: number) {
+    const card = page.getByRole('button', { name: new RegExp(`^Level ${n}: `) });
+    const b = await card.boundingBox();
+    const { width } = phone.size();
+    if (!b || b.x < 0 || b.x + b.width > width) await js('(spec) => window.__appScrollTo(spec, 0)', { steps: (card as any).steps });
+    await sleep(900);
+    await card.tap();
+  }
   /** Opens a level from the map by a touch on its card, or by its address, and closes the rules card by a touch. */
   async function openLevel(n: number, how: 'card' | 'address' = 'card', pictures = '') {
     const l = lv(n);
@@ -197,12 +215,7 @@ async function main() {
       await onMap();
       await sleep(1200);
       await aim();
-      const card = page.getByRole('button', { name: new RegExp(`^Level ${n}: `) });
-      const b = await card.boundingBox();
-      const { width } = phone.size();
-      if (!b || b.x < 0 || b.x + b.width > width) await js('(spec) => window.__appScrollTo(spec, 0)', { steps: (card as any).steps });
-      await sleep(900);
-      await card.tap();
+      await touchCard(n);
     }
     await page.waitForFunction((id) => (window as any).__riddle?.getState().level.id === id, l.id, { timeout: 120_000 });
     if (pictures) {
@@ -277,12 +290,20 @@ async function main() {
     check(`level ${n} won on the ${web.version} website${p.fault ? ' (NOT all by touches)' : ' by touches'}, star saved`, !!r.savedStars && r.page === web.version, r);
     return r;
   }
-  const part = async (name: string, fn: () => Promise<void>) => {
+  /** `tries`: a part that can be gone through again from its start (a win twice is harmless) gets a second go, logged as such. */
+  const part = async (name: string, fn: () => Promise<void>, tries = 1): Promise<boolean> => {
     log(`===== ${name}`);
     try {
       await fn();
       return true;
     } catch (e) {
+      if (tries > 1) {
+        log(`STOPPED ${name}, to be gone through once more: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`);
+        await shot(`first-go-stopped-${name.replace(/\W+/g, '-').slice(0, 40)}`);
+        await phone.quit(); // a tip of Safari's own, shown on its first visits, is gone once Safari was closed and opened
+        await phone.comeBack();
+        return part(name, fn, tries - 1);
+      }
       check(`${name} ran to its end`, false, String(e instanceof Error ? e.stack : e).slice(0, 900));
       await shot(`stopped-${name.replace(/\W+/g, '-').slice(0, 40)}`);
       log(`page then: ${JSON.stringify(await js<any>('() => ({ href: location.href, text: (document.body.innerText || "").replace(/\\s+/g, " ").slice(0, 300) })').catch((x) => String(x).slice(0, 200)))}`);
@@ -326,7 +347,7 @@ async function main() {
     check("today's website holds stars on levels 1 to 3 and the sound is off", Object.keys(s.stars).length === 3 && m.sound === 'false' && s.settings?.sound === false, { stars: s.stars, sound: m.sound, settings: s.settings });
     check("today's offline worker serves this visit", s.worker.controlled && same(s.worker.caches, ['old']), s.worker);
     await sleep(3000);
-  });
+  }, 2);
 
   await part('2 the launch version goes live and the visitor comes back', async () => {
     await phone.quit();
@@ -357,13 +378,14 @@ async function main() {
   });
 
   await part('3 a second visit, then one with no network', async () => {
+    served(); // what the new offline worker fetched while it settled is not this visit's
     await visit();
     await onMap();
     await sleep(1000);
     let s = await note('3 new, second visit', { map: await mapNow() });
     const net = (s.served as string[]).filter((x) => /assets\//.test(x));
     check('the second visit is the launch version, its files from the offline copy', s.page === 'new' && s.worker.controlled && net.length === 0, { page: s.page, worker: s.worker, fromTheServer: s.served });
-    check('stars kept on the second visit', same(s.stars, kept), s.stars);
+    check('stars kept on the second visit', same(s.stars, kept) && Object.keys(kept).length > 0, s.stars);
     await phone.quit();
     web.down = true;
     await phone.comeBack();
@@ -372,9 +394,9 @@ async function main() {
     await sleep(1500);
     s = await note('3 new, no network', { map: await mapNow() });
     await picture('3-new-offline-map');
-    check('with no network the offline copy opens, launch version, stars there', s.page === 'new' && same(s.stars, kept), { page: s.page, stars: s.stars });
+    check('with no network the offline copy opens, launch version, stars there', s.page === 'new' && same(s.stars, kept) && Object.keys(kept).length > 0, { page: s.page, stars: s.stars });
     await aim();
-    await page.getByRole('button', { name: /^Level 4: / }).tap();
+    await touchCard(4);
     await page.getByRole('button', { name: "Let's go!" }).waitFor({ state: 'visible', timeout: 120_000 });
     await sleep(4000);
     await picture('3-new-offline-level-4');
@@ -422,7 +444,7 @@ async function main() {
   await part('5 the five new levels', async () => {
     // Put in place by the run: stars on levels 6 to 30, beside the five won by touches, so that level 31 is open.
     await visit();
-    await js(`(a) => { const p = JSON.parse(localStorage.getItem(a.k)); a.ids.forEach((id) => { if (!p.stars[id]) p.stars[id] = 3; }); localStorage.setItem(a.k, JSON.stringify(p)); return true; }`, { k: K.progress, ids: LEVELS.filter((l) => l.number < 31).map((l) => l.id) });
+    await js(`(a) => { const p = JSON.parse(localStorage.getItem(a.k) || '{"stars":{}}'); a.ids.forEach((id) => { if (!p.stars[id]) p.stars[id] = 3; }); localStorage.setItem(a.k, JSON.stringify(p)); return true; }`, { k: K.progress, ids: LEVELS.filter((l) => l.number < 31).map((l) => l.id) });
     await win(31, { pictures: '5-new-level-31' });
     await win(32);
     await win(33);

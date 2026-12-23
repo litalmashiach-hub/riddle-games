@@ -46,7 +46,7 @@ CAPS=$(python3 -c "
 import json,sys
 print(json.dumps({'platformName':'iOS','browserName':'Safari','appium:automationName':'XCUITest','appium:udid':sys.argv[1],
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1800000,'appium:wdaConnectionTimeout':1800000,
- 'appium:webviewConnectTimeout':120000,'appium:webviewConnectRetries':20,'appium:nativeWebScreenshot':True,'appium:waitForIdleTimeout':0,
+ 'appium:webviewConnectTimeout':120000,'appium:webviewConnectRetries':20,'appium:nativeWebScreenshot':True,'appium:showSafariConsoleLog':True,'appium:waitForIdleTimeout':0,
 }))" "$UDID")
 e2e/app/node_modules/.bin/tsx e2e/safari/run.ts --browser safari --fps "${FPS:-6}" --old sites/old --new sites/new --out "$OUT" --caps "$CAPS"
 STATUS=$?
