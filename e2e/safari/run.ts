@@ -21,7 +21,8 @@ const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>
 const out = resolve(args.out ?? 'out/safari');
 const shotsDir = join(out, 'shots');
 mkdirSync(shotsDir, { recursive: true });
-const PORT = Number(args.port ?? 4190);
+// Not 4190, as the Chrome runs had it: WebKit refuses to load that port (it is on browsers' list of blocked ports).
+const PORT = Number(args.port ?? 8765);
 const FPS = Number(args.fps ?? 6);
 const K = { progress: 'riddle-games:progress:v1', settings: 'riddle-games:settings:v1', level: 'riddle-games:level:v1' };
 const SCRIPT: Record<string, Version> = { 'index-7VvDwqaz.js': 'old', 'index-C9SjnuIe.js': 'new' };
