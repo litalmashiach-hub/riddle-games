@@ -22,19 +22,22 @@ export interface Progress {
 const KEY = 'riddle-games:progress:v1';
 
 export function loadProgress(): Progress {
+  return storedProgress() ?? { stars: {} };
+}
+
+/** The progress stored now, or null when there is none to read: no entry, blocked storage, or an entry that isn't a JSON object. */
+function storedProgress(): Progress | null {
   try {
-    const raw = readStored(KEY);
-    if (raw) {
-      // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
-      // storage's own business (backup.ts): every save keeps what is stored of them.
-      const p = readProgress(JSON.parse(raw)) as Progress & Record<string, unknown>;
-      for (const k of PROGRESS_BOOKKEEPING) delete p[k];
-      return p;
-    }
+    const v = JSON.parse(readStored(KEY) ?? 'null') as unknown;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    // The marks of a save made before the app's copy was read, the count of resets and the settled marks are the
+    // storage's own business (backup.ts): every save keeps what is stored of them.
+    const p = readProgress(v as Record<string, unknown>) as Progress & Record<string, unknown>;
+    for (const k of PROGRESS_BOOKKEEPING) delete p[k];
+    return p;
   } catch {
-    /* private mode, blocked storage or an entry that isn't JSON: start fresh */
+    return null;
   }
-  return { stars: {} };
 }
 
 /**
@@ -43,9 +46,8 @@ export function loadProgress(): Progress {
  * count isn't a number above 0 counts as unsolved, and a count above 3 counts as 3. Every other field is kept as it
  * is: its readers check it (`hasSeenGuide`, rating.ts).
  */
-function readProgress(v: unknown): Progress {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return { stars: {} };
-  const { stars, ...rest } = v as Record<string, unknown>;
+function readProgress(v: Record<string, unknown>): Progress {
+  const { stars, ...rest } = v;
   const kept: Record<string, number> = {};
   if (stars && typeof stars === 'object' && !Array.isArray(stars)) {
     for (const [id, n] of Object.entries(stars)) {
@@ -59,7 +61,8 @@ function readProgress(v: unknown): Progress {
 /**
  * Saves progress. A save only ever adds: a level's stars that are stored already are never lowered, and a guide
  * noted as seen stays seen, so that a screen holding older progress (one drawn before the app's copy came back,
- * backup.ts) can never write over newer stars. Only `resetSavedProgress` takes them away.
+ * backup.ts) can never write over newer stars. Only `resetSavedProgress` takes them away. All that `p` holds is
+ * saved, so `p` must come from what is stored now, or a reset made in another tab is undone (`latest`).
  */
 export function saveProgress(p: Progress): void {
   const text = JSON.stringify(p);
@@ -80,10 +83,19 @@ export function resetSavedProgress(): Progress {
   return empty;
 }
 
+/**
+ * What a win or a guide is added to: the progress stored now, not `p`, the progress on the page. On the website the
+ * game can be open in two tabs, and an older tab's page still holds the stars from before a Reset progress made in
+ * the other: saved with its next win, they all came back. The page's progress counts only when none can be read, as
+ * after the browser cleared its storage with the game open: a reset stores progress with no stars, never nothing.
+ */
+const latest = (p: Progress): Progress => storedProgress() ?? p;
+
+/** Keeps a win's stars if they are the level's best. Returns the progress as it is now, with what another tab saved. */
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {
-  const prev = p.stars[levelId] ?? 0;
-  if (stars <= prev) return p;
-  const next = { ...p, stars: { ...p.stars, [levelId]: stars } };
+  const now = latest(p);
+  if (stars <= (now.stars[levelId] ?? 0)) return now;
+  const next = { ...now, stars: { ...now.stars, [levelId]: stars } };
   saveProgress(next);
   return next;
 }
@@ -95,7 +107,9 @@ export function hasSeenGuide(p: Progress, levelId: string): boolean {
 /** Notes that a level's first-play guide has been shown, and saves it. */
 export function markGuideSeen(p: Progress, levelId: string): Progress {
   if (hasSeenGuide(p, levelId)) return p;
-  const next = { ...p, guidesSeen: [...(Array.isArray(p.guidesSeen) ? p.guidesSeen : []), levelId] };
+  const now = latest(p);
+  if (hasSeenGuide(now, levelId)) return now;
+  const next = { ...now, guidesSeen: [...(Array.isArray(now.guidesSeen) ? now.guidesSeen : []), levelId] };
   saveProgress(next);
   return next;
 }
