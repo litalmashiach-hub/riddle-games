@@ -81,8 +81,9 @@ export const moonSfx = soundSafeAll({
     noise(0.9, 0.05, 300, 0, 'lowpass');
   },
   ah: (n = 0) => tone(330 + n * 90, 0.45, 'triangle', 0.08, 0, 420 + n * 110),
+  /** The toad's sneeze: about as loud as the win fanfare. High noise carries: at 0.35 it was 13 dB louder. */
   choo: () => {
-    noise(0.55, 0.35, 2600, 0, 'highpass');
+    noise(0.55, 0.09, 2600, 0, 'highpass');
     tone(520, 0.25, 'square', 0.05, 0, 180);
   },
   sniff: () => {

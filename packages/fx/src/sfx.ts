@@ -1,3 +1,4 @@
+import { liftOutput } from './loudness';
 import { useSettings } from './settings';
 
 /**
@@ -16,6 +17,12 @@ const audio = () => {
       // No engine to be had now (a page that isn't fully shown may be refused one): the game plays on in silence,
       // and asks again at the next sound.
       return null;
+    }
+    try {
+      liftOutput(ctx);
+    } catch {
+      // No limiter to be had, or refused: the sound stays at the level it is written at, straight to the speakers.
+      // The gain is not put in without it, since many copies of a sound at once would clip.
     }
   }
   // A refused restart (iOS may refuse one until the player's next touch) is only silence: nobody waits for it.
@@ -60,8 +67,9 @@ export function soundSafeAll<T extends Record<keyof T, (...args: never) => unkno
  *
  * A level that wants a sound of its own asks for this engine each time it plays one, builds the sound's nodes
  * on it and connects them to `destination`; it never makes an AudioContext (oneSoundEngine.test.ts fails for
- * one, and e2e/tests/one-sound-engine.spec.ts counts the engines of a sitting through every level). Null where
- * there is no sound engine at all.
+ * one, and e2e/tests/one-sound-engine.spec.ts counts the engines of a sitting through every level). That
+ * `destination` is the game's own gain and limiter, in front of the speakers (loudness.ts). Null where there is no sound
+ * engine at all.
  */
 export const gameAudio = (): AudioContext | null => audio();
 

@@ -151,7 +151,7 @@ export const vaultSfx = soundSafeAll({
   },
   chime: () => [880, 1320].forEach((f, i) => ping([f], 0.7, 0.06, 'sine', i * 0.12)),
   thud: () => ping([95, 140], 0.45, 0.12, 'triangle'),
-  steam: () => hiss(1.1, 0.12, 1800),
+  steam: () => hiss(1.1, 0.07, 1800),
   door: () => {
     ping([60, 90], 1.6, 0.1, 'sawtooth');
     hiss(1.4, 0.06, 900, 0.1);

@@ -70,8 +70,30 @@ plays well; the melody an octave or two above it.
 ## Levels
 
 Every piece plays at about the same loudness: RMS -38 dBFS, about -35.5 LUFS, peaks near -25 dBFS, measured
-offline. The game's effects peak at -17 to -27 dBFS. A piece's `level` in `pieces.ts` sets it; measure again
-after changing a voice.
+offline before the gain below. The game's effects peak at -17 to -27 dBFS there. A piece's `level` in `pieces.ts`
+sets it; measure again after changing a voice.
+
+## How loud the game is
+
+All of the game's sound leaves through one gain in `packages/fx/src/loudness.ts`: 10 dB for the music, the effects
+and the levels' own sounds alike, so their balance is the written one. The engine's `destination` is that gain, so a
+level that connects its sound there needs to do nothing. The figures above and in the code are the written ones; add
+10 for what reaches the speakers.
+
+- **What it gives.** A level played through comes to about -25 LUFS, the music alone to -25.5, and the win
+  fanfare to -15 in its loudest 0.4 seconds.
+- **Why not louder.** Sony asks for -18 LUFS of portable games and -24 of those played at home, both give or take
+  2. This is a calm game with silences, also played on headphones, so it sits at the home figure. At -18 a limiter
+  would have to press on the fanfare and on most knocks and splashes, and the balance would go.
+- **The limiter.** Many copies of one sound in the same instant add up: level 19's fifteen tiles click together
+  after a Restart, level 12's coins land together after a weighing. Behind the gain, a limiter holds those about
+  1 to 2 dB under full scale. It is a browser's own compressor, set so that nothing under -8 dBFS is touched, and it
+  delays all sound by 6 thousandths of a second. Of the game's single sounds only level 12's clank of metal is
+  heard less for it, by 1.5 dB. The first sound after the game opens, a tap's click, comes out as quiet
+  as written, while the limiter starts.
+- **A new sound.** The limiter holds peaks, not loudness. Keep a sound's loudest 0.4 seconds no higher than about
+  -23.5 LUFS as written, where the loudest ones are now. Measure noise above all: at a gain of 0.35 behind a
+  high-pass, level 17's sneeze was 13 dB louder than the fanfare until it was turned down.
 
 ## Tests
 
@@ -81,6 +103,9 @@ after changing a voice.
   and no hole; planned notes cut by both switches, a call and a change of world; a piece given up before it
   began stays at zero volume; an interruption between two timer turns ends the run at once and the next
   begins when the engine runs), on a stand-in context (`music/fakeAudio.ts`).
+- `packages/fx/src/loudness.test.ts`: the gain and its limiter stand between the game's one engine and its
+  speakers, once, and the music and every level get them. `e2e/tests/loudness.spec.ts`: at the real output of a
+  browser, the map's music is 10 dB above its written level, and level 19's tiles, put back all at once, don't clip.
 - `packages/fx/src/settings.test.ts`: the Music setting is saved, read back, and on for an older entry.
 - `e2e/tests/music.spec.ts`, in the built website at both sideways iPhone sizes: no music before the first
   tap; the map's piece, then the world's; Sound off and Music off silence it (no note, no timer), Music off is
