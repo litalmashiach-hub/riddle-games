@@ -106,4 +106,14 @@ describe('a win kept at its move (keepWin), on the website and in tests (no rati
       throw new Error('no rating here');
     }, kept);
   });
+
+  it('brings back no stars erased by Reset progress in another tab, on the device or on screen', () => {
+    (globalThis as { localStorage?: unknown }).localStorage = local;
+    data.set(PROGRESS, '{"stars":{}}');
+    const older: Progress = { stars: { a: 3, c: 2 } };
+    let shown = older;
+    keepWin((u) => (shown = u(shown)), older, 'b', 2);
+    expect(JSON.parse(data.get(PROGRESS)!)).toEqual({ stars: { b: 2 } });
+    expect(shown).toEqual({ stars: { b: 2 } });
+  });
 });
