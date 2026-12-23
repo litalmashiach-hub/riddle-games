@@ -5,7 +5,7 @@ is sent. It covers every pull request merged into `claude/first-update` up to #3
 (23 December 2026), and says only what a player of the 1.0 launch version (the launch branch at `87da314`) will notice.
 Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (3,988 characters)
+## The text (3,994 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
@@ -25,7 +25,7 @@ TAPS AND SOUNDS
 • Undo and Restart hush the sounds of the move they take back; each win's fanfare plays once.
 • When a call, Siri or an alarm ends with the game on screen, the music returns by itself.
 • Level 8: Undo and Restart end a gag at once; with Reduce Motion on, gags stay still and don't hold up taps.
-• Level 10: putting a cog back after the "too big" gag no longer replays it, and Undo or Restart ends it at once.
+• Level 10: putting a cog back after the "too big" gag no longer replays it; after Undo or Restart, taps count at once.
 
 SAVING AND COMING BACK
 • If the app closes on a loss, you come back one Undo before it.
@@ -43,12 +43,12 @@ EASIER TO SEE
 • At the largest text, level 9's lantern note keeps clear of Undo.
 • At larger text, the words over the 3D scenes grow too, clear of each other and the buttons, as does the hint's close button.
 • With Bold Text on, most of the game's words get bolder.
-• Clearer words in levels 11, 20 and 30; frog hints in levels 13 and 23 say which way frogs go; level 29's hints name each row.
+• Clearer words in levels 11, 20 and 30 and for level 29's rows; frog hints in levels 13 and 23 say which way frogs go.
 
 COLOURS
-• With Increase Contrast on, faded words and dimmed buttons are stronger, and see-through panels nearly solid.
+• With Increase Contrast on, faded words and dimmed buttons are stronger, and most see-through panels nearly solid.
 • With Smart Invert on, the scenes keep their true colours.
-• The ring round a picked piece is dashed, unlike Hint's gold ring.
+• Most rings round a picked piece are dashed, unlike Hint's gold ring.
 • Not by colour alone: level 11's Cast off says when a crew can't go, frogs in levels 13 and 23 are named by flowers and crowns, and level 10's hints name cogs by number.
 • Levels 17 and 26: a path that would wake the toad shows crosses, not dots of another colour.
 
@@ -65,10 +65,10 @@ Happy puzzling!
 
 Two merged fixes help only an iPad that runs the game in a window that truly resizes. The text above leaves them out.
 If the update is built with Xcode 27 (#243, not merged) and they are seen working there, add this just above
-"Happy puzzling!" (+233 characters). The text is now 3,988 characters, so with this paragraph it would be
-4,221, over Apple's 4,000: cut at least 221 characters first. The two lines to drop, by least loss to players, are
+"Happy puzzling!" (+233 characters). The text is now 3,994 characters, so with this paragraph it would be
+4,227, over Apple's 4,000: cut at least 227 characters first. The two lines to drop, by least loss to players, are
 "If a notification or swipe cuts a touch short…" (109 with its line break) and "Level 10: putting a cog back after the
-"too big" gag…" (114), which leaves 3,998 with the iPad paragraph in. Move both to "Dropped for length" below:
+"too big" gag…" (120), which leaves 3,998 with the iPad paragraph in. Move both to "Dropped for length" below:
 
 ```
 ON IPAD
@@ -106,7 +106,7 @@ heard under real VoiceOver (each pull request says what it ran).
 | Undo and Restart hush sounds; fanfare once | #224, #240, #222 | A loss sound stops on Undo or Restart in every level; levels 17 and 26 no longer ping after undoing the first turn; the win fanfare plays once |
 | Music back after a call | #295 | On an iPhone a call, Siri or an alarm stops the game's sound. If it ended while the game stayed on screen, the iPhone's web engine could leave the game's sound engine paused, and the music stayed off until the next touch (1.0's code does the same). Now the game asks it to resume at once; the Sound and Music switches still decide what plays. Checked in a test browser with a stand-in for that engine (8 of 8 cases pass; the paused case failed on 1.0's code), not on an iPhone or in the simulator: what iOS does rests on WebKit's code and tests as read |
 | Level 8 gags | #230, #225 | Undo or Restart during a gag ends it; with Reduce Motion on nothing of a gag flies, and a tap right after it is taken |
-| Level 10's "too big" gag | #348, #350, #353 | In 1.0 the gag stays set after it plays: a tap putting the cog back on its own pillar played the whole gag again and left the cog hovering (#348), and the next move skimmed low for a drawing. Undo or Restart now takes the gag's word and stars away in the same drawing (#350) and reopens taps at once instead of up to 1.29 s later (#353; 1.0 keeps that lock too). The line says "ends it at once", which covers both |
+| Level 10's "too big" gag | #348, #350, #353 | In 1.0 the gag stays set after it plays: a tap putting the cog back on its own pillar played the whole gag again and left the cog hovering (#348), and the next move skimmed low for a drawing. Undo or Restart now takes the gag's word and stars away in the same drawing (#350) and reopens taps at once instead of up to 1.29 s later (#353; 1.0 keeps that lock too). Tock's red bubble ("Too big!") can stay up to about 1.2 s after an Undo or a Restart, so the line says that taps count at once, not that the gag ends |
 | Saving: a loss closed | #226, #235 | A closed app on a loss reopens one Undo before it. The win half of #226 (a win saved at the winning move) and #218's one-second start are in the launch version since #311 (14 Dec), so the line no longer claims them |
 | Leaving a level mid-move | #324 | A tap made while a move runs is held and played when the move ends. In 1.0, if the player pressed Back to levels first, a held tap that came due while the level faded out was still played, wrote the left level's save back, and the next cold start reopened that level with its moves in place of the map (seen on levels 35 and 14 at two iPhone sizes, every time on the real clock). From the moment the player leaves, held taps are let go and nothing is saved. The line says "a tap made just before you leave": the tap is one made while a move still ran |
 | No false "This level can't be shown" card | #334, #336 | The 30-second give-up timer for a loading level, and the 2.5-second grace for a lost 3D scene, counted time spent in another app. Back after 35 s or more away during a load, the card flashed for 1 to 4 s (210 of 210 runs on the launch version); a scene lost while away showed the card while away and on return until restored. Both timers now count only time on screen. A scene still lost 2.5 s after the return still shows the card, so the line says "flashes" |
@@ -122,10 +122,10 @@ heard under real VoiceOver (each pull request says what it ran).
 | Level 12's Clues keeps clear of Hint | #287, then #277 | At larger text the Hint button grows and reached up under level 12's column of buttons, so the bottom of "Clues on"'s touch area lay on Hint and a tap there could open a hint (on the 667- and 852-wide iPhones; level 12's layout and the Hint button were the same in 1.0). #287 moved Clear beside Clues; #277 then gave grown level 12 two side columns, with Clues at the head of the left one and Clear, Weigh and Name the fake on the right. That layout is what ships. #287's touch test passes on it |
 | Bold Text | #303 | In Apple's simulator, Bold Text reached only the system font: no word of the game, which uses its own fonts (Nunito and Fredoka), changed. The app now marks the page while Bold Text is on, and the words of the map, cards, menus and buttons step up a weight. Fredoka's bold words are already at its heaviest and keep it, and words a 3D scene draws with a weight of its own keep it (most are already bold), so the line says "most". Checked in a test browser (weights off and on; the map, every About page and every level's rules card still fit, with "Let's go!" in view, at the standard and largest text on three iPhone sizes) by a unit test of the app's page script, and in Apple's simulator at iPhone SE and iPhone 17 Pro Max sizes, 11 screens each (with Bold Text on, the app marks the page on every screen and the words weigh 700, 700 and 800 at the standard and largest text; Apple's accessibility audit found no clipped text). Not seen on a real iPhone, and a change of the setting while the game is open can't be played from a script |
 | Close button and Cast off grow | #238, #263 | The hint's ✕ grows with Larger Text (#238). Level 11's "Cast off" words grow up to twice their size and the button grows down into the canal, off the raft (#263) |
-| Clearer words; frog hints; level 29's rows | #237, #358, #360 | Level 30's rules card and place name, level 20's move count, level 11's loss card; frog hints in 13 and 23 say "leaps right" or "hops left". Level 29's first hint said "the second right one" on a patch of four rows; its rows are now named back, mid-back, mid-front and front in the hints, the moves list's buttons (VoiceOver) and the map in words (#358), and a hyphenated row name is never split across two lines (#360) |
-| Increase Contrast | #307 | With Increase Contrast on, 1.0 looked exactly the same. Now faded words take their full colour (map, About pages, play screen, cards, loading and error screens, and the levels' own faded words), the frosted glass panels turn a deep, nearly solid blue, switched-off buttons dim to 0.7 instead of 0.4 and off switches get a darker track. Colour only, nothing moves; with the setting off nothing changes (0 pixels differ on 8 screens). The 3D scenes, decoration and the gold hint toast are left alone, so the line names words, buttons and panels. Measured in a test browser |
+| Clearer words; frog hints; level 29's rows | #237, #358, #360 | Level 30's rules card and place name, level 20's move count, level 11's loss card; frog hints in 13 and 23 say "leaps right" or "hops left". Level 29's first hint said "the second right one" on a patch of four rows; 1.0 named the rows back, second, third and front; they are now back, mid-back, mid-front and front in the hints, the moves list's buttons (VoiceOver) and the map in words (#358), and a hyphenated row name is never split across two lines (#360) |
+| Increase Contrast | #307 | With Increase Contrast on, 1.0 looked exactly the same. Now faded words take their full colour (map, About pages, play screen, cards, loading and error screens, and the levels' own faded words), the frosted glass panels turn a deep, nearly solid blue, switched-off buttons dim to 0.7 instead of 0.4 and off switches get a darker track. Colour only, nothing moves; with the setting off nothing changes (0 pixels differ on 8 screens). The 3D scenes, decoration and the gold hint toast are left alone, so the line names words, buttons and panels. Panels that a few levels draw themselves stay as see-through as before (the patience meter of levels 16 and 25, level 14's "Awake for" sign, the moonset sign of levels 17 and 26), so the line says "most" of the panels. Measured in a test browser |
 | Smart Invert | #259 | iOS's Smart Invert turned every level's 3D scene into a negative; now the scene keeps its true colours and the rest follows the setting |
-| Picked ring dashed | #260 | The green "picked" ring looked like Hint's gold ring to red-green colour-blind players; rings that are not Hint's are now dashed. Hint's own ring is unchanged |
+| Picked ring dashed | #260 | The green "picked" ring looked like Hint's gold ring to red-green colour-blind players; rings that are not Hint's are now dashed, except in levels 16 and 25, where a picked jar keeps its own whole, pale yellow ring, so the line says "most". Hint's own ring is unchanged |
 | Not by colour alone | #261 | Level 11's pink Cast off button now also says "✕ can't go"; frogs in levels 13 and 23 are named by their flowers and crowns on the rules card and in hints |
 | ... level 10's hints by number | #267 | Level 10's hints and move buttons name cogs by number ("Move cog 1 to the second pillar"), not by colour |
 | Crosses for the toad's path | #265 | In levels 17 and 26 the look-ahead path that wakes the toad was pink against lilac; it is now small dark-edged crosses against round dots, and the rules card's tip says so |

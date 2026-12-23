@@ -38,15 +38,24 @@ same way.
 
 ## When the first update goes
 
-1. Merge #204, then #206 as it is, then #377.
-2. Merge #376 once the owner's details are in it. Then build version 1.0 from `main` and send it to Apple (the
-   TestFlight workflow, run by hand). That build is the launch version, with those details filled in.
-3. Merge the first update only after Apple has accepted 1.0. While 1.0 is in review `main` should stay what was sent:
-   a fix for a refused 1.0 would otherwise carry the first update with it.
-4. The merge updates the website at once. The app gets the fixes only with a new version: raise `APP_VERSION` in
-   `apps/mobile/ios/AppIdentity.xcconfig` (for example to 1.0.1; App Store Connect takes no new 1.0 build once 1.0
-   is out), make the same version in App Store Connect, run the upload again and submit it.
+1. Merge #204, then #206 as it is, then #377. #377, #376 and #239 are drafts today: Claude points #377 and #376 at
+   `main` and takes each of the three out of draft when its turn comes, so wait for that. #206 and #377 each show two
+   red checks ("testflight" and "app build, privacy manifest, short play-through"); that is expected. Put no Apple key
+   on GitHub before #377 is on `main`.
+2. Merge #376 once Claude says it is ready and names its commit: by then the owner's details are in it, and its clash
+   with #206 in `docs/ios-app.md` is settled. Then build version 1.0 from `main` and send it to Apple (the TestFlight
+   workflow, run by hand). That build is the launch version, with those details filled in.
+3. When Apple has accepted 1.0, release it in App Store Connect (**Release This Version**). Only then merge #239, once
+   Claude has named its final commit. While 1.0 is in review `main` should stay what was sent: a fix for a refused 1.0
+   would otherwise carry the first update with it.
+4. The merge updates the website at once. The app gets the fixes only with a new version, for example 1.0.1 (App Store
+   Connect takes no new 1.0 build once 1.0 is out). Claude raises the number, in #239 or in a small pull request of its
+   own, since it stands in three files: `apps/mobile/ios/AppIdentity.xcconfig`, `apps/web/src/about/appInfo.ts` and the
+   test `apps/web/src/about/identity.test.ts`. Once that is on `main`, make the same version in App Store Connect, paste
+   the text of `docs/whats-new-first-update.md` into "What's New in This Version", run the upload again, choose the new
+   build and submit it.
 
-`docs/launch-steps.md` has every step from joining Apple's program to Submit for Review. Use the copy that comes with
-#377, not the older one from #206, and don't press **Update branch** on #206 even where it allows it. `docs/ios-app.md`
-has the build and upload details.
+`docs/launch-steps.md` has the steps from joining Apple's program to Submit for Review. Use the copy that comes with
+#377, not the older one from #206, which puts the Apple keys where a workflow on any branch could read them. It doesn't
+mention #376: merge that before its step 10. And don't press **Update branch** on #206 even where it allows it.
+`docs/ios-app.md` has the build and upload details.
