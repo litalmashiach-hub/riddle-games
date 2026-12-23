@@ -119,7 +119,8 @@ registerProcessor('app-test-ear', class extends AudioWorkletProcessor {
         if (next >= 0 && at - next > 0.01) e.lost += Math.round((at - next) * c.sampleRate);
         next = at + 16384 / c.sampleRate;
         const chs = [0, 1, 2, 3].map((i) => ev.inputBuffer.getChannelData(i));
-        d.push(chs, 16384, (blk: any) => { blk.t = at; blk.lost = e.lost; got(e, blk); });
+        let nth = 0;
+        d.push(chs, 16384, (blk: any) => { blk.t = at + nth++ * 0.1; blk.lost = e.lost; got(e, blk); });
         if (e.pcm) e.pcm.push(new Float32Array(chs[0]));
       };
       const entry: any = a;
@@ -132,7 +133,7 @@ registerProcessor('app-test-ear', class extends AudioWorkletProcessor {
   };
   const listen = (e: Eng) => {
     const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-    if (!e.ctx.audioWorklet) { say('meter', 'no audioWorklet here'); pageMeter(e); return; }
+    if (!e.ctx.audioWorklet || localStorage.getItem('app-test:meter') === 'page') { say('meter', 'no audioWorklet here'); pageMeter(e); return; }
     e.ctx.audioWorklet.addModule(url).then(() => {
       const node: any = new AudioWorkletNode(e.ctx, 'app-test-ear', { numberOfInputs: 2, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
       node.port.onmessage = (m: MessageEvent) => got(e, m.data);

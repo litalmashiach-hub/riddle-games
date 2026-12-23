@@ -57,7 +57,7 @@ for B in new old; do
   fi
   e2e/app/node_modules/.bin/tsx e2e/app/sound-run.ts --backend appium --build "$B" --out "$OUT" --caps "$CAPS" --bundle-id "$BUNDLE" || STATUS=1
   if [ -n "$RECPID" ]; then
-    kill -INT "$RECPID" 2> /dev/null; sleep 3
+    kill -TERM "$RECPID" 2> /dev/null; sleep 5; kill -9 "$RECPID" 2> /dev/null
     ls -l "$ROOT/mac-$B.wav"
     e2e/app/node_modules/.bin/tsx e2e/app/wav-blocks.ts "$ROOT/mac-$B.wav" "$OUT" || true
   fi

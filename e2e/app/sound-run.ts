@@ -156,6 +156,7 @@ async function main() {
     await shot(name.replace(/\W+/g, '-'));
   };
   const part = async (name: string, f: () => Promise<void>) => {
+    if (args.parts && !args.parts.split(',').includes(name[0])) return;
     log(`== ${name}`);
     try { await f(); } catch (e) { log(`PART FAILED ${name}: ${String(e instanceof Error ? e.stack : e).slice(0, 900)}`); await shot(`failed-${name}`); process.exitCode = 1; }
     await info(`end of ${name}`);
@@ -166,7 +167,7 @@ async function main() {
   await waitMap();
   await key('riddle-games:progress:v1', JSON.stringify({ stars: Object.fromEntries(LEVELS.filter((l) => l.number < 20).map((l) => [l.id, 3])) }));
   if (args.backend !== 'chromium') await key('app-test:fps', '6');
-  await key('app-test:meter', 'on');
+  await key('app-test:meter', args.meter ?? 'on');
   await reload();
   await waitMap();
 
@@ -272,4 +273,4 @@ async function main() {
   await end();
 }
 
-main().then(() => process.exit(process.exitCode ?? 0), (e) => { log(`run stopped: ${e?.stack ?? e}`); process.exit(1); });
+main().then(() => process.exit(process.exitCode ?? 0), async (e) => { log(`run stopped: ${e?.stack ?? e}`); await Promise.race([end?.(), sleep(20_000)]).catch(() => undefined); process.exit(1); });
