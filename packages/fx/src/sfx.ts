@@ -1,3 +1,4 @@
+import { liftOutput } from './loudness';
 import { useSettings } from './settings';
 
 /**
@@ -10,7 +11,7 @@ const audio = () => {
   if (!ctx) {
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    ctx = liftOutput(new AC());
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
@@ -24,8 +25,9 @@ const audio = () => {
  *
  * A level that wants a sound of its own asks for this engine each time it plays one, builds the sound's nodes
  * on it and connects them to `destination`; it never makes an AudioContext (oneSoundEngine.test.ts fails for
- * one, and e2e/tests/one-sound-engine.spec.ts counts the engines of a sitting through every level). Null where
- * there is no sound engine at all.
+ * one, and e2e/tests/one-sound-engine.spec.ts counts the engines of a sitting through every level). That
+ * `destination` is the game's own gain and limiter, in front of the speakers (loudness.ts). Null where there is no sound
+ * engine at all.
  */
 export const gameAudio = (): AudioContext | null => audio();
 
