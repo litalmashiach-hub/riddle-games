@@ -75,7 +75,7 @@ You can revoke the key at any time on the same page; the workflow then stops wor
 **Only you**, since every merge to main publishes the live website at once, and changes to the repository's workflows are yours to merge. A second role of the team looks at each before you do. In this order, each with **Create a merge commit**, not squash or rebase:
 
 1. "The launch version: everything on the launch branch, into main" (pull request 204).
-2. "iPhone build tools in one merge" (pull request 206). It replaces the older pull requests 43, 73, 93, 152 and 153. Two of its checks are red, and that is expected: "testflight" until the five release details are in ("Before you start"), and "app build, privacy manifest, short play-through" because main lacked the launch version's privacy entry when it ran. GitHub doesn't run that one again when 204 merges. If GitHub shows Update branch, pressing it does run it again, and it should then pass. If there is no such button, merge it as it is: the same check runs on main after the merge.
+2. "iPhone build tools in one merge" (pull request 206). It replaces the older pull requests 43, 73, 93, 152 and 153. Two of its checks are red, and that is expected: "testflight" until the five release details are in ("Before you start"), and "app build, privacy manifest, short play-through" because main lacked the launch version's privacy entry when it ran. GitHub doesn't run that one again when 204 merges. **Don't press Update branch**, even if GitHub shows it: merge it as it is. The same check runs on main after the merge.
 3. "TestFlight upload: keep the keys in a protected environment" (pull request 377). It shows the same two red checks, for the same reasons. It was built on 206's branch, so **before you merge it, check that its page says it merges into `main`**; merged into any other branch, it protects nothing. The team points it at main and marks it ready once 206 is in. Merge it before step 9, which sets up what it needs.
 
 After this, the script of step 8 is on main.
@@ -135,7 +135,7 @@ What the approval proves: that your GitHub account approved the run, not that yo
 Before you press it:
 
 - The About screen's contact email, publisher name and policy date must be on main (the team does this once you have given them, "Before you start"). Without them the run stops at "Test the game".
-- **The encryption declaration.** Every build says to Apple that the app uses no non-exempt encryption, so uploading it is that declaration. It is true of the game today: it makes no network calls and encrypts nothing. Confirm it to yourself now; step 14 only repeats it.
+- **The encryption declaration.** Every build says to Apple that the app uses no non-exempt encryption, so uploading it is that declaration. It is true of the game today: it makes no network calls and adds no encryption to what is built into Apple's own system. Confirm it to yourself now; step 14 only repeats it.
 - To try your files first, you can run it once with "Check mode" ticked: it imports your certificate, checks your profile against the team, the identifier and the certificate, and stops before signing, sending nothing to Apple.
 
 1. On the repository's page, open Actions, then "TestFlight upload" on the left, then Run workflow.
@@ -165,7 +165,7 @@ Every run gets a new, higher build number, and signs the same way as the first, 
 **Only you** type it in; **the team** wrote every text, and fits it to the final build first.
 
 1. In App Store Connect, open the app. On the 1.0 version page (Distribution tab), copy in from launch/listing.md: promotional text, description, keywords, support URL, version, copyright. Leave the marketing URL empty.
-2. On the App Information page: subtitle, category (Games; Puzzle and Family), content rights (no third-party content).
+2. On the App Information page: subtitle, category (Games; Puzzle and Family), content rights (suggested: No. The game does use two free fonts and open-source code by others, licensed and credited; if Apple's wording counts those, Yes, and that you have the rights).
 3. On Pricing and Availability: Free, and the regions (launch/checklist.md, item 2.6).
 
 The support page and the privacy policy must be public before you submit (launch/privacy-policy.md, Parts 1 and 3). Publishing them is your step: read them first.
@@ -175,11 +175,11 @@ The support page and the privacy policy must be public before you submit (launch
 **Only you**, since they are your declarations to Apple.
 
 1. App Privacy, then Get Started: answer "No, we do not collect data from this app", and save and publish. Enter the privacy policy's public address. Why it is true: launch/privacy-policy.md, Part 2.
-2. Export encryption: the build already declares that the app uses no non-exempt encryption, so App Store Connect should not ask. If it does ask, answer that the app uses no encryption. It is true of the game today: it makes no network calls and encrypts nothing. Your upload in step 10 was that declaration, which that step asked you to confirm first.
+2. Export encryption: the build already declares that the app uses no non-exempt encryption, so App Store Connect should not ask. If it does ask, answer that the game uses only what is built into Apple's own system, and adds none. It is true of the game today: it makes no network calls and adds no encryption of its own. Your upload in step 10 was that declaration, which that step asked you to confirm first.
 
 ## 15. The age rating
 
-**Only you.** On App Information, Age Rating, Edit: answer each question as launch/rating.md says. It comes to 9+, because five levels end a loss in a cartoon fight cloud. Choosing 4+ instead needs the game changed first (rating.md says how).
+**Only you.** On App Information, Age Rating, Edit: answer each question as launch/rating.md says. It comes to 9+, because about eight levels show a short cartoon fight or bonk on a loss. Crude humor and mature themes are your own calls (suggested: Infrequent for both). Choosing 4+ instead needs the game changed first (rating.md says how).
 
 ## 16. Screenshots
 
