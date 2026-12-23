@@ -1,53 +1,55 @@
 # What's New for the first update
 
 The text for the App Store's "What's New in This Version" field when the first update (the first version after 1.0)
-is sent. It covers every pull request merged into `claude/first-update` up to #368, at head `bc75f5f`
-(18 December 2026), and says only what a player of the 1.0 launch version (the launch branch at `87da314`) will notice.
+is sent. It covers every pull request merged into `claude/first-update` up to #383, at head `5e7e09b`
+(23 December 2026), and says only what a player of the 1.0 launch version (the launch branch at `87da314`) will notice.
 Nothing has been sent to the store. The app's name is left out, since it isn't chosen yet.
 
-## The text (3,980 characters)
+## The text (3,988 characters)
 
 Apple's limit is 4,000. Counted by a program, with each bullet sign as one character.
 
 ```
-Thanks for playing! This update polishes taps, sounds and saving, and works better with larger text, Bold Text, Increase Contrast, VoiceOver and for colour-blind players.
+This update polishes taps, sounds and saving, and works better with larger text, Bold Text, Increase Contrast, VoiceOver and for colour-blind players.
 
 TAPS AND SOUNDS
+• The game now plays louder.
 • Taps land where you mean them: name labels in level 5, hats in level 7, the raft in level 11, stones in levels 19 and 28.
-• In levels 1, 2, 6, 7 and 11, a quick double tap no longer seats a rider and takes it straight back out.
-• If your phone stalls mid-move, the moved piece has landed by the time you can tap again: levels 1, 2, 4–7, 9–13, 15, 18–20, 23, 24, 27, 28, 30.
-• Figures in place no longer hop on the spot when you pick another (levels 1, 7) or after Undo or Restart (levels 1, 2, 7). In level 1's loss scene, the animal that crossed stays ashore.
-• Taps beyond the six a move can hold now show "Too many taps at once", not just a sound.
+• In levels 1, 2, 6, 7 and 11, a quick double tap no longer seats a rider and takes it back out.
+• If your phone stalls mid-move, the moved piece has landed before you can tap again: levels 1, 2, 4–7, 9–13, 15, 18–20, 23, 24, 27, 28, 30.
+• Figures in place no longer hop when you pick another (levels 1, 7) or on Undo or Restart (levels 1, 2, 7); in level 1's loss scene, the animal that crossed stays ashore.
+• Taps beyond the six a move can hold show "Too many taps at once", not just a sound.
+• After a win, a quick double tap on "All levels" opens the map, not a level; after "Let's go!", a tap where the button was counts sooner.
 • If a notification or swipe cuts a touch short, a one-finger slide turns the view again instead of zooming.
-• On iOS older than 18.2, a quick run of taps no longer slips in an extra move.
+• Before iOS 18.2, a quick run of taps no longer slips in an extra move.
 • Undo and Restart hush the sounds of the move they take back; each win's fanfare plays once.
-• When a call, Siri or an alarm ends with the game on screen, the music comes back by itself.
-• Level 8: Undo and Restart end a gag at once; with Reduce Motion on, gags stay still and never hold up a tap.
+• When a call, Siri or an alarm ends with the game on screen, the music returns by itself.
+• Level 8: Undo and Restart end a gag at once; with Reduce Motion on, gags stay still and don't hold up taps.
 • Level 10: putting a cog back after the "too big" gag no longer replays it, and Undo or Restart ends it at once.
 
 SAVING AND COMING BACK
 • If the app closes on a loss, you come back one Undo before it.
-• A tap made just before you leave a level no longer reopens it the next time the app starts.
+• A tap made just before you leave a level no longer reopens it at the app's next start.
 • Back from another app, no "This level can't be shown" card flashes while a level loads or its scene returns.
 
 EASIER TO SEE
-• Level 5's name tags keep apart as the explorers walk, as do level 9's time badges on smaller iPhones.
+• Level 5's name tags keep apart as the explorers walk; so do level 9's time badges on smaller iPhones.
 • Level 11's labels keep off Mom's parasol and the raft, and come back in place after each crossing.
 • Speech bubbles stay apart and on screen in levels 5, 14, 18 and 27; level 14's also with Reduce Motion on.
-• Level 12: "CUCKOO!" keeps off the top bar, it and the coins' bubbles keep clear of the "Oh no!" and "Solved!" cards, and at larger text Clues keeps clear of Hint.
+• Level 12: "CUCKOO!" keeps off the top bar, it and the coins' bubbles off the "Oh no!" and "Solved!" cards, and at larger text Clues keeps off Hint.
 • Levels 17 and 26: the unlit moon-flower bud is pale, glowing and outlined.
 • Levels 15, 17, 24, 26 and 34: every board number is easy to read.
-• Hints find room beside the pieces where they can (levels 22 and 29 at every text size, every level at larger text) and keep off level 33's owls and Nutkin.
+• Hints keep off the pieces where they can (levels 22 and 29 at any text size, every level at larger text), and off level 33's owls and Nutkin.
 • At the largest text, level 9's lantern note keeps clear of Undo.
 • At larger text, the words over the 3D scenes grow too, clear of each other and the buttons, as does the hint's close button.
-• With Bold Text on, most of the game's words get bolder, like iOS's own.
-• Clearer words in levels 11, 20 and 30; frog hints in levels 13 and 23 say which way each frog goes; level 29's hints name its rows: back, mid-back, mid-front, front.
+• With Bold Text on, most of the game's words get bolder.
+• Clearer words in levels 11, 20 and 30; frog hints in levels 13 and 23 say which way frogs go; level 29's hints name each row.
 
 COLOURS
 • With Increase Contrast on, faded words and dimmed buttons are stronger, and see-through panels nearly solid.
 • With Smart Invert on, the scenes keep their true colours.
 • The ring round a picked piece is dashed, unlike Hint's gold ring.
-• Not by colour alone: level 11's Cast off says when a crew can't go, frogs in levels 13 and 23 are named by their flowers and crowns, and level 10's hints name cogs by number.
+• Not by colour alone: level 11's Cast off says when a crew can't go, frogs in levels 13 and 23 are named by flowers and crowns, and level 10's hints name cogs by number.
 • Levels 17 and 26: a path that would wake the toad shows crosses, not dots of another colour.
 
 VOICEOVER AND VOICE CONTROL
@@ -63,10 +65,10 @@ Happy puzzling!
 
 Two merged fixes help only an iPad that runs the game in a window that truly resizes. The text above leaves them out.
 If the update is built with Xcode 27 (#243, not merged) and they are seen working there, add this just above
-"Happy puzzling!" (+233 characters). The text is now 3,980 characters, so with this paragraph it would be
-4,213, over Apple's 4,000: cut at least 213 characters first. The two lines to drop, by least loss to players, are
+"Happy puzzling!" (+233 characters). The text is now 3,988 characters, so with this paragraph it would be
+4,221, over Apple's 4,000: cut at least 221 characters first. The two lines to drop, by least loss to players, are
 "If a notification or swipe cuts a touch short…" (109 with its line break) and "Level 10: putting a cog back after the
-"too big" gag…" (114), which leaves 3,990 with the iPad paragraph in. Move both to "Dropped for length" below:
+"too big" gag…" (114), which leaves 3,998 with the iPad paragraph in. Move both to "Dropped for length" below:
 
 ```
 ON IPAD
@@ -91,13 +93,16 @@ heard under real VoiceOver (each pull request says what it ran).
 
 | Line | Pull requests | What changed for a player |
 | --- | --- | --- |
+| The game plays louder | #383 | Music, effects and the levels' own sounds all go through one gain, 10 dB up, so at the same volume the game is about twice as loud and the balance between sounds stays. A limiter behind it keeps many copies of one sound in the same instant from distorting; a browser without the limiter keeps 1.0's level. Measured in a test browser, and as the iPhone app in Apple's simulator (iPhone 17 Pro: 10 dB louder, nothing clipped). Nobody has listened to it on a real iPhone, so the line says only "louder". The toad's sneeze and sniffs (levels 17 and 26), level 12's steam and the splash of levels 15 and 24 were turned down beside the rest, each now softer than the win fanfare; all but the sneeze still end up a little louder than in 1.0, so the line doesn't call anything softer |
 | Taps land where you mean them | #215, #216, #217, #220 | Level 5's name labels answer again after a crossing; level 7's hats pick the gent mid-sway; level 11's paddle wheel and seated riders take taps; in levels 19 and 28 a stone tapped during a slide shows it is waiting, and a double tap no longer slides it back. #328 (merged 15 Dec) closes a one-frame gap in level 19's rule: a tap in the very frame a kept slide starts no longer slides the stone back |
 | Double tap in levels 1, 2, 6, 7 and 11 | #315 | A quick second tap (about 80 ms, on a slow phone up to 400 ms) on a figure just seated took it straight back out, or now and then boarded the figure behind; the launch version does this in all five of these crossing levels (boat, barge, balloon and raft; its own probe). A tap within 500 ms of a seating tap that would unseat the same figure, or lands on the same spot, is now let go; a calm second tap, a tap on another figure, and VoiceOver, switch or key presses act as before |
 | A slow moment mid-move | #347, #349, #351, #352, #354, #355, #356, #357, #359 | A phone can hold one frame for about half a second. A move's animation counted from the frame or the drawing after it, while the game's tap lock counted from the move itself, so the piece could still be moving (up to about 5 scene units away, for about half a second) when taps came back, and a tap where it stops met nothing. Every moved piece now counts from the move itself: level 1 (#349, #356), 2, 7 and 20 (#349, #359), 4, 9 and 10 (#347, #357), 5, 13 and 18 (#354, #359), 6, 11 and 12 (#359; level 12's coins also all land before the lock lifts even at normal speed, #351), 15 and 19 (#357), with the levels that reuse those scenes (23, 24, 27, 28 and 30). #352 and #355 are the shared clock they use. Measured in a test browser with a 650 ms hold, not on a phone. Levels not named were not changed, so the line names its levels. In levels 4, 20 and 30 the moving piece takes no taps itself, so the line says the piece "has landed" rather than promising a tap on it. Levels 1 and 2's rider (by about 30 ms) and level 12's last coins (by up to 0.2 s) were late even with no stall; that is fixed too |
 | Figures no longer hop on the spot; level 1's loss scene | #364, #365, #366, #367 | Each figure's path was keyed to the whole boat or basket, so a pick, an Undo or a Restart restarted every figure's path and those already in place hopped on the spot (0.4 to 0.7 high, for about 400 to 500 ms); a quick tap on a figure in the air could miss it (level 1: after picking the wolf; level 2: 2 of 7 taps after Undo). Level 1 (#364): picks and Undo/Restart; level 7 (#365): picks and Undo/Restart; level 2 (#366): Undo/Restart only (its picks were already per figure). In level 1's loss scene the animal that just crossed snapped back into the boat at each beat, and a sheep with the farmer hopped; now only the two in the scuffle move (#367). The launch version has the same keys (read in its level 1 scene). Hops as the boat sets off and in loss scenes elsewhere stay, since taps wait then |
 | Too many taps at once | #362 | While a move plays the game keeps up to six taps waiting and turns one more away (`HELD_TAPS_MAX`, 6), so the line says "beyond the six". In 1.0 that refusal was only the short "no" sound, so with sound off the tap did nothing. Now it also shows the red refused-tap note "Too many taps at once" over the spot, on every level, read by VoiceOver like the other notes; a quick run of turned-away taps shares one note |
+| Double tap on "All levels" | #375 | In 1.0 the second tap of a double tap on the win card's "All levels" lands on the map that comes in under it: on an iPad it opens level 2, on an iPhone the level the player is up to or a locked card's note, and level 35 once that is open. Now a touch where the button stood is let go if it was made within 0.5 s of the press; later, or anywhere else, it counts. The win and its stars were never at risk |
+| A tap after "Let's go!" | #373 | A card that closes keeps the place of its pressed button (and 12 px round it), so that a double tap's second touch doesn't fall through onto the scene. 1.0 keeps it until the card has left the page, about 0.7 s by the animation's own numbers, though the card is out of sight long before. Now a touch there is let go only if it was made within 0.5 s of the press, or while the card could still be seen. "Play again" and the loss card's Undo and Restart follow the same rule; the line names "Let's go!", which every level has. A tap on Hint gains by it too, but in the app only at a corner of Hint in levels 5, 9, 17 and 26 on the smallest iPhone, so the line doesn't name Hint |
 | One-finger slide after a cut-off touch | #317 | When a notification or system gesture swallowed a finger's lift, the camera kept counting that finger, so every later one-finger slide was taken for a pinch (level 1: turned 0 degrees and zoomed out to the limit, where a plain slide turns 38.9 degrees) until the player left the level. The launch version is untouched by it. Checked in a test browser, not on an iPhone |
-| iOS older than 18.2, no extra move | #227 | A touch's late click could count as a second tap; now it is matched to its own touch |
+| Before iOS 18.2, no extra move | #227 | A touch's late click could count as a second tap; now it is matched to its own touch |
 | Undo and Restart hush sounds; fanfare once | #224, #240, #222 | A loss sound stops on Undo or Restart in every level; levels 17 and 26 no longer ping after undoing the first turn; the win fanfare plays once |
 | Music back after a call | #295 | On an iPhone a call, Siri or an alarm stops the game's sound. If it ended while the game stayed on screen, the iPhone's web engine could leave the game's sound engine paused, and the music stayed off until the next touch (1.0's code does the same). Now the game asks it to resume at once; the Sound and Music switches still decide what plays. Checked in a test browser with a stand-in for that engine (8 of 8 cases pass; the paused case failed on 1.0's code), not on an iPhone or in the simulator: what iOS does rests on WebKit's code and tests as read |
 | Level 8 gags | #230, #225 | Undo or Restart during a gag ends it; with Reduce Motion on nothing of a gag flies, and a tap right after it is taken |
@@ -131,7 +136,7 @@ heard under real VoiceOver (each pull request says what it ran).
 
 ## Left out on purpose
 
-- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, #291 (the tip test), #292 (this text), #293 (the scene words test waits for words to settle), #296 (level 12's tap player at larger text), #305 (the speech bubble test counts the first-play guide's words), #306 (this text), #309, #321, #330, #337, #339, #341 and #363 (tests only), and the notes added straight to the branch.
+- **Tests, docs and build changes no player sees:** #229, #231, #241, #244, #250, #256, #270 (a test that 1.0's saves load in this update: nothing was lost, so no fix), #272, #273 (the App Store accessibility answers), #275, #276, #278, #279 (this text), #280, #282, #286, #288 (when each accessibility label may be published), the test fix in #219, the tip test in #290, #291 (the tip test), #292 (this text), #293 (the scene words test waits for words to settle), #296 (level 12's tap player at larger text), #305 (the speech bubble test counts the first-play guide's words), #306 (this text), #309, #321, #330, #337, #339, #341, #363 and #372 (tests only), #369 (this text), #382 (this text and the guide to new levels), and the notes added straight to the branch.
 - **#289:** a larger keep-off box round Nutkin in level 33 and its test. The note's place and word size don't change, and nothing Nutkin does changes.
 - **Level 12's reading order (#290):** #287 moved Clear on screen only, so with larger text a screen reader read Clear first while it showed third. #290 mended that, and #277's two columns keep Clear first both on screen and when read. In 1.0 the order already matched the screen, so players never had it wrong.
 - **Slips #277 made and mended before it merged:** level 9 after a live text-size change, level 14's "Blub!" under a grown "SPLOOSH!", and level 12's grown Clues switch on the light wall.
@@ -146,16 +151,17 @@ heard under real VoiceOver (each pull request says what it ran).
 - **Sound that can't be made (#319):** with every sound call forced to fail in a test browser, taps and a win card were lost; now a failing sound is just not heard, and the win is saved before the fanfare. Such a failure wasn't seen on an iPhone, so no line promises it.
 - **Reflections drawn once per level (#361) and the first script (#368):** #361 stops the scene's reflections being drawn again at every move (about 0.9 s a move on the test machines, which draw in software; not measured on a phone). It also put the whole 3D library into the first script, and #368 put it back, to about the launch version's size (493,664 bytes against 477,511). Next to 1.0 neither is something a player is shown to notice.
 - **Damaged saved data (#327) and leftovers (#329):** #327 opens the game when saved data is damaged in ways the game's own writes can't make. #329: level 19's waiting mark on a stone tapped as the level fades out after Back, keys Z, Y, R and H acting on a leaving level, and text star counts kept by the start's merge.
+- **The newer stars kept at the app's start (#232, #233):** where the app's two saved copies of the stars differ, the newer wins and a reset isn't undone. The fault was read from the code and shown in a model, never seen in play.
 - **Slips this update made and mended:** the firefly jars' "Full jar" cheer under the top bar and off the screen at the largest text on the small iPhone (#310; 1.0's cheer has a fixed size, it grew only with #277); level 9's lantern note over HD, Sound and Rules after #277 (#322 mends it, and the line keeps its 1.0-to-1.1 claim).
 - **Dropped for length on 18 December:** "Restart in levels 18 and 27 puts back a view you turned before your first move" (#221) and "Each hint names its move in the words of that move's button in the moves list" (#267). Both still hold; add them back if room frees up.
-- **Too small for the list:** level 1's "GRRR!" touching the move counter on 3 of its 28 frames at the standard size on the smallest iPhone (#308); level 7's win hearts (#222); level 11's labels fading as they pass (#246); level 9's dimmed Cross showing "Pick 1 or 2 travellers", as level 5's does (#271); level 6's state line saying "barge"; the level map's cards reading each level's pitch to VoiceOver (#266).
+- **Too small for the list:** the hint note slides in without passing its place (#370) and at larger text leaves a few pixels where it rested against a button in levels 5, 9 and 11 (#374); on iPad, Back to levels sits on the round buttons' line (#371); level 1's "GRRR!" touching the move counter on 3 of its 28 frames at the standard size on the smallest iPhone (#308); level 7's win hearts (#222); level 11's labels fading as they pass (#246); level 9's dimmed Cross showing "Pick 1 or 2 travellers", as level 5's does (#271); level 6's state line saying "barge"; the level map's cards reading each level's pitch to VoiceOver (#266).
 
 ## Not in yet
 
-Every pull request merged into `claude/first-update` up to #368 (`bc75f5f`) is accounted for above. None was open into it when this was written. Add a line for any later fix only once it merges.
+Every pull request merged into `claude/first-update` up to #383 (`5e7e09b`) is accounted for above. None was open into it when this was written. Add a line for any later fix only once it merges.
 
 ## Before pasting
 
 - If any fix is taken out of the update, cut its words from its line.
 - If the update's own look on a real device finds a line untrue, cut it.
-- If anything merges into `claude/first-update` after `bc75f5f`, this text needs one more look.
+- If anything merges into `claude/first-update` after `5e7e09b`, this text needs one more look.
