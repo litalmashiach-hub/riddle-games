@@ -1,0 +1,73 @@
+name: QA louder sound in the iPhone app (test only, NLfbo)
+
+# TEST ONLY, never for merging. Branch test/louder-sound-app-NLfbo: pull request 383's head 5cfe576 plus test tools. One
+# hosted Mac builds the app twice, unsigned, for the simulator: as it is, and with packages/ and levels/ put back to
+# fa9a1f6 (the same build without the louder sound). Each is played on one simulated iPhone and its sound measured
+# (e2e/app/sound-job.sh). No deploy, no signing, no repository secrets: only GitHub's own token for this run, which puts
+# the results on the branch test/louder-sound-app-NLfbo-out.
+
+on:
+  push:
+    branches: ['test/louder-sound-app-NLfbo']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-louder-sound-NLfbo
+  cancel-in-progress: false
+
+env:
+  OUT_BRANCH: test/louder-sound-app-NLfbo-out
+
+jobs:
+  sound:
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then sudo xcode-select -s /Applications/Xcode_26.6.app; fi
+          xcodebuild -version; sw_vers; xcrun simctl list runtimes
+      - name: Test tools
+        run: |
+          npm --prefix e2e/app install --no-audit --no-fund
+          APPIUM_HOME="$PWD/e2e/app/.appium" e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
+      - name: Build both apps for the simulator (Release, unsigned)
+        run: |
+          set -eo pipefail
+          build() {
+            VITE_APP_TEST_HOOKS=1 pnpm build:app | tail -n 3
+            e2e/app/node_modules/.bin/tsx e2e/app/prepare-app-build.ts
+            CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+            xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 5
+            rm -rf "app-$1"; mkdir -p "app-$1"
+            cp -R build/ios/Build/Products/Release-iphonesimulator/App.app "app-$1/"
+            echo "app-$1: $(ls "app-$1/App.app/public/assets" | grep -E '^index-.*js$')"
+          }
+          build new
+          git fetch -q --depth 1 origin fa9a1f64f76786494be53ce65bd803e9e014748d
+          git rm -q packages/fx/src/loudness.ts packages/fx/src/loudness.test.ts
+          git checkout FETCH_HEAD -- packages levels
+          git diff --cached --stat HEAD -- packages levels
+          test -z "$(git diff --cached --name-only FETCH_HEAD -- packages levels)"
+          build old
+          git reset -q --hard HEAD
+      - name: Play and measure
+        timeout-minutes: 110
+        run: e2e/app/sound-job.sh "iPhone 17 Pro"
+      - name: Keep the results on the results branch
+        if: always()
+        run: e2e/app/publish-out.sh "$PWD/out/sound" sound "results of run ${{ github.run_id }}" final
