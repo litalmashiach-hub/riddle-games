@@ -91,9 +91,16 @@ level that connects its sound there needs to do nothing. The figures above and i
   delays all sound by 6 thousandths of a second. Of the game's single sounds only level 12's clank of metal is
   heard less for it, by 1.5 dB. The first sound after the game opens, a tap's click, comes out as quiet
   as written, while the limiter starts.
+- **No limiter.** Where a browser lacks the limiter or refuses it, the game plays at its written level, 10 dB softer.
+  The gain is left out too, because the pile-ups above would clip. Every level still opens and sounds.
 - **A new sound.** The limiter holds peaks, not loudness. Keep a sound's loudest 0.4 seconds no higher than about
-  -23.5 LUFS as written, where the loudest ones are now. Measure noise above all: at a gain of 0.35 behind a
-  high-pass, level 17's sneeze was 13 dB louder than the fanfare until it was turned down.
+  -23.5 LUFS as written, where the loudest ones are now (level 12's door, level 18's log splash). The win fanfare is
+  at -25.
+- **A sudden sound.** Noise that starts at full strength startles, so keep it a few decibels under the fanfare, most of
+  all in a loss, which shouldn't be louder than a win. Against the fanfare (loudest 0.4 seconds): the toad's sneeze in
+  levels 17 and 26 is at -3 dB, its sniffs at -6, level 12's steam at -2.5 and the pond splash of levels 15 and 24 at
+  -2. Measure noise above all, since the numbers in the code mislead: at a gain of 0.35 behind a high-pass, the sneeze
+  was 13 dB above the fanfare.
 
 ## Tests
 
@@ -104,7 +111,8 @@ level that connects its sound there needs to do nothing. The figures above and i
   began stays at zero volume; an interruption between two timer turns ends the run at once and the next
   begins when the engine runs), on a stand-in context (`music/fakeAudio.ts`).
 - `packages/fx/src/loudness.test.ts`: the gain and its limiter stand between the game's one engine and its
-  speakers, once, and the music and every level get them. `e2e/tests/loudness.spec.ts`: at the real output of a
+  speakers, once, and the music and every level get them; a limiter that is missing or throws leaves one engine that
+  still plays. `e2e/tests/loudness.spec.ts`: at the real output of a
   browser, the map's music is 10 dB above its written level, and level 19's tiles, put back all at once, don't clip.
 - `packages/fx/src/settings.test.ts`: the Music setting is saved, read back, and on for an older entry.
 - `e2e/tests/music.spec.ts`, in the built website at both sideways iPhone sizes: no music before the first
