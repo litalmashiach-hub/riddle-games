@@ -92,7 +92,8 @@ export function resetSavedProgress(): Progress {
  * - In the app, the page's own progress. There is one window, so no other tab's reset can be missed, but the web
  *   view's storage can go back to an older entry while the game is open: when WebKit's storage process ends before the
  *   last saves reached the disk, which on a full device they never do. The page then holds the wins made since, and
- *   saving without them would take them out of the app's second copy too.
+ *   saving without them would take them out of the app's second copy too. For the same reason all that the app reads
+ *   again after its start is what it last saved, kept on the page (`held` in backup.ts).
  * On the website, storage gone back so still costs the wins made since: telling it from a reset in another tab would
  * take one more saved field.
  */

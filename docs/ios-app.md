@@ -300,8 +300,15 @@ iOS may reclaim it when the device runs low on space. A player would lose every 
 copy of the same three entries in Capacitor's Preferences store, which iOS keeps until the app is deleted:
 
 - Every save writes both (`packages/engine/src/backup.ts`, called by `progress.ts`, `levelSave.ts` and `fx/src/settings.ts`).
-  Reset progress saves the empty progress, so the stars are gone from both. The game itself reads only
-  `localStorage`.
+  Reset progress saves the empty progress, so the stars are gone from both. The game itself reads `localStorage`
+  only at its start; after that the app reads what it last saved from the page (next point).
+- The web view's storage can also fall back to an older entry, or to none, while the game is open: when WebKit's
+  storage process ends before the last saves reached the disk. So the app holds every entry on the page from its start
+  on (`held` in `packages/engine/src/backup.ts`) and never reads one back that fell behind; the next save puts it right
+  in both stores. Without that, a level played again with no better result took the older entry for the player's
+  progress, and the next win wrote it over the copy, without the stars won since; and a win after Reset progress
+  could bring the erased stars back. The app has one window, so nothing else writes these entries. The website, which
+  can be open in two tabs, always reads `localStorage`. `apps/web/src/storageFallsBack.test.ts` plays each case.
 - At start (`apps/web/src/backup.ts`, from `main.tsx`), before the first screen is drawn, an entry missing from
   `localStorage` is put back from the copy, an entry the copy lacks is copied to it, and an entry both hold
   differently is settled (below). The start always waits for the copy, so that the first screen reads what was

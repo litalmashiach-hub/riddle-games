@@ -149,7 +149,8 @@ export function keepWin(set: (next: (p: Progress) => Progress) => void, current:
   const { progress, ask } = afterWin(current, won, day);
   if (progress !== won) saveProgress(progress);
   // What is now stored: a save only adds to it, so it also holds stars that came back from the app's copy after
-  // `current` was drawn (backup.ts in the engine).
+  // `current` was drawn. The app reads this from the page (`held` in backup.ts in the engine), never from web storage
+  // that fell back to an older entry meanwhile.
   set(() => loadProgress());
   return { day, ask };
 }

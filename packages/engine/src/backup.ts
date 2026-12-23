@@ -122,16 +122,30 @@ function newMarkId(): string {
 /** Set (or, with null, drop) the second copy. Only the app does this. */
 export function setBackup(b: Backup | null): void {
   backup = b;
+  if (!b) held.clear();
 }
 
 /**
- * Entries that localStorage refused to take (a full device: WebKit throws QuotaExceededError), held on the page so that
- * the game reads what it last saved, or what the start put back from the second copy, and not an older entry or none.
- * Without this, a start that could not put the copy's stars back into a full localStorage showed none, and the next
- * save wrote that lesser progress over the copy's stars. An entry is held as it was meant for localStorage, marks
- * and all, so that the start's read of the copy (`reconcileStored`) settles it as it would the stored one.
+ * Entries held on the page, so that the game reads what it last saved, or what the start put back from the second copy,
+ * and not an older entry or none:
+ * - everywhere, one that localStorage refused to take (a full device: WebKit throws QuotaExceededError). Without this, a
+ *   start that could not put the copy's stars back into a full localStorage showed none, and the next save wrote that
+ *   lesser progress over the copy's stars;
+ * - in the app, every one, from the start on (`holdBackupUntilRead`). The web view's storage can fall back to an older
+ *   entry, or to none, while the game is open: when WebKit's storage process ends before the last saves reached the
+ *   disk. Read back then, it took the stars won since out of both stores with the next win, or brought the stars
+ *   erased by Reset progress back into both. There is one window, so nothing else writes these entries meanwhile. On
+ *   the website another tab does, so there localStorage is always read.
+ * An entry is held as it was meant for localStorage, marks and all, so that the start's read of the copy
+ * (`reconcileStored`) settles it as it would the stored one.
  */
 const held = new Map<StoredKey, string>();
+
+/** After localStorage took an entry: the app goes on holding it, the website reads localStorage again. */
+function taken(key: StoredKey, text: string): void {
+  if (copyInUse()) held.set(key, text);
+  else held.delete(key);
+}
 
 /**
  * Called once at the app's start, before the first screen and before any save: from now on, a save of an entry
@@ -139,7 +153,12 @@ const held = new Map<StoredKey, string>();
  * stops waiting for a slow read never writes over the copy with less than it holds.
  */
 export function holdBackupUntilRead(local: { getItem(key: string): string | null } = localStorage): void {
-  for (const key of STORED_KEYS) unread.add(key);
+  held.clear();
+  for (const key of STORED_KEYS) {
+    unread.add(key);
+    const text = readLocal(local, key);
+    if (text !== null) held.set(key, text);
+  }
   const progress = readLocal(local, PROGRESS_KEY);
   replaceProgressOnRead = progress !== null && hasMark(progress, REPLACE_MARK);
   mergeProgressOnRead = !replaceProgressOnRead && (progress === null || hasMark(progress, MERGE_MARK));
@@ -168,6 +187,8 @@ export function endHoldWithoutCopy(local: { getItem(key: string): string | null;
       const text = readLocal(local, key);
       if (text && hasMark(text, LEVEL_HELD_MARK)) putLocal(local, key, newerStoredText(key, text, null));
     }
+    // What localStorage has is read from there again, as on the website.
+    for (const [key, text] of [...held]) if (local.getItem(key) === text) held.delete(key);
   } catch {
     /* ignore */
   }
@@ -212,7 +233,7 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
   }
   try {
     localStorage.setItem(key, text);
-    held.delete(key);
+    taken(key, text);
   } catch {
     /* private mode or a full device: the page holds it for this visit, and the second copy below still keeps it */
     held.set(key, text);
@@ -225,7 +246,7 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
   }
 }
 
-/** Reads an entry: one that localStorage refused this visit from the page (`held`), else from localStorage. The game reads only this; the second copy is read back once, at start. */
+/** Reads an entry: one held on the page (`held`), else from localStorage. The game reads only this; the second copy is read back once, at start. */
 export function readStored(key: StoredKey): string | null {
   const kept = held.get(key);
   if (kept !== undefined) return kept;
@@ -345,7 +366,7 @@ export async function reconcileStored(sides: RestoreSides): Promise<StoredKey[]>
   return restored;
 }
 
-/** Reads an entry at start: one that localStorage refused this visit from the page (`held`), else from `local`. */
+/** Reads an entry at start: one held on the page (`held`), else from `local`. */
 function readLocal(local: { getItem(key: string): string | null }, key: StoredKey): string | null {
   const kept = held.get(key);
   if (kept !== undefined) return kept;
@@ -360,7 +381,7 @@ function readLocal(local: { getItem(key: string): string | null }, key: StoredKe
 function putLocal(local: { setItem(key: string, value: string): void }, key: StoredKey, text: string): void {
   try {
     local.setItem(key, text);
-    held.delete(key);
+    taken(key, text);
   } catch {
     held.set(key, text);
   }
