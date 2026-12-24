@@ -1,4 +1,4 @@
-import type { RiddleLevel } from '@riddle/engine';
+import { countTo, type RiddleLevel } from '@riddle/engine';
 import { MOVE_MS, Scene as TilesScene, TilesContext, type Move, type State, type TilesPuzzle } from '@riddle/level-19-picture-tiles';
 import { createElement } from 'react';
 import { paintFamily } from './art';
@@ -25,6 +25,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a stone next to the gap to slide it in. Glowing stones can move.', 'When the picture is whole, the last ★ piece jumps in by itself.'],
   rules,
   bestMoves: 24,
+  restartWhenStuck: true,
   moveNoun: 'slides',
   moveDurationMs: MOVE_MS,
   endDelayMs: 3600,
@@ -33,6 +34,8 @@ const level: RiddleLevel<State, Move> = {
   // below the move counter. Panned a little left (x -0.45), so Shelly's patience sits between the Undo buttons
   // and the left stones, covering neither.
   camera: { position: [-0.45, 6.9, 3.5], target: [-0.45, 0.9, -0.9], fov: 45 },
+  // Level 19's stones, with their corner numbers.
+  drawnLabels: { tile: countTo(8) },
   Scene,
 };
 

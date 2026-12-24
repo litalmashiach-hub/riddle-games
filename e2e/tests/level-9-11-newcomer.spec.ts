@@ -51,27 +51,56 @@ async function open<K extends string>(page: Page, id: string, number: number, l:
   for (const k of l.ids) await expect(labelButton(page, l, k)).toBeVisible();
 }
 
-/** Each drawn label of `ids` on the screen now, once none has moved for a moment. */
+/**
+ * Each drawn label of `ids` on the screen, once every one of them takes taps and none has moved for a while.
+ *
+ * Two things are waited on, both read from the page on its own drawn frames (not on a timer):
+ *  - every label's button is switched on. After a move the game switches the labels back on one at a time, about a
+ *    frame apart (each label is its own little page root, drawn in its own turn), so on a slow page a label can sit
+ *    still, looking ready, while it is still off. A touch on it then goes to a neighbour that is on (the browser
+ *    moves a touch to the nearest button), which picks the neighbour;
+ *  - no label has moved for 4 drawn frames and 300 ms. Two readings 250 ms apart are not enough: on a page that
+ *    draws under 4 frames a second they can be two readings of one frame while someone still walks back.
+ */
 async function settledPills<K extends string>(page: Page, l: Labels<K>, ids: readonly K[]): Promise<Record<K, Box>> {
-  let last = '';
-  for (let i = 0; i < 60; i++) {
-    const now = await page.evaluate((names) => {
+  const token = `${Date.now()}-${Math.random()}`;
+  const found = await page.waitForFunction(
+    ({ names, token }) => {
+      const w = window as unknown as { __pillsAtRest?: { token: string; key: string; since: number; frames: number } };
       const out: Record<string, { x: number; y: number; width: number; height: number }> = {};
       for (const [k, name] of Object.entries(names)) {
-        const pill = document.querySelector(`button[aria-label="${name}"] > span:not([aria-hidden])`);
-        if (!pill) continue;
+        const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+        const pill = button?.querySelector(':scope > span:not([aria-hidden])');
+        if (!button || !pill || button.disabled || getComputedStyle(button).pointerEvents === 'none') return false;
         const r = pill.getBoundingClientRect();
-        if (r.width === 0) continue;
+        if (r.width === 0) return false;
         out[k] = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
       }
-      return out;
-    }, Object.fromEntries(ids.map((k) => [k, l.name(k)])));
-    const key = JSON.stringify(now);
-    if (key === last && Object.keys(now).length === ids.length) return now as Record<K, Box>;
-    last = key;
-    await page.waitForTimeout(250);
-  }
-  throw new Error('the name labels did not come to rest');
+      const key = JSON.stringify(out);
+      const now = performance.now();
+      const seen = w.__pillsAtRest;
+      if (!seen || seen.token !== token || seen.key !== key) {
+        w.__pillsAtRest = { token, key, since: now, frames: 1 };
+        return false;
+      }
+      seen.frames += 1;
+      return seen.frames >= 4 && now - seen.since >= 300 ? out : false;
+    },
+    { names: Object.fromEntries(ids.map((k) => [k, l.name(k)])), token },
+    { polling: 'raf', timeout: 30_000 },
+  ).catch(async (e: Error) => {
+    // Say which labels kept the test waiting, not only that the time ran out.
+    const off = await page.evaluate(
+      (names) =>
+        Object.values(names).filter((name) => {
+          const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+          return !button || button.disabled || getComputedStyle(button).pointerEvents === 'none';
+        }),
+      Object.fromEntries(ids.map((k) => [k, l.name(k)])),
+    );
+    throw new Error(off.length ? `these name labels take no taps after 30 s: ${off.join('; ')}` : `the name labels did not come to rest in 30 s (${e.message})`);
+  });
+  return (await found.jsonValue()) as Record<K, Box>;
 }
 
 const pickedNow = <K extends string>(page: Page, l: Labels<K>) =>
@@ -81,7 +110,8 @@ const pickedNow = <K extends string>(page: Page, l: Labels<K>) =>
 
 /** Taps the middle of `id`'s drawn label, then expects `want` picked, exactly. */
 async function tapLabel<K extends string>(page: Page, l: Labels<K>, id: K, want: K[], where: string) {
-  // Every label at rest, not only this one: one still sliding (behind someone who walks back) could cross it.
+  // Every label on and at rest, not only this one: one still sliding (behind someone who walks back) could cross
+  // it, and a touch on one still off goes to a neighbour.
   const pill = (await settledPills(page, l, l.ids))[id];
   await page.touchscreen.tap(pill.x + pill.width / 2, pill.y + pill.height / 2);
   await expect
@@ -198,7 +228,7 @@ for (const size of [
     await page.goto(`?debug&quality=low#/level/${level9.id}`);
     const rules = page.getByRole('dialog', { name: `Rules: level ${level9.number}, ${level9.title}` });
     await expect(rules).toBeVisible();
-    await expect(rules.getByText('Get everyone over before the lantern burns out for three stars.')).toBeAttached();
+    await expect(rules.getByText('Get everyone over before the lantern burns out, with no hint, for three stars.')).toBeAttached();
     await expect(rules.getByText(/Solve it in/)).toHaveCount(0);
     await page.waitForTimeout(600);
     expect(await textFaults(page), 'rules card').toEqual([]);

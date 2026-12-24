@@ -6,14 +6,19 @@ export type Quality = 'high' | 'low';
 interface Settings {
   quality: Quality;
   sound: boolean;
+  /** The background music (music.ts). The sound switch silences it too. */
+  music: boolean;
   setQuality(q: Quality): void;
   toggleSound(): void;
+  toggleMusic(): void;
 }
 
 const KEY = 'riddle-games:settings:v1';
 
-/** Remembered choices, so a player's HD/SD and sound picks survive closing the app. */
-const saved = (): Partial<Pick<Settings, 'quality' | 'sound'>> => {
+type Stored = Pick<Settings, 'quality' | 'sound' | 'music'>;
+
+/** Remembered choices, so a player's HD/SD, sound and music picks survive closing the app. */
+const saved = (): Partial<Stored> => {
   try {
     return JSON.parse(readStored(KEY) ?? '{}');
   } catch {
@@ -21,8 +26,8 @@ const saved = (): Partial<Pick<Settings, 'quality' | 'sound'>> => {
   }
 };
 
-const remember = (s: Pick<Settings, 'quality' | 'sound'>) => {
-  writeStored(KEY, JSON.stringify({ quality: s.quality, sound: s.sound }));
+const remember = (s: Stored) => {
+  writeStored(KEY, JSON.stringify({ quality: s.quality, sound: s.sound, music: s.music }));
 };
 
 const guessQuality = (): Quality => {
@@ -40,12 +45,18 @@ const guessQuality = (): Quality => {
 export const useSettings = create<Settings>((set, get) => ({
   quality: guessQuality(),
   sound: typeof window === 'undefined' ? true : saved().sound !== false,
+  // On unless turned off: an entry saved before there was music has no word on it.
+  music: typeof window === 'undefined' ? true : saved().music !== false,
   setQuality: (quality) => {
     set({ quality });
     remember(get());
   },
   toggleSound: () => {
     set((s) => ({ sound: !s.sound }));
+    remember(get());
+  },
+  toggleMusic: () => {
+    set((s) => ({ music: !s.music }));
     remember(get());
   },
 }));
@@ -55,5 +66,6 @@ export const useSettings = create<Settings>((set, get) => ({
  * back from its second copy (apps/web/src/backup.ts), since the store above read them before that.
  */
 export function reloadSettings() {
-  useSettings.setState({ quality: guessQuality(), sound: saved().sound !== false });
+  const s = saved();
+  useSettings.setState({ quality: guessQuality(), sound: s.sound !== false, music: s.music !== false });
 }

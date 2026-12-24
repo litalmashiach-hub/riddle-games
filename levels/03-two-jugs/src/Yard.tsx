@@ -4,6 +4,7 @@ import { groundHeight, toon } from '@riddle/props';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pumpSound } from './audio';
+import { GOAL } from './rules';
 import { FLOW_END, GO_MS, PUMP_POS, SPOUT, YARD_CENTER, YARD_RADIUS, YARD_Y, type Anim } from './layout';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -194,7 +195,7 @@ export function Well({ position }: { position: [number, number, number] }) {
 }
 
 /** Paints the goal onto a canvas so the sign has crisp text with no extra DOM. */
-function useSignTexture() {
+function useSignTexture(goal: number) {
   return useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -222,23 +223,23 @@ function useSignTexture() {
     g.font = '700 46px Fredoka, system-ui, sans-serif';
     g.fillText('Measure exactly', 258, 78);
     g.font = '700 128px Fredoka, system-ui, sans-serif';
-    g.fillText('4 L', 258, 212);
+    g.fillText(`${goal} L`, 258, 212);
     g.fillStyle = '#fff4d6';
     g.font = '700 46px Fredoka, system-ui, sans-serif';
     g.fillText('Measure exactly', 256, 74);
     g.fillStyle = '#ffd166';
     g.font = '700 128px Fredoka, system-ui, sans-serif';
-    g.fillText('4 L', 256, 206);
+    g.fillText(`${goal} L`, 256, 206);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
-  }, []);
+  }, [goal]);
 }
 
 /** Wooden signpost with the goal painted on it. */
-export function GoalSign({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
-  const tex = useSignTexture();
+export function GoalSign({ position, rotation = 0, goal = GOAL }: { position: [number, number, number]; rotation?: number; goal?: number }) {
+  const tex = useSignTexture(goal);
   const dark = toon('#6d4223');
   const board = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }), [tex]);
   return (
@@ -312,13 +313,38 @@ export function Butterflies() {
   );
 }
 
-/** An invisible tap target over the pier end and the water: "empty it into the river". */
-export function RiverTarget({ onClick, disabled }: { onClick(): void; disabled: boolean }) {
+/**
+ * The water a tap may land on, in the scene's units: the river from bank to bank, as far as it is drawn. RiverValley
+ * draws its water 6.0 wide, and the banks only rise out of it a little further out (at about 3.03 from the middle):
+ * so the target reaches to 3.1 on each side, and a finger on the water's far edge, or on the wet lip of either bank,
+ * still finds the river. Nothing else that takes a tap stands there (the yard starts at 3.3).
+ */
+const RIVER_WIDTH = 6.2;
+const RIVER_LENGTH = 70;
+
+/**
+ * Invisible tap targets for "empty it into the river".
+ *
+ * - Over the pier end and the water round it: always there. With no jug held it answers "Pick up a jug first!".
+ * - The open river, from bank to bank: only while a jug is held (`holding`). The rules card says "holding a jug,
+ *   tap the pump, the river or the other jug", and a newcomer taps the wide water, not the end of the pier. With
+ *   no jug held the open water is no target at all, so a finger that turns the scene there is as it was.
+ *
+ * Both lie behind everything drawn that takes a tap, and behind the jugs' and the pump's own padding (`riverPad`).
+ */
+export function RiverTarget({ onClick, disabled, holding }: { onClick(): void; disabled: boolean; holding: boolean }) {
   return (
-    <Clickable onClick={onClick} disabled={disabled} hoverScale={1}>
-      <mesh position={[2.0, 0.35, -1.15]} visible={false} raycast={riverPad}>
-        <boxGeometry args={[2.2, 0.8, 1.8]} />
-      </mesh>
-    </Clickable>
+    <>
+      <Clickable onClick={onClick} disabled={disabled} hoverScale={1}>
+        <mesh position={[2.0, 0.35, -1.15]} visible={false} raycast={riverPad}>
+          <boxGeometry args={[2.2, 0.8, 1.8]} />
+        </mesh>
+      </Clickable>
+      <Clickable onClick={onClick} disabled={disabled} hoverScale={1} passThrough={!holding}>
+        <mesh name="river-water-target" position={[0, 0.01, 0]} visible={false} raycast={riverPad}>
+          <boxGeometry args={[RIVER_WIDTH, 0.02, RIVER_LENGTH]} />
+        </mesh>
+      </Clickable>
+    </>
   );
 }

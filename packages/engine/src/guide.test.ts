@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { guideStepFor, hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type FirstPlayGuide } from './index';
+import { guideLearned, hasSeenGuide, loadProgress, markGuideSeen, recordStars, saveProgress, type FirstPlayGuide } from './index';
 
 const KEY = 'riddle-games:progress:v1';
 
@@ -14,26 +14,22 @@ function memoryStorage() {
   };
 }
 
-describe('first-play guide steps', () => {
-  const guide: FirstPlayGuide = {
-    steps: [
-      { at: [0, 0, 0], radius: 1, say: 'Tap the wolf', pick: 'wolf' },
-      { at: [1, 0, 0], radius: 1, say: 'Now tap the boat' },
-    ],
+describe('first-play guide: learned', () => {
+  // A guide that teaches "take 'w' first", over a state that is just the number of moves made.
+  const guide: FirstPlayGuide<number, string> = {
+    stepFor: (state) => (state === 0 ? { at: [0, 0, 0], radius: 1, say: 'Tap the wolf' } : null),
+    learned: (move, before) => before === 0 && move === 'w',
   };
 
-  it('starts on the first step and stays there until the right pick', () => {
-    expect(guideStepFor(guide, null)).toBe(0);
-    expect(guideStepFor(guide, 'sheepA')).toBe(0);
+  it('is not learned before any move, or after other moves', () => {
+    expect(guideLearned(guide, [], [0])).toBe(false);
+    expect(guideLearned(guide, ['s'], [0, 1])).toBe(false);
+    expect(guideLearned(guide, ['x', 'w'], [0, 1, 2])).toBe(false);
   });
 
-  it('moves on when the right thing is picked, and back when it is put down', () => {
-    expect(guideStepFor(guide, 'wolf')).toBe(1);
-    expect(guideStepFor(guide, null)).toBe(0);
-  });
-
-  it('never runs past the last step', () => {
-    expect(guideStepFor({ steps: [{ at: [0, 0, 0], radius: 1, say: 'x', pick: 'a' }] }, 'a')).toBe(0);
+  it('is learned once the move it teaches is among the moves, played from the right position', () => {
+    expect(guideLearned(guide, ['w'], [0, 1])).toBe(true);
+    expect(guideLearned(guide, ['w', 'x', 'y'], [0, 1, 2, 3])).toBe(true);
   });
 });
 

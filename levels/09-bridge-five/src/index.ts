@@ -17,9 +17,10 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap one or two travellers on the lantern side to pick them (tap again to unpick).', 'Press Cross to walk them over the bridge.'],
   rules,
   bestMoves: 7,
+  restartWhenStuck: true,
   moveNoun: 'crossings',
   // Every win takes 7 crossings, so the lantern's time is what a player has to watch, not the count.
-  starLine: 'Get everyone over before the lantern burns out for three stars.',
+  starLine: 'Get everyone over before the lantern burns out, with no hint, for three stars.',
   moveDurationMs: MOVE_MS,
   endDelayMs: 2600,
   camera: { position: [0, 4.6, 9.6], target: [0, 0.1, 0.3], fov: 45, fitAspect: 2 },

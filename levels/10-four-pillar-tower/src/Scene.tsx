@@ -2,7 +2,7 @@ import type { SceneProps } from '@riddle/engine';
 import { Html, useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Burst, Clickable, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, toon } from '@riddle/props';
+import { Bubble, HintNamed, HintRing, toon } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Citadel } from './Citadel';
@@ -207,6 +207,20 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         !busy &&
         PX.map((x, p) => (p !== held && canMove(state, held, p) ? <HintRing key={p} position={[x, 0.47, 0]} radius={1.25} color="#7ee0b0" /> : null))}
       {hintPillar !== null && <HintRing position={[PX[hintPillar], 0.5, 0]} radius={1.4} />}
+      {/*
+        The hint's words name two pillars, and Hint rings one at a time: each says where its foot and its cogs are,
+        up to where one more cog would lie, so the hint's words keep clear of both (HintNamed). The pillar whose top
+        cog is lifted reaches up to where that cog hovers.
+      */}
+      {hint &&
+        !busy &&
+        [hint.from, hint.to].map((p) => {
+          const cogs = state.peg.map((peg, c) => (peg === p ? c : -1)).filter((c) => c >= 0);
+          // As wide as its widest cog with its bevelled teeth, and no narrower than its foot (the goal's has a gold ring round it).
+          const wide = 2 * Math.max(p === GOAL ? 0.86 : 0.72, ...cogs.map((c) => radius(c) + 0.03));
+          const top = p === held ? LIFT + T + 0.05 : BASE + (cogs.length + 1) * T;
+          return <HintNamed key={p} position={[PX[p], (0.31 + top) / 2, 0]} size={[wide, top - 0.31, wide]} />;
+        })}
 
       <group position={[-4.7, 0.33, 2.5]} rotation-y={0.55}>
         <Tock

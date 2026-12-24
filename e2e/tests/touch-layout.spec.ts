@@ -1,11 +1,13 @@
 import { LEVELS } from '../levels';
 import { expect, playMove, seedProgress, test, waitForSession } from './fixtures';
 import type { Page } from '@playwright/test';
+import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
+import { TOP_BAR_SWITCH } from '../../apps/web/src/graphicsSwitch';
 
 /**
  * Touch areas. Apple asks that a control take touches over at least 44 by 44 points. Some of the game's
- * buttons are drawn smaller than that (the play screen's round ones are 46 by 42, its SD/HD switch 40.6
- * by 38), so each of those carries an unseen pad (`.touch-44` in index.css) that takes the touches.
+ * buttons are drawn smaller than that (the play screen's round ones are 46 by 42, and its graphics switch
+ * is 42 high; the switch was 40.6 by 38 once), so each of those carries an unseen pad (`.touch-44` in index.css) that takes the touches.
  *
  * Here every button of the play screen's two bars, of its cards and its first-play guide, of the map's
  * corner, of the About screen (its top, its tabs and Reset progress) and of the scenes of the levels that
@@ -170,7 +172,7 @@ async function expectTouchable(page: Page, names: Want[], where: string, mostBey
 }
 
 /** The play screen's bars: the top one, and the tray and the Hint button at the bottom. */
-const BARS = ['Back to levels', /^(SD|HD) graphics$/, 'Sound', 'Rules', 'Undo', 'Redo', 'Restart', 'Hint'];
+const BARS = ['Back to levels', 'HD graphics', 'Sound', 'Rules', 'Undo', 'Redo', 'Restart', 'Hint'];
 
 /** Opens a level with `?debug` and waits until its scene is drawn and its rules card is up. */
 async function openLevel(page: Page, id: string) {
@@ -358,5 +360,51 @@ for (const [what, width, height] of [
     test("levels 3 and 12: the scene's own buttons take touches over 44 by 44 points", async ({ page }) => {
       await levelButtons(page);
     });
+  });
+}
+
+/**
+ * The graphics switch shows the word HD and a small switch, where its neighbours hold an icon. Once it showed
+ * two letters alone, "SD" or "HD": it was drawn smaller than its neighbours (40.6 by 38 against 46 by 42), and
+ * Apple's accessibility audit, which measures the drawing and not the unseen pad, named it alone on the top bar;
+ * with grown words it was larger than they are (55 by 54 at the largest size) and stood off their line. Now it is
+ * as tall as its neighbours and on their line at every text size, and keeps one width (graphicsSwitch.ts): its
+ * word grows inside it, and the small switch beside the word keeps its size.
+ */
+for (const [name, body] of [['standard', SYSTEM_BODY.standard], ['largest plain', SYSTEM_BODY.xxxLarge], ['first accessibility', SYSTEM_BODY.ax1], ['largest', SYSTEM_BODY.ax5]] as const) {
+  test(`the graphics switch is as tall as its neighbours, on their line, with its word and switch whole at the ${name} text size`, async ({ page }) => {
+    test.skip(test.info().project.name.startsWith('app-'), 'website build with ?debug');
+    await setSystemBodySize(page, body);
+    const go = await openLevel(page, LEVELS[0].id);
+    await go.tap();
+    await expect(go).toBeHidden();
+    await settled(page);
+    const graphics = page.getByRole('switch', { name: 'HD graphics' }).first();
+    const box = async (label: string) => (await page.getByRole('button', { name: label }).first().boundingBox())!;
+    const [quality, sound, rules, back] = [(await graphics.boundingBox())!, await box('Sound'), await box('Rules'), await box('Back to levels')];
+    // The round buttons keep their size and their line at every text size; the switch has their height and line, and its own width.
+    for (const b of [sound, rules, back]) expect([Math.round(b.width), Math.round(b.height)], 'a round button').toEqual([46, 42]);
+    expect([quality.width, quality.height], 'the size of the switch').toEqual([TOP_BAR_SWITCH.width, sound.height]);
+    expect(quality.y, 'top of the switch, beside Sound').toBeCloseTo(sound.y, 0);
+    expect(back.y, 'top of Back to levels, on the same line').toBeCloseTo(sound.y, 0);
+    // Its word grows with the words; the word and the small switch stay whole inside it, side by side.
+    const inside = await graphics.evaluate((button) => {
+      const [word, track] = [...button.children] as HTMLElement[];
+      const [w, t, b] = [word.getBoundingClientRect(), track.getBoundingClientRect(), button.getBoundingClientRect()];
+      return {
+        text: word.textContent,
+        size: parseFloat(getComputedStyle(word).fontSize),
+        track: [Math.round(t.width), Math.round(t.height)],
+        spare: Math.min(w.left - b.left, b.right - t.right, w.top - b.top, b.bottom - w.bottom, t.top - b.top, b.bottom - t.bottom),
+        apart: t.left - w.right,
+      };
+    });
+    expect(inside.text, 'the word shown').toBe('HD');
+    expect(inside.size, 'size of the word').toBeCloseTo(TOP_BAR_SWITCH.fontSize * Math.min(TOP_BAR_SWITCH.mostGrowth, body / 17), 0);
+    expect(inside.track, 'the small switch keeps its size').toEqual([TOP_BAR_SWITCH.track.width, TOP_BAR_SWITCH.track.height]);
+    expect(inside.spare, 'room between the word or the small switch and the edge of the box').toBeGreaterThanOrEqual(2);
+    expect(inside.apart, 'room between the word and the small switch').toBeGreaterThanOrEqual(TOP_BAR_SWITCH.gap - 0.5);
+    // Still a touch area of 44 by 44 that is its own, with nothing of its neighbours'.
+    await expectTouchable(page, ['HD graphics', 'Sound', 'Rules'], `the top bar at the ${name} text size`);
   });
 }

@@ -24,3 +24,17 @@ export function finishesGame(levels: readonly Entry[], id: string, progress: Pro
   const last = built[built.length - 1];
   return !!last && last.id === id && built.every((l) => l.id === id || solved(progress, l.id));
 }
+
+/**
+ * The note that a tap on a locked level's card brings up on the map, so the tap is answered on the screen as well
+ * as by the "no" sound, which a muted phone never plays. Levels open one by one, so it names the level the player
+ * is up to: "Solve level 1 to open level 2.", or for a level further on, "Level 5 is locked. Levels open one by
+ * one: you're up to level 1."
+ */
+export function lockedLine<E extends Entry>(levels: readonly E[], entry: E, upTo: E | undefined): string {
+  const before = levels.filter((l) => l.level && l.number < entry.number);
+  const justBefore = before[before.length - 1];
+  if (!upTo) return `Level ${entry.number} is locked. Levels open one by one.`;
+  if (justBefore && justBefore.id === upTo.id) return `Solve level ${upTo.number} to open level ${entry.number}.`;
+  return `Level ${entry.number} is locked. Levels open one by one: you're up to level ${upTo.number}.`;
+}

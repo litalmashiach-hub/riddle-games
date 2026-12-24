@@ -11,7 +11,7 @@ import { DarkVeil, Fireflies, GlowEyes } from './Blackout';
 import { Lantern, LanternPost, SPUTTER_S } from './Lantern';
 import { LANTERN_MINUTES, MINUTES, NAMES, TRAVELLERS, crossingMinutes, type Move, type Side, type State, type Traveller } from './rules';
 import { SkyIslands } from './SkyIslands';
-import { LABEL_WRAP, LabelStem, useLabelSpread, type LabelSpread } from './useLabelSpread';
+import { LABEL_WRAP, LabelStem, useLabelSpread, type LabelObstacle, type LabelSpread } from './useLabelSpread';
 import { LabelButton, useLabelTaps, type LabelTaps } from './labelTaps';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -35,6 +35,57 @@ function onBridge(from: Side, u: number, lane: number): Vec3 {
   const x0 = sign(from) * (GAP_HALF + 0.2);
   const x = x0 * (1 - 2 * u);
   return [x, deckY(x), LANES[lane]];
+}
+
+/** Clear space kept between the two walkers' shouts in the dark. */
+const SPEECH_GAP = 6;
+
+/** Half a traveller's width, for the box that the time badges keep off (level 5 keeps the same round its explorers). */
+const FIGURE_HALF = 0.22;
+/**
+ * How far down from the top of their head a traveller's own badge may come: over the hat or hair, never the face.
+ * Kept off the others' figures alone, a badge with someone standing just behind its traveller (Zip, with Tuk behind
+ * him at the start) found going down cheaper than going up, and sat on its own traveller's face.
+ */
+const OWN_HEAD = 0.12;
+
+/**
+ * Each traveller's box on the screen: from the feet to the top of the head, a body's width across. The time badges
+ * keep off every box but their own traveller's (see `spreadLabels`), and off their own traveller's below the top of
+ * the head (`OWN_HEAD`).
+ */
+function figureObstacles(actors: Partial<Record<Traveller, THREE.Object3D>>, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3): LabelObstacle[] {
+  const out: LabelObstacle[] = [];
+  const box = (o: THREE.Object3D, height: number) => {
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const [x, y] of [
+      [-FIGURE_HALF, 0],
+      [FIGURE_HALF, 0],
+      [-FIGURE_HALF, height],
+      [FIGURE_HALF, height],
+    ]) {
+      point.set(x, y, 0);
+      o.localToWorld(point).project(camera);
+      const sx = c.left + ((point.x + 1) / 2) * c.width;
+      const sy = c.top + ((1 - point.y) / 2) * c.height;
+      left = Math.min(left, sx);
+      right = Math.max(right, sx);
+      top = Math.min(top, sy);
+      bottom = Math.max(bottom, sy);
+    }
+    return { x: left, y: top, w: right - left, h: bottom - top };
+  };
+  for (const t of TRAVELLERS) {
+    const o = actors[t];
+    if (!o || !o.visible) continue;
+    out.push({ id: t, box: box(o, FOLK_HEIGHT[t]) });
+    // Owned by nobody: their own badge keeps off it too.
+    out.push({ box: box(o, FOLK_HEIGHT[t] - OWN_HEAD) });
+  }
+  return out;
 }
 
 /** What each stranded walker shouts when the lights go out. */
@@ -195,8 +246,21 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const [blackout, setBlackout] = useState(false);
   const [shake, setShake] = useState(0);
   const lastCount = useRef(moveCount);
-  // The time badges step aside for each other when travellers stand close together.
-  const spread = useLabelSpread();
+  // The time badges step aside for each other when travellers stand close together, 6 pixels apart (at 3 they read
+  // as one crowded heap on an iPad), and keep 3 pixels off the other travellers' figures and their own traveller's
+  // face: a badge drawn over a figure hides it and lies where a finger aims at that traveller. Level 5's name tags
+  // do the same.
+  const getThree = useThree((s) => s.get);
+  const actors = useRef<Partial<Record<Traveller, THREE.Object3D>>>({});
+  const figurePoint = useMemo(() => new THREE.Vector3(), []);
+  const spread = useLabelSpread(() => {
+    const { camera, gl } = getThree();
+    return figureObstacles(actors.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+  });
+  // So do the two walkers' shouts when the lights go out mid-bridge: side by side in their lanes, each over its own
+  // walker's head, a fixed height kept them apart on a phone but not on an iPad, where "Eek! Lights out!" lay on
+  // "Nope! *hides*". They keep 6 pixels apart.
+  const talk = useLabelSpread(undefined, SPEECH_GAP, SPEECH_GAP);
   const forward = moveCount > lastCount.current;
   const stepKey = `${moveCount}|${resetCount}`;
 
@@ -312,8 +376,6 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // On a small phone screen the travellers stand close together and their tap areas overlap, so a tap
   // can land on a neighbour (often someone already waiting at the bridge, who then walks back).
   // Pick whichever traveller's body is closest to the finger instead of whichever was hit first.
-  const getThree = useThree((s) => s.get);
-  const actors = useRef<Partial<Record<Traveller, THREE.Object3D>>>({});
   const nearest = (hit: Traveller): Traveller => {
     const { camera, pointer, size } = getThree();
     // Work in screen pixels, so left-right and up-down distances count the same.
@@ -470,6 +532,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             onClick={() => toggle(nearest(t))}
             register={(o) => (actors.current[t] = o)}
             spread={spread}
+            talk={talk}
             taps={labelTaps}
           />
         ))}
@@ -520,10 +583,12 @@ interface ActorProps {
   onClick(): void;
   register(o: THREE.Object3D): void;
   spread: LabelSpread;
+  /** Moves the shouts in the dark apart on the screen. */
+  talk: LabelSpread;
   taps: LabelTaps<Traveller>;
 }
 
-function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey, mood, bubble, blackout, canPick, hideBadge, disabled, onClick, register, spread, taps }: ActorProps) {
+function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey, mood, bubble, blackout, canPick, hideBadge, disabled, onClick, register, spread, talk, taps }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   useEffect(() => {
     if (ref.current) register(ref.current);
@@ -612,14 +677,20 @@ function Actor({ kind, seed, side, crossing, busy, pickedIndex, hinted, stepKey,
             ...(hinted ? { background: '#ffffff', ...HINT_LABEL_STYLE } : null),
           }}
         >
-          ⏱ {MINUTES[kind]} min
+          {/* The name Hint and the moves list call the traveller by ("Send Zip and Mira across"), as level 5's
+              labels give it: with the minutes alone, no word of the hint could be found on the screen. */}
+          {NAMES[kind]} · {MINUTES[kind]} min
         </div>
         </LabelButton>
         <LabelStem />
         </div>
       </Html>
       {blackout && <GlowEyes kind={kind} seed={seed} />}
-      {bubble && <Bubble position={[0, h + (lane === 1 ? 0.85 : 0.4), 0]} tone={kind === 'tuk' ? 'white' : 'red'}>{bubble}</Bubble>}
+      {bubble && (
+        <Bubble position={[0, h + (lane === 1 ? 0.85 : 0.4), 0]} spreadRef={talk.ref(kind)} stem={<LabelStem />} tone={kind === 'tuk' ? 'white' : 'red'}>
+          {bubble}
+        </Bubble>
+      )}
     </group>
   );
 }

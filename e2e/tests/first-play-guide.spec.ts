@@ -4,15 +4,19 @@ import { expect, passRulesCard, PROGRESS_KEY, test, waitForSession } from './fix
 import type { Page } from '@playwright/test';
 
 /**
- * Level 1's first-play guide, by taps alone. On the very first play it rings the wolf, then the boat;
- * it goes after the first crossing, a tap on Skip, or leaving the level, and never shows again on that
- * device. No other level has one. The `?debug` hook is only read, for the camera, never used to play.
+ * Level 1's first-play guide, by taps alone. On the very first play it rings the wolf, then the boat; with a
+ * sheep in the boat it rings that sheep and says how to take it out. It steps aside while the boat is away, and
+ * comes back at the start after an early loss and Undo, until the wolf has crossed first. That crossing, a tap
+ * on Skip, or leaving the level ends it, and it never shows again on that device. No other level has one.
+ * The `?debug` hook is only read, for the camera and the state, never used to play.
  *
  * Where things stand on the near bank, from levels/01-wolf-two-sheep/src/Scene.tsx.
  */
 const WOLF: [number, number, number] = [-4.1, 0.75, -0.3];
 const SHEEP_A: [number, number, number] = [-3.9, 0.75, 1.4];
 const BOAT: [number, number, number] = [-1.55, 0.35, 0];
+/** A sheep put in the boat sits at its near end (`seat('L', 'L')` there). */
+const SHEEP_IN_BOAT: [number, number, number] = [-2.27, 0.6, 0];
 
 const guide = (page: Page) => page.getByTestId('first-play-guide');
 const say = (page: Page) => page.getByTestId('first-play-guide-say');
@@ -94,7 +98,7 @@ async function openLevel(page: Page, url: string, id: string, title: string) {
 
 const one = LEVELS[0];
 
-test('level 1 on a fresh start: the guide rings the wolf, then the boat, and goes after the first crossing, for good', async ({ page }) => {
+test('level 1 on a fresh start: the guide rings the wolf, then the boat, and goes after the wolf\'s crossing, for good', async ({ page }) => {
   // A fresh start, from the level map, by taps.
   await page.goto('?debug');
   await page.getByRole('button', { name: /^Level 1:/ }).tap();
@@ -123,8 +127,9 @@ test('level 1 on a fresh start: the guide rings the wolf, then the boat, and goe
   await tapScene(page, r, 'the ring over the boat');
   await expect(page.locator('.tabular-nums'), 'the move counter').toHaveText('1');
   await expect(guide(page), 'gone after the first crossing').toHaveCount(0);
+  expect(await page.evaluate(() => window.__riddle!.getState().moves), 'the wolf crossed').toEqual([{ passenger: 'wolf' }]);
 
-  // An undo back to the start does not bring it back.
+  // An undo back to the start does not bring it back: the good crossing was made.
   await expect(row(page)).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Undo' }).tap();
   await expect(page.locator('.tabular-nums')).toHaveText('0');
@@ -138,14 +143,76 @@ test('level 1 on a fresh start: the guide rings the wolf, then the boat, and goe
   await expect(guide(page), 'absent after a restart').toHaveCount(0);
 });
 
-test('level 1: a wrong first pick keeps the ring on the wolf; leaving the level ends the guide for good', async ({ page }) => {
+test('level 1: a sheep in the boat is rung where it sits, with how to take it out; after a loss and Undo the guide comes back', async ({ page }) => {
   await openLevel(page, `?debug#/level/${one.id}`, one.id, one.title);
   await expect(say(page)).toHaveText('Tap the wolf');
 
+  // A sheep first: the guide no longer says "Tap the wolf", but rings the sheep in the boat and says how to take it out.
   await tapScene(page, await screenPoint(page, SHEEP_A), 'a sheep');
   await expect(row(page)).toContainText('with sheep');
+  await expect(say(page), 'a sheep in the boat').toHaveText('Take it out');
+  await expectPillClear(page, 'with a sheep in the boat');
+  let r = await ring(page);
+  const seat = await screenPoint(page, SHEEP_IN_BOAT);
+  expect(Math.hypot(r.x - seat.x, r.y - seat.y), 'ring centre to the sheep in the boat, in pixels').toBeLessThan(r.r);
+  const wolf = await screenPoint(page, WOLF);
+  expect(Math.hypot(r.x - wolf.x, r.y - wolf.y), 'the ring is not on the wolf').toBeGreaterThan(r.r);
+
+  // A tap in the ring takes the sheep out, and the guide is back on the wolf.
+  await tapScene(page, r, 'the ring over the sheep in the boat');
+  await expect(row(page), 'the tap took the sheep out').toContainText('alone');
+  await expect(say(page)).toHaveText('Tap the wolf');
+  r = await ring(page);
+  expect(Math.hypot(r.x - wolf.x, r.y - wolf.y), 'ring centre to the wolf, in pixels').toBeLessThan(r.r);
+
+  // The sheep again, and across: the early loss. The guide is away while the boat is out and the card is up.
+  await tapScene(page, await screenPoint(page, SHEEP_A), 'a sheep');
+  await expect(say(page)).toHaveText('Take it out');
+  await row(page).tap();
+  await expect(page.locator('.tabular-nums'), 'the move counter').toHaveText('1');
+  await expect(guide(page), 'away while the boat crosses').toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Oh no!' })).toBeVisible({ timeout: 30_000 });
+  await expect(guide(page), 'away under the loss card').toHaveCount(0);
+
+  // Undo, from the card: back at the start, and the guide is back on its first step.
+  await page.getByRole('dialog', { name: 'Oh no!' }).getByRole('button', { name: 'Undo' }).tap();
+  await expect(page.getByRole('heading', { name: 'Oh no!' })).toBeHidden();
+  await expect(page.locator('.tabular-nums')).toHaveText('0');
+  await expect(guide(page), 'back after the early loss and Undo').toBeVisible();
+  await expect(say(page)).toHaveText('Tap the wolf');
+  await expectPillClear(page, 'back after Undo');
+  r = await ring(page);
+  expect(Math.hypot(r.x - wolf.x, r.y - wolf.y), 'ring centre to the wolf, in pixels').toBeLessThan(r.r);
+
+  // A crossing alone is no good crossing either: the guide steps aside, and is back when the boat is home.
+  await expect(row(page)).toContainText('alone');
+  await row(page).tap();
+  await expect(page.locator('.tabular-nums')).toHaveText('1');
+  await expect(guide(page)).toHaveCount(0);
+  await expect(row(page)).toContainText('Row back', { timeout: 30_000 });
   await page.waitForTimeout(600);
-  await expect(say(page), 'a sheep is not the right first passenger').toHaveText('Tap the wolf');
+  await expect(guide(page), 'away with the boat on the far bank').toHaveCount(0);
+  await row(page).tap();
+  await expect(page.locator('.tabular-nums')).toHaveText('2');
+  await expect(say(page), 'back with the boat home').toHaveText('Tap the wolf', { timeout: 30_000 });
+
+  // Now the wolf, as the guide says, and the boat: the guide is done, and an Undo does not bring it back.
+  await tapScene(page, await ring(page), 'the ring over the wolf');
+  await expect(say(page)).toHaveText('Tap the boat');
+  await tapScene(page, await ring(page), 'the ring over the boat');
+  await expect(page.locator('.tabular-nums')).toHaveText('3');
+  await expect(row(page)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Undo' }).tap();
+  await expect(page.locator('.tabular-nums')).toHaveText('2');
+  await page.waitForTimeout(1500);
+  await expect(guide(page), 'gone for good after the wolf crossed').toHaveCount(0);
+});
+
+test('level 1: leaving the level ends the guide for good, even before a good crossing', async ({ page }) => {
+  await openLevel(page, `?debug#/level/${one.id}`, one.id, one.title);
+  await expect(say(page)).toHaveText('Tap the wolf');
+  await tapScene(page, await screenPoint(page, SHEEP_A), 'a sheep');
+  await expect(say(page)).toHaveText('Take it out');
 
   await page.getByRole('button', { name: 'Back to levels' }).tap();
   await expect(page.getByRole('heading', { name: 'Riddle Games' })).toBeVisible();
@@ -154,6 +221,26 @@ test('level 1: a wrong first pick keeps the ring on the wolf; leaving the level 
   await page.waitForTimeout(3000);
   await expect(row(page)).toBeVisible();
   await expect(guide(page), 'absent after leaving and coming back').toHaveCount(0);
+});
+
+test('level 1: the guide stays quiet for a screen reader as its words change', async ({ page }) => {
+  await openLevel(page, `?debug#/level/${one.id}`, one.id, one.title);
+  await expect(guide(page)).toBeVisible();
+  const quiet = async () =>
+    page.evaluate(() => {
+      const g = document.querySelector('[data-testid="first-play-guide"]')!;
+      const live: string[] = [];
+      for (let e: Element | null = g; e; e = e.parentElement) {
+        const l = e.getAttribute('aria-live'), r = e.getAttribute('role');
+        if ((l && l !== 'off') || r === 'status' || r === 'alert' || r === 'log') live.push(e.tagName + (r ? `[role=${r}]` : '') + (l ? `[aria-live=${l}]` : ''));
+      }
+      for (const e of g.querySelectorAll('[aria-live],[role=status],[role=alert],[role=log]')) live.push(e.tagName);
+      return { role: g.getAttribute('role'), name: g.getAttribute('aria-label'), live };
+    });
+  expect(await quiet(), 'on the wolf').toEqual({ role: 'note', name: 'First move', live: [] });
+  await tapScene(page, await screenPoint(page, SHEEP_A), 'a sheep');
+  await expect(say(page)).toHaveText('Take it out');
+  expect(await quiet(), 'with a sheep in the boat').toEqual({ role: 'note', name: 'First move', live: [] });
 });
 
 test('level 1: Skip takes the guide away, and it stays away after a restart', async ({ page }) => {

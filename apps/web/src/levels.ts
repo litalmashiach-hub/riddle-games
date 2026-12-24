@@ -1,43 +1,84 @@
 import type { RiddleLevel, WorldId } from '@riddle/engine';
-import wolfTwoSheep from '@riddle/level-01-wolf-two-sheep';
-import towerOfHanoi from '@riddle/level-04-tower-of-hanoi';
-import wolfGoatCabbage from '@riddle/level-02-wolf-goat-cabbage';
-import twoJugs from '@riddle/level-03-two-jugs';
-import bridgeAndTorch from '@riddle/level-05-bridge-and-torch';
-import explorersGuardians from '@riddle/level-06-explorers-guardians';
-import bridgeFive from '@riddle/level-09-bridge-five';
-import fourPillarTower from '@riddle/level-10-four-pillar-tower';
-import familyCrossing from '@riddle/level-11-family-crossing';
-import twelveCoins from '@riddle/level-12-twelve-coins';
-import leapfrogLagoon from '@riddle/level-13-leapfrog-lagoon';
-import fireflyLanterns from '@riddle/level-14-firefly-lanterns';
-import pictureTiles from '@riddle/level-19-picture-tiles';
-import jealousCouples from '@riddle/level-07-jealous-couples';
-import moonbeamMirrors from '@riddle/level-17-moonbeam-mirrors';
-import threeJugs from '@riddle/level-08-three-jugs';
-import logJam from '@riddle/level-18-log-jam';
-import slipperyPond from '@riddle/level-15-slippery-pond';
 
-import fireflyJars from '@riddle/level-16-firefly-jars';
-import berryBridges from '@riddle/level-20-berry-bridges';
-import cricketSwap from '@riddle/level-21-cricket-swap';
-import pancakeStack from '@riddle/level-22-pancake-stack';
-import frogParade from '@riddle/level-23-frog-parade';
-import frostyMaze from '@riddle/level-24-frosty-maze';
-import fireflyRainbow from '@riddle/level-25-firefly-rainbow';
-import moonbeamMaze from '@riddle/level-26-moonbeam-maze';
-import timberTangle from '@riddle/level-27-timber-tangle';
-import familyPortrait from '@riddle/level-28-family-portrait';
-import cricketCrossing from '@riddle/level-29-cricket-crossing';
-import moonlitTower from '@riddle/level-30-moonlit-tower';
 /**
  * Every level in the game, in order. A level that is built is listed with its package;
  * the rest show as "coming soon" cards.
  *
+ * A level's own code (its scene, its rules and the art it makes in code) is not part of the game's first
+ * script. Each `import()` below is a file of its own in the build, fetched when the level is opened, or a
+ * little before (levelPreload.ts). The map needs none of it: what a card shows is in PLAN. See docs/level-loading.md.
+ *
  * To add a level: create levels/NN-name (see docs/adding-a-level.md),
- * add it to apps/web/package.json, import it here and put it in BUILT.
+ * add it to apps/web/package.json, and add its line here, under its number.
  */
-const BUILT: RiddleLevel[] = [wolfTwoSheep, wolfGoatCabbage, twoJugs, towerOfHanoi, bridgeAndTorch, explorersGuardians, jealousCouples, bridgeFive, fourPillarTower, familyCrossing, twelveCoins, threeJugs, leapfrogLagoon, fireflyLanterns, slipperyPond, fireflyJars, moonbeamMirrors, logJam, pictureTiles, berryBridges, cricketSwap, pancakeStack, frogParade, frostyMaze, fireflyRainbow, moonbeamMaze, timberTangle, familyPortrait, cricketCrossing, moonlitTower];
+const BUILT: Record<number, () => Promise<{ default: RiddleLevel }>> = {
+  1: () => import('@riddle/level-01-wolf-two-sheep'),
+  2: () => import('@riddle/level-02-wolf-goat-cabbage'),
+  3: () => import('@riddle/level-03-two-jugs'),
+  4: () => import('@riddle/level-04-tower-of-hanoi'),
+  5: () => import('@riddle/level-05-bridge-and-torch'),
+  6: () => import('@riddle/level-06-explorers-guardians'),
+  7: () => import('@riddle/level-07-jealous-couples'),
+  8: () => import('@riddle/level-08-three-jugs'),
+  9: () => import('@riddle/level-09-bridge-five'),
+  10: () => import('@riddle/level-10-four-pillar-tower'),
+  11: () => import('@riddle/level-11-family-crossing'),
+  12: () => import('@riddle/level-12-twelve-coins'),
+  13: () => import('@riddle/level-13-leapfrog-lagoon'),
+  14: () => import('@riddle/level-14-firefly-lanterns'),
+  15: () => import('@riddle/level-15-slippery-pond'),
+  16: () => import('@riddle/level-16-firefly-jars'),
+  17: () => import('@riddle/level-17-moonbeam-mirrors'),
+  18: () => import('@riddle/level-18-log-jam'),
+  19: () => import('@riddle/level-19-picture-tiles'),
+  20: () => import('@riddle/level-20-berry-bridges'),
+  21: () => import('@riddle/level-21-cricket-swap'),
+  22: () => import('@riddle/level-22-pancake-stack'),
+  23: () => import('@riddle/level-23-frog-parade'),
+  24: () => import('@riddle/level-24-frosty-maze'),
+  25: () => import('@riddle/level-25-firefly-rainbow'),
+  26: () => import('@riddle/level-26-moonbeam-maze'),
+  27: () => import('@riddle/level-27-timber-tangle'),
+  28: () => import('@riddle/level-28-family-portrait'),
+  29: () => import('@riddle/level-29-cricket-crossing'),
+  30: () => import('@riddle/level-30-moonlit-tower'),
+  31: () => import('@riddle/level-31-last-acorn'),
+  32: () => import('@riddle/level-32-pumpkin-shuffle'),
+  33: () => import('@riddle/level-33-watchful-owls'),
+  34: () => import('@riddle/level-34-bunny-hop'),
+  35: () => import('@riddle/level-35-lantern-lock'),
+};
+
+/** A built level whose code comes when it is asked for. */
+export interface LazyLevel {
+  /**
+   * The level, once its code is here. The first call starts the load and later calls join it, so asking early
+   * (to have it ready) and asking again (to play it) cost one load. A load that failed is forgotten: the next
+   * call tries anew.
+   */
+  load(): Promise<RiddleLevel>;
+  /** The level if its code is already here, else undefined. Never starts a load. */
+  loaded(): RiddleLevel | undefined;
+}
+
+function lazy(number: number, fetch: () => Promise<{ default: RiddleLevel }>): LazyLevel {
+  let level: RiddleLevel | undefined;
+  let loading: Promise<RiddleLevel> | undefined;
+  return {
+    load: () =>
+      (loading ??= fetch().then(
+        (m) => {
+          if (m.default.number !== number) throw new Error(`levels.ts lists level ${m.default.number} under ${number}`);
+          return (level = m.default);
+        },
+        (e) => {
+          loading = undefined;
+          throw e;
+        },
+      )),
+    loaded: () => level,
+  };
+}
 
 export interface LevelEntry {
   number: number;
@@ -45,7 +86,8 @@ export interface LevelEntry {
   title: string;
   world: WorldId;
   tagline: string;
-  level?: RiddleLevel;
+  /** Set when the level is built; a "coming soon" entry has none. */
+  level?: LazyLevel;
 }
 
 const PLAN: Omit<LevelEntry, 'level'>[] = [
@@ -79,8 +121,13 @@ const PLAN: Omit<LevelEntry, 'level'>[] = [
   { number: 28, id: 'family-portrait', title: 'Family Portrait', world: 'lagoon', tagline: 'Shelly has a new mosaic of the whole family, and it is in a worse muddle.' },
   { number: 29, id: 'cricket-crossing', title: 'Cricket Crossing', world: 'lagoon', tagline: 'Three striped crickets, three spotted ones and twelve toadstools to cross.' },
   { number: 30, id: 'moonlit-tower', title: 'Moonlit Tower', world: 'lagoon', tagline: 'The jade tower again, by night, and one disc taller.' },
+  { number: 31, id: 'last-acorn', title: 'The Last Acorn', world: 'hollow', tagline: 'Take turns with Nutkin. Whoever takes the last acorn wins it.' },
+  { number: 32, id: 'pumpkin-shuffle', title: 'Pumpkin Shuffle', world: 'hollow', tagline: 'Two neighbours at a time, until like stands with like.' },
+  { number: 33, id: 'watchful-owls', title: 'Five Watchful Owls', world: 'hollow', tagline: 'Five owls on twenty-five stumps, and not one may see another.' },
+  { number: 34, id: 'bunny-hop', title: 'Bunny Hop', world: 'hollow', tagline: 'Leap over a neighbour, again and again, until one bunny is left.' },
+  { number: 35, id: 'lantern-lock', title: 'Lantern Lock', world: 'hollow', tagline: 'Five lanterns, and each one waits for the one before it.' },
 ];
 
-export const LEVELS: LevelEntry[] = PLAN.map((p) => ({ ...p, level: BUILT.find((b) => b.number === p.number) }));
+export const LEVELS: LevelEntry[] = PLAN.map((p) => ({ ...p, level: BUILT[p.number] && lazy(p.number, BUILT[p.number]) }));
 
-export const WORLD_ORDER: WorldId[] = ['meadow', 'temple', 'sky', 'citadel', 'lagoon'];
+export const WORLD_ORDER: WorldId[] = ['meadow', 'temple', 'sky', 'citadel', 'lagoon', 'hollow'];
