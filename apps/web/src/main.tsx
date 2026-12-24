@@ -1,3 +1,5 @@
+// Before React loads: it goes on drawing after WebKit has closed the page's message channels (steadyScheduler.ts).
+import './steadyScheduler';
 // First: a cancelled Web Animation must let go of its screen (freeCancelledAnimations.ts).
 import './freeCancelledAnimations';
 import '@fontsource/fredoka/latin-500.css';
