@@ -1,0 +1,302 @@
+name: QA iOS 27 app play (test only, MGFHu)
+
+# TEST ONLY, never for merging. The launch version 3df35a8 with the iPhone tools of #206 and test tools on top, built
+# unsigned with Xcode 26.6 for the simulator, then played by real touches on simulated iPhones with iOS 27, one job
+# after another (one Mac at a time). Results go to the branch <this branch>-out. No secrets, no signing.
+
+on:
+  push:
+    branches: ['test/ios27-app-play-3df35a8-MGFHu']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+
+jobs:
+  build-1:
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The commits, the Mac and Xcode 26.6
+        run: |
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; xcodebuild -version; } | tee build-info.txt
+          grep -qx "Xcode 26.6" build-info.txt
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          APP=build/ios/Build/Products/Release-iphonesimulator/App.app
+          plutil -p $APP/Info.plist | tee -a build-info.txt
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The blank-screen fix stands before React in the built app
+        run: |
+          set -o pipefail
+          node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public | tee -a build-info.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: |
+            app.tgz
+            build-info.txt
+  build-2:
+    needs: [build-1]
+    if: ${{ always() && needs.build-1.result != 'success' && needs.build-1.result != 'skipped' && needs.build-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The commits, the Mac and Xcode 26.6
+        run: |
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; xcodebuild -version; } | tee build-info.txt
+          grep -qx "Xcode 26.6" build-info.txt
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          APP=build/ios/Build/Products/Release-iphonesimulator/App.app
+          plutil -p $APP/Info.plist | tee -a build-info.txt
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The blank-screen fix stands before React in the built app
+        run: |
+          set -o pipefail
+          node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public | tee -a build-info.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: |
+            app.tgz
+            build-info.txt
+  large-1:
+    needs: [build-1, build-2]
+    if: ${{ always() && (needs.build-1.result == 'success' || needs.build-2.result == 'success') }}
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "ios27-large-1-35", "sim": "iPhone 18 Pro Max|iPhone 17 Pro Max", "levels": "1-35", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample ipad-extras only-extras=ending+loss extras skip-extras=upright", "orient": "-"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version | tee xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ios27-large-1-35
+          cp xcode.txt build-info.txt out/ios27-large-1-35/ || true
+          e2e/app/ipad-job.sh publish
+  large-2:
+    needs: [build-1, build-2, large-1]
+    if: ${{ always() && needs.large-1.result != 'success' && needs.large-1.result != 'skipped' && needs.large-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "ios27-large-1-35", "sim": "iPhone 18 Pro Max|iPhone 17 Pro Max", "levels": "1-35", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample ipad-extras only-extras=ending+loss extras skip-extras=upright", "orient": "-"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version | tee xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ios27-large-1-35
+          cp xcode.txt build-info.txt out/ios27-large-1-35/ || true
+          e2e/app/ipad-job.sh publish
+  small-1:
+    needs: [build-1, build-2, large-1, large-2]
+    if: ${{ always() && (needs.build-1.result == 'success' || needs.build-2.result == 'success') }}
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "ios27-small-1-35", "sim": "iPhone SE (3rd generation)", "levels": "1-35", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample ipad-extras only-extras=ending+loss extras skip-extras=upright", "orient": "-"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version | tee xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ios27-small-1-35
+          cp xcode.txt build-info.txt out/ios27-small-1-35/ || true
+          e2e/app/ipad-job.sh publish
+  small-2:
+    needs: [build-1, build-2, small-1]
+    if: ${{ always() && needs.small-1.result != 'success' && needs.small-1.result != 'skipped' && needs.small-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "ios27-small-1-35", "sim": "iPhone SE (3rd generation)", "levels": "1-35", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample ipad-extras only-extras=ending+loss extras skip-extras=upright", "orient": "-"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version | tee xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ios27-small-1-35
+          cp xcode.txt build-info.txt out/ios27-small-1-35/ || true
+          e2e/app/ipad-job.sh publish
