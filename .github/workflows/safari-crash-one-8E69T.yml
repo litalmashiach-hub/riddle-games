@@ -1,0 +1,57 @@
+name: Safari crash count, one Mac (test only, 8E69T)
+
+# TEST ONLY, never for merging. Called by safari-crash-8E69T.yml. GitHub drops a job that has waited 15 minutes for a
+# Mac; with `again`, one is then asked for once more.
+
+on:
+  workflow_call:
+    inputs:
+      label: { type: string, required: true }
+      turn: { type: number, required: true }
+      minutes: { type: number, required: true }
+      again: { type: boolean, required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  first:
+    runs-on: xcode-27
+    timeout-minutes: 240
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env: &env
+      LABEL: ${{ inputs.label }}
+      TURN: ${{ inputs.turn }}
+      MINUTES: ${{ inputs.minutes }}
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps: &steps
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Open and leave the websites in Mobile Safari
+        timeout-minutes: 230
+        run: e2e/safari-crash/job.sh
+      - name: What happened
+        if: always()
+        run: cut -c1-600 "out/$LABEL/run-log.txt" || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/safari-crash/publish-out.sh "out/$LABEL" "$LABEL" "results of run $GITHUB_RUN_ID" final
+  second:
+    needs: [first]
+    if: ${{ always() && inputs.again && needs.first.result != 'success' && needs.first.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 240
+    env: *env
+    steps: *steps

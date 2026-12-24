@@ -1,0 +1,64 @@
+name: Safari crash count (test only, 8E69T)
+
+# TEST ONLY, never for merging. Builds today's website (main, b640272) and the launch version (3df35a8, this branch's
+# parent) as pages.yml builds them, serves both on a hosted Mac, and opens and leaves them in Mobile Safari in the iPhone
+# simulator with iOS 27.2, to count how often Safari's page crashes. Which Macs are asked for stands in
+# e2e/safari-crash/ask.json. Results go to the branch <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/safari-crash-3df35a8-8E69T']
+
+permissions:
+  contents: write
+
+env:
+  OLD: b640272b58ede8510a34b63d44a8897173284736
+  NEW: 3df35a8df9d0c6cec81512b676485f7857fa2350
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      asks: ${{ steps.asks.outputs.asks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: asks
+        run: echo "asks=$(jq -c . e2e/safari-crash/ask.json)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build both websites from their own commits
+        run: |
+          mkdir -p "$RUNNER_TEMP/sites"
+          for V in old new; do
+            C="$OLD"; [ "$V" = new ] && C="$NEW"
+            git worktree add "$RUNNER_TEMP/$V" "$C"
+            (cd "$RUNNER_TEMP/$V" && pnpm install --frozen-lockfile && pnpm build)
+            cp -R "$RUNNER_TEMP/$V/apps/web/dist" "$RUNNER_TEMP/sites/$V"
+          done
+          grep -q index-7VvDwqaz.js "$RUNNER_TEMP/sites/old/index.html"
+          grep -q index-nYjRvbEB.js "$RUNNER_TEMP/sites/new/index.html"
+          tar -czf sites.tgz -C "$RUNNER_TEMP/sites" old new
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites
+          path: sites.tgz
+
+  mac:
+    needs: [build]
+    strategy:
+      fail-fast: false
+      matrix:
+        ask: ${{ fromJSON(needs.build.outputs.asks) }}
+    uses: ./.github/workflows/safari-crash-one-8E69T.yml
+    with:
+      label: ${{ matrix.ask.label }}
+      turn: ${{ matrix.ask.turn }}
+      minutes: ${{ matrix.ask.minutes }}
+      again: ${{ matrix.ask.again }}
