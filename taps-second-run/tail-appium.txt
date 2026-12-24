@@ -1,91 +1,400 @@
-2026-12-24 10:55:11:163 [Appium] Welcome to Appium v3.9.0 (REV 25f5a574d20593ebee8e4e80d58135ff718290bf)
-2026-12-24 10:55:11:165 [Appium] Non-default server args:
-2026-12-24 10:55:11:165 [Appium] { address: '127.0.0.1',
-  loglevel: 'info:debug',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-24 10:55:11:166 [Appium] The APPIUM_HOME environment variable: /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium
-2026-12-24 10:55:11:171 [Appium] Attempting to load driver xcuitest...
-2026-12-24 10:55:11:176 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-24 10:55:13:765 [Appium] XCUITestDriver has been successfully loaded in 2.592s
-2026-12-24 10:55:13:792 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-24 10:55:13:793 [Appium] Available drivers:
-2026-12-24 10:55:13:794 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-24 10:55:13:795 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-24 10:55:14:876 [HTTP] --> GET /status 
-2026-12-24 10:55:14:881 [AppiumDriver@c07f] Calling AppiumDriver.getStatus() with args: []
-2026-12-24 10:55:14:885 [AppiumDriver@c07f] Responding to client with driver.getStatus() result: {"ready":true,"message":"The server is ready to accept new connections","build":{"version":"3.9.0","git-sha":"25f5a574d20593ebee8e4e80d58135ff718290bf","built":"2026-12-24 10:22:58 +0000"}}
-2026-12-24 10:55:14:889 [HTTP] <-- GET /status 200 12 ms - 199
-2026-12-24 10:55:19:709 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","browserName":"Safari","appium:automationName":"XCUITest","appium:udid":"74ABF464-E4FC-4A57-9F09-85331AF47FC5","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:webviewConnectTimeout":120000,"appium:webviewConnectRetries":20,"appium:nativeWebScreenshot":true,"appium:showSafariConsoleLog":true,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
-2026-12-24 10:55:19:710 [AppiumDriver@c07f] Calling AppiumDriver.createSession() with args: [{"alwaysMatch":{"platformName":"iOS","browserName":"Safari","appium:automationName":"XCUITest","appium:udid":"74ABF464-E4FC-4A57-9F09-85331AF47FC5","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:webviewConnectTimeout":120000,"appium:webviewConnectRetries":20,"appium:nativeWebScreenshot":true,"appium:showSafariConsoleLog":true,"appium:waitForIdleTimeout":0},"firstMatch":[{}]},{"alwaysMatch":{"platformName":"iOS","browserName":"Safari","appium:automationName":"XCUITest","appium:udid":"74ABF464-E4FC-4A57-9F09-85331AF47FC5","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:webviewConnectTimeout":120000,"appium:webviewConnectRetries":20,"appium:nativeWebScreenshot":true,"appium:showSafariConsoleLog":true,"appium:waitForIdleTimeout":0},"firstMatch":[{}]},{"alwaysMatc…
-2026-12-24 10:55:19:710 [AppiumDriver@c07f] Event 'newSessionRequested' logged at 1798109719710 (10:55:19 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:55:19:714 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-24 10:55:19:714 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-24 10:55:19:715 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-24 10:55:19:716 [Appium] Requiring driver at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/build/lib/index.js
-2026-12-24 10:55:19:717 [AppiumDriver@c07f] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-24 10:55:19:717 [AppiumDriver@c07f] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-24 10:55:19:717 [AppiumDriver@c07f] Appium's BaseDriver version is 10.8.2
-2026-12-24 10:55:19:717 [AppiumDriver@c07f] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-24 10:55:19:721 [XCUITestDriver@678b] 
-2026-12-24 10:55:19:721 [XCUITestDriver@678b] Creating session with W3C capabilities: {
-  "alwaysMatch": {
-    "platformName": "iOS",
-    "browserName": "Safari",
-    "appium:automationName": "XCUITest",
-    "appium:udid": "74ABF464-E4FC-4A57-9F09-85331AF47FC5",
-    "appium:noReset": true,
-    "appium:newCommandTimeout": 3600,
-    "appium:wdaLaunchTimeout": 1200000,
-    "appium:wdaConnectionTimeout": 1200000,
-    "appium:simulatorStartupTimeout": 600000,
-    "appium:webviewConnectTimeout": 120000,
-    "appium:webviewConnectRetries": 20,
-    "appium:nativeWebScreenshot": true,
-    "appium:showSafariConsoleLog": true,
-    "appium:waitForIdleTimeout": 0
+2026-12-24 11:02:30:466 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:30:466 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:30:468 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:31:474 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:31:475 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:31:477 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:32:579 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:32:581 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:32:594 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:33:604 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:33:604 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:33:605 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:34:607 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:34:608 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:34:617 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:35:619 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:35:619 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:35:624 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:36:629 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:36:629 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:36:631 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:37:631 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:37:632 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:37:634 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:38:637 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:38:637 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:38:648 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:39:661 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:39:661 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:39:663 [3a7841ee][XCUITestDriver@678b] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-24 11:02:40:663 [3a7841ee][XCUITestDriver@678b] Matched '/status' to command name 'getStatus'
+2026-12-24 11:02:40:663 [3a7841ee][XCUITestDriver@678b] Proxying [GET /status] to [GET http://127.0.0.1:8100/status] with no body
+2026-12-24 11:02:40:880 [3a7841ee][XCUITestDriver@678b] Got response with status 200: {"value":{"build":{"upgradedAt":"1798109677358","version":"16.17.7","time":"Dec 24 2026 11:01:45","productBundleIdentifier":"com.facebook.WebDriverAgentRunner"},"os":{"testmanagerdVersion":65535,"name":"iOS","sdkVersion":"27.2","version":"27.2"},"device":"iphone","ios":{"simulatorVersion":"27.2","ip":"192.168.64.11"},"message":"WebDriverAgent is ready to accept commands","state":"success","ready":true},"sessionId":null}
+2026-12-24 11:02:40:880 [3a7841ee][XCUITestDriver@678b] WebDriverAgent information:
+2026-12-24 11:02:40:880 [3a7841ee][XCUITestDriver@678b] {
+  "build": {
+    "upgradedAt": "1798109677358",
+    "version": "16.17.7",
+    "time": "Dec 24 2026 11:01:45",
+    "productBundleIdentifier": "com.facebook.WebDriverAgentRunner"
   },
-  "firstMatch": [
-    {}
-  ]
+  "os": {
+    "testmanagerdVersion": 65535,
+    "name": "iOS",
+    "sdkVersion": "27.2",
+    "version": "27.2"
+  },
+  "device": "iphone",
+  "ios": {
+    "simulatorVersion": "27.2",
+    "ip": "192.168.64.11"
+  },
+  "message": "WebDriverAgent is ready to accept commands",
+  "state": "success",
+  "ready": true
 }
-2026-12-24 10:55:19:729 [XCUITestDriver@678b] The following provided capabilities were not recognized by this driver:
-2026-12-24 10:55:19:731 [XCUITestDriver@678b]   nativeWebScreenshot
-2026-12-24 10:55:19:732 [XCUITestDriver@678b] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-24 10:55:19:735 [3a7841ee][XCUITestDriver@678b] Session created with session id: 3a7841ee-6bcb-4375-b2f1-b1609832a709
-2026-12-24 10:55:19:775 [3a7841ee][XCUITest] Current user: 'runner'
-2026-12-24 10:55:20:434 [3a7841ee][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-24 10:55:20:435 [3a7841ee][XCUITestDriver@678b] Available real devices: 
-2026-12-24 10:55:23:845 [3a7841ee][XCUITestDriver@678b] Constructing iOS simulator for Xcode version 27.2 with udid '74ABF464-E4FC-4A57-9F09-85331AF47FC5'
-2026-12-24 10:55:23:909 [3a7841ee][XCUITestDriver@678b] No platformVersion specified. Using device version: '27.2'
-2026-12-24 10:55:23:909 [3a7841ee][XCUITestDriver@678b] Determining device to run tests on: udid: '74ABF464-E4FC-4A57-9F09-85331AF47FC5', real device: false
-2026-12-24 10:55:23:911 [3a7841ee][BaseDriver] Initialized new IPC object with max object size of 1048576 bytes and max topics of 1000
-2026-12-24 10:55:23:911 [3a7841ee][BaseDriver] Subscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-24 10:55:23:912 [3a7841ee][BaseDriver] Subscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 to topic 'xcuitest:sessionUdidContended'
-2026-12-24 10:55:23:912 [3a7841ee][BaseDriver] Subscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 to topic 'xcuitest:sessionUdidReleased'
-2026-12-24 10:55:23:912 [3a7841ee][BaseDriver] 678b4cc1-bb3c-4af6-9209-977b96b61b75 is publishing a message to topic xcuitest:sessionUdidClaimed
-2026-12-24 10:55:23:927 [3a7841ee][BaseDriver] Unsubscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 from topic 'xcuitest:sessionUdidContended'
-2026-12-24 10:55:23:927 [3a7841ee][BaseDriver] Unsubscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 from topic 'xcuitest:sessionUdidReleased'
-2026-12-24 10:55:23:927 [3a7841ee][XCUITestDriver@678b] Event 'xcodeDetailsRetrieved' logged at 1798109723927 (10:55:23 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:55:23:927 [3a7841ee][XCUITestDriver@678b] Safari test requested
-2026-12-24 10:55:23:928 [3a7841ee][XCUITestDriver@678b] Event 'appConfigured' logged at 1798109723928 (10:55:23 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:55:23:928 [3a7841ee][XCUITestDriver@678b] Event 'resetStarted' logged at 1798109723928 (10:55:23 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:55:23:928 [3a7841ee][XCUITestDriver@678b] Reset: noReset is on. Leaving simulator as is
-2026-12-24 10:55:23:928 [3a7841ee][XCUITestDriver@678b] Event 'resetComplete' logged at 1798109723928 (10:55:23 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:55:23:928 [3a7841ee][XCUITestDriver@678b] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-24 10:55:23:928 [3a7841ee][XCUITestDriver@678b] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-24 10:55:23:974 [3a7841ee][XCUITestDriver@678b] Starting log capture for iOS Simulator with udid '74ABF464-E4FC-4A57-9F09-85331AF47FC5' via '/usr/bin/log' using the following arguments 'stream --style compact'
-2026-12-24 10:55:25:613 [3a7841ee][XCUITestDriver@678b] Event 'logCaptureStarted' logged at 1798109725613 (10:55:25 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:55:25:617 [3a7841ee][XCUITestDriver@678b] Setting up simulator
-2026-12-24 10:55:25:624 [3a7841ee][XCUITestDriver@678b] Setting preferences of 74ABF464-E4FC-4A57-9F09-85331AF47FC5 Simulator to {"ConnectHardwareKeyboard":false}
-2026-12-24 10:55:25:625 [3a7841ee][XCUITestDriver@678b] Setting common Simulator preferences to {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false}
-2026-12-24 10:55:25:870 [3a7841ee][XCUITestDriver@678b] Updated 74ABF464-E4FC-4A57-9F09-85331AF47FC5 Simulator preferences at '/Users/runner/Library/Preferences/com.apple.iphonesimulator.plist' with {"RotateWindowWhenSignaledByGuest":true,"StartLastDeviceOnLaunch":false,"DetachOnWindowClose":false,"AttachBootedOnStart":true,"ConnectHardwareKeyboard":false,"PasteboardAutomaticSync":false,"DevicePreferences":{"74ABF464-E4FC-4A57-9F09-85331AF47FC5":{"ConnectHardwareKeyboard":false}}}
-2026-12-24 10:55:25:981 [3a7841ee][XCUITestDriver@678b] Updated DeviceHub preferences for 74ABF464-E4FC-4A57-9F09-85331AF47FC5 with {"alwaysSimulateHardwareKeyboard":false,"DevicePreferences":{"74ABF464-E4FC-4A57-9F09-85331AF47FC5":{"pasteboardSyncEnabled":false}}}
-2026-12-24 10:55:26:282 [3a7841ee][XCUITestDriver@678b] Simulator '74ABF464-E4FC-4A57-9F09-85331AF47FC5' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-24 10:55:29:300 [3a7841ee][XCUITestDriver@678b] Starting UI client: open -Fn /Applications/Xcode_27.2.app/Contents/Applications/DeviceHub.app
-2026-12-24 10:55:30:613 [3a7841ee][XCUITestDriver@678b] Got UI client PID: 28053
-2026-12-24 10:56:29:110 [3a7841ee][XCUITestDriver@678b] Simulator with UDID 74ABF464-E4FC-4A57-9F09-85331AF47FC5 booted in 63.126s
-2026-12-24 10:56:29:690 [3a7841ee][XCUITestDriver@678b] Event 'simStarted' logged at 1798109789690 (10:56:29 GMT+0000 (Coordinated Universal Time))
-2026-12-24 10:57:02:688 [3a7841ee][XCUITestDriver@678b] Requesting connection for device 74ABF464-E4FC-4A57-9F09-85331AF47FC5 on local port 8100
-2026-12-24 10:57:02:766 [3a7841ee][XCUITestDriver@678b] Cached connections count: 0
-2026-12-24 10:57:02:767 [3a7841ee][XCUITestDriver@678b] Successfully requested the connection for 74ABF464-E4FC-4A57-9F09-85331AF47FC5:8100
+2026-12-24 11:02:40:884 [3a7841ee][XCUITestDriver@678b] WebDriverAgent successfully started after 243865ms
+2026-12-24 11:02:40:886 [3a7841ee][XCUITestDriver@678b] Event 'wdaSessionAttempted' logged at 1798110160885 (11:02:40 GMT+0000 (Coordinated Universal Time))
+2026-12-24 11:02:40:886 [3a7841ee][XCUITestDriver@678b] Sending createSession command to WDA
+2026-12-24 11:02:40:897 [3a7841ee][XCUITestDriver@678b] Matched '/session' to command name 'createSession'
+2026-12-24 11:02:40:898 [3a7841ee][XCUITestDriver@678b] Proxying [POST /session] to [POST http://127.0.0.1:8100/session] with body: {"capabilities":{"firstMatch":[{"bundleId":"com.apple.mobilesafari","arguments":[],"environment":{},"eventloopIdleDelaySec":0,"shouldWaitForQuiescence":true,"maxTypingFrequency":60,"shouldUseSingletonTestManager":true,"waitForIdleTimeout":0,"shouldTerminateApp":false,"forceAppLaunch":false,"useNativeCachingStrategy":true,"forceSimulatorSoftwareKeyboardPresence":true}],"alwaysMatch":{}}}
+2026-12-24 11:02:51:039 [3a7841ee][XCUITestDriver@678b] Got response with status 200: {"value":{"sessionId":"54DBC475-E803-44A8-A774-2F4175BD8CC0","capabilities":{"sdkVersion":"27.2","device":"iphone"}},"sessionId":"54DBC475-E803-44A8-A774-2F4175BD8CC0"}
+2026-12-24 11:02:51:309 [3a7841ee][XCUITestDriver@678b] Determined the downstream protocol as 'W3C'
+2026-12-24 11:02:51:310 [3a7841ee][XCUITestDriver@678b] WDA session startup took 10420ms
+2026-12-24 11:02:51:310 [3a7841ee][XCUITestDriver@678b] Event 'wdaSessionStarted' logged at 1798110171310 (11:02:51 GMT+0000 (Coordinated Universal Time))
+2026-12-24 11:02:51:311 [3a7841ee][XCUITestDriver@678b] WebDriverAgent version: '16.17.7'
+2026-12-24 11:02:51:311 [3a7841ee][XCUITestDriver@678b] Event 'wdaStarted' logged at 1798110171311 (11:02:51 GMT+0000 (Coordinated Universal Time))
+2026-12-24 11:02:51:312 [3a7841ee][XCUITestDriver@678b] Activating a recent webview
+2026-12-24 11:02:51:312 [3a7841ee][XCUITestDriver@678b] Retrieving contexts and views
+2026-12-24 11:02:51:865 [3a7841ee][XCUITestDriver@678b] Selecting by url: false
+2026-12-24 11:02:55:207 [3a7841ee][RemoteDebugger] Remote Debugger version 17.7.13
+2026-12-24 11:02:55:781 [3a7841ee][RemoteDebugger] Connecting to remote debugger through unix domain socket: '/private/var/tmp/com.apple.launchd.ZMLSJ2rIzl/com.apple.webinspectord_sim.socket'
+2026-12-24 11:02:55:982 [3a7841ee][RemoteDebugger] Debugger socket connected
+2026-12-24 11:02:55:984 [3a7841ee][RemoteDebugger] Sending connection key request
+2026-12-24 11:02:56:105 [3a7841ee][RemoteDebugger] Sending '_rpc_reportIdentifier:' message (id: 0): 'setConnectionKey'
+2026-12-24 11:02:56:158 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 140ms
+2026-12-24 11:02:56:223 [3a7841ee][RemoteDebugger] Waiting up to 120000ms for applications to be reported
+2026-12-24 11:03:03:840 [3a7841ee][RemoteDebugger] Received connected automation availability state: "WIRAutomationAvailabilityAvailable"
+2026-12-24 11:03:03:843 [3a7841ee][RemoteDebugger] Received connected applications list: PID:37702
+2026-12-24 11:03:03:844 [3a7841ee][RemoteDebugger] Received connected driver list: {}
+2026-12-24 11:03:03:874 [3a7841ee][RemoteDebugger] Retrieved 1 application within 7650ms
+2026-12-24 11:03:03:888 [3a7841ee][XCUITestDriver@678b] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-24 11:03:03:899 [3a7841ee][RemoteDebugger] Selecting application
+2026-12-24 11:03:03:904 [3a7841ee][RemoteDebugger] Current applications available:
+2026-12-24 11:03:03:904 [3a7841ee][RemoteDebugger]     Application: "PID:37702"
+2026-12-24 11:03:03:904 [3a7841ee][RemoteDebugger]         id: "PID:37702"
+2026-12-24 11:03:03:905 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:03:905 [3a7841ee][RemoteDebugger]         name: "Safari"
+2026-12-24 11:03:03:905 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.mobilesafari"
+2026-12-24 11:03:03:905 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:03:905 [3a7841ee][RemoteDebugger]         isActive: true
+2026-12-24 11:03:03:905 [3a7841ee][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-24 11:03:03:906 [3a7841ee][RemoteDebugger] Checking for apps with matching bundle identifiers: com.apple.WebKit.WebContent, process-com.apple.WebKit.WebContent, process-SafariViewService, com.apple.SafariViewService, com.apple.mobilesafari
+2026-12-24 11:03:03:906 [3a7841ee][RemoteDebugger] Found app id key 'PID:37702' for bundle 'com.apple.mobilesafari'
+2026-12-24 11:03:03:906 [3a7841ee][RemoteDebugger] You may also consider providing more values to 'additionalWebviewBundleIds' capability to match other applications. Add a wildcard ('*') to match all apps.
+2026-12-24 11:03:03:906 [3a7841ee][RemoteDebugger] Trying out the possible app ids: PID:37702 (try #1 of 20)
+2026-12-24 11:03:03:906 [3a7841ee][RemoteDebugger] Attempting app 'PID:37702'
+2026-12-24 11:03:03:907 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:37702' (id: 2): 'connectToApp'
+2026-12-24 11:03:03:927 [3a7841ee][RemoteDebugger] Notified that new application 'PID:28286' has connected
+2026-12-24 11:03:03:927 [3a7841ee][RemoteDebugger] Found app id key 'PID:37702' for bundle 'com.apple.mobilesafari'
+2026-12-24 11:03:03:928 [3a7841ee][RemoteDebugger] Received response from send (id: 2): '["PID:37702",{"1":{"WIRTitleKey":"","WIRTypeKey":"WIRTypeWebPage","WIRURLKey":"about:blank","WIRPageIdentifierKey":1,"WIRHostApplicationIdentifierKey":"PID:37702","WIROverrideNameKey":""}}]'
+2026-12-24 11:03:03:929 [3a7841ee][RemoteDebugger] Pages changed for PID:37702: undefined -> [{"id":1,"title":"","url":"about:blank","isKey":false}]
+2026-12-24 11:03:03:929 [3a7841ee][XCUITestDriver@678b] Remote debugger notified us of a new page listing: {"appIdKey":"37702","pageArray":[{"id":1,"title":"","url":"about:blank","isKey":false}]}
+2026-12-24 11:03:03:929 [3a7841ee][XCUITestDriver@678b] No key id found. Choosing first id from page array
+2026-12-24 11:03:03:929 [3a7841ee][XCUITestDriver@678b] We do not appear to have window set yet, ignoring
+2026-12-24 11:03:03:931 [3a7841ee][RemoteDebugger] The application PID:37702 is not connectable yet: New application has connected
+2026-12-24 11:03:03:932 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 25ms
+2026-12-24 11:03:03:937 [3a7841ee][RemoteDebugger] Notified that an application has been updated
+2026-12-24 11:03:03:938 [3a7841ee][RemoteDebugger] Notified that an application has been updated
+2026-12-24 11:03:03:942 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:04:438 [3a7841ee][RemoteDebugger] Current applications available:
+2026-12-24 11:03:04:438 [3a7841ee][RemoteDebugger]     Application: "PID:37702"
+2026-12-24 11:03:04:438 [3a7841ee][RemoteDebugger]         id: "PID:37702"
+2026-12-24 11:03:04:438 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:04:438 [3a7841ee][RemoteDebugger]         name: "Safari"
+2026-12-24 11:03:04:438 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.mobilesafari"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         isActive: true
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         isAutomationEnabled: true
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         pageArray:
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]           - id: 1
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]             title: ""
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]             url: "about:blank"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]             isKey: false
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]     Application: "PID:28286"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         id: "PID:28286"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         name: "amsengagementd"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         isActive: false
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger] Checking for apps with matching bundle identifiers: com.apple.WebKit.WebContent, process-com.apple.WebKit.WebContent, process-SafariViewService, com.apple.SafariViewService, com.apple.mobilesafari
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger] Found app id key 'PID:37702' for bundle 'com.apple.mobilesafari'
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger] You may also consider providing more values to 'additionalWebviewBundleIds' capability to match other applications. Add a wildcard ('*') to match all apps.
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger] Trying out the possible app ids: PID:37702 (try #2 of 20)
+2026-12-24 11:03:04:439 [3a7841ee][RemoteDebugger] Attempting app 'PID:37702'
+2026-12-24 11:03:04:440 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:37702' (id: 4): 'connectToApp'
+2026-12-24 11:03:04:441 [3a7841ee][RemoteDebugger] Received response from send (id: 4): '["PID:37702",{"1":{"WIRTitleKey":"","WIRTypeKey":"WIRTypeWebPage","WIRURLKey":"about:blank","WIRPageIdentifierKey":1,"WIRHostApplicationIdentifierKey":"PID:37702","WIROverrideNameKey":""}}]'
+2026-12-24 11:03:04:441 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger] Current applications available:
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]     Application: "PID:37702"
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         id: "PID:37702"
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         name: "Safari"
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.mobilesafari"
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         isActive: true
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         isAutomationEnabled: true
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]         pageArray:
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]           - id: 1
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]             title: ""
+2026-12-24 11:03:04:442 [3a7841ee][RemoteDebugger]             url: "about:blank"
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]             isKey: false
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]     Application: "PID:28286"
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         id: "PID:28286"
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         name: "amsengagementd"
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         isActive: false
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger] Finally selecting app PID:37702
+2026-12-24 11:03:04:443 [3a7841ee][RemoteDebugger] Selected app after 540ms
+2026-12-24 11:03:04:444 [3a7841ee][XCUITestDriver@678b] Picking webview 'WEBVIEW_37702.1' after 13131ms
+2026-12-24 11:03:04:444 [3a7841ee][XCUITestDriver@678b] Attempting to set context to 'WEBVIEW_37702.1' from 'NATIVE_APP'
+2026-12-24 11:03:04:444 [3a7841ee][RemoteDebugger] Selecting page '1' on app 'PID:37702' and forwarding socket setup
+2026-12-24 11:03:04:445 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardIndicateWebView:' message to app 'PID:37702', page '1' (id: 6): 'indicateWebView'
+2026-12-24 11:03:04:447 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 1ms
+2026-12-24 11:03:04:447 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardIndicateWebView:' message to app 'PID:37702', page '1' (id: 8): 'indicateWebView'
+2026-12-24 11:03:04:448 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 1ms
+2026-12-24 11:03:04:449 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketSetup:' message to app 'PID:37702', page '1' (id: 10): 'setSenderKey'
+2026-12-24 11:03:04:455 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 6ms
+2026-12-24 11:03:04:455 [3a7841ee][RemoteDebugger] Waiting up to 215991ms for page '1' of app 'PID:37702' to be selected
+2026-12-24 11:03:04:477 [3a7841ee][RemoteDebugger] Target created for app 'PID:37702' and page '1': {"targetId":"page-39","type":"page"}
+2026-12-24 11:03:04:481 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 12): 'Target.setPauseOnStart'
+2026-12-24 11:03:04:482 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 5ms
+2026-12-24 11:03:04:483 [3a7841ee][RemoteDebugger] Initializing page '1' for app 'PID:37702'
+2026-12-24 11:03:04:483 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 14): 'Inspector.enable'
+2026-12-24 11:03:04:533 [3a7841ee][RemoteDebugger] Received data response from send (id: 14): '{}'
+2026-12-24 11:03:04:534 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 52ms
+2026-12-24 11:03:04:536 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 16): 'Page.enable'
+2026-12-24 11:03:04:564 [3a7841ee][RemoteDebugger] Received data response from send (id: 16): '{}'
+2026-12-24 11:03:04:564 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 28ms
+2026-12-24 11:03:04:564 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 18): 'Runtime.enable'
+2026-12-24 11:03:04:683 [3a7841ee][RemoteDebugger] Pages changed for PID:37702: [{"id":1,"title":"","url":"about:blank","isKey":false}] -> [{"id":1,"title":"","url":"about:blank","isKey":true}]
+2026-12-24 11:03:04:683 [3a7841ee][XCUITestDriver@678b] Remote debugger notified us of a new page listing: {"appIdKey":"37702","pageArray":[{"id":1,"title":"","url":"about:blank","isKey":true}]}
+2026-12-24 11:03:04:683 [3a7841ee][XCUITestDriver@678b] We are in the middle of selecting a page, ignoring
+2026-12-24 11:03:04:686 [3a7841ee][RemoteDebugger] Notified that an application has been updated
+2026-12-24 11:03:04:788 [3a7841ee][RemoteDebugger] Received data response from send (id: 18): '{}'
+2026-12-24 11:03:04:789 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 225ms
+2026-12-24 11:03:04:789 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 20): 'Network.enable'
+2026-12-24 11:03:04:791 [3a7841ee][RemoteDebugger] Received data response from send (id: 20): '{}'
+2026-12-24 11:03:04:791 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-24 11:03:04:791 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 22): 'Heap.enable'
+2026-12-24 11:03:04:793 [3a7841ee][RemoteDebugger] Received data response from send (id: 22): '{}'
+2026-12-24 11:03:04:793 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-24 11:03:04:793 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 24): 'Debugger.enable'
+2026-12-24 11:03:04:797 [3a7841ee][RemoteDebugger] Received data response from send (id: 24): '{}'
+2026-12-24 11:03:04:798 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 4ms
+2026-12-24 11:03:04:798 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 26): 'Console.enable'
+2026-12-24 11:03:04:800 [3a7841ee][RemoteDebugger] Received data response from send (id: 26): '{}'
+2026-12-24 11:03:04:800 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 2ms
+2026-12-24 11:03:04:800 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 28): 'Inspector.initialized'
+2026-12-24 11:03:04:801 [3a7841ee][RemoteDebugger] Received data response from send (id: 28): '{}'
+2026-12-24 11:03:04:801 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 1ms
+2026-12-24 11:03:04:801 [3a7841ee][RemoteDebugger] Simple initialization of page '1' for app 'PID:37702' completed in 318.118083ms
+2026-12-24 11:03:04:801 [3a7841ee][RemoteDebugger] Waiting up to 5675.233833ms for page readiness
+2026-12-24 11:03:04:801 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 30): 'Runtime.evaluate'
+2026-12-24 11:03:04:809 [3a7841ee][RemoteDebugger] Received data response from send (id: 30): '"complete"'
+2026-12-24 11:03:04:809 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 8ms
+2026-12-24 11:03:04:810 [3a7841ee][RemoteDebugger] Page '1' for app 'PID:37702' is ready after 8.962834ms
+2026-12-24 11:03:04:811 [3a7841ee][RemoteDebugger] Selected the page 1@PID:37702 after 365.561208ms
+2026-12-24 11:03:04:811 [3a7841ee][RemoteDebugger] Selected page after 366ms
+2026-12-24 11:03:04:811 [3a7841ee][RemoteDebugger] Stopping to listen for JavaScript console
+2026-12-24 11:03:04:811 [3a7841ee][RemoteDebugger] Starting to listen for JavaScript console
+2026-12-24 11:03:04:813 [3a7841ee][RemoteDebugger] Sending javascript command: 'window.location.href'
+2026-12-24 11:03:04:813 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 32): 'Runtime.evaluate'
+2026-12-24 11:03:04:823 [3a7841ee][RemoteDebugger] Received data response from send (id: 32): '"about:blank"'
+2026-12-24 11:03:04:823 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 10ms
+2026-12-24 11:03:04:823 [3a7841ee][XCUITestDriver@678b] Current URL: about:blank
+2026-12-24 11:03:04:824 [3a7841ee][XCUITestDriver@678b] Forwarding MJPEG server port 9100 to local port 9100
+2026-12-24 11:03:04:824 [3a7841ee][XCUITestDriver@678b] Requesting connection for device 74ABF464-E4FC-4A57-9F09-85331AF47FC5 on local port 9100, device port 9100
+2026-12-24 11:03:04:824 [3a7841ee][XCUITestDriver@678b] Cached connections count: 1
+2026-12-24 11:03:04:825 [3a7841ee][XCUITestDriver@678b] Successfully requested the connection for 74ABF464-E4FC-4A57-9F09-85331AF47FC5:9100
+2026-12-24 11:03:04:825 [3a7841ee][XCUITestDriver@678b] Initialized new IPC object with max object size of 1048576 bytes and max topics of 1000
+2026-12-24 11:03:04:825 [3a7841ee][BaseDriver] Unsubscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 from topic 'xcuitest:sessionUdidClaimed'
+2026-12-24 11:03:04:825 [3a7841ee][BaseDriver] Subscribing 678b4cc1-bb3c-4af6-9209-977b96b61b75 to topic 'xcuitest:sessionUdidClaimed'
+2026-12-24 11:03:04:826 [3a7841ee][AppiumDriver@c07f] New XCUITestDriver session created successfully, session 3a7841ee-6bcb-4375-b2f1-b1609832a709 added to master session list
+2026-12-24 11:03:04:826 [3a7841ee][AppiumDriver@c07f] Event 'newSessionStarted' logged at 1798110184826 (11:03:04 GMT+0000 (Coordinated Universal Time))
+2026-12-24 11:03:04:826 [3a7841ee][XCUITestDriver@678b] Cached the protocol value 'W3C' for the new session 3a7841ee-6bcb-4375-b2f1-b1609832a709
+2026-12-24 11:03:04:826 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.createSession() result: {"capabilities":{"webStorageEnabled":false,"locationContextEnabled":false,"browserName":"Safari","platform":"MAC","javascriptEnabled":true,"databaseEnabled":false,"takesScreenshot":true,"networkConnectionEnabled":false,"platformName":"iOS","automationName":"XCUITest","udid":"74ABF464-E4FC-4A57-9F09-85331AF47FC5","noReset":true,"newCommandTimeout":3600,"wdaLaunchTimeout":1200000,"wdaConnectionTimeout":1200000,"simulatorStartupTimeout":600000,"webviewConnectTimeout":120000,"webviewConnectRetries":20,"nativeWebScreenshot":true,"showSafariConsoleLog":true,"waitForIdleTimeout":0,"platformVersion":"27.2"}}
+2026-12-24 11:03:04:835 [HTTP] <-- POST /session 200 465126 ms - 668
+2026-12-24 11:03:04:952 [3a7841ee][HTTP] --> GET /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/context 
+2026-12-24 11:03:04:955 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.getCurrentContext() with args: ["3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:04:955 [3a7841ee][XCUITestDriver@678b] Executing command 'getCurrentContext'
+2026-12-24 11:03:04:955 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.getCurrentContext() result: "WEBVIEW_37702.1"
+2026-12-24 11:03:04:956 [HTTP] <-- GET /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/context 200 4 ms - 27
+2026-12-24 11:03:04:967 [3a7841ee][HTTP] --> POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/appium/settings {"settings":{"waitForIdleTimeout":0,"animationCoolOffTimeout":0,"snapshotMaxDepth":30}}
+2026-12-24 11:03:04:985 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.updateSettings() with args: [{"waitForIdleTimeout":0,"animationCoolOffTimeout":0,"snapshotMaxDepth":30},"3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:04:986 [3a7841ee][XCUITestDriver@678b] Executing command 'updateSettings'
+2026-12-24 11:03:04:992 [3a7841ee][XCUITestDriver@678b] Matched '/appium/settings' to command name 'updateSettings'
+2026-12-24 11:03:04:992 [3a7841ee][XCUITestDriver@678b] Proxying [POST /appium/settings] to [POST http://127.0.0.1:8100/session/54DBC475-E803-44A8-A774-2F4175BD8CC0/appium/settings] with body: {"settings":{"waitForIdleTimeout":0}}
+2026-12-24 11:03:05:015 [3a7841ee][XCUITestDriver@678b] Got response with status 200: {"value":{"snapshotMaxDepth":50,"elementResponseAttributes":"type,label","autoClickAlertSelector":"","keyboardPrediction":0,"includeCustomActionsInPageSource":false,"waitForIdleTimeout":0,"animationCoolOffTimeout":2,"keyboardAutocorrection":0,"useFirstMatch":false,"mjpegFixOrientation":false,"screenshotQuality":3,"accessibilityDeadline":0,"dismissAlertButtonSelector":"","snapshotMaxChildren":2147483647,"mjpegServerScreenshotQuality":25,"activeAppDetectionPoint":"80.40,80.40","currentDisplayId":1,"boundElementsByIndex":false,"screenshotOrientation":"auto","enforceCustomSnapshots":false,"acceptAlertButtonSelector":"","keyboardWaitTimeout":0,"useClearTextShortcut":true,"includeNativeAccessibilityElementInPageSource":false,"defaultActiveApplication":"auto","limitXPathContextScope":true,"reduceMotion":false,"mjpegServerFramerate":10,"shouldUseCompactResponses":true,"mjpegScalingFactor":100,"defaultAlertAction":"","includeHittableInPageSource":false,"includeMinMaxValueInPageSource":false,"respectSystemAlerts":fals…
+2026-12-24 11:03:05:016 [3a7841ee][XCUITestDriver@678b] Matched '/appium/settings' to command name 'updateSettings'
+2026-12-24 11:03:05:016 [3a7841ee][XCUITestDriver@678b] Proxying [POST /appium/settings] to [POST http://127.0.0.1:8100/session/54DBC475-E803-44A8-A774-2F4175BD8CC0/appium/settings] with body: {"settings":{"animationCoolOffTimeout":0}}
+2026-12-24 11:03:05:030 [3a7841ee][XCUITestDriver@678b] Got response with status 200: {"value":{"snapshotMaxDepth":50,"elementResponseAttributes":"type,label","autoClickAlertSelector":"","keyboardPrediction":0,"includeCustomActionsInPageSource":false,"waitForIdleTimeout":0,"animationCoolOffTimeout":0,"keyboardAutocorrection":0,"useFirstMatch":false,"mjpegFixOrientation":false,"screenshotQuality":3,"accessibilityDeadline":0,"dismissAlertButtonSelector":"","snapshotMaxChildren":2147483647,"mjpegServerScreenshotQuality":25,"activeAppDetectionPoint":"80.40,80.40","currentDisplayId":1,"boundElementsByIndex":false,"screenshotOrientation":"auto","enforceCustomSnapshots":false,"acceptAlertButtonSelector":"","keyboardWaitTimeout":0,"useClearTextShortcut":true,"includeNativeAccessibilityElementInPageSource":false,"defaultActiveApplication":"auto","limitXPathContextScope":true,"reduceMotion":false,"mjpegServerFramerate":10,"shouldUseCompactResponses":true,"mjpegScalingFactor":100,"defaultAlertAction":"","includeHittableInPageSource":false,"includeMinMaxValueInPageSource":false,"respectSystemAlerts":fals…
+2026-12-24 11:03:05:030 [3a7841ee][XCUITestDriver@678b] Matched '/appium/settings' to command name 'updateSettings'
+2026-12-24 11:03:05:030 [3a7841ee][XCUITestDriver@678b] Proxying [POST /appium/settings] to [POST http://127.0.0.1:8100/session/54DBC475-E803-44A8-A774-2F4175BD8CC0/appium/settings] with body: {"settings":{"snapshotMaxDepth":30}}
+2026-12-24 11:03:05:043 [3a7841ee][XCUITestDriver@678b] Got response with status 200: {"value":{"snapshotMaxDepth":30,"elementResponseAttributes":"type,label","autoClickAlertSelector":"","keyboardPrediction":0,"includeCustomActionsInPageSource":false,"waitForIdleTimeout":0,"animationCoolOffTimeout":0,"keyboardAutocorrection":0,"useFirstMatch":false,"mjpegFixOrientation":false,"screenshotQuality":3,"accessibilityDeadline":0,"dismissAlertButtonSelector":"","snapshotMaxChildren":2147483647,"mjpegServerScreenshotQuality":25,"activeAppDetectionPoint":"80.40,80.40","currentDisplayId":1,"boundElementsByIndex":false,"screenshotOrientation":"auto","enforceCustomSnapshots":false,"acceptAlertButtonSelector":"","keyboardWaitTimeout":0,"useClearTextShortcut":true,"includeNativeAccessibilityElementInPageSource":false,"defaultActiveApplication":"auto","limitXPathContextScope":true,"reduceMotion":false,"mjpegServerFramerate":10,"shouldUseCompactResponses":true,"mjpegScalingFactor":100,"defaultAlertAction":"","includeHittableInPageSource":false,"includeMinMaxValueInPageSource":false,"respectSystemAlerts":fals…
+2026-12-24 11:03:05:043 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.updateSettings() result: null
+2026-12-24 11:03:05:044 [HTTP] <-- POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/appium/settings 200 77 ms - 14
+2026-12-24 11:03:07:409 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:07:409 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:14:342 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:14:546 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:14:794 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:16:284 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:17:811 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:19:141 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:19:352 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:19:997 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:20:860 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:21:531 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:22:687 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:23:558 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:24:199 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:25:127 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:33:196 [3a7841ee][HTTP] --> GET /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/contexts 
+2026-12-24 11:03:33:204 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.getContexts() with args: ["3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:33:204 [3a7841ee][XCUITestDriver@678b] Executing command 'getContexts'
+2026-12-24 11:03:33:206 [3a7841ee][XCUITestDriver@678b] Getting list of available contexts
+2026-12-24 11:03:33:206 [3a7841ee][XCUITestDriver@678b] Retrieving contexts and views
+2026-12-24 11:03:33:206 [3a7841ee][XCUITestDriver@678b] Selecting by url: false
+2026-12-24 11:03:33:208 [3a7841ee][XCUITestDriver@678b] About to select a web application with 20 retries and 500ms interval between each retry. Consider customizing the value of 'webviewConnectRetries' capability to change the amount of retries.
+2026-12-24 11:03:33:208 [3a7841ee][RemoteDebugger] Selecting application
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger] Current applications available:
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]     Application: "PID:37702"
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         id: "PID:37702"
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         name: "Safari"
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.mobilesafari"
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         isActive: true
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         isAutomationEnabled: true
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]         pageArray:
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]           - id: 1
+2026-12-24 11:03:33:209 [3a7841ee][RemoteDebugger]             title: ""
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]             url: "about:blank"
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]             isKey: true
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]     Application: "PID:28286"
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         id: "PID:28286"
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         name: "amsengagementd"
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         isActive: false
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-24 11:03:33:210 [3a7841ee][RemoteDebugger] Checking for apps with matching bundle identifiers: com.apple.WebKit.WebContent, process-com.apple.WebKit.WebContent, process-SafariViewService, com.apple.SafariViewService, com.apple.mobilesafari
+2026-12-24 11:03:33:211 [3a7841ee][RemoteDebugger] Found app id key 'PID:37702' for bundle 'com.apple.mobilesafari'
+2026-12-24 11:03:33:211 [3a7841ee][RemoteDebugger] You may also consider providing more values to 'additionalWebviewBundleIds' capability to match other applications. Add a wildcard ('*') to match all apps.
+2026-12-24 11:03:33:211 [3a7841ee][RemoteDebugger] Trying out the possible app ids: PID:37702 (try #1 of 20)
+2026-12-24 11:03:33:211 [3a7841ee][RemoteDebugger] Attempting app 'PID:37702'
+2026-12-24 11:03:33:211 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardGetListing:' message to app 'PID:37702' (id: 34): 'connectToApp'
+2026-12-24 11:03:33:218 [3a7841ee][RemoteDebugger] Received response from send (id: 34): '["PID:37702",{"1":{"WIROverrideNameKey":"","WIRConnectionIdentifierKey":"8f9a23e7-84a0-44b6-8d9f-a32bf3d63438","WIRTypeKey":"WIRTypeWebPage","WIRPageIdentifierKey":1,"WIRTitleKey":"","WIRURLKey":"abo…'
+2026-12-24 11:03:33:220 [3a7841ee][RemoteDebugger] Received page change notice for app 'PID:37702' but the listing has not changed. Ignoring.
+2026-12-24 11:03:33:221 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 9ms
+2026-12-24 11:03:33:221 [3a7841ee][RemoteDebugger] Current applications available:
+2026-12-24 11:03:33:222 [3a7841ee][RemoteDebugger]     Application: "PID:37702"
+2026-12-24 11:03:33:222 [3a7841ee][RemoteDebugger]         id: "PID:37702"
+2026-12-24 11:03:33:222 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:33:222 [3a7841ee][RemoteDebugger]         name: "Safari"
+2026-12-24 11:03:33:222 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.mobilesafari"
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         isActive: true
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         isAutomationEnabled: true
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         pageArray:
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]           - id: 1
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]             title: ""
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]             url: "about:blank"
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]             isKey: true
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]     Application: "PID:28286"
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         id: "PID:28286"
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         isProxy: false
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         name: "amsengagementd"
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         bundleId: "com.apple.amsengagementd"
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         hostId: undefined
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         isActive: false
+2026-12-24 11:03:33:223 [3a7841ee][RemoteDebugger]         isAutomationEnabled: "Unknown"
+2026-12-24 11:03:33:224 [3a7841ee][RemoteDebugger] Finally selecting app PID:37702
+2026-12-24 11:03:33:224 [3a7841ee][RemoteDebugger] Selected app after 15ms
+2026-12-24 11:03:33:225 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.getContexts() result: ["NATIVE_APP","WEBVIEW_37702.1"]
+2026-12-24 11:03:33:227 [3a7841ee][HTTP] <-- GET /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/contexts 200 41 ms - 42
+2026-12-24 11:03:33:509 [3a7841ee][HTTP] --> POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/context {"name":"WEBVIEW_37702.1"}
+2026-12-24 11:03:33:514 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.setContext() with args: ["WEBVIEW_37702.1","3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:33:515 [3a7841ee][XCUITestDriver@678b] Executing command 'setContext'
+2026-12-24 11:03:33:515 [3a7841ee][XCUITestDriver@678b] Attempting to set context to 'WEBVIEW_37702.1' from '37702.1'
+2026-12-24 11:03:33:515 [3a7841ee][XCUITestDriver@678b] Already in 'WEBVIEW_37702.1' context. Doing nothing.
+2026-12-24 11:03:33:515 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.setContext() result: null
+2026-12-24 11:03:33:519 [3a7841ee][HTTP] <-- POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/context 200 7 ms - 14
+2026-12-24 11:03:33:649 [3a7841ee][HTTP] --> POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/execute/sync {"script":"try { var v = (() => ({ href: location.href, body: !!document.body }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e) }; }","args":[null]}
+2026-12-24 11:03:33:651 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.execute() with args: ["try { var v = (() => ({ href: location.href, body: !!document.body }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e) }; }",[null],"3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:33:652 [3a7841ee][XCUITestDriver@678b] Executing command 'execute'
+2026-12-24 11:03:33:653 [3a7841ee][RemoteDebugger] Executing atom 'execute_script' with 'args=["try { var v = (() => ({ href: location.href, body: !!document.body }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e) }; }",[null]]; frames='
+2026-12-24 11:03:33:834 [3a7841ee][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-24 11:03:33:836 [3a7841ee][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-24 11:03:33:836 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 36): 'Runtime.evaluate'
+2026-12-24 11:03:36:099 [3a7841ee][XCUITestDriver@678b] Matched '/alert/text' to command name 'getAlertText'
+2026-12-24 11:03:36:100 [3a7841ee][XCUITestDriver@678b] Proxying [GET /alert/text] to [GET http://127.0.0.1:8100/session/54DBC475-E803-44A8-A774-2F4175BD8CC0/alert/text] with no body
+2026-12-24 11:03:37:798 [3a7841ee][RemoteDebugger] Web Inspector garbage collected
+2026-12-24 11:03:37:880 [3a7841ee][RemoteDebugger] Web Inspector garbage collected
+2026-12-24 11:03:37:958 [3a7841ee][RemoteDebugger] Pages changed for PID:37702: [{"id":1,"title":"","url":"about:blank","isKey":true}] -> [{"id":1,"title":"blank","url":"http://127.0.0.1:8765/blank.html","isKey":true}]
+2026-12-24 11:03:37:959 [3a7841ee][XCUITestDriver@678b] Remote debugger notified us of a new page listing: {"appIdKey":"37702","pageArray":[{"id":1,"title":"blank","url":"http://127.0.0.1:8765/blank.html","isKey":true}]}
+2026-12-24 11:03:37:959 [3a7841ee][XCUITestDriver@678b] New page listing is same as old, doing nothing
+2026-12-24 11:03:37:959 [3a7841ee][XCUITestDriver@678b] Redirected from 'about:blank' to 'http://127.0.0.1:8765/blank.html'
+2026-12-24 11:03:37:960 [3a7841ee][RemoteDebugger] Received data response from send (id: 36): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"href\":\"http://127.0.0.1:8765/blank.html\",\"body\":true}}}"'
+2026-12-24 11:03:37:960 [3a7841ee][RemoteDebugger] Web Inspector garbage collected
+2026-12-24 11:03:37:960 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 4124ms
+2026-12-24 11:03:37:961 [3a7841ee][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"href":"http://127.0.0.1:8765/blank.html","body":true}}
+2026-12-24 11:03:38:533 [3a7841ee][XCUITestDriver@678b] Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"54DBC475-E803-44A8-A774-2F4175BD8CC0"}
+2026-12-24 11:03:38:534 [3a7841ee][W3C] Matched W3C error code 'no such alert' to NoSuchAlertError
+2026-12-24 11:03:38:535 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.execute() result: {"ok":true,"v":{"href":"http://127.0.0.1:8765/blank.html","body":true}}
+2026-12-24 11:03:38:677 [3a7841ee][HTTP] <-- POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/execute/sync 200 5027 ms - 81
+2026-12-24 11:03:38:887 [3a7841ee][XCUITestDriver@678b] [SafariConsole] {"source":"network","level":"error","text":"Failed to load resource: the server responded with a status of 404 (Not Found)","type":"log","line":0,"column":0,"url":"http://127.0.0.1:8765/favicon.ico...
+2026-12-24 11:03:38:887 [3a7841ee][RemoteDebugger] Web Inspector garbage collected
+2026-12-24 11:03:38:887 [3a7841ee][RemoteDebugger] Web Inspector garbage collected
+2026-12-24 11:03:38:915 [3a7841ee][HTTP] --> POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/execute/sync {"script":"var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }","args":[null]}
+2026-12-24 11:03:38:916 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.execute() with args: ["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null],"3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:38:916 [3a7841ee][XCUITestDriver@678b] Executing command 'execute'
+2026-12-24 11:03:38:916 [3a7841ee][RemoteDebugger] Executing atom 'execute_script' with 'args=["var __name = function (f) { return f; }; try { var v = (() => ({ w: innerWidth, h: innerHeight }))(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }",[null]]; frames='
+2026-12-24 11:03:38:916 [3a7841ee][RemoteDebugger] Executing 'execute_script' atom in default context
+2026-12-24 11:03:38:916 [3a7841ee][RemoteDebugger] Sending javascript command: '(function(){"use strict";var AtomExport=(()=>{var…'
+2026-12-24 11:03:38:917 [3a7841ee][RemoteDebugger] Sending '_rpc_forwardSocketData:' message to app 'PID:37702', page '1', target 'page-39' (id: 38): 'Runtime.evaluate'
+2026-12-24 11:03:39:108 [3a7841ee][RemoteDebugger] Received data response from send (id: 38): '"{\"status\":0,\"value\":{\"ok\":true,\"v\":{\"w\":980,\"h\":1741}}}"'
+2026-12-24 11:03:39:108 [3a7841ee][RemoteDebugger] Sending to Web Inspector took 192ms
+2026-12-24 11:03:39:109 [3a7841ee][RemoteDebugger] Received result for atom 'execute_script' execution: {"ok":true,"v":{"w":980,"h":1741}}
+2026-12-24 11:03:39:109 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.execute() result: {"ok":true,"v":{"w":980,"h":1741}}
+2026-12-24 11:03:39:110 [3a7841ee][HTTP] <-- POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/execute/sync 200 195 ms - 44
+2026-12-24 11:03:39:124 [3a7841ee][HTTP] --> GET /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/se/log/types 
+2026-12-24 11:03:39:127 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.getLogTypes() with args: ["3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:39:127 [3a7841ee][XCUITestDriver@678b] Executing command 'getLogTypes'
+2026-12-24 11:03:39:127 [3a7841ee][XCUITestDriver@678b] Retrieving supported log types
+2026-12-24 11:03:39:128 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.getLogTypes() result: ["syslog","crashlog","performance","safariConsole","safariNetwork","server"]
+2026-12-24 11:03:39:130 [3a7841ee][HTTP] <-- GET /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/se/log/types 200 4 ms - 86
+2026-12-24 11:03:39:253 [3a7841ee][HTTP] --> POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/context {"name":"NATIVE_APP"}
+2026-12-24 11:03:39:254 [3a7841ee][XCUITestDriver@678b] Calling AppiumDriver.setContext() with args: ["NATIVE_APP","3a7841ee-6bcb-4375-b2f1-b1609832a709"]
+2026-12-24 11:03:39:254 [3a7841ee][XCUITestDriver@678b] Executing command 'setContext'
+2026-12-24 11:03:39:254 [3a7841ee][XCUITestDriver@678b] Attempting to set context to 'NATIVE_APP' from '37702.1'
+2026-12-24 11:03:39:259 [3a7841ee][XCUITestDriver@678b] Responding to client with driver.setContext() result: null
+2026-12-24 11:03:39:261 [3a7841ee][HTTP] <-- POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/context 200 7 ms - 14
+2026-12-24 11:03:39:291 [3a7841ee][HTTP] --> POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/orientation {"orientation":"LANDSCAPE"}
+2026-12-24 11:03:39:291 [3a7841ee][XCUITestDriver@678b] The POST /session/:sessionId/orientation endpoint has been deprecated and will be removed in a future version of Appium or your driver/plugin. Please use a different endpoint or contact the driver/plugin author to add explicit support for the endpoint before it is removed
+2026-12-24 11:03:39:292 [3a7841ee][XCUITestDriver@678b] Driver proxy active, passing request on via HTTP proxy
+2026-12-24 11:03:39:292 [3a7841ee][XCUITestDriver@678b] Executing command 'proxyReqRes'
+2026-12-24 11:03:39:295 [3a7841ee][XCUITestDriver@678b] Matched '/session/3a7841ee-6bcb-4375-b2f1-b1609832a709/orientation' to command name 'setOrientation'
+2026-12-24 11:03:39:295 [3a7841ee][XCUITestDriver@678b] Proxying [POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/orientation] to [POST http://127.0.0.1:8100/session/54DBC475-E803-44A8-A774-2F4175BD8CC0/orientation] with body: {"orientation":"LANDSCAPE"}
+2026-12-24 11:03:40:251 [3a7841ee][XCUITestDriver@678b] Got response with status 200: {"value":null,"sessionId":"54DBC475-E803-44A8-A774-2F4175BD8CC0"}
+2026-12-24 11:03:40:252 [3a7841ee][XCUITestDriver@678b] Replacing sessionId 54DBC475-E803-44A8-A774-2F4175BD8CC0 with 3a7841ee-6bcb-4375-b2f1-b1609832a709
+2026-12-24 11:03:41:238 [3a7841ee][HTTP] <-- POST /session/3a7841ee-6bcb-4375-b2f1-b1609832a709/orientation 200 1895 ms - 14
