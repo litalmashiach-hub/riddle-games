@@ -5,7 +5,7 @@ import { loadProgress, markGuideSeen, recordStars, resetSavedProgress } from './
 /**
  * The website. WebKit writes a save to the disk half a second after the page made it; when its storage process ends
  * before that, the stored progress goes back to what it was before the save. The page looks a second after each save,
- * or as soon as it wakes, if it slept meanwhile.
+ * or, if it slept meanwhile, when it wakes and a second after that.
  */
 const KEY = 'riddle-games:progress:v1';
 const EARLIER = '{"stars":{"a":3},"guidesSeen":["a"]}';
@@ -100,6 +100,26 @@ describe('a save lost with the storage process is made again', () => {
       expect(stored()).toEqual({ stars: { a: 3, b: 2, c: 1 }, guidesSeen: ['a'] });
       vi.advanceTimersByTime(5000);
     }
+  });
+});
+
+describe('a page that has just woken', () => {
+  // Seen in WebKit: the overdue look came before the page had heard that the storage process ended.
+  it('looks again a second later, since it can still read its own save at first', () => {
+    recordStars(loadProgress(), 'b', 2);
+    wakeAfter(60_000);
+    expect(stored()).toEqual({ stars: { a: 3, b: 2 }, guidesSeen: ['a'] });
+    goBackTo(EARLIER);
+    vi.advanceTimersByTime(1000);
+    expect(stored()).toEqual({ stars: { a: 3, b: 2 }, guidesSeen: ['a'] });
+  });
+
+  it('and then no more, when the save is there', () => {
+    recordStars(loadProgress(), 'b', 2);
+    wakeAfter(60_000);
+    vi.advanceTimersByTime(60_000);
+    expect(writes).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

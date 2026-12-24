@@ -82,8 +82,9 @@ function store(text: string, opts?: { replacesCopy: boolean }): void {
 /**
  * The website only. WebKit writes a save to the disk half a second after the page made it. If its storage process ends
  * before that, what is stored goes back to what it was before the save, and nothing tells the page. So a second after
- * a save the page looks, or as soon as it wakes, if it slept meanwhile: if exactly that older progress is stored
- * again, it saves once more, and looks again. Anything else was stored since, perhaps by another tab, and stays.
+ * a save the page looks, or, if it slept meanwhile, when it wakes and a second after that: if exactly that older
+ * progress is stored again, it saves once more, and looks again. Anything else was stored since, perhaps by another
+ * tab, and stays.
  *
  * That it is the same text is proof enough, also when a player was in another tab while this page slept: between
  * two resets progress only grows, and a reset made there has raised the count that is stored with it (`RESETS`).
@@ -96,11 +97,16 @@ function saveAgainIfLost(before: string | null, saved: string): void {
   if (before === saved || before === NOTHING) return;
   const at = Date.now();
   setTimeout(() => {
-    if (readStored(KEY) !== before) return;
-    if (resetsIn(saved) !== resetsIn(before) && Date.now() - at > 2000) return;
-    writeStored(KEY, saved);
-    // Not where the browser takes no save at all: that would go on for as long as the page is open.
-    if (readStored(KEY) === saved) saveAgainIfLost(before, saved);
+    const late = Date.now() - at > 2000;
+    if (late && resetsIn(saved) !== resetsIn(before)) return;
+    if (readStored(KEY) === before) {
+      writeStored(KEY, saved);
+      // Not where the browser takes no save at all: that would go on for as long as the page is open.
+      if (readStored(KEY) === saved) saveAgainIfLost(before, saved);
+    } else if (late) {
+      // A page that has just woken can still read its own save, until it hears that the process ended meanwhile.
+      saveAgainIfLost(before, saved);
+    }
   }, 1000);
 }
 
