@@ -1,3 +1,4 @@
+import type { PlaceLabel } from '@riddle/props';
 import { Sparkles } from '@riddle/fx';
 import { useFrame } from '@react-three/fiber';
 import { Water, seeded, useSettings } from '@riddle/fx';
@@ -11,6 +12,14 @@ export const padGap = (pads: number) => Math.min(PAD_GAP, 10.1 / (pads - 1));
 export const padX = (i: number, pads = 7) => (i - (pads - 1) / 2) * padGap(pads);
 /** Top of a lily pad, where frogs sit. */
 export const PAD_TOP = 0.07;
+/**
+ * The pads' numbers, 1 at the left to 7 (or 9) at the right, as the hint and the moves list count them ("The green
+ * frog on pad 3 hops forward"): each on the water just in front of its pad, leaning back toward the camera so it
+ * reads from this low view. Drawn by the scene (PlaceLabels).
+ */
+export const padLabels = (pads: number): PlaceLabel[] => Array.from({ length: pads }, (_, i) => ({ text: String(i + 1), position: [padX(i, pads), 0.1, 0.98] }));
+/** The labels lean back this far from standing upright, so they face the camera that looks down at about 26 degrees. */
+export const PAD_LABEL_TILT: [number, number, number] = [-1.0, 0, 0];
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);

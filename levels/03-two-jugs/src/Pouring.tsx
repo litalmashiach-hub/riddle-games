@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pourSound } from './audio';
 import { FLOW_END, FLOW_START, clamp01, streamPath, type Anim } from './layout';
+import type { JugId } from './rules';
 
 const streamVertex = /* glsl */ `
   #include <fog_pars_vertex>
@@ -48,7 +49,7 @@ const DROPS_HIGH = 70;
 const DROPS_LOW = 24;
 
 /** The falling water of a move: a curved stream, splash droplets and (in the river) ripples. */
-export function Pouring({ anim }: { anim: RefObject<Anim> }) {
+export function Pouring({ anim, capacity }: { anim: RefObject<Anim>; capacity?: Record<JugId, number> }) {
   const low = useSettings((s) => s.quality) === 'low';
   const count = low ? DROPS_LOW : DROPS_HIGH;
   const stream = useRef<THREE.Mesh>(null);
@@ -89,7 +90,7 @@ export function Pouring({ anim }: { anim: RefObject<Anim> }) {
     // Rebuild the stream curve once per move.
     if (active && shownId.current !== a.id && stream.current) {
       shownId.current = a.id;
-      path.current = streamPath(a.move!, a.prev, a.next);
+      path.current = streamPath(a.move!, a.prev, a.next, capacity);
       const { from, ctrl, to } = path.current;
       const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...from), new THREE.Vector3(...ctrl), new THREE.Vector3(...to));
       const thick = a.move!.kind === 'fill' ? 0.042 : 0.052;

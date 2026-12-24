@@ -31,6 +31,7 @@ export function canMove(s: State, from: Peg, to: Peg): boolean {
 
 /** The tower with any number of discs. */
 export function makeRules(discs: number): RiddleRules<State, Move> {
+  const discName = (d: number) => (d === 1 ? 'the smallest disc' : d === discs ? 'the biggest disc' : `disc ${d}`);
   return {
     initialState: { pegs: [Array.from({ length: discs }, (_, i) => discs - i), [], []] },
 
@@ -52,10 +53,24 @@ export function makeRules(discs: number): RiddleRules<State, Move> {
 
     key: (s) => s.pegs.map((p) => p.join('')).join('|'),
 
+    // The hint's words name a disc as the screen shows it. The discs carry no numbers, so one that is neither the
+    // smallest nor the biggest is "the top disc" of its pillar: only a pillar's top disc can move, and the hint says
+    // which pillar. The moves list below keeps the numbers: its listener hears each pillar's discs by number.
     describeMove(m, s) {
-      const d = top(s, m.from);
-      const name = d === 1 ? 'the smallest disc' : d === discs ? 'the biggest disc' : `disc ${d}`;
-      return `Move ${name} from the ${PEG_NAMES[m.from]} pillar to the ${PEG_NAMES[m.to]} pillar`;
+      const d = top(s, m.from)!;
+      return `Move ${d === 1 || d === discs ? discName(d) : 'the top disc'} from the ${PEG_NAMES[m.from]} pillar to the ${PEG_NAMES[m.to]} pillar`;
+    },
+
+    // The moves list's button names: the hint's words without "from the … pillar". Only the top disc of a pillar
+    // can move, so the disc says where it comes from, and the name is short enough to hear in a list of three.
+    moveLabel(m, s) {
+      return `Move ${discName(top(s, m.from)!)} to the ${PEG_NAMES[m.to]} pillar`;
+    },
+
+    // Spoken after every move: each pillar's discs, bottom first, by size (1 is the smallest).
+    describeState(s) {
+      const pillar = (p: Peg) => `${PEG_NAMES[p][0].toUpperCase()}${PEG_NAMES[p].slice(1)} pillar: ${s.pegs[p].length ? s.pegs[p].join(', ') : 'empty'}.`;
+      return PEGS.map(pillar).join(' ');
     },
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { finishGlide, glideBack, heldView, holdView, isZooming, zoomEnded, zoomStarted } from './focusView';
+import { finishGlide, glideBack, heldView, holdView, isZooming, restartView, zoomEnded, zoomStarted } from './focusView';
 
 const rig = () => ({
   controls: { target: new THREE.Vector3(0, 0.9, -0.9) },
@@ -90,5 +90,50 @@ describe('a FocusCam that leaves the scene while zoomed in', () => {
     expect(heldView(r.controls)?.pos.toArray()).toEqual([0, 5.7, 9.61]);
     zoomEnded(r.controls);
     expect(isZooming(r.controls)).toBe(false);
+  });
+});
+
+describe('Restart puts the starting view back', () => {
+  const START = { target: new THREE.Vector3(0, 0.9, -0.9), pos: new THREE.Vector3(0, 5.7, 9.61) };
+  const turned = () => {
+    const r = rig();
+    // The player turned the view, low and to the side.
+    r.camera.position.set(6.1, 2.2, 6.9);
+    return r;
+  };
+
+  it('at once, when no fail zoom is to be undone, and tells the controls', () => {
+    const r = turned();
+    let updates = 0;
+    restartView({ ...r.controls, update: () => updates++ }, r.camera, START);
+    expect(r.camera.position.toArray()).toEqual([0, 5.7, 9.61]);
+    expect(updates).toBe(1);
+    expect(heldView(r.controls)).toBeNull();
+  });
+
+  it('as the end of the glide back, when Restart is pressed on a loss that zoomed in from a turned view', () => {
+    const r = turned();
+    holdView(r.controls, r.camera);
+    zoomStarted(r.controls);
+    zoomIn(r);
+    // Restart: the level's fail scene goes, and the zoom is undone by a glide.
+    zoomEnded(r.controls);
+    restartView(r.controls, r.camera, START);
+    // Not a jump: the camera is still where the zoom left it.
+    expect(r.camera.position.toArray()).toEqual([-4.63, 3.88, 6.37]);
+    const f = frames();
+    finishGlide(r.controls, r.camera, 4.5, f.schedule);
+    f.run();
+    expect(r.camera.position.toArray()).toEqual([0, 5.7, 9.61]);
+    expect(r.controls.target.toArray()).toEqual([0, 0.9, -0.9]);
+    expect(heldView(r.controls)).toBeNull();
+  });
+
+  it('keeps the view it was given: a later change to the held view does not reach it', () => {
+    const r = turned();
+    holdView(r.controls, r.camera);
+    restartView(r.controls, r.camera, START);
+    heldView(r.controls)!.pos.set(9, 9, 9);
+    expect(START.pos.toArray()).toEqual([0, 5.7, 9.61]);
   });
 });

@@ -1,0 +1,135 @@
+import { HINT_MARK, HINT_NAMED, HINT_SWELL, PLACE_LABEL } from '@riddle/props';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { namedBoxes, STAND_MOST, type StageView } from './hintNamed';
+
+/** A stage 800 by 400 on the page, seen straight from the front, 10 away: one unit of the scene is 60 pixels there. */
+function stage(): StageView & { scene: THREE.Scene } {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(400 / 60 / 2 / 10)), 2, 0.1, 100);
+  camera.position.set(0, 0, 10);
+  camera.updateMatrixWorld();
+  const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 400 }) } as unknown as HTMLCanvasElement;
+  return { scene, camera, canvas };
+}
+
+/** A flat mark, one unit wide, facing the camera, with its middle at (x, y). */
+function mark(x: number, y: number, userData: Record<string, unknown> = {}, name = HINT_MARK) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+  mesh.name = name;
+  mesh.position.set(x, y, 0);
+  mesh.userData = userData;
+  return mesh;
+}
+
+const round = (b: { left: number; top: number; right: number; bottom: number }) => ({ left: Math.round(b.left), top: Math.round(b.top), right: Math.round(b.right), bottom: Math.round(b.bottom) });
+
+describe('namedBoxes', () => {
+  it('gives each of Hint\'s marks as a box on the page, at the top of its swell', () => {
+    const s = stage();
+    s.scene.add(mark(1, 1));
+    s.scene.updateMatrixWorld(true);
+    const half = 30 * (1 + HINT_SWELL);
+    expect(namedBoxes(s, []).map(round)).toEqual([round({ left: 460 - half, right: 460 + half, top: 140 - half, bottom: 140 + half })]);
+  });
+
+  it('holds still while the mark pulses', () => {
+    const s = stage();
+    const m = mark(0, 0);
+    s.scene.add(m);
+    m.scale.setScalar(0.92);
+    s.scene.updateMatrixWorld(true);
+    const small = namedBoxes(s, []);
+    m.scale.setScalar(1.08);
+    s.scene.updateMatrixWorld(true);
+    expect(namedBoxes(s, [])).toEqual(small);
+  });
+
+  it('leaves out a ring that marks a pick, a mark that is hidden, and one behind the camera', () => {
+    const s = stage();
+    const hidden = new THREE.Group();
+    hidden.visible = false;
+    hidden.add(mark(0, 0));
+    s.scene.add(mark(-2, 0, { hintOwn: false }), hidden, mark(0, 0).translateZ(20));
+    s.scene.updateMatrixWorld(true);
+    expect(namedBoxes(s, [])).toEqual([]);
+  });
+
+  it('counts what stands in a ring on the ground: a column over it, no higher than the most', () => {
+    const s = stage();
+    // A ring lying on the ground (turned as HintRing turns it), seen from the front: a thin line on the page.
+    const ring = mark(0, -1, { hintOwn: true, stands: true });
+    ring.rotation.x = -Math.PI / 2;
+    const wide = mark(3, -1, { hintOwn: true, stands: true });
+    wide.rotation.x = -Math.PI / 2;
+    wide.geometry = new THREE.PlaneGeometry(4, 4);
+    s.scene.add(ring, wide);
+    s.scene.updateMatrixWorld(true);
+    const [small, big] = namedBoxes(s, []);
+    // Its foot is on the ground, 60 pixels under the middle of the page; its column is twice its radius high.
+    expect(small.bottom).toBeGreaterThan(255);
+    expect(small.bottom).toBeLessThan(266);
+    expect(small.top).toBeLessThan(260 - 55);
+    expect(small.top).toBeGreaterThan(260 - 70);
+    // A wide ring's column stops at the most: 1.6 units is 96 pixels at the ring's middle, a little more at its near edge.
+    expect(STAND_MOST).toBe(1.6);
+    expect(big.top).toBeGreaterThan(260 - 135);
+    expect(big.top).toBeLessThan(260 - 90);
+  });
+
+  it('counts no column over a ring that stands upright round a thing', () => {
+    const s = stage();
+    // Level 35's ring round a lantern: it faces the player, and its third way points at the camera, not up.
+    s.scene.add(mark(1, 1, { hintOwn: true, stands: true }));
+    s.scene.updateMatrixWorld(true);
+    const half = 30 * (1 + HINT_SWELL);
+    expect(namedBoxes(s, []).map(round)).toEqual([round({ left: 460 - half, right: 460 + half, top: 140 - half, bottom: 140 + half })]);
+  });
+
+  it('takes the board numbers the words name, and tells a row from a column of the same number', () => {
+    const s = stage();
+    const label = (x: number, y: number, text: string, word?: string) => mark(x, y, { text, word }, PLACE_LABEL);
+    s.scene.add(label(-3, 1, '5', 'column'), label(3, -1, '5', 'row'), label(3, 1, '1', 'row'), label(-3, -1, '1', 'column'), label(0, 0, 'D'), label(0, 1.5, '4'));
+    s.scene.updateMatrixWorld(true);
+    const at = (x: number, y: number) => ({ left: Math.round(400 + x * 60 - 28.2), right: Math.round(400 + x * 60 + 28.2), top: Math.round(200 - y * 60 - 28.2), bottom: Math.round(200 - y * 60 + 28.2) });
+    expect(
+      namedBoxes(s, [
+        { word: 'row', name: '1' },
+        { word: 'column', name: '5' },
+      ]).map(round),
+    ).toEqual([at(-3, 1), at(3, 1)]);
+    // A board that paints each name once says no word: the name alone picks its label.
+    expect(namedBoxes(s, [{ word: 'column', name: 'D' }, { word: 'burrow', name: '4' }]).map(round)).toEqual([at(0, 0), at(0, 1.5)]);
+    expect(namedBoxes(s, [])).toEqual([]);
+  });
+
+  it('takes the box a level gives for a thing the words name that Hint draws no mark on', () => {
+    const s = stage();
+    // Level 8's flask to pour into: a box one unit wide and two high, standing at (2, 0), as HintNamed gives it.
+    const named = (size: [number, number, number] | undefined, x: number, y: number) => {
+      const g = new THREE.Group();
+      g.name = HINT_NAMED;
+      g.position.set(x, y, 0);
+      if (size) g.userData = { size };
+      return g;
+    };
+    const flask = named([1, 2, 0], 2, 0);
+    const hidden = new THREE.Group();
+    hidden.visible = false;
+    hidden.add(named([1, 1, 0], -2, 0));
+    s.scene.add(flask, hidden, named(undefined, 0, 0), named([1, 1, 0], 0, 0).translateZ(20));
+    s.scene.updateMatrixWorld(true);
+    // One that is hidden, one that gives no box and one behind the camera are left out.
+    expect(namedBoxes(s, []).map(round)).toEqual([{ left: 490, right: 550, top: 140, bottom: 260 }]);
+    // Put somewhere else since the last frame was drawn: it counts where it is now, under its parent's place.
+    flask.position.set(-2, 1, 0);
+    expect(namedBoxes(s, []).map(round)).toEqual([{ left: 250, right: 310, top: 80, bottom: 200 }]);
+    // A level's own box says so, for the place that keeps off Hint's marks at the least (hintPlace.ts, `sparings`).
+    expect(namedBoxes(s, []).map((b) => b.given)).toEqual([true]);
+    // Hint's own marks count beside it.
+    s.scene.add(mark(1, 1));
+    s.scene.updateMatrixWorld(true);
+    expect(namedBoxes(s, [])).toHaveLength(2);
+    expect(namedBoxes(s, []).map((b) => !!b.given).sort()).toEqual([false, true]);
+  });
+});

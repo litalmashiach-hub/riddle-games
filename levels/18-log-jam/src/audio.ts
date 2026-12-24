@@ -1,16 +1,12 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 
-/** A few pond sounds made with WebAudio, so the level needs no audio files. */
-let ctx: AudioContext | null = null;
+/**
+ * A few pond sounds made with WebAudio, so the level needs no audio files. They play on the game's one sound
+ * engine (`gameAudio` in packages/fx/src/sfx.ts), like every level's.
+ */
 function audio() {
   if (!useSettings.getState().sound) return null;
-  if (!ctx) {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-  }
-  if (ctx.state === 'suspended') void ctx.resume();
-  return ctx;
+  return gameAudio();
 }
 
 function tone(freq: number, dur: number, type: OscillatorType, gain: number, delay = 0, slideTo?: number) {
