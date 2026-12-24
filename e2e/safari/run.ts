@@ -204,8 +204,29 @@ async function main() {
     const { width } = phone.size();
     if (!b || b.x < 0 || b.x + b.width > width) await js('(spec) => window.__appScrollTo(spec, 0)', { steps: (card as any).steps });
     await sleep(900);
-    await card.tap();
+    // The card's click sets the address first of all (App.tsx), so the address says whether the game got the touch. A
+    // touch that opened nothing is written down with every event the page got of it, and the card is touched again.
+    for (let k = 1; k <= 3; k++) {
+      const from = await js<number>('() => Date.now()');
+      await card.tap();
+      const at = phone.size();
+      for (let i = 0; i < 40; i++) {
+        if (await js<boolean>('(id) => location.hash === "#/level/" + id', lv(n).id)) {
+          touchTally.push({ version: web.version, level: n, touch: k, opened: true });
+          return;
+        }
+        await sleep(300);
+      }
+      const events = await js<any[]>('(t) => (window.__appEvents || []).filter((e) => e.t >= t)', from);
+      const rec = { version: web.version, level: n, touch: k, opened: false, aimed: page.lastTap, screen: at, box: await card.boundingBox(), clickCame: events.some((e) => e.type === 'click'), events };
+      touchTally.push(rec);
+      log(`NO LEVEL after touch ${k} on the card of level ${n} (${rec.clickCame ? 'the page GOT a click' : 'no click reached the page'}): ${JSON.stringify(rec)}`);
+      await shot(`no-level-after-touch-${n}-${web.version}-${touchTally.length}`);
+    }
+    throw new Error(`three touches on the card of level ${n} opened nothing`);
   }
+  const touchTally: any[] = [];
+  (result as any).cardTouches = touchTally;
   /** Opens a level from the map by a touch on its card, or by its address, and closes the rules card by a touch. */
   async function openLevel(n: number, how: 'card' | 'address' | 'stay' = 'card', pictures = '') {
     const l = lv(n);
@@ -340,6 +361,7 @@ async function main() {
       }
       check(`${name} ran to its end`, false, String(e instanceof Error ? e.stack : e).slice(0, 900));
       await shot(`stopped-${name.replace(/\W+/g, '-').slice(0, 40)}`);
+      log(`page events: ${JSON.stringify(await js<any>('() => (window.__appEvents || []).slice(-24)').catch(() => null))}`);
       log(`page then: ${JSON.stringify(await js<any>('() => ({ href: location.href, text: (document.body.innerText || "").replace(/\\s+/g, " ").slice(0, 300) })').catch((x) => String(x).slice(0, 200)))}`);
       return false;
     }
@@ -556,6 +578,33 @@ async function main() {
       check(`visit ${i} within ten minutes opens whole, stars stored`, (s.page === 'old' || s.page === 'new') && Object.keys(s.stars).length === 33, seen[seen.length - 1]);
     }
     await picture('7-within-ten-minutes-last-visit');
+  });
+
+  // On 24 December the first touch on level 4's card after the settings had been turned upright and back opened nothing,
+  // on the launch website (iPhone 17 Pro). The same way there, eight times on each website, by turns: is it the website's?
+  await part('8 settings, turned upright and back, then a card, eight times on each website', async () => {
+    web.maxAge = 2;
+    for (let i = 0; i < 16; i++) {
+      web.version = i % 2 ? 'old' : 'new';
+      await sleep(2500);
+      await visit({ hash: '#/' });
+      await settled(web.version);
+      await visit({ hash: '#/about' });
+      await sleep(1500);
+      await phone.turn('PORTRAIT');
+      await sleep(1500);
+      await phone.turn('LANDSCAPE');
+      await sleep(1500);
+      await visit({ play: true, hash: '#/' });
+      await onMap();
+      await sleep(1200);
+      await aim();
+      const page1 = await which();
+      check(`card touched after the turn, round ${i + 1}: the ${web.version} website is up`, page1 === web.version, page1);
+      await touchCard(4);
+    }
+    const sum = (v: Version) => { const a = touchTally.slice(-1000).filter((x) => x.version === v); return { touches: a.length, opened: a.filter((x) => x.opened).length, lostBeforeThePage: a.filter((x) => !x.opened && !x.clickCame).length, clickButNoLevel: a.filter((x) => !x.opened && x.clickCame).length }; };
+    check('no touch on a card that reached the page went unanswered', touchTally.every((x) => x.opened || !x.clickCame), { old: sum('old'), new: sum('new') });
   });
 
   await phone.end().catch(() => undefined);
