@@ -81,19 +81,29 @@ function store(text: string, opts?: { replacesCopy: boolean }): void {
 
 /**
  * The website only. WebKit writes a save to the disk half a second after the page made it. If its storage process ends
- * before that, what is stored goes back to what it was before the save, and nothing tells the page. So a second after
- * a save the page looks, or, if it slept meanwhile, when it wakes and a second after that: if exactly that older
- * progress is stored again, it saves once more, and looks again. Anything else was stored since, perhaps by another
- * tab, and stays.
+ * before that, what is stored goes back to what it was before the save, and nothing tells the page. So the page looks
+ * a second after a save, and again a second after that. One look isn't enough: a page that slept and has just woken
+ * can still read its own save, until it hears that the process ended meanwhile. A page that slept looks when it wakes,
+ * and always once more. If exactly the older progress is stored again, it saves once more, and starts again with two
+ * looks. Anything else was stored since, perhaps by another tab, and stays.
  *
- * That it is the same text is proof enough, also when a player was in another tab while this page slept: between
- * two resets progress only grows, and a reset made there has raised the count that is stored with it (`RESETS`).
+ * The same text nearly always means a lost save, also when a player was in another tab while this page slept: between
+ * two resets progress only grows, and a reset made there has raised the count that is stored with it (`RESETS`). It
+ * means something else, and a star that was erased comes back, in three rare cases:
+ * - that reset was itself lost with the storage process, so the stars it erased from the storage are back already;
+ * - that tab still runs a version that doesn't count resets, and the same progress was made again there;
+ * - nothing was stored before this save, and the browser's storage was cleared after it with the game open.
+ *
  * Two saves are left alone:
  * - one made onto the launch version's reset, which has no count, so that a second one can't be told from the first;
- * - a reset, once the look comes late: a level solved again elsewhere with no more stars than before stores nothing,
- *   and would be erased with the rest.
+ * - a reset, once a look comes late, over two seconds after the save or the look before it: a level solved again
+ *   elsewhere with no more stars than before stores nothing, and would be erased with the rest. So a reset that was
+ *   lost while the page slept that long stays undone.
+ *
+ * A win stays lost if the page is closed or discarded before it could look, or if another tab stored something else
+ * before that.
  */
-function saveAgainIfLost(before: string | null, saved: string): void {
+function saveAgainIfLost(before: string | null, saved: string, looked = false): void {
   if (before === saved || before === NOTHING) return;
   const at = Date.now();
   setTimeout(() => {
@@ -103,9 +113,8 @@ function saveAgainIfLost(before: string | null, saved: string): void {
       writeStored(KEY, saved);
       // Not where the browser takes no save at all: that would go on for as long as the page is open.
       if (readStored(KEY) === saved) saveAgainIfLost(before, saved);
-    } else if (late) {
-      // A page that has just woken can still read its own save, until it hears that the process ended meanwhile.
-      saveAgainIfLost(before, saved);
+    } else if (late || !looked) {
+      saveAgainIfLost(before, saved, true);
     }
   }, 1000);
 }
@@ -134,8 +143,8 @@ export function resetSavedProgress(): Progress {
  *   last saves reached the disk, which on a full device they never do. The page then holds the wins made since, and
  *   saving without them would take them out of the app's second copy too. For the same reason all that the app reads
  *   again after its start is what it last saved, kept on the page (`held` in backup.ts).
- * On the website, a save lost so is made again a second later, or when the page wakes (`saveAgainIfLost`). One that
- * isn't, as when the page was closed within that second, stays lost.
+ * On the website, a save lost so is made again within two seconds, or when the page wakes (`saveAgainIfLost`, with the
+ * few that it leaves alone). One that isn't, as when the page was closed before that, stays lost.
  */
 const latest = (p: Progress): Progress => (copyInUse() ? p : (storedProgress() ?? p));
 
