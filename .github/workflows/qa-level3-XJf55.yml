@@ -1,0 +1,60 @@
+name: QA level 3 alone, both versions (test only, XJf55)
+
+# TEST ONLY, never for merging. Level 3 alone, won by real touches and won again after "Play again", ten times over, on the
+# simulated iPhone SE (iOS 26.5): first the app at 82f2b8c (with the blank-screen fix), then the app at 87da314 (without).
+# When the play finds no jug at its place as a move ends, it writes down where the jug is and goes on once it has landed.
+# Results go to the branch <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/level3-82f2b8c-XJf55']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+
+jobs:
+  level3:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build both apps
+        run: |
+          set -eo pipefail
+          for v in 82f2b8c 87da314; do
+            if [ $v = 87da314 ]; then
+              git checkout 87da314 -- apps/web/src/main.tsx
+              rm apps/web/src/steadyScheduler.ts apps/web/src/steadyScheduler.test.ts
+            fi
+            echo "what differs from $v in the game:"; git diff --stat $v -- apps packages levels
+            VITE_APP_TEST_HOOKS=1 pnpm build:app
+            npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+            CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+            xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 3
+            tar -czf app-$v.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+          done
+      - name: Level 3 at 82f2b8c
+        if: always()
+        env:
+          PLAN: '{"label": "level3-82f2b8c", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "3,3,3,3,3,3,3,3,3,3", "flags": "fps=6 card-play hint-look=false"}'
+        run: cp app-82f2b8c.tgz app.tgz; S=0; e2e/app/ipad-job.sh || S=$?; e2e/app/ipad-job.sh publish; exit $S
+      - name: Level 3 at 87da314
+        if: always()
+        env:
+          PLAN: '{"label": "level3-87da314", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "3,3,3,3,3,3,3,3,3,3", "flags": "fps=6 card-play hint-look=false"}'
+        run: xcrun simctl shutdown all; xcrun simctl erase all; cp app-87da314.tgz app.tgz; S=0; e2e/app/ipad-job.sh || S=$?; e2e/app/ipad-job.sh publish; exit $S

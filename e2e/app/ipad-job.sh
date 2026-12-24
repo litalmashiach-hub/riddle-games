@@ -44,4 +44,4 @@ tar -xzf app.tgz -C build/ios/Build/Products/Release-iphonesimulator
 npm --prefix e2e/app install --no-audit --no-fund
 export APPIUM_HOME="$PWD/e2e/app/.appium"
 e2e/app/node_modules/.bin/appium driver install xcuitest@12.22.8
-e2e/app/ios-play.sh "$LABEL" "$SIM" "$ORIENT" "$LEVELS" 0 "$FLAGS"
+mkdir -p "out/$LABEL"; e2e/app/ios-play.sh "$LABEL" "$SIM" "$ORIENT" "$LEVELS" 0 "$FLAGS" | tee "out/$LABEL-console.txt"; S=${PIPESTATUS[0]}; grep "JUG NOT HOME" "out/$LABEL-console.txt" > "out/$LABEL/jug-not-home.txt"; exit $S
