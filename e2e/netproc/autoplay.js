@@ -12,6 +12,10 @@
     Object.defineProperty(c.port1, 'onmessage', { configurable: true, set(f) { d.set.call(c.port1, (e) => { N.got++; f(e); }); }, get() { return d.get.call(c.port1); } });
     return c;
   };
+  // The simulator draws in software, and at full speed the Mac runner falls over: about 8 pictures a second instead of 60.
+  const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window), held = new Map(); let nr = 1;
+  window.requestAnimationFrame = (f) => { const id = nr++; held.set(id, [setTimeout(() => { held.set(id, [0, raf((t) => { held.delete(id); f(t); })]); }, 110), 0]); return id; };
+  window.cancelAnimationFrame = (id) => { const h = held.get(id); if (h) { clearTimeout(h[0]); if (h[1]) caf(h[1]); held.delete(id); } };
   addEventListener('error', (e) => say('PAGE ERROR ' + e.message));
   document.addEventListener('visibilitychange', () => say('page is now ' + document.visibilityState));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

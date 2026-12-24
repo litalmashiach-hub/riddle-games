@@ -15,9 +15,10 @@ permissions:
 jobs:
   sim:
     strategy:
+      fail-fast: false
       matrix:
-        image: [xcode-27]
-    runs-on: ${{ matrix.image }}
+        ios: ['27-2', '27-0']
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -47,8 +48,8 @@ jobs:
               -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 3
             mkdir -p $app; rm -rf $app/App.app; cp -R build/ios/Build/Products/Release-iphonesimulator/App.app $app/
           done
-      - name: Play in the newest iOS on this Mac
+      - name: Play in one iOS
         env:
           PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-          IMAGE: ${{ matrix.image }}
+          IOS: ${{ matrix.ios }}
         run: e2e/netproc/all.sh

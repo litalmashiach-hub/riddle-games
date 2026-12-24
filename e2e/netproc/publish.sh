@@ -1,6 +1,7 @@
 #!/bin/bash
 # TEST ONLY. Puts what is in out/ on the results branch (<this branch>-out), after every play.
-OUTB="$GITHUB_REF_NAME-out"; DIR="$IMAGE-$GITHUB_RUN_NUMBER"
+for i in $(seq 60); do mkdir /tmp/publish.lock 2>/dev/null && break; sleep 1; done; trap "rmdir /tmp/publish.lock" EXIT # one at a time
+OUTB="$GITHUB_REF_NAME-out"; DIR="ios-$IOS-run-$GITHUB_RUN_NUMBER"
 rm -rf /tmp/o; git init -q -b r /tmp/o; git -C /tmp/o remote add origin "$PUSH_URL"
 for i in 1 2 3 4 5; do
   git -C /tmp/o fetch -q --depth 1 origin "$OUTB" 2>/dev/null && git -C /tmp/o reset -q --hard FETCH_HEAD
