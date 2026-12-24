@@ -1,0 +1,214 @@
+name: Build the launch version 82f2b8c with the 206 tools (test only, XJf55)
+
+# TEST ONLY. Lives on the throwaway branch test/build-82f2b8c-XJf55 and is never merged.
+#   tools-206  commit dcc4777: main b640272 + the launch branch with pull request 387 (82f2b8c) + pull request 206
+#              (95ff4b5), each by a merge commit, + FAKE release values. Built on macos-26 with Xcode 26.6.
+# The steps are those of the build check of 16 December (7ed6bb8), its Xcode 27 rows left out.
+# Signs nothing, sends nothing to Apple, needs no secret.
+
+on:
+  push:
+    branches: [test/build-82f2b8c-XJf55]
+    paths: ['.github/workflows/build-82f2b8c-XJf55.yml']
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+  DERIVED: build/ios
+  IDENTITY: apps/mobile/ios/AppIdentity.xcconfig
+  ARCHIVE: build/testflight/App.xcarchive
+
+jobs:
+  simulator:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { tools: tools-206, ref: dcc4777779b58531f738a812f1fa5c6b9530d73e, runner: macos-26, xcode: "26.6", minutes: 45, sim_minutes: 12 }
+    name: simulator ${{ matrix.tools }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.minutes }}
+    env:
+      XCODE_VERSION: ${{ matrix.xcode }}
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - name: The tree checked out, and this Mac
+        run: |
+          git log -1 --format='%H %T %s'
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          sw_vers; uname -m
+          ls -d /Applications/Xcode*
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the app content and sync Capacitor
+        run: pnpm ios:sync
+
+      - name: The app content has no service worker
+        run: |
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          if grep -rl "sw.js" apps/mobile/ios/App/App/public; then echo "The app content still registers a service worker"; exit 1; fi
+
+      - name: Xcode and simulators on this runner
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -E "iPhone" | head -n 20
+
+      - name: Build for the simulator (Debug)
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 60
+
+      - name: Build for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 60
+
+      - name: The blank-screen fix stands before React in both built apps
+        run: |
+          for c in Debug Release; do node apps/mobile/scripts/fix-first.mjs "$DERIVED/Build/Products/$c-iphonesimulator/App.app/public"; done
+
+      - name: Check the built app
+        run: |
+          APP="$DERIVED/Build/Products/Release-iphonesimulator/App.app"
+          test -d "$APP"
+          plutil -p "$APP/Info.plist"
+          ICON=apps/mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+          sips -g hasAlpha "$ICON" | grep -q "hasAlpha: no"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
+
+      - name: Run in an iPhone simulator, still running after 40 s, and a small preview in the log
+        timeout-minutes: ${{ matrix.sim_minutes }}
+        run: |
+          set -euxo pipefail
+          UDID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          for runtime in sorted(runtimes, reverse=True):
+              if "iOS" not in runtime: continue
+              for d in runtimes[runtime]:
+                  if d["name"].startswith("iPhone 17"):
+                      print(runtime, d["name"], file=sys.stderr); print(d["udid"]); sys.exit(0)
+          ')"
+          test -n "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" "$BUNDLE_ID"
+          sleep 40
+          xcrun simctl spawn "$UDID" launchctl list | grep -F "$BUNDLE_ID"
+          mkdir -p screenshots
+          xcrun simctl io "$UDID" screenshot screenshots/iphone-level-map.png
+          sips -s format jpeg -s formatOptions 55 -Z 900 screenshots/iphone-level-map.png --out "$RUNNER_TEMP/preview.jpg" >/dev/null
+          set +x
+          echo "-----BEGIN PREVIEW iphone-level-map-${{ matrix.tools }}-----"
+          base64 -i "$RUNNER_TEMP/preview.jpg" | fold -w 120
+          echo "-----END PREVIEW-----"
+          xcrun simctl shutdown "$UDID"
+
+  archive:
+    needs: simulator
+    if: ${{ always() }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { tools: tools-206, ref: dcc4777779b58531f738a812f1fa5c6b9530d73e, runner: macos-26, xcode: "26.6" }
+    name: archive ${{ matrix.tools }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      RELEASE: "1"
+      XCODE_VERSION: ${{ matrix.xcode }}
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - name: The tree checked out, and this Mac
+        run: |
+          git log -1 --format='%H %T %s'
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          sw_vers; uname -m
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: A build number for the test archive
+        run: |
+          sed -i '' "s/^APP_BUILD = .*/APP_BUILD = ${{ github.run_number }}/" "$IDENTITY"
+          grep -E '^APP_(BUNDLE_ID|DISPLAY_NAME|VERSION|BUILD) =' "$IDENTITY"
+          echo "BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Test the game (RELEASE=1)
+        run: pnpm test 2>&1 | tail -n 12
+
+      - name: Build the app content and sync Capacitor (RELEASE=1)
+        run: pnpm ios:sync
+
+      - name: Xcode on this runner
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
+
+      - name: Fetch the Swift packages
+        run: |
+          for try in 1 2 3; do
+            if xcodebuild -project "$PROJECT" -scheme App -resolvePackageDependencies; then exit 0; fi
+            echo "::warning::Fetching the Swift packages failed (try $try of 3)."
+            sleep $(( try * 20 ))
+          done
+          exit 1
+
+      - name: Archive for the App Store, unsigned (check mode)
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tail -n 40
+
+      - name: Check the archive (check mode)
+        run: |
+          PLIST="$ARCHIVE/Products/Applications/App.app/Info.plist"
+          test -f "$PLIST"
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion ITSAppUsesNonExemptEncryption DTXcode DTXcodeBuild DTSDKName; do
+            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST")"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$BUILD_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$BUNDLE_ID"
+          test -f "$ARCHIVE/Products/Applications/App.app/PrivacyInfo.xcprivacy"
+
+      - name: The blank-screen fix stands before React in the archived app
+        run: node apps/mobile/scripts/fix-first.mjs "$ARCHIVE/Products/Applications/App.app/public"
+
+      - name: Read the archive against App Store Connect's upload checks (test only)
+        run: apps/mobile/scripts/store-archive-inspect.sh "$ARCHIVE"
