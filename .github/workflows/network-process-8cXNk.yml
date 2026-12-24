@@ -1,0 +1,52 @@
+name: Network process ended (test only, 8cXNk)
+
+# TEST ONLY, never for merging. The launch version 87da314, and the same with e2e/netproc/fix.patch, built unsigned as the
+# iOS app for the simulator. A script in the page presses the page's own buttons; the Mac ends the simulator's
+# com.apple.WebKit.Networking process while the app is open or away. Results go to the branch <this branch>-out.
+# No secrets, no signing.
+
+on:
+  push:
+    branches: ['test/network-process-87da314']
+
+permissions:
+  contents: write
+
+jobs:
+  sim:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-26, xcode-27]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and runtimes
+        run: |
+          mkdir -p out
+          { sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list runtimes; } | tee out/machine.txt
+      - name: Build both apps
+        run: |
+          set -eo pipefail
+          for app in launch fix; do
+            if [ $app = fix ]; then git apply e2e/netproc/fix.patch; fi
+            VITE_APP_TEST_HOOKS=1 pnpm build:app; e2e/netproc/put-in.sh
+            perl -pi -e "s#^  webDir:#  loggingBehavior: 'production',\n  webDir:#" apps/mobile/capacitor.config.ts
+            pnpm --filter @riddle/mobile exec cap sync ios; git checkout apps/mobile/capacitor.config.ts
+            grep -c autoplay apps/mobile/ios/App/App/public/index.html
+            xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 3
+            mkdir -p $app; rm -rf $app/App.app; cp -R build/ios/Build/Products/Release-iphonesimulator/App.app $app/
+          done
+      - name: Play in each iOS on this Mac, newest first
+        env:
+          PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          IMAGE: ${{ matrix.image }}
+        run: e2e/netproc/all.sh
