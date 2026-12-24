@@ -11,7 +11,7 @@
  * Back button and throws older ones away; two more empty pages at the end of ten visits make it throw the last one away too.
  *
  *   node e2e/safari-crash/run.ts --browser safari|chromium --sites DIR --out DIR [--caps JSON] [--minutes N] [--sets N] [--turn N] [--fps N]
- *     [--visits N] [--groups music,old] [--attach yes]   (with the test tool's debugger linked to the tab, as in the test before)
+ *     [--visits N] [--groups music,old] [--attach yes] [--mixed yes]   (with the test tool's debugger linked to the tab, as in the test before)
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, copyFileSync, renameSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -36,8 +36,9 @@ const put = (file: string, o: any) => appendFileSync(join(out, file), JSON.strin
 const short = (e: unknown, n = 300) => String(e instanceof Error ? e.message : e).slice(0, n);
 
 type Group = 'music' | 'quiet' | 'old';
+const MIXED = args.mixed === 'yes';
 const TURNS: Group[][] = [['music', 'old', 'quiet'], ['old', 'quiet', 'music'], ['quiet', 'music', 'old'], ['old', 'music', 'quiet'], ['music', 'quiet', 'old'], ['quiet', 'old', 'music']];
-const KINDS = ['short', 'moves', 'short', 'moves', 'win'];
+const KINDS = MIXED ? ['card', 'moves', 'card', 'short', 'win'] : ['short', 'moves', 'short', 'moves', 'win'];
 const MOVES = ['wolf', null, 'sheepA', 'wolf', 'sheepB', null, 'wolf'].map((passenger) => ({ passenger }));
 const LEVEL1 = 'wolf-two-sheep';
 const LEVEL3 = 'two-jugs';
@@ -168,7 +169,7 @@ async function main() {
     await __qa.sleep(a.stay);
     return { ok, made: g.getState().moves.length, status: g.getState().status.kind, before: n0, sound: __qa.sound(), errors: __qa.errors.slice(0, 5) }; }`;
 
-  async function oneVisit(g: Group, kind: string, rec: any) {
+  async function oneVisit(g: Group, kind: string, rec: any, to: Site = siteOf(g)) {
     const site = siteOf(g);
     const c0 = Date.now();
     await site.run(setUp, { stars: STARS, music: g === 'old' ? null : g === 'music' });
@@ -179,11 +180,13 @@ async function main() {
     rec.mapMs = Date.now() - c0;
     rec.cardTouches = await touch(site, CARD, `() => location.hash === '#/level/${LEVEL1}'`, "level 1's card");
     await site.run(`() => __qa.until(() => (${GO})(), 60000)`, null, 90_000);
-    rec.goTouches = await touch(site, GO, `() => !document.querySelector('[role=dialog]')`, '"Let\'s go!"');
+    if (kind !== 'card') rec.goTouches = await touch(site, GO, `() => !document.querySelector('[role=dialog]')`, '"Let\'s go!"');
     if (where.shoot) await phone.shot(join(out, 'shots', `${where.set}-${g}-${kind}`));
-    const a = kind === 'short' ? { moves: [], stay: 1000 } : kind === 'moves' ? { moves: MOVES.slice(0, 3), stay: 600 } : { moves: MOVES, win: true, stay: 400 };
-    const l = await site.leave(`${site.blank}?${Date.now()}`, PLAY, a, 200_000, nav);
+    const a = kind === 'card' ? { moves: [], stay: 300 } : kind === 'short' ? { moves: [], stay: 1000 } : kind === 'moves' ? { moves: MOVES.slice(0, 3), stay: 600 } : { moves: MOVES, win: true, stay: 400 };
+    rec.id = site.page.id;
+    const l = await site.leave(`${to.blank}?${Date.now()}`, PLAY, a, 200_000, nav, to);
     rec.play = l.v;
+    if (to !== site) { rec.how = l.page.how; rec.ms = Date.now() - c0; await sleep(700); return; }
     rec.kept = l.page.left?.kept ?? null;
     rec.atLeaving = l.page.left?.sound ?? null;
     rec.how = l.page.how;
@@ -259,6 +262,63 @@ async function main() {
     return rec;
   }
 
+  /**
+   * Both websites by turns in one Safari process, as in the test of the morning: new, today's, today's, new, and so on. Which page
+   * Safari throws away follows from its keeping two (proveCache). Every page thrown away is written down with its time.
+   */
+  async function mixed(set: number) {
+    const rec: any = { set, group: 'mixed', from: iso(), visits: 0, thrown: { music: 0, old: 0 }, odd: [] as string[] };
+    log(`---- set ${set}, both websites by turns`);
+    const order: Group[] = Array.from({ length: VISITS }, (_, i) => (['music', 'old', 'old', 'music'] as Group[])[(i + 2 * (set % 2)) % 4]);
+    const cache: any[] = [];
+    const keep = (p: any) => { cache.push({ ...p, left: iso() }); while (cache.length > 2) { const d = cache.shift(); if (d.group) { rec.thrown[d.group]++; put('thrown.jsonl', { at: iso(), leaving: p.group ?? 'blank', ...d, set }); } } };
+    let v: any = null;
+    try {
+      where = { set, group: 'mixed' };
+      rec.touchOffset = await newSafari(siteOf(order[0]));
+      for (const x of Object.values(sites)) x.tab = null;
+      for (let i = 0; i < VISITS; i++) {
+        const g = order[i];
+        const next = order[i + 1] ?? (g === 'old' ? 'music' : 'old');
+        v = { set, group: g, visit: i + 1, kind: KINDS[(i + (i >> 2) + set) % KINDS.length], at: iso() };
+        where = { set, mixed: true, group: g, visit: i + 1, kind: v.kind };
+        keep({});
+        await oneVisit(g, v.kind, v, siteOf(next));
+        rec.visits++;
+        const was = v.play?.sound;
+        keep({ group: g, id: v.id, kind: v.kind, visit: i + 1, starts: was?.starts });
+        put('visits.jsonl', v);
+        log(`   ${i + 1} ${g} ${v.kind}: ${Math.round(v.ms / 1000)} s, ${v.play.ok === true ? '' : `PLAY ${v.play.ok}, `}${JSON.stringify(was)}`);
+        v = null;
+        reports(where);
+        if (fresh.length) break;
+      }
+      if (!fresh.length) {
+        const last = siteOf(order[VISITS - 1] === 'old' ? 'music' : 'old');
+        const other = last === sites.old ? sites.new : sites.old;
+        await last.leave(`${other.blank}?end1`, undefined, null, 60_000, nav, other); keep({});
+        await sleep(700);
+        await other.leave(`${other.blank}?end2`, undefined, null, 60_000, nav); keep({});
+        await sleep(1500);
+        await other.run('() => true', null, 40_000);
+      }
+    } catch (e) {
+      const said = short(e);
+      rec.odd.push(said);
+      if (v) { v.broke = said; put('visits.jsonl', v); }
+      log(`   ODD at visit ${rec.visits + 1}: ${said}`);
+      await phone.shot(join(out, 'shots', `odd-${set}-mixed-${rec.visits + 1}`));
+      if (!(await awaitReport(where).then((r) => { rec.crashed = r.map((x) => `${x.kind} ${x.crashed}`); return r.length; }))) log('   no crash report came for it');
+    }
+    reports(where);
+    if (fresh.length) (rec.crashed ??= []).push(...fresh.splice(0).map((x) => `${x.kind} ${x.crashed}`));
+    rec.cacheAtEnd = cache;
+    rec.kept = [...Object.values(sites)].flatMap((x) => { const a = [...x.leftPages.values()]; x.leftPages.clear(); return a.map((l) => [l.id, l.kept, l.sound?.starts, l.sound?.state]); });
+    rec.to = iso();
+    put('mixed.jsonl', rec);
+    return rec;
+  }
+
   /** Once: does Safari keep a page for Back, and is the one before the last two gone? Shows that "thrown away" is counted rightly. */
   async function proveCache() {
     const site = sites.new;
@@ -297,7 +357,14 @@ async function main() {
   let bad = 0;
   const turn = Number(args.turn ?? 0);
   for (let set = 0; set < Number(args.sets ?? 99) && Date.now() - T0 < LIMIT; set++) {
-    for (const g of TURNS[(set + turn) % TURNS.length].filter((x) => GROUPS.includes(x))) {
+    if (MIXED) {
+      const r = await mixed(set + turn);
+      const s = (sum.mixed ??= { visits: 0, music: 0, old: 0, setsWithCrash: 0, odd: 0 });
+      s.visits += r.visits; s.music += r.thrown.music; s.old += r.thrown.old; s.odd += r.odd.length; if (r.crashed?.length) s.setsWithCrash++;
+      bad = r.visits === 0 ? bad + 1 : 0;
+      if (r.odd.length || r.crashed?.length) await phone.start().catch((e) => log(`new session: ${short(e)}`));
+      if (bad >= 6) { log('six sets without a visit: stopped'); process.exit(1); }
+    } else for (const g of TURNS[(set + turn) % TURNS.length].filter((x) => GROUPS.includes(x))) {
       if (Date.now() - T0 > LIMIT) break;
       const r = await block(set, g);
       const s = (sum[g] ??= { visits: 0, engines: 0, thrown: 0, blocksWithCrash: 0, odd: 0 });

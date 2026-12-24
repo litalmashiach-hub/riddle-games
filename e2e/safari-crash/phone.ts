@@ -91,6 +91,7 @@ export class ChromiumPhone implements Phone {
   async quit() { await this.ctx?.close().catch(() => undefined); this.ctx = null; }
   async launch() { const l = this.last; await this.up(); await this.page.goto(l).catch(() => undefined); }
   async tap(x: number, y: number) { await this.page.touchscreen.tap(x, y); }
+  viaDebugger(url: string) { this.page.goto(url).catch(() => undefined); }
   async sideways() {}
   async shot(file: string) { await this.page.screenshot({ path: `${file}.png` }).catch(() => undefined); }
   async webContent() { return []; }

@@ -30,7 +30,7 @@ CAPS=$(python3 -c "
 import json,sys
 print(json.dumps({'platformName':'iOS',**({'browserName':'Safari','appium:webviewConnectTimeout':120000,'appium:webviewConnectRetries':20} if sys.argv[2] == 'yes' else {'appium:bundleId':'com.apple.mobilesafari'}),'appium:automationName':'XCUITest','appium:udid':sys.argv[1],
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1200000,'appium:wdaConnectionTimeout':1200000,'appium:simulatorStartupTimeout':600000,'appium:waitForIdleTimeout':0}))" "$UDID" "${ATTACH:-no}")
-node e2e/safari-crash/run.ts --browser safari --sites sites --out "$OUT" --minutes "${MINUTES:-195}" --turn "${TURN:-0}" --attach "${ATTACH:-no}" --visits "${VISITS:-10}" --groups "${GROUPS_ASKED:-music,quiet,old}" --caps "$CAPS"
+node e2e/safari-crash/run.ts --browser safari --sites sites --out "$OUT" --minutes "${MINUTES:-195}" --turn "${TURN:-0}" --attach "${ATTACH:-no}" --mixed "${MIXED:-no}" --visits "${VISITS:-10}" --groups "${GROUPS_ASKED:-music,quiet,old}" --caps "$CAPS"
 ST=$?
 echo "exit $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"
 kill $AP $CKPID 2> /dev/null

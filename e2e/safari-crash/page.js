@@ -29,7 +29,7 @@
   Q.sound = function () { var c = Q.ctx && Q.ctx.deref(); return { starts: Q.starts, state: c ? c.state : 'none', clock: c ? Math.round(c.currentTime * 100) / 100 : null, music: !!(window.__music && window.__music.playing) }; };
   addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; Q.touches.push({ x: Math.round(t.clientX), y: Math.round(t.clientY) }); }, { capture: true, passive: true });
   if (!('ontouchstart' in window)) addEventListener('pointerdown', function (e) { Q.touches.push({ x: Math.round(e.clientX), y: Math.round(e.clientY) }); }, true);
-  addEventListener('pagehide', function (e) { try { localStorage.setItem('qa:left', JSON.stringify({ id: Q.id, kept: e.persisted, sound: Q.sound() })); } catch (x) { } });
+  addEventListener('pagehide', function (e) { try { var o = JSON.stringify({ id: Q.id, kept: e.persisted, sound: Q.sound() }); localStorage.setItem('qa:left', o); localStorage.setItem('qa:left:' + Q.id, o); } catch (x) { } });
   addEventListener('pageshow', function (e) { if (e.persisted) { Q.leaving = false; say({ type: 'back', id: Q.id, tab: tab, href: location.href }); setTimeout(loop, 300); } });
   function say(o) { return fetch('/qa/say', { method: 'POST', body: JSON.stringify(o) }).catch(function () { }); }
   Q.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -49,6 +49,8 @@
   }
   var tab = 'none';
   try { tab = sessionStorage.getItem('qa:tab') || Q.id; sessionStorage.setItem('qa:tab', tab); } catch (e) { }
-  function born() { var left = null; try { left = JSON.parse(localStorage.getItem('qa:left')); localStorage.removeItem('qa:left'); } catch (e) { } say({ type: 'born', id: Q.id, tab: tab, href: location.href, left: left, w: innerWidth, h: innerHeight, how: (performance.getEntriesByType('navigation')[0] || {}).type, ua: navigator.userAgent }).then(function () { setTimeout(loop, 50); }); }
+  function born() { var left = null; try { left = JSON.parse(localStorage.getItem('qa:left')); localStorage.removeItem('qa:left'); } catch (e) { }
+    // Every page of this website that was left since the last time, the ones before another website's page too.
+    var all = []; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('qa:left:') === 0) { all.push(JSON.parse(localStorage.getItem(k))); localStorage.removeItem(k); } }); } catch (e) { } say({ type: 'born', id: Q.id, tab: tab, href: location.href, left: left, all: all, w: innerWidth, h: innerHeight, how: (performance.getEntriesByType('navigation')[0] || {}).type, ua: navigator.userAgent }).then(function () { setTimeout(loop, 50); }); }
   if (document.readyState === 'complete') born(); else addEventListener('load', function () { setTimeout(born, 50); });
 })();

@@ -16,6 +16,7 @@ export class Site {
   /** The tab in use: a page that another, older tab brings back is noted, and given no work. */
   tab: string | null = null;
   strays: string[] = [];
+  leftPages = new Map<string, any>();
   /** Looked at while waiting: says so if Safari's page has crashed, so that nobody waits for an answer in vain. */
   crashed: () => boolean = () => false;
   private lookAt = 0;
@@ -51,7 +52,7 @@ export class Site {
           const o = JSON.parse(body);
           if (o.type === 'did') this.done.set(o.n, o);
           else if (this.tab && o.tab !== this.tab) this.strays.push(`${new Date().toISOString().slice(11, 19)} ${o.href}`);
-          else this.borns.push({ ...o, back: o.type === 'back', at: Date.now() });
+          else { for (const l of o.all ?? []) this.leftPages.set(l.id, l); this.borns.push({ ...o, back: o.type === 'back', at: Date.now() }); }
         }
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(out));
       });
@@ -95,11 +96,11 @@ export class Site {
     }
   }
   /** Leaves for another address of this website by the page's own script, after `src` has run. */
-  async leave(url: string, src = '() => null', arg: unknown = null, ms = 60_000, by?: (url: string) => void): Promise<{ v: any; page: Born }> {
-    const count = this.borns.length;
+  async leave(url: string, src = '() => null', arg: unknown = null, ms = 60_000, by?: (url: string) => void, to: Site = this): Promise<{ v: any; page: Born }> {
+    const count = to.borns.length;
     const v = await this.run<any>(src, arg, ms, by ? undefined : url);
     by?.(url);
-    return { v, page: await this.came(count, url.split('#')[0]) };
+    return { v, page: await to.came(count, url.split('#')[0]) };
   }
   close() { this.server.closeAllConnections(); this.server.close(); }
 }
