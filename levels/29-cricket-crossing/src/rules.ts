@@ -1,4 +1,5 @@
-import { makeRules, type Board } from '@riddle/level-21-cricket-swap/rules';
+import type { RiddleRules } from '@riddle/engine';
+import { cricketWords, makeRules, type Board, type Move, type State } from '@riddle/level-21-cricket-swap/rules';
 
 /**
  * Cricket Swap (level 21) on a longer patch: twelve toadstools, three crickets a side, and no jar in the way.
@@ -9,4 +10,5 @@ import { makeRules, type Board } from '@riddle/level-21-cricket-swap/rules';
  */
 export const BOARD: Board = { cols: 3, rows: 4, start: 'AAA......BBB', goal: 'BBB......AAA', jars: [] };
 
-export const rules = makeRules(BOARD);
+/** Level 29's rules, with the moves list's words: the same words as level 21's, on this patch. */
+export const rules: RiddleRules<State, Move> = { ...makeRules(BOARD), ...cricketWords(BOARD) };

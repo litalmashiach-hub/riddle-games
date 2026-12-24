@@ -1,14 +1,12 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 
-/** Level-only sound effects, synthesized with WebAudio so no files are needed. */
-let actx: AudioContext | null = null;
+/**
+ * Level-only sound effects, synthesized with WebAudio so no files are needed. They play on the game's one sound
+ * engine (`gameAudio` in packages/fx/src/sfx.ts), like every level's.
+ */
 function audio() {
   if (!useSettings.getState().sound || typeof window === 'undefined') return null;
-  const AC = window.AudioContext || (window as any).webkitAudioContext;
-  if (!AC) return null;
-  actx ??= new AC();
-  if (actx.state === 'suspended') void actx.resume();
-  return actx;
+  return gameAudio();
 }
 
 function note(a: AudioContext, freq: number, start: number, dur: number, type: OscillatorType, gain: number, slideTo?: number) {

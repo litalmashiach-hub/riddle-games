@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { reducedMotion, useSettings } from '@riddle/fx';
+import { gameAudio, reducedMotion, useSettings } from '@riddle/fx';
 import { toon } from '@riddle/props';
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -24,15 +24,10 @@ export const EMPTY_MS = 1350;
 /** When, inside the "empty" gag, the flask hangs upside down and the drop falls. */
 export const EMPTY_DROP_AT = 520;
 
-// ---- Little synthesized sounds ----
-let ctx: AudioContext | null = null;
+// ---- Little synthesized sounds, on the game's one sound engine ----
 function audio() {
   if (!useSettings.getState().sound || typeof window === 'undefined') return null;
-  const AC = window.AudioContext || (window as any).webkitAudioContext;
-  if (!AC) return null;
-  ctx ??= new AC();
-  if (ctx.state === 'suspended') void ctx.resume();
-  return ctx;
+  return gameAudio();
 }
 function voice(a: AudioContext, type: OscillatorType, f0: number, f1: number, dur: number, gain: number, delay = 0) {
   const t = a.currentTime + delay;

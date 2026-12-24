@@ -6,6 +6,7 @@ import { useSettings } from './settings';
  */
 let ctx: AudioContext | null = null;
 const audio = () => {
+  if (typeof window === 'undefined') return null;
   if (!ctx) {
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     if (!AC) return null;
@@ -14,6 +15,19 @@ const audio = () => {
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 };
+
+/**
+ * The game's one AudioContext, made on first use and asked to run: the only sound engine of a whole sitting.
+ * Everything plays on it: the effects above, the music (music.ts) and every level's own sounds. So the touch
+ * that lets the effects sound on an iPhone lets the music and a level's sounds sound too, the ring/silent
+ * switch and a call treat them all alike, and the page never holds more engines than iOS allows.
+ *
+ * A level that wants a sound of its own asks for this engine each time it plays one, builds the sound's nodes
+ * on it and connects them to `destination`; it never makes an AudioContext (oneSoundEngine.test.ts fails for
+ * one, and e2e/tests/one-sound-engine.spec.ts counts the engines of a sitting through every level). Null where
+ * there is no sound engine at all.
+ */
+export const gameAudio = (): AudioContext | null => audio();
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', gain = 0.15, delay = 0, slideTo?: number) {
   const a = audio();

@@ -27,3 +27,7 @@ const level: RiddleLevel<State, Move> = {
 };
 
 export default level;
+
+// For the endless mode (apps/web/src/endless): the same rules and scene with other jug sizes and another goal.
+export { makeRules, type JugSpec, type Move, type State } from './rules';
+export { MOVE_MS, makeScene } from './Scene';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_GAP, spreadLabels, type LabelBox } from './labelSpread';
+import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, type LabelBox } from './labelSpread';
 
 const BOUNDS = { left: 6, top: 6, right: 661, bottom: 369 };
 
@@ -67,5 +67,55 @@ describe('spreadLabels', () => {
     // The characters shift a little; the answer should not flip to a different arrangement.
     const nudged = [boxes[0], { ...boxes[1], x: 112 }];
     expect(spreadLabels(nudged, BOUNDS, first)[0]).toEqual(first[0]);
+  });
+
+  it("keeps a label off another character's figure, but not off its own", () => {
+    const boxes = [
+      { x: 100, y: 100, w: 80, h: 18 },
+      { x: 300, y: 100, w: 80, h: 18 },
+    ];
+    // A figure under label 0's spot, owned by label 1; and label 0's own figure, just below its spot.
+    const obstacles = [
+      { box: { x: 120, y: 95, w: 30, h: 60 }, owner: 1 },
+      { box: { x: 125, y: 110, w: 30, h: 60 }, owner: 0 },
+    ];
+    const out = spreadLabels(boxes, BOUNDS, [], { obstacles });
+    const at = { ...boxes[0], x: boxes[0].x + out[0].dx, y: boxes[0].y + out[0].dy };
+    expect(overlap(at, obstacles[0].box)).toBe(false);
+    expect(Math.hypot(out[0].dx, out[0].dy)).toBeLessThan(40);
+    expect(out[1]).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it('still keeps labels apart when no place clears the figures', () => {
+    const bounds = { left: 0, top: 0, right: 200, bottom: 60 };
+    const boxes = [
+      { x: 20, y: 20, w: 80, h: 18 },
+      { x: 30, y: 24, w: 80, h: 18 },
+    ];
+    const out = spreadLabels(boxes, bounds, [], { obstacles: [{ box: { x: 0, y: 0, w: 200, h: 60 } }] });
+    const after = boxes.map((b, i) => ({ ...b, x: b.x + out[i].dx, y: b.y + out[i].dy }));
+    expect(noneOverlap(after)).toBe(true);
+  });
+  it('keeps the labels 6 pixels from each other but only 3 from a figure, so a tag is not pushed onto its own head', () => {
+    expect(LABEL_GAP).toBe(6);
+    expect(OBSTACLE_GAP).toBe(3);
+    // A tag 4 pixels under another explorer's figure: clear by the obstacle gap, so it stays at its own spot
+    // (pushing it 2 pixels further down, onto its own explorer's head, was the fault at 667 by 375).
+    const tag = { x: 133, y: 176, w: 69, h: 22 };
+    const figure = { box: { x: 120, y: 150, w: 30, h: 22 } };
+    expect(spreadLabels([tag], BOUNDS, [], { obstacles: [figure], obstacleGap: OBSTACLE_GAP })).toEqual([{ dx: 0, dy: 0 }]);
+    // With the labels' own 6 as the obstacle gap it would have moved.
+    expect(spreadLabels([tag], BOUNDS, [], { obstacles: [figure] })).not.toEqual([{ dx: 0, dy: 0 }]);
+    // Two tags side by side still keep 6 apart.
+    const pair = [
+      { x: 87, y: 253, w: 83, h: 22 },
+      { x: 172, y: 254, w: 126, h: 22 },
+    ];
+    const out = spreadLabels(pair, BOUNDS, [], { obstacleGap: OBSTACLE_GAP });
+    const a = { ...pair[0], x: pair[0].x + out[0].dx, y: pair[0].y + out[0].dy };
+    const b = { ...pair[1], x: pair[1].x + out[1].dx, y: pair[1].y + out[1].dy };
+    const apartX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
+    const apartY = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
+    expect(Math.max(apartX, apartY)).toBeGreaterThanOrEqual(6 - 0.01);
   });
 });

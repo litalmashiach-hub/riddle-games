@@ -1,7 +1,8 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, ComicWord, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing } from '@riddle/props';
+import { Bubble, HintRing, TOP_BAR_GAP, topBarReader } from '@riddle/props';
 import { Html } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { LanternFireflies } from './Fireflies';
@@ -169,11 +170,26 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
 }
 
 const projected = new THREE.Vector3();
-/** Where the meter's spot on the far bank lands on screen, but never up under the game's top bar (a phone held sideways). */
-const belowTopBar = (el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) => {
-  projected.setFromMatrixPosition(el.matrixWorld).project(camera);
-  return [(projected.x * 0.5 + 0.5) * size.width, Math.max(74, (-projected.y * 0.5 + 0.5) * size.height)];
-};
+/** The highest the meter's middle goes, as it always was: just under a phone's top bar held sideways. */
+const HIGHEST = 74;
+/** Half the meter's height, until its box can be read (its words keep their size: 13px). */
+const HALF_HEIGHT = 15;
+
+/**
+ * Where the meter's spot on the far bank lands on screen, but never up under the game's top bar. That floor was
+ * a fixed 74 pixels, and at the largest text size the bar grows lower: on an iPad mini held sideways the level's
+ * name panel lay 4 points over the meter. The floor is now read from the bar itself (topBarReader).
+ */
+function belowTopBar(canvas: HTMLCanvasElement, chip: { current: HTMLDivElement | null }) {
+  const barBottom = topBarReader(canvas);
+  let half = 0;
+  return (el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) => {
+    if (!half && chip.current?.offsetHeight) half = chip.current.offsetHeight / 2;
+    const floor = Math.max(HIGHEST, barBottom() + TOP_BAR_GAP + (half || HALF_HEIGHT));
+    projected.setFromMatrixPosition(el.matrixWorld).project(camera);
+    return [(projected.x * 0.5 + 0.5) * size.width, Math.max(floor, (-projected.y * 0.5 + 0.5) * size.height)];
+  };
+}
 
 /** A row of little fireflies on the far bank: each tap uses one up. When they are all asleep, the level is lost. */
 function SleepMeter({ taps }: { taps: number }) {
@@ -183,11 +199,15 @@ function SleepMeter({ taps }: { taps: number }) {
     const t = setTimeout(() => setReady(true), 300);
     return () => clearTimeout(t);
   }, []);
+  const canvas = useThree((s) => s.gl.domElement);
+  const chip = useRef<HTMLDivElement>(null);
+  const place = useMemo(() => belowTopBar(canvas, chip), [canvas]);
   if (!ready) return null;
   const left = Math.max(0, MAX_TAPS - taps);
   return (
-    <Html position={[0, 0.5, -4.3]} calculatePosition={belowTopBar} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+    <Html position={[0, 0.5, -4.3]} calculatePosition={place} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
       <div
+        ref={chip}
         style={{
           display: 'flex',
           alignItems: 'center',

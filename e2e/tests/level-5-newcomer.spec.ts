@@ -2,13 +2,13 @@ import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
 import { setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
 import { EXPLORERS, MINUTES, NAMES, type Explorer, type Move } from '../../levels/05-bridge-and-torch/src/rules';
-import { expect, expectClean, playMove, seedProgress, test, waitForSession } from './fixtures';
+import { closeHint, expect, expectClean, playMove, seedProgress, test, waitForSession } from './fixtures';
 
 /**
  * Level 5 (Bridge and Torch) as a newcomer meets it (reports of the newcomer play-test):
  *  - a tap on an explorer's name label picks that explorer, on both banks, as a tap on the body does. From the
  *    phone's camera Bram stands behind Juno and the tent, so the label is what a player can aim at;
- *  - the refusal note and the hint cover no label;
+ *  - the refusal note and the hint cover no label, the hint also at the largest text size after every crossing;
  *  - the rules card points at the torch, not the crossings, and the loss card says how long the walk took,
  *    and both fit, at the standard text size and at the largest, at each iPhone size.
  * Every tap here is a touch on the screen, not a click made by script.
@@ -27,26 +27,60 @@ async function open(page: Page) {
   for (const e of EXPLORERS) await expect(label(page, e)).toBeVisible();
 }
 
-/** Each drawn label (the pill inside the button) on the screen now, once none has moved for a moment. */
-async function settledPills(page: Page): Promise<Record<Explorer, { x: number; y: number; width: number; height: number }>> {
-  let last = '';
-  for (let i = 0; i < 60; i++) {
-    const now = await page.evaluate((names) => {
-      const out: Record<string, { x: number; y: number; width: number; height: number }> = {};
-      for (const [e, name] of Object.entries(names)) {
-        const pill = document.querySelector(`button[aria-label="${name}"] > div`);
-        if (!pill) continue;
-        const r = pill.getBoundingClientRect();
-        out[e] = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
-      }
-      return out;
-    }, Object.fromEntries(EXPLORERS.map((e) => [e, spoken(e)])));
-    const key = JSON.stringify(now);
-    if (key === last && Object.keys(now).length === EXPLORERS.length) return now as Record<Explorer, { x: number; y: number; width: number; height: number }>;
-    last = key;
-    await page.waitForTimeout(250);
-  }
-  throw new Error('the name labels did not come to rest');
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Each drawn label (the pill inside the button) on the screen, once every label takes taps and none has moved for
+ * a while. Two things are waited on, both read from the page on its own drawn frames (not on a timer):
+ *  - every label's button is switched on. The game switches the labels off while someone walks, and back on when
+ *    the walk is over; each label is its own little page root, redrawn in its own turn, so on a slow page a label
+ *    can sit still, looking ready, while its button still lets a touch through to the scene behind it;
+ *  - no label has moved for 4 drawn frames and 300 ms. Two readings 250 ms apart are not enough: on a page that
+ *    draws under 4 frames a second they can be two readings of one frame while someone still walks back.
+ * The same wait as level 9 and 11's (level-9-11-newcomer.spec.ts).
+ */
+async function settledPills(page: Page): Promise<Record<Explorer, Box>> {
+  const names = Object.fromEntries(EXPLORERS.map((e) => [e, spoken(e)]));
+  const token = `${Date.now()}-${Math.random()}`;
+  const found = await page
+    .waitForFunction(
+      ({ names, token }) => {
+        const w = window as unknown as { __pillsAtRest?: { token: string; key: string; since: number; frames: number } };
+        const out: Record<string, { x: number; y: number; width: number; height: number }> = {};
+        for (const [e, name] of Object.entries(names)) {
+          const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+          const pill = button?.querySelector(':scope > div');
+          if (!button || !pill || button.disabled || getComputedStyle(button).pointerEvents === 'none') return false;
+          const r = pill.getBoundingClientRect();
+          if (r.width === 0) return false;
+          out[e] = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+        }
+        const key = JSON.stringify(out);
+        const now = performance.now();
+        const seen = w.__pillsAtRest;
+        if (!seen || seen.token !== token || seen.key !== key) {
+          w.__pillsAtRest = { token, key, since: now, frames: 1 };
+          return false;
+        }
+        seen.frames += 1;
+        return seen.frames >= 4 && now - seen.since >= 300 ? out : false;
+      },
+      { names, token },
+      { polling: 'raf', timeout: 30_000 },
+    )
+    .catch(async (err: Error) => {
+      // Say which labels kept the test waiting, not only that the time ran out.
+      const off = await page.evaluate(
+        (names) =>
+          Object.values(names).filter((name) => {
+            const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+            return !button || button.disabled || getComputedStyle(button).pointerEvents === 'none';
+          }),
+        names,
+      );
+      throw new Error(off.length ? `these name labels take no taps after 30 s: ${off.join('; ')}` : `the name labels did not come to rest in 30 s (${err.message})`);
+    });
+  return (await found.jsonValue()) as Record<Explorer, Box>;
 }
 
 const picked = (page: Page) =>
@@ -61,7 +95,7 @@ async function tapLabel(page: Page, e: Explorer, want: Explorer[], where: string
   await page.waitForTimeout(500);
 }
 
-const overlaps = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
+const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test.describe('level 5: the name labels', () => {
@@ -96,6 +130,66 @@ test.describe('level 5: the name labels', () => {
     for (const e of ['juno', 'bram', 'mo'] as const) {
       await tapLabel(page, e, [e], 'far bank');
       await tapLabel(page, e, [], 'far bank');
+    }
+    expectClean(faults);
+  });
+
+  test('the Cross button says when a crossing would take longer than the torch has left', async ({ page, faults }) => {
+    await open(page);
+    // A crossing the torch has time for carries no warning.
+    await tapLabel(page, 'pip', ['pip'], 'start bank');
+    const fine = page.getByRole('button', { name: 'Cross, 1 minute', exact: true });
+    await expect(fine).toBeVisible();
+    await expect(fine).not.toContainText('too long');
+    await tapLabel(page, 'pip', [], 'start bank');
+    // Pip walks Juno and Bram over: 9 minutes gone, and Grandpa Mo (10 minutes) still waits. 19 is more than 17.
+    const plan: Move[] = [{ walkers: ['pip', 'juno'] }, { walkers: ['pip'] }, { walkers: ['pip', 'bram'] }, { walkers: ['pip'] }];
+    for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
+    await tapLabel(page, 'mo', ['mo'], 'start bank, 9 minutes gone');
+    await tapLabel(page, 'pip', ['pip', 'mo'], 'start bank, 9 minutes gone');
+    const cross = page.getByRole('button', { name: 'Cross, 10 minutes, more than the torch has left', exact: true });
+    await expect(cross).toBeVisible();
+    await expect(cross).toContainText('10 min ⚠ too long');
+    await expect(cross).toBeInViewport({ ratio: 1 });
+    // The longer words stay on one line, and cover no name label and not the torch clock.
+    const button = (await cross.boundingBox())!;
+    expect(button.height, 'the button keeps to one line').toBeLessThan(60);
+    const pills = await settledPills(page);
+    for (const e of EXPLORERS) expect(overlaps(button, pills[e]), `the Cross button covers ${NAMES[e]}'s label`).toBe(false);
+    const clock = (await page.getByTestId('torch-clock').boundingBox())!;
+    expect(overlaps(button, clock), 'the Cross button covers the torch clock').toBe(false);
+    // Pip alone still has time (10 of 17), and the warning goes with the pick.
+    await tapLabel(page, 'mo', ['pip'], 'start bank, 9 minutes gone');
+    await expect(page.getByRole('button', { name: 'Cross, 1 minute', exact: true })).toBeVisible();
+    expectClean(faults);
+  });
+
+  test('Enter or Space on each focused label picks that explorer, and again puts them back', async ({ page, faults }) => {
+    // A keyboard press (an iPad keyboard, Full Keyboard Access, Switch Control) clicks the label with no finger
+    // position behind it: it must pick that label's own explorer, never the one nearest the screen's corner.
+    await open(page);
+    for (const key of ['Enter', 'Space'] as const) {
+      for (const e of EXPLORERS) {
+        await settledPills(page);
+        await label(page, e).focus();
+        await page.keyboard.press(key);
+        await expect.poll(() => picked(page), { message: `${key} on ${NAMES[e]}'s label picks ${NAMES[e]} alone` }).toEqual([e]);
+        await page.waitForTimeout(500);
+        await label(page, e).focus();
+        await page.keyboard.press(key);
+        await expect.poll(() => picked(page), { message: `${key} again on ${NAMES[e]}'s label puts them back` }).toEqual([]);
+        await page.waitForTimeout(500);
+      }
+    }
+    // A click on the label's middle with no pointer events before it, as an assistive tool may send one.
+    for (const e of EXPLORERS) {
+      await label(page, e).evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      });
+      await expect.poll(() => picked(page), { message: `a bare click on ${NAMES[e]}'s label picks ${NAMES[e]} alone` }).toEqual([e]);
+      await page.waitForTimeout(500);
+      await tapLabel(page, e, [], 'start bank, after a bare click');
     }
     expectClean(faults);
   });
@@ -160,7 +254,127 @@ test.describe('level 5: the name labels', () => {
     for (const e of EXPLORERS) expect(overlaps(hb, now[e]), `the hint covers ${NAMES[e]}'s label`).toBe(false);
     expectClean(faults);
   });
+
+  test('at the largest text size, after each crossing, the hint covers no label and no button', async ({ page, faults }) => {
+    // On a phone held sideways the grown toast fits nowhere between the labels on both banks and the "Pick" button:
+    // its words shrink until it does (hintPlace.ts, fitClear).
+    await setSystemBodySize(page, SYSTEM_BODY.ax5);
+    await open(page);
+    const path: Move[] = [{ walkers: ['pip', 'juno'] }, { walkers: ['pip'] }, { walkers: ['bram', 'mo'] }, { walkers: ['juno'] }];
+    for (const [i, move] of path.entries()) {
+      await playMove(page, move, i + 1);
+      // The last hint leaves with the move it spoke of.
+      const toast = page.getByTestId('hint-toast');
+      await expect(toast).toHaveCount(0, { timeout: 10_000 });
+      const pills = await settledPills(page);
+      // Measured in one look in the page, once it has sprung in and taken its place (a second on). The words stay
+      // until closed; if they went before that look all the same, they are asked again, at most three times.
+      type Look = { covered: string[]; size: number; hb: { x: number; y: number; width: number; height: number } };
+      let look: Look | null = null;
+      for (let ask = 0; ask < 3 && !look; ask++) {
+        if (await toast.count()) await closeHint(page);
+        await page.keyboard.press('h');
+        await expect(toast).toBeVisible();
+        look = await toast.evaluate(
+          (el) =>
+            new Promise<Look | null>((done) =>
+              setTimeout(() => {
+                if (!el.isConnected) return done(null);
+                const r = el.getBoundingClientRect();
+                const covered = [...document.querySelectorAll('button')]
+                  .filter((b) => {
+                    // The hint's own ✕ ("Close") is part of it, not a button it lies over.
+                    if (el.contains(b)) return false;
+                    const q = b.getBoundingClientRect();
+                    return q.width > 1 && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top);
+                  })
+                  .map((b) => b.getAttribute('aria-label') || (b.textContent ?? '').trim());
+                done({ covered, size: parseFloat(getComputedStyle(el).fontSize), hb: { x: r.left, y: r.top, width: r.width, height: r.height } });
+              }, 1000),
+            ),
+        );
+      }
+      expect(look, `after crossing ${i + 1}, the hint stays up long enough to be measured`).not.toBeNull();
+      const { covered, size, hb } = look!;
+      expect(covered, `after crossing ${i + 1}, the hint covers no button`).toEqual([]);
+      for (const e of EXPLORERS) expect(overlaps(hb, pills[e]), `after crossing ${i + 1}, the hint covers ${NAMES[e]}'s label`).toBe(false);
+      // It never shrinks below the standard size.
+      expect(size, `after crossing ${i + 1}, the hint's words keep the standard size or more`).toBeGreaterThanOrEqual(16);
+    }
+    expectClean(faults);
+  });
 });
+
+/**
+ * What the hint toast lies over, frame by frame, for its first `ms` on screen: its spring in included. Each drawn
+ * frame compares its box with the torch clock and with every visible button on the page (the scene's own and the
+ * game's bars). Gives the names it covered, the frames looked at, and the smallest size of its words.
+ */
+async function hintCoversOverTime(page: Page, ms: number) {
+  await expect(page.getByTestId('hint-toast')).toHaveCount(0, { timeout: 10_000 });
+  const look = page.evaluate(
+    (ms) =>
+      new Promise<{ covered: string[]; frames: number; size: number; clock: boolean }>((done) => {
+        const covered = new Set<string>();
+        let frames = 0;
+        let size = Infinity;
+        let clock = false;
+        let start = 0;
+        const hit = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+        const tick = () => {
+          const el = document.querySelector('[data-testid="hint-toast"]');
+          const r = el?.getBoundingClientRect();
+          if (el && r && r.width > 0 && r.height > 0 && Number(getComputedStyle(el.parentElement!).opacity) > 0.05) {
+            start ||= performance.now();
+            frames++;
+            size = Math.min(size, parseFloat(getComputedStyle(el).fontSize));
+            const torch = document.querySelector('[data-testid="torch-clock"]');
+            if (torch) {
+              clock = true;
+              if (hit(r, torch.getBoundingClientRect())) covered.add('the torch clock');
+            }
+            for (const b of document.querySelectorAll('button')) {
+              if (b.closest('[data-testid="hint-toast"]')) continue;
+              const q = b.getBoundingClientRect();
+              if (q.width > 1 && q.height > 1 && getComputedStyle(b).visibility !== 'hidden' && hit(r, q)) covered.add(b.getAttribute('aria-label') || (b.textContent ?? '').trim());
+            }
+          }
+          if (start && performance.now() - start > ms) return done({ covered: [...covered], frames, size, clock });
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    ms,
+  );
+  await page.keyboard.press('h');
+  return look;
+}
+
+for (const size of [
+  { name: 'the standard text size', body: SYSTEM_BODY.standard, words: 16 },
+  { name: 'the largest text size', body: SYSTEM_BODY.ax5, words: 16 },
+]) {
+  test(`level 5 at ${size.name}: the hint covers neither the torch clock nor a button, before the first crossing and after each`, async ({ page, faults }) => {
+    // At the largest text on a small phone held sideways, the toast once lifted and stepped aside to clear the
+    // labels and the "Pick" button, and landed on the torch clock (hintPlace.ts, readouts).
+    test.skip(test.info().project.name.startsWith('app-'), 'website build');
+    await setSystemBodySize(page, size.body);
+    await open(page);
+    const path: Move[] = [{ walkers: ['pip', 'juno'] }, { walkers: ['pip'] }, { walkers: ['bram', 'mo'] }, { walkers: ['juno'] }];
+    for (let i = 0; i <= path.length; i++) {
+      if (i > 0) await playMove(page, path[i - 1], i);
+      if (i === path.length) break;
+      await settledPills(page);
+      const where = i === 0 ? 'before the first crossing' : `after crossing ${i}`;
+      const { covered, frames, size: words, clock } = await hintCoversOverTime(page, 1500);
+      expect(clock, `${where}, the torch clock is on screen`).toBe(true);
+      expect(frames, `${where}, the hint was seen`).toBeGreaterThan(0);
+      expect(covered, `${where}, the hint covers nothing`).toEqual([]);
+      expect(words, `${where}, the hint's words keep the standard size or more`).toBeGreaterThanOrEqual(size.words);
+    }
+    expectClean(faults);
+  });
+}
 
 for (const size of [
   { name: 'the standard text size', body: SYSTEM_BODY.standard },
@@ -173,7 +387,7 @@ for (const size of [
     const rules = page.getByRole('dialog', { name: `Rules: level ${level.number}, ${level.title}` });
     await expect(rules).toBeVisible();
     await expect(rules.getByText('Who carries the torch back matters most.')).toBeVisible();
-    await expect(rules.getByText('Get everyone over before the torch burns out for three stars.')).toBeAttached();
+    await expect(rules.getByText('Get everyone over before the torch burns out, with no hint, for three stars.')).toBeAttached();
     await expect(rules.getByText(/Solve it in/)).toHaveCount(0);
     await page.waitForTimeout(600);
     expect(await textFaults(page), 'rules card').toEqual([]);

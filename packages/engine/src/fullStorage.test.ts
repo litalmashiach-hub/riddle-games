@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * A full device: localStorage.setItem throws QuotaExceededError, as WebKit does when the disk is full. The game plays
+ * on, and reads what it last saved, or what the start put back from the app's copy, for the rest of the visit.
+ * Each test loads the engine afresh, as each start of the game does.
+ */
+
+class FullStorage {
+  data = new Map<string, string>();
+  full = true;
+  getItem(k: string) {
+    return this.data.has(k) ? this.data.get(k)! : null;
+  }
+  setItem(k: string, v: string) {
+    if (this.full) throw Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' });
+    this.data.set(k, v);
+  }
+}
+
+let local: FullStorage;
+const engine = async () => {
+  vi.resetModules();
+  return { ...(await import('./backup')), ...(await import('./progress')), ...(await import('./levelSave')) };
+};
+
+beforeEach(() => {
+  local = new FullStorage();
+  (globalThis as { localStorage?: unknown }).localStorage = local;
+});
+
+describe('a full device', () => {
+  it('writes never throw, and the game reads back what it saved during the visit', async () => {
+    const e = await engine();
+    let p = e.loadProgress();
+    expect(() => (p = e.recordStars(p, 'one', 3))).not.toThrow();
+    expect(e.loadProgress().stars).toEqual({ one: 3 });
+    expect(local.data.size, 'nothing reached the full storage').toBe(0);
+  });
+
+  it('a level save cleared on a full device reads as cleared, not as the older moves', async () => {
+    local.full = false;
+    local.setItem('riddle-games:level:v1', JSON.stringify({ format: 1, level: 'one', start: 's', moves: [1], undone: [], hints: 0, at: 'a' }));
+    local.full = true;
+    const e = await engine();
+    expect(e.savedLevelId()).toBe('one');
+    e.clearLevelSave();
+    expect(e.savedLevelId(), 'the cleared save is the one read').toBeNull();
+  });
+
+  it("the copy's entries that a full localStorage can't take back are still what the game reads, and the next save keeps them in the copy", async () => {
+    const e = await engine();
+    const copy = new Map<string, string>([
+      ['riddle-games:progress:v1', JSON.stringify({ stars: { one: 3, two: 3, three: 2 } })],
+      ['riddle-games:settings:v1', JSON.stringify({ quality: 'low', sound: false, music: true })],
+    ]);
+    const back = await e.reconcileStored({ local, get: async (k) => copy.get(k) ?? null, set: async (k, v) => void copy.set(k, v) });
+    expect(back).toEqual(['riddle-games:progress:v1', 'riddle-games:settings:v1']);
+    expect(e.loadProgress().stars).toEqual({ one: 3, two: 3, three: 2 });
+    expect(JSON.parse(e.readStored('riddle-games:settings:v1')!).sound).toBe(false);
+
+    // A win in this visit writes the whole progress to the copy, not a progress without the copy's stars.
+    e.setBackup({ set: (k, v) => void copy.set(k, v) });
+    e.recordStars(e.loadProgress(), 'four', 1);
+    expect(JSON.parse(copy.get('riddle-games:progress:v1')!).stars).toEqual({ one: 3, two: 3, three: 2, four: 1 });
+    e.setBackup(null);
+  });
+
+  it('once localStorage takes writes again, it is read as before', async () => {
+    const e = await engine();
+    e.saveProgress({ stars: { one: 1 } });
+    local.full = false;
+    e.saveProgress({ stars: { one: 2 } });
+    expect(local.getItem('riddle-games:progress:v1')).toBe(JSON.stringify({ stars: { one: 2 } }));
+    local.data.set('riddle-games:progress:v1', JSON.stringify({ stars: { one: 3 } }));
+    expect(e.loadProgress().stars, 'no entry is held on the page any more').toEqual({ one: 3 });
+  });
+});

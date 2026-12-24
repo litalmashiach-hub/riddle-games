@@ -1,6 +1,6 @@
 # Riddle Games
 
-A 3D browser puzzle game: classic logic riddles in 5 worlds, each harder than the last.
+A 3D browser puzzle game: classic logic riddles in 6 worlds, each harder than the last.
 Built with React Three Fiber (Three.js), TypeScript and Vite.
 
 ## Run it
@@ -19,7 +19,9 @@ Useful URL options:
 | Option | What it does |
 | --- | --- |
 | `#/level/<id>` | Open a level directly, e.g. `#/level/wolf-two-sheep` |
+| `#/endless` | Open Endless Jugs: two-jug riddles made in code, one after another ([docs/endless-jugs.md](docs/endless-jugs.md)) |
 | `?all` | Unlock every built level |
+| `?seed=7` | Fix the run of Endless Jugs, so the same riddles come every time (website only) |
 | `?quality=low` / `?quality=high` | Force the graphics preset |
 | `?debug` | Expose the game session as `window.__riddle` for scripted play-tests |
 
@@ -63,6 +65,11 @@ The offline service worker is generated at build time (`apps/web/vite.config.ts`
 | 28 | Firefly Lagoon | Family Portrait (level 19 with a new picture, mixed up worse) | Built |
 | 29 | Firefly Lagoon | Cricket Crossing (level 21 with six crickets on twelve toadstools) | Built |
 | 30 | Firefly Lagoon | Moonlit Tower (level 4 with five discs, by night) | Built |
+| 31 | Harvest Hollow | The Last Acorn (Nim against a squirrel) | Built |
+| 32 | Harvest Hollow | Pumpkin Shuffle (Tait's counter puzzle) | Built |
+| 33 | Harvest Hollow | Five Watchful Owls (five queens on a 5 by 5 board) | Built |
+| 34 | Harvest Hollow | Bunny Hop (triangle peg solitaire) | Built |
+| 35 | Harvest Hollow | The Lantern Lock (Chinese rings) | Built |
 
 ## Layout
 

@@ -19,12 +19,8 @@ const STILL = 0.002;
 
 const CASES = await lossCases();
 
-/** Two pictures of the canvas `gapMs` apart; the share of pixels where a colour channel differs by more than 8. */
-async function changedShare(page: Page, gapMs = 1000): Promise<number> {
-  const canvas = page.locator('canvas');
-  const a = (await canvas.screenshot()).toString('base64');
-  await page.waitForTimeout(gapMs);
-  const b = (await canvas.screenshot()).toString('base64');
+/** The share of pixels where a colour channel differs by more than 8 between two pictures of the same size. */
+async function diffShare(page: Page, a: Buffer, b: Buffer): Promise<number> {
   return page.evaluate(async ([pa, pb]) => {
     const load = async (s: string) => {
       const blob = await (await fetch(`data:image/png;base64,${s}`)).blob();
@@ -40,7 +36,60 @@ async function changedShare(page: Page, gapMs = 1000): Promise<number> {
       if (Math.abs(x[i] - y[i]) > 8 || Math.abs(x[i + 1] - y[i + 1]) > 8 || Math.abs(x[i + 2] - y[i + 2]) > 8) changed++;
     }
     return changed / (x.length / 4);
-  }, [a, b] as const);
+  }, [a.toString('base64'), b.toString('base64')] as const);
+}
+
+/** Two pictures of the canvas `gapMs` apart; the share of pixels where a colour channel differs by more than 8. */
+async function changedShare(page: Page, gapMs = 1000): Promise<number> {
+  const canvas = page.locator('canvas');
+  const a = await canvas.screenshot();
+  await page.waitForTimeout(gapMs);
+  const b = await canvas.screenshot();
+  return diffShare(page, a, b);
+}
+
+/** At least this many pixels change where the hint mark is drawn: level 2's smallest ring, round the goat, has over a thousand. */
+const MARK_PIXELS = 300;
+/** Share of the mark's own pixels that may differ between two pictures with Reduce Motion on. */
+const STILL_MARK = 0.02;
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/**
+ * The pixels where a colour channel differs by more than 8 between two pictures, and the box round them, 12 pixels
+ * wider on each side. With `inside`, only the pixels inside that box are looked at.
+ */
+async function pixelsChanged(page: Page, a: Buffer, b: Buffer, inside?: Box): Promise<{ count: number; box: Box }> {
+  return page.evaluate(
+    async ([pa, pb, within]) => {
+      const load = async (s: string) => {
+        const blob = await (await fetch(`data:image/png;base64,${s}`)).blob();
+        const bmp = await createImageBitmap(blob);
+        const c = new OffscreenCanvas(bmp.width, bmp.height);
+        const g = c.getContext('2d')!;
+        g.drawImage(bmp, 0, 0);
+        return { w: bmp.width, h: bmp.height, d: g.getImageData(0, 0, bmp.width, bmp.height).data };
+      };
+      const [x, y] = await Promise.all([load(pa), load(pb)]);
+      const area = within ?? { x0: 0, y0: 0, x1: x.w - 1, y1: x.h - 1 };
+      let count = 0;
+      const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      for (let py = Math.max(0, area.y0); py <= Math.min(x.h - 1, area.y1); py++) {
+        for (let px = Math.max(0, area.x0); px <= Math.min(x.w - 1, area.x1); px++) {
+          const i = (py * x.w + px) * 4;
+          if (Math.abs(x.d[i] - y.d[i]) > 8 || Math.abs(x.d[i + 1] - y.d[i + 1]) > 8 || Math.abs(x.d[i + 2] - y.d[i + 2]) > 8) {
+            count++;
+            box.x0 = Math.min(box.x0, px);
+            box.y0 = Math.min(box.y0, py);
+            box.x1 = Math.max(box.x1, px);
+            box.y1 = Math.max(box.y1, py);
+          }
+        }
+      }
+      return { count, box: { x0: box.x0 - 12, y0: box.y0 - 12, x1: box.x1 + 12, y1: box.y1 + 12 } };
+    },
+    [a.toString('base64'), b.toString('base64'), inside ?? null] as const,
+  );
 }
 
 /**
@@ -107,14 +156,29 @@ test.describe('with Reduce Motion on', () => {
     const level = LEVELS.find((l) => l.id === 'wolf-goat-cabbage')!;
     await openLevel(page, level);
     await page.waitForTimeout(1500);
-    const before = (await page.locator('canvas').screenshot()).length;
+    // Pictures of the scene alone. A picture of the canvas also takes in the HTML drawn over it: the hint's
+    // caption, which goes 5 s after the tap by design (on a slow machine, between two pictures), and the buttons.
+    const canvas = page.locator('canvas');
+    const scene = () => canvas.screenshot({ style: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+    const before = await scene();
     await page.getByRole('button', { name: 'Hint' }).first().tap();
     await expect(page.getByTestId('hint-spoken')).not.toBeEmpty();
+    // The mark is drawn: where the scene changed from before the hint.
+    await expect.poll(async () => (await pixelsChanged(page, before, await scene())).count, { message: 'the hint mark is drawn', timeout: 30_000 }).toBeGreaterThan(MARK_PIXELS);
     await page.waitForTimeout(600);
-    // The mark is drawn (the picture changed from before the hint) ...
-    expect((await page.locator('canvas').screenshot()).length).not.toBe(before);
-    // ... and it does not pulse.
-    expect(await changedShare(page, 800)).toBeLessThanOrEqual(STILL);
+    // ... and it does not pulse. Four pictures at uneven gaps, so that no pulse can match one gap by its own beat.
+    const shots = [await scene()];
+    for (const gap of [300, 450, 700]) {
+      await page.waitForTimeout(gap);
+      shots.push(await scene());
+    }
+    const mark = await pixelsChanged(page, before, shots[0]);
+    expect(mark.count, 'pixels of the hint mark').toBeGreaterThan(MARK_PIXELS);
+    for (let i = 1; i < shots.length; i++) {
+      const inMark = await pixelsChanged(page, shots[i - 1], shots[i], mark.box);
+      expect(inMark.count / mark.count, `share of the mark's ${mark.count} pixels that changed, pictures ${i} and ${i + 1}`).toBeLessThanOrEqual(STILL_MARK);
+      expect(await diffShare(page, shots[i - 1], shots[i]), `share of the scene that changed, pictures ${i} and ${i + 1}`).toBeLessThanOrEqual(STILL);
+    }
   });
 
   for (const { level, path, kind } of CASES) {

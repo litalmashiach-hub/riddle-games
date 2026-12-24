@@ -62,8 +62,7 @@ export function ContactPage() {
         )}
       </div>
       <p className="mt-4 text-sm text-sky-100/70">
-        {name}
-        {publisherName ? ` is made by ${publisherName}.` : '.'} Version {version}.
+        {`${name}${publisherName ? ` is made by ${publisherName}.` : '.'} Version ${version}.`}
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LEVELS } from '../levels';
 import { lossCases } from '../loss-paths';
-import { expect, passRulesCard, playMove, test, waitForSession } from './fixtures';
+import { expect, musicOff, passRulesCard, playMove, test, waitForSession } from './fixtures';
 
 /**
  * Leaving the game and coming back: another app, the lock screen, a call. Every level is left five times:
@@ -390,6 +390,8 @@ for (const level of LEVELS) {
     test.skip(testInfo.project.name !== 'iphone-landscape', 'played at one size');
     const log: Record<string, unknown> = { level: level.id };
     await page.addInitScript(phone);
+    // The game's effects alone: the music is tested in music.spec.ts.
+    await musicOff(page);
     await page.goto(`?debug&quality=low#/level/${level.id}`);
     await waitForSession(page, level.id);
     await passRulesCard(page, level.title);

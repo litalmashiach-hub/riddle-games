@@ -23,7 +23,7 @@ import {
 } from './layout';
 import { sloshSound } from './audio';
 import { Overlay } from './Overlay';
-import { CAPACITY, GOAL, otherJug, type JugId, type State } from './rules';
+import { LEVEL_3, otherJug, type JugId, type JugSpec, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
 const jugPad = { small: tapPadRaycast({ axis: DIMS.small.h + 0.4 }), big: tapPadRaycast({ axis: DIMS.big.h + 0.4 }) };
@@ -195,12 +195,15 @@ export interface JugProps {
   /** performance.now() of the last refused tap, to shake "no". */
   oops: number;
   onClick(): void;
+  /** The riddle's numbers. Level 3's when left out. */
+  spec?: JugSpec;
 }
 
 /** A glass measuring jug that walks through the move timeline on its own. */
-export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick }: JugProps) {
+export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick, spec = LEVEL_3 }: JugProps) {
   const d = DIMS[id];
-  const cap = CAPACITY[id];
+  const cap = spec.capacity[id];
+  const GOAL = spec.goal;
   const root = useRef<THREE.Group>(null);
   const pivot = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
@@ -262,7 +265,7 @@ export function Jug({ id, anim, state, selected, glow, disabled, oops, onClick }
         c.litres = lerp(s0.litres, a.next[id], k);
       }
     } else if (a.move.jug === id) {
-      const spot = moverSpot(a.move, a.prev);
+      const spot = moverSpot(a.move, a.prev, spec.capacity);
       c.dir = spot.dir;
       const back = FLOW_END + UNTILT_MS;
       if (el < GO_MS) {
