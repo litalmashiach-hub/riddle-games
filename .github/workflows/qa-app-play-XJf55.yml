@@ -1,0 +1,1535 @@
+name: QA app play (test only, XJf55)
+
+# TEST ONLY, never for merging. 82f2b8c (the launch version with the blank-screen fix, #387) with test tools only on top,
+# built unsigned as the iOS app for the simulator, then played by real touches (Appium with XCUITest) on iOS 26.5.
+# Two lanes, so at most two plays ask for a Mac at once. GitHub drops a job that waited 15 minutes for a Mac, so each play
+# has several tries, one after the other: the next one runs only if the one before never got a Mac. A play that ran and
+# failed is not tried again. A job is green only if the play's own exit status is 0. No signing, no secrets.
+# Results go to the branch <this branch>-out, one folder for each play.
+
+on:
+  push:
+    branches: ['test/app-play-82f2b8c-XJf55']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  build-01:
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - name: Xcode and Mac
+        run: |
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version | grep -qx "Xcode 26.6"
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The fix stands before React in the built app
+        run: node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-02:
+    needs: build-01
+    if: ${{ always() && needs.build-01.result != 'success' && needs.build-01.result != 'skipped' && needs.build-01.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - name: Xcode and Mac
+        run: |
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version | grep -qx "Xcode 26.6"
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The fix stands before React in the built app
+        run: node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-03:
+    needs: build-02
+    if: ${{ always() && needs.build-02.result != 'success' && needs.build-02.result != 'skipped' && needs.build-02.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - name: Xcode and Mac
+        run: |
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version | grep -qx "Xcode 26.6"
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The fix stands before React in the built app
+        run: node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-04:
+    needs: build-03
+    if: ${{ always() && needs.build-03.result != 'success' && needs.build-03.result != 'skipped' && needs.build-03.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - name: Xcode and Mac
+        run: |
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version | grep -qx "Xcode 26.6"
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The fix stands before React in the built app
+        run: node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-05:
+    needs: build-04
+    if: ${{ always() && needs.build-04.result != 'success' && needs.build-04.result != 'skipped' && needs.build-04.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - name: Xcode and Mac
+        run: |
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version | grep -qx "Xcode 26.6"
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The fix stands before React in the built app
+        run: node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-06:
+    needs: build-05
+    if: ${{ always() && needs.build-05.result != 'success' && needs.build-05.result != 'skipped' && needs.build-05.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Which commit
+        run: git log -6 --format='%H tree %T %s'
+      - name: Xcode and Mac
+        run: |
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          xcodebuild -version | grep -qx "Xcode 26.6"
+          xcrun simctl list runtimes
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          cat apps/mobile/ios/App/App/capacitor.config.json
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - name: The fix stands before React in the built app
+        run: node e2e/app/fix-first.mjs build/ios/Build/Products/Release-iphonesimulator/App.app/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  se-low-01:
+    needs: [build-01, build-02, build-03, build-04, build-05, build-06]
+    if: ${{ always() && (needs.build-01.result == 'success' || needs.build-02.result == 'success' || needs.build-03.result == 'success' || needs.build-04.result == 'success' || needs.build-05.result == 'success' || needs.build-06.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-02:
+    needs: se-low-01
+    if: ${{ always() && needs.se-low-01.result != 'success' && needs.se-low-01.result != 'skipped' && needs.se-low-01.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-03:
+    needs: se-low-02
+    if: ${{ always() && needs.se-low-02.result != 'success' && needs.se-low-02.result != 'skipped' && needs.se-low-02.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-04:
+    needs: se-low-03
+    if: ${{ always() && needs.se-low-03.result != 'success' && needs.se-low-03.result != 'skipped' && needs.se-low-03.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-05:
+    needs: se-low-04
+    if: ${{ always() && needs.se-low-04.result != 'success' && needs.se-low-04.result != 'skipped' && needs.se-low-04.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-06:
+    needs: se-low-05
+    if: ${{ always() && needs.se-low-05.result != 'success' && needs.se-low-05.result != 'skipped' && needs.se-low-05.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-07:
+    needs: se-low-06
+    if: ${{ always() && needs.se-low-06.result != 'success' && needs.se-low-06.result != 'skipped' && needs.se-low-06.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-08:
+    needs: se-low-07
+    if: ${{ always() && needs.se-low-07.result != 'success' && needs.se-low-07.result != 'skipped' && needs.se-low-07.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-09:
+    needs: se-low-08
+    if: ${{ always() && needs.se-low-08.result != 'success' && needs.se-low-08.result != 'skipped' && needs.se-low-08.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-low-10:
+    needs: se-low-09
+    if: ${{ always() && needs.se-low-09.result != 'success' && needs.se-low-09.result != 'skipped' && needs.se-low-09.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-1-17", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample+random"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-01:
+    needs: [build-01, build-02, build-03, build-04, build-05, build-06, se-low-01, se-low-02, se-low-03, se-low-04, se-low-05, se-low-06, se-low-07, se-low-08, se-low-09, se-low-10]
+    if: ${{ always() && (needs.build-01.result == 'success' || needs.build-02.result == 'success' || needs.build-03.result == 'success' || needs.build-04.result == 'success' || needs.build-05.result == 'success' || needs.build-06.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-02:
+    needs: pm-high-01
+    if: ${{ always() && needs.pm-high-01.result != 'success' && needs.pm-high-01.result != 'skipped' && needs.pm-high-01.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-03:
+    needs: pm-high-02
+    if: ${{ always() && needs.pm-high-02.result != 'success' && needs.pm-high-02.result != 'skipped' && needs.pm-high-02.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-04:
+    needs: pm-high-03
+    if: ${{ always() && needs.pm-high-03.result != 'success' && needs.pm-high-03.result != 'skipped' && needs.pm-high-03.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-05:
+    needs: pm-high-04
+    if: ${{ always() && needs.pm-high-04.result != 'success' && needs.pm-high-04.result != 'skipped' && needs.pm-high-04.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-06:
+    needs: pm-high-05
+    if: ${{ always() && needs.pm-high-05.result != 'success' && needs.pm-high-05.result != 'skipped' && needs.pm-high-05.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-07:
+    needs: pm-high-06
+    if: ${{ always() && needs.pm-high-06.result != 'success' && needs.pm-high-06.result != 'skipped' && needs.pm-high-06.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-08:
+    needs: pm-high-07
+    if: ${{ always() && needs.pm-high-07.result != 'success' && needs.pm-high-07.result != 'skipped' && needs.pm-high-07.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-09:
+    needs: pm-high-08
+    if: ${{ always() && needs.pm-high-08.result != 'success' && needs.pm-high-08.result != 'skipped' && needs.pm-high-08.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-high-10:
+    needs: pm-high-09
+    if: ${{ always() && needs.pm-high-09.result != 'success' && needs.pm-high-09.result != 'skipped' && needs.pm-high-09.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-18-35", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-01:
+    needs: [build-01, build-02, build-03, build-04, build-05, build-06]
+    if: ${{ always() && (needs.build-01.result == 'success' || needs.build-02.result == 'success' || needs.build-03.result == 'success' || needs.build-04.result == 'success' || needs.build-05.result == 'success' || needs.build-06.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-02:
+    needs: pm-low-01
+    if: ${{ always() && needs.pm-low-01.result != 'success' && needs.pm-low-01.result != 'skipped' && needs.pm-low-01.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-03:
+    needs: pm-low-02
+    if: ${{ always() && needs.pm-low-02.result != 'success' && needs.pm-low-02.result != 'skipped' && needs.pm-low-02.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-04:
+    needs: pm-low-03
+    if: ${{ always() && needs.pm-low-03.result != 'success' && needs.pm-low-03.result != 'skipped' && needs.pm-low-03.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-05:
+    needs: pm-low-04
+    if: ${{ always() && needs.pm-low-04.result != 'success' && needs.pm-low-04.result != 'skipped' && needs.pm-low-04.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-06:
+    needs: pm-low-05
+    if: ${{ always() && needs.pm-low-05.result != 'success' && needs.pm-low-05.result != 'skipped' && needs.pm-low-05.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-07:
+    needs: pm-low-06
+    if: ${{ always() && needs.pm-low-06.result != 'success' && needs.pm-low-06.result != 'skipped' && needs.pm-low-06.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-08:
+    needs: pm-low-07
+    if: ${{ always() && needs.pm-low-07.result != 'success' && needs.pm-low-07.result != 'skipped' && needs.pm-low-07.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-09:
+    needs: pm-low-08
+    if: ${{ always() && needs.pm-low-08.result != 'success' && needs.pm-low-08.result != 'skipped' && needs.pm-low-08.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  pm-low-10:
+    needs: pm-low-09
+    if: ${{ always() && needs.pm-low-09.result != 'success' && needs.pm-low-09.result != 'skipped' && needs.pm-low-09.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-pro-max-1-17", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "1-17", "flags": "fps=6 card-play hint-look=false probe5=6 replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-pro-max-1-17
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-pro-max-1-17
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-01:
+    needs: [build-01, build-02, build-03, build-04, build-05, build-06, pm-low-01, pm-low-02, pm-low-03, pm-low-04, pm-low-05, pm-low-06, pm-low-07, pm-low-08, pm-low-09, pm-low-10]
+    if: ${{ always() && (needs.build-01.result == 'success' || needs.build-02.result == 'success' || needs.build-03.result == 'success' || needs.build-04.result == 'success' || needs.build-05.result == 'success' || needs.build-06.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-02:
+    needs: se-high-01
+    if: ${{ always() && needs.se-high-01.result != 'success' && needs.se-high-01.result != 'skipped' && needs.se-high-01.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-03:
+    needs: se-high-02
+    if: ${{ always() && needs.se-high-02.result != 'success' && needs.se-high-02.result != 'skipped' && needs.se-high-02.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-04:
+    needs: se-high-03
+    if: ${{ always() && needs.se-high-03.result != 'success' && needs.se-high-03.result != 'skipped' && needs.se-high-03.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-05:
+    needs: se-high-04
+    if: ${{ always() && needs.se-high-04.result != 'success' && needs.se-high-04.result != 'skipped' && needs.se-high-04.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-06:
+    needs: se-high-05
+    if: ${{ always() && needs.se-high-05.result != 'success' && needs.se-high-05.result != 'skipped' && needs.se-high-05.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-07:
+    needs: se-high-06
+    if: ${{ always() && needs.se-high-06.result != 'success' && needs.se-high-06.result != 'skipped' && needs.se-high-06.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-08:
+    needs: se-high-07
+    if: ${{ always() && needs.se-high-07.result != 'success' && needs.se-high-07.result != 'skipped' && needs.se-high-07.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-09:
+    needs: se-high-08
+    if: ${{ always() && needs.se-high-08.result != 'success' && needs.se-high-08.result != 'skipped' && needs.se-high-08.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
+  se-high-10:
+    needs: se-high-09
+    if: ${{ always() && needs.se-high-09.result != 'success' && needs.se-high-09.result != 'skipped' && needs.se-high-09.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "iphone-se-18-35", "sim": "iPhone SE (3rd generation)", "orient": "-", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-se-18-35
+        timeout-minutes: 240
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results of iphone-se-18-35
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true; e2e/app/ipad-job.sh publish
