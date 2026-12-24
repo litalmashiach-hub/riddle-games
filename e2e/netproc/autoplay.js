@@ -2,6 +2,7 @@
    Lines go: page console -> Capacitor's own log -> stdout of `simctl launch --console-pty`. No network is used for it. */
 (function () {
   const WHEN = 'solved'; // sim.sh changes this in the built app: 'map', 'level' (after three moves) or 'solved'
+  const MODE = 'control'; // sim.sh changes this too: 'control', 'kill', 'bgkill' or 'bg'
   const T0 = Date.now();
   const say = (s) => console.log('QANP ' + ((Date.now() - T0) / 1000).toFixed(1) + 's ' + s);
   const N = (window.__chan = { post: 0, got: 0 });
@@ -36,8 +37,15 @@
       press('Level 2:'); if (await go('wolf-goat-cabbage', 2)) say('AFTER REOPENING: level 2 plays'); st(); say('SHOT reopened'); await sleep(4000); return say('END'); }
     localStorage.setItem('qanp', '1');
     const host = async () => {
-      say('HOST-NOW ' + WHEN); // the host ends the networking process here, or sends the app home first, or does nothing
-      const t = Date.now(); let away = false; while (Date.now() - t < 9000 || document.visibilityState !== 'visible') { if (document.visibilityState !== 'visible') away = true; await sleep(250); } if (away) await sleep(4000); st();
+      // The host ends the networking process here, or sends the app home first, or does nothing. The page can't be told when that is
+      // done, so it asks a channel of its own four times a second, and goes on only once that one has stopped answering.
+      const probe = new MC(); let got = 0, asked = 0, missed = 0, away = false; probe.port1.onmessage = () => { got = asked; };
+      say('HOST-NOW ' + WHEN + ' at ' + new Date().toISOString());
+      const t = Date.now(), open = () => document.visibilityState === 'visible';
+      while (MODE === 'control' ? Date.now() - t < 9000 : MODE === 'bg' ? (!away || !open()) && Date.now() - t < 240000 : (missed < 6 || !open() || (MODE === 'bgkill' && !away)) && Date.now() - t < 120000) {
+        asked++; probe.port2.postMessage(0); await sleep(250); if (!open()) { away = true; missed = 0; } else missed = got === asked ? 0 : missed + 1;
+      }
+      for (let i = 0; i < 12; i++) { asked++; probe.port2.postMessage(0); await sleep(250); missed = got === asked ? 0 : missed + 1; } say((missed >= 6 ? 'CHANNELS CLOSED' : 'CHANNELS STILL OPEN') + (away ? ', the app was away and is back' : ', the app was never away') + ', at ' + new Date().toISOString()); st();
     };
     if (WHEN === 'map') await host();
     press('Level 1:'); if (!(await go('wolf-two-sheep', 1))) { say('SHOT next-level'); await sleep(4000); say('RESULT STUCK: level 1 never came'); return say('END'); }
