@@ -258,6 +258,15 @@ export function readStored(key: StoredKey): string | null {
   }
 }
 
+/**
+ * Whether the page alone holds the progress it shows: localStorage refused the last save of it (a full device, or
+ * storage blocked in the browser's settings), and there is no second copy. It is gone once the page is closed. Never
+ * in the app, whose copy takes the save. False again once a save has been taken.
+ */
+export function progressOnPageOnly(): boolean {
+  return !copyInUse() && held.has(PROGRESS_KEY);
+}
+
 type Listener = (key: StoredKey) => void;
 const listeners = new Set<Listener>();
 let changes = 0;

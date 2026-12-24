@@ -1,4 +1,5 @@
-import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, progressOnPageOnly, readStored, resetsIn, writeStored } from './backup';
+import { clearLevelSave } from './levelSave';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -148,12 +149,23 @@ export function resetSavedProgress(): Progress {
  */
 const latest = (p: Progress): Progress => (copyInUse() ? p : (storedProgress() ?? p));
 
-/** Keeps a win's stars if they are the level's best. Returns the progress to show; on the website, with what another tab saved. */
+/**
+ * Keeps a win's stars if they are the level's best. Returns the progress to show; on the website, with what another tab saved.
+ *
+ * On the website, when the browser refuses the save for want of room, the unfinished level's moves make room for the
+ * stars, and the save is tried once more. The win clears those moves in any case, a moment later (`keepLevelSaved` in
+ * levelSave.ts), so nothing is lost by it. If that is refused too, the page alone holds the win, and the win card says
+ * so (`progressOnPageOnly`).
+ */
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {
   const now = latest(p);
   if (stars <= (now.stars[levelId] ?? 0)) return now;
   const next = { ...now, stars: { ...now.stars, [levelId]: stars } };
   saveProgress(next);
+  if (progressOnPageOnly()) {
+    clearLevelSave();
+    saveProgress(next);
+  }
   return next;
 }
 

@@ -71,6 +71,8 @@ interface Props {
   onWon?(stars: number): void;
   /** For the last level when every other one is solved: the line on its win card that says the game is finished. */
   finale?: string;
+  /** True when this win's card is to say that the browser can't save the stars (App.tsx). */
+  unsaved?: boolean;
   /** True once this level's first-play guide has been shown on this device. */
   guideSeen?: boolean;
   /** Called the moment the first-play guide shows, so it is never shown again. */
@@ -87,7 +89,7 @@ interface Props {
   keepsNothing?: boolean;
 }
 
-export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
+export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, unsaved = false, guideSeen = false, onGuideSeen, noun = 'Level', nextLabel = 'Next level', keepsNothing = false }: Props) {
   // A level left unfinished comes back as the player left it: moves, redo list and hints (levelSave.ts in the
   // engine). The save follows every move from then on, and is cleared on a win, a restart or leaving; a loss is
   // kept as one Undo leaves it. A win is kept at its move (`onWon`), before the save is cleared.
@@ -300,6 +302,9 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
 
   // With grown words the win and loss cards' buttons are pinned below its words, which scroll if they must.
   const grown = useTextGrown();
+  // The win card's buttons stand apart from its words, always in view, when the words are many: grown, or with the
+  // line that the stars can't be saved.
+  const wonApart = grown || unsaved;
   const wonButtons = (
     <div className={`grid gap-2 ${grown ? 'mt-2' : 'mt-5 short:mt-3'}`}>
       {onNext && <Button tone="gold" className="!py-3 text-lg short:!py-2.5" onClick={onNext}>{nextLabel}</Button>}
@@ -533,7 +538,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
         )}
 
         {s.ended && s.status.kind === 'won' && (
-          <Modal key="won" label="Solved!" describedBy={finale ? FINALE_ID : undefined} wide={grown} aside={grown ? wonButtons : undefined}>
+          <Modal key="won" label="Solved!" describedBy={[finale && FINALE_ID, unsaved && UNSAVED_ID].filter(Boolean).join(' ') || undefined} wide={wonApart} aside={wonApart ? wonButtons : undefined}>
             <h2 className="font-display text-4xl font-bold short:text-3xl"><span aria-hidden className="block text-6xl short:mr-2 short:inline short:text-3xl">🎉</span>Solved!</h2>
             <div className="mt-3 flex justify-center short:mt-2"><Stars count={stars} size={48} animate /></div>
             <p className="mt-3 text-white/85 contrast-more:text-white short:mt-2">
@@ -546,7 +551,13 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, gui
                 {finale}
               </p>
             )}
-            {!grown && wonButtons}
+            {unsaved && (
+              // Read by VoiceOver as the card opens, as the finale is.
+              <p id={UNSAVED_ID} className="mt-3 rounded-2xl bg-black/25 px-3 py-2 text-sm font-semibold leading-snug text-balance text-white contrast-more:bg-black/45 short:mt-2 short:py-1.5">
+                {UNSAVED_LINE}
+              </p>
+            )}
+            {!wonApart && wonButtons}
           </Modal>
         )}
 
@@ -621,6 +632,9 @@ const HINT_BUTTON = 'button[aria-label="Hint"]';
  */
 /** The id of the last win card's closing line, which describes the card to VoiceOver. */
 const FINALE_ID = 'finale-line';
+/** The id of the win card's line that the stars can't be saved, which describes the card to VoiceOver too, and its words. */
+const UNSAVED_ID = 'unsaved-line';
+const UNSAVED_LINE = "This browser can't save new stars. They last only while this page is open.";
 
 /** The leaving card's opacity, as drawn, at which it counts as out of sight (cardLeave.ts). */
 const OUT_OF_SIGHT = 0.05;
