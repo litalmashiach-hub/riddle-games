@@ -334,7 +334,8 @@ copy of the same three entries in Capacitor's Preferences store, which iOS keeps
   while 0, never shown to the game): the side reset more often is newer and wins whole; with the same count, each
   level keeps its best stars from either side, and every guide seen in either. A damaged side gives way to a good
   one. The launch version reads all of this as before (it keeps unknown fields), but its own Reset progress stores
-  no count.
+  no count. The website counts them too, for another reason: a page tells a reset made in another tab from a save of
+  its own that the browser lost (`saveAgainIfLost` in `packages/engine/src/progress.ts`).
 - The settings and an unfinished level's save go by the copy when both hold them differently (`newerStoredText`):
   every save writes both in one call, and the copy reaches the device at once, while the web view's storage reaches
   it a moment later. So an app ended in that moment comes back with `localStorage` one save behind the copy: seen

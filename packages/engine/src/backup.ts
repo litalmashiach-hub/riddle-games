@@ -85,9 +85,10 @@ export const MERGE_MARK = 'mergeWithCopy';
  */
 export const REPLACE_MARK = 'replacesCopy';
 /**
- * Kept in the stored progress, beside the stars, in the app only: how many times Reset progress has been pressed.
- * It orders the two copies without a clock: the copy reset more often holds the newer progress, whatever the
- * other holds. Left out while it is 0, so the website and a player who never reset store exactly what they did.
+ * Kept in the stored progress, beside the stars: how many times Reset progress has been pressed.
+ * In the app it orders the two copies without a clock: the copy reset more often holds the newer progress, whatever
+ * the other holds. On the website it tells a reset in another tab from a save that the browser lost
+ * (`saveAgainIfLost` in progress.ts). Left out while it is 0, so a player who never reset stores exactly what they did.
  * `loadProgress` leaves it out: the game never sees it, and every save keeps the count stored.
  */
 export const RESETS = 'resets';

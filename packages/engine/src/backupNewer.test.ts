@@ -139,10 +139,10 @@ describe('Reset progress is never undone by the older copy', () => {
     expect(stored(local.getItem(PROGRESS))).toEqual({ stars: {}, resets: 2 });
   });
 
-  it('on the website (no copy), a reset saves the empty progress exactly as before', () => {
+  it('on the website (no copy), a reset saves the empty progress, and counts it too', () => {
     recordStars({ stars: {} }, 'a', 3);
     resetSavedProgress();
-    expect(local.getItem(PROGRESS)).toBe('{"stars":{}}');
+    expect(local.getItem(PROGRESS)).toBe('{"stars":{},"resets":1}');
   });
 
   it('web storage that lost the reset but kept the stars before it: the reset holds', async () => {
