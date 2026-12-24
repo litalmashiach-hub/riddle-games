@@ -23,6 +23,7 @@ import { cardPlay } from './card-play';
 import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
 import { quickPlay } from './quick-play';
 import { whyNothing } from './why-nothing';
+import { cardTaps } from './card-open';
 import { levelRules } from '../loss-paths';
 
 void READ_SCENE;
@@ -248,6 +249,7 @@ async function main() {
     }
   };
   (globalThis as any).__shot = shot;
+  Object.assign(cardTaps, { out, log, shot });
 
   // Waits for the level map (after a launch or a reload).
   const waitMap = async (timeout = 120_000) => {
@@ -702,6 +704,34 @@ async function main() {
     await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
   }
 
+  if (Number(args['card-trials']) > 0) {
+    // TEST ONLY (8mggj): the first touch on a level's card on a fresh page, over and over; every third time in an app
+    // ended and started anew. The card is given one touch, and card-open.ts says what the page got if it stays shut.
+    const N = Number(args['card-trials']);
+    for (let i = 1; i <= N; i++) {
+      const level = LEVELS.find((l) => l.number === ((i - 1) % 6) + 1)!;
+      try {
+        await seedAndReload(level);
+        if (i % 3 === 0) {
+          await run.relaunch();
+          await waitMap();
+        }
+        const card = page.getByRole('button', { name: new RegExp(`^Level ${level.number}: `) });
+        await card.waitFor({ state: 'attached', timeout: 60_000 });
+        const b = await card.boundingBox();
+        if (!b || b.y < 0 || b.y + b.height > size.height || b.x < 0 || b.x + b.width > size.width) await page.evaluate((spec) => (window as any).__appScrollTo(spec, 0), { steps: (card as any).steps });
+        await sleep(600);
+        await card.tap();
+        await page.getByRole('button', { name: "Let's go!" }).waitFor({ state: 'visible', timeout: 180_000 });
+        log(`card trial ${i} of ${N}: level ${level.number}'s rules card came`);
+      } catch (e) {
+        log(`card trial ${i} of ${N}: ERROR ${String(e).slice(0, 300)}`);
+        await shot(`card-trial-${i}-error`);
+        await run.relaunch().catch((x) => log(`relaunch failed: ${x}`));
+      }
+    }
+  }
+
   if (args['ipad-extras']) {
     // TEST ONLY: the iPad play's own looks (the ending and Endless Jugs, a loss, the HD switch, the largest text, a newcomer's level 1).
     const lookX = async (name: string) => {
@@ -736,6 +766,8 @@ async function main() {
   await run.end();
   clearInterval(mem.timer);
   const won = results.filter((r) => r.won).length;
+  log(cardTaps.summary());
+  if (cardTaps.all.some((t) => t.gameFault)) process.exitCode = 1;
   log(`done: ${won} of ${results.length} levels won, ${results.filter((r) => r.wonByTaps).length} by taps alone`);
   // TEST ONLY (task PbhDK): the run's exit status says whether every level asked for was won by taps alone.
   if (results.length !== levels.length || results.some((r) => !r.wonByTaps)) process.exitCode = 1;

@@ -347,6 +347,15 @@ export class ChromiumBackend implements Backend {
   async tap(x: number, y: number) {
     // Local try of the run itself: DROP_TAP=n leaves out the n-th touch, as if the simulator had lost it.
     if (++this.taps === Number(process.env.DROP_TAP)) return;
+    // CANCEL_TAP=n: the n-th finger is called off by the system; DEAD_TAP=n: its click comes, and the game is kept from hearing it.
+    if (this.taps === Number(process.env.CANCEL_TAP)) {
+      const cdp = await this.page.context().newCDPSession(this.page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await sleep(180);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      return;
+    }
+    if (this.taps === Number(process.env.DEAD_TAP)) await this.page.evaluate(() => document.addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }));
     await this.page.touchscreen.tap(x, y);
   }
   async tapChain(points: Point[], gaps: number[]): Promise<string> {
