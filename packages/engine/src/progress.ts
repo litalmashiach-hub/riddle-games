@@ -1,4 +1,4 @@
-import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, progressOnPageOnly, readStored, resetsIn, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, progressOnPageOnly, readLocalStorage, readStored, resetsIn, writeStored } from './backup';
 import { clearLevelSave } from './levelSave';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
@@ -73,11 +73,15 @@ export function saveProgress(p: Progress): void {
   store(stored ? mergeProgressText(text, stored) : text);
 }
 
-/** Stores progress, for a win, a guide or a reset. On the website it also looks after the save (`saveAgainIfLost`); the app has its copy. */
+/**
+ * Stores progress, for a win, a guide or a reset. On the website it also looks after the save (`saveAgainIfLost`); the app has its copy.
+ * A lost save leaves what localStorage itself had before it. Where the page still holds an earlier save that was refused, that is
+ * older than what the game reads (`readStored`). A save that is refused can't be lost so: the page holds it, and the next one takes it along.
+ */
 function store(text: string, opts?: { replacesCopy: boolean }): void {
-  const before = readStored(KEY);
+  const before = readLocalStorage(KEY);
   writeStored(KEY, text, opts);
-  if (!copyInUse()) saveAgainIfLost(before, text);
+  if (!copyInUse() && !progressOnPageOnly()) saveAgainIfLost(before, text);
 }
 
 /**

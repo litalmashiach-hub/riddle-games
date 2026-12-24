@@ -161,7 +161,7 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
             {stars > 0 ? (
               <>
                 <span className="mt-0.5 shrink-0"><Stars count={1} size={14} single /></span>
-                <span>{`${stars} ${stars === 1 ? 'star' : 'stars'} on ${solved} ${solved === 1 ? 'riddle' : 'riddles'}${progressOnPageOnly() ? ". This browser can't save new stars: they last only while this page is open." : ', saved on this device.'}`}</span>
+                <span>{`${stars} ${stars === 1 ? 'star' : 'stars'} on ${solved} ${solved === 1 ? 'riddle' : 'riddles'}${progressOnPageOnly() ? ". New stars last only while this page is open: this browser can't save them." : ', saved on this device.'}`}</span>
               </>
             ) : done ? (
               'Progress reset. Every star is gone.'

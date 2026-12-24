@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A browser that refuses to save a win. Storage here has a size, as a browser's does: a save that grows an entry past it
@@ -109,5 +109,60 @@ describe('a win that the browser refuses to save', () => {
     expect(copy.get(LEVEL)).toBe(MOVES);
     expect(e.progressOnPageOnly()).toBe(false);
     e.setBackup(null);
+  });
+});
+
+/**
+ * The page still holds a refused win when a later save goes in, and the browser's storage process ends before that save
+ * reached the disk: the storage goes back to what it was before it, which is older than what the page held.
+ */
+describe('a save that goes in after a refused win, and is then lost with the storage process', () => {
+  const EARLIER = JSON.stringify({ stars: { one: 2 } });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    local.data.set(PROGRESS, EARLIER);
+    local.fill();
+  });
+  afterEach(() => vi.useRealTimers());
+  const lose = () => void local.data.set(PROGRESS, EARLIER);
+
+  it('is made again with the refused win, when the later win went in at the first try', async () => {
+    const e = await engine();
+    let p = e.recordStars(e.loadProgress(), 'two', 3);
+    vi.advanceTimersByTime(20_000);
+    local.room = Infinity;
+    p = e.recordStars(p, 'three', 1);
+    lose();
+    vi.advanceTimersByTime(1000);
+    expect(stored()).toEqual({ one: 2, two: 3, three: 1 });
+    p = e.recordStars(p, 'four', 2);
+    expect(p.stars, 'the page').toEqual({ one: 2, two: 3, three: 1, four: 2 });
+    expect(stored()).toEqual({ one: 2, two: 3, three: 1, four: 2 });
+  });
+
+  it("is made again with the refused win, when the later win went in by the second try, in the moves' room", async () => {
+    const e = await engine();
+    let p = e.recordStars(e.loadProgress(), 'two', 3);
+    vi.advanceTimersByTime(20_000);
+    local.data.set(LEVEL, MOVES);
+    local.fill();
+    p = e.recordStars(p, 'three', 1);
+    expect(stored(), 'saved in the room that the moves took').toEqual({ one: 2, two: 3, three: 1 });
+    lose();
+    vi.advanceTimersByTime(1000);
+    expect(stored()).toEqual({ one: 2, two: 3, three: 1 });
+    p = e.recordStars(p, 'four', 2);
+    expect(p.stars, 'the page').toEqual({ one: 2, two: 3, three: 1, four: 2 });
+  });
+
+  it('is made again whole, not as the refused save was, when it followed that within the second', async () => {
+    const e = await engine();
+    const p = e.recordStars(e.loadProgress(), 'two', 3);
+    vi.advanceTimersByTime(300);
+    local.room = Infinity;
+    e.recordStars(p, 'three', 1);
+    lose();
+    vi.advanceTimersByTime(3000);
+    expect(stored()).toEqual({ one: 2, two: 3, three: 1 });
   });
 });

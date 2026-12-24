@@ -83,7 +83,7 @@ test('with storage blocked, the first win card says that new stars are not saved
   await card.getByRole('button', { name: 'All levels' }).tap();
   await expect(mapButton(page, one.number, one.title)).toHaveAccessibleName(/3 of 3 stars/);
   await page.getByRole('button', { name: 'About and settings' }).tap();
-  await expect(page.getByTestId('progress-line')).toHaveText("6 stars on 2 riddles. This browser can't save new stars: they last only while this page is open.");
+  await expect(page.getByTestId('progress-line')).toHaveText("6 stars on 2 riddles. New stars last only while this page is open: this browser can't save them.");
 });
 
 for (const [name, body] of [

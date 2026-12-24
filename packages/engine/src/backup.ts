@@ -249,8 +249,11 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
 
 /** Reads an entry: one held on the page (`held`), else from localStorage. The game reads only this; the second copy is read back once, at start. */
 export function readStored(key: StoredKey): string | null {
-  const kept = held.get(key);
-  if (kept !== undefined) return kept;
+  return held.get(key) ?? readLocalStorage(key);
+}
+
+/** What localStorage itself has, whatever the page holds: null for no entry, or where it can't be read. */
+export function readLocalStorage(key: StoredKey): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
