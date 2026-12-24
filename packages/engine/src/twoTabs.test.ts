@@ -36,11 +36,11 @@ describe('Reset progress in one tab is final', () => {
     let older = loadProgress();
     resetSavedProgress();
     older = recordStars(older, 'b', 2);
-    expect(stored()).toEqual({ stars: { b: 2 } });
+    expect(stored()).toEqual({ stars: { b: 2 }, resets: 1 });
     // The older tab shows what is stored from then on, and its next win brings nothing back either.
     expect(older).toEqual({ stars: { b: 2 } });
     recordStars(older, 'd', 1);
-    expect(stored()).toEqual({ stars: { b: 2, d: 1 } });
+    expect(stored()).toEqual({ stars: { b: 2, d: 1 }, resets: 1 });
   });
 
   it('a level solved again after it is kept, also where the older tab still holds as many stars for it', () => {
@@ -48,7 +48,7 @@ describe('Reset progress in one tab is final', () => {
     const older = loadProgress();
     resetSavedProgress();
     recordStars(older, 'a', 2);
-    expect(stored()).toEqual({ stars: { a: 2 } });
+    expect(stored()).toEqual({ stars: { a: 2 }, resets: 1 });
   });
 
   it('a first-play guide shown in the older tab brings no stars back', () => {
@@ -56,7 +56,7 @@ describe('Reset progress in one tab is final', () => {
     const older = loadProgress();
     resetSavedProgress();
     expect(hasSeenGuide(markGuideSeen(older, 'a'), 'a')).toBe(true);
-    expect(stored()).toEqual({ stars: {}, guidesSeen: ['a'] });
+    expect(stored()).toEqual({ stars: {}, guidesSeen: ['a'], resets: 1 });
   });
 
   it('wins made after it in both tabs are kept', () => {
@@ -65,7 +65,7 @@ describe('Reset progress in one tab is final', () => {
     const newer = recordStars(resetSavedProgress(), 'b', 3);
     recordStars(older, 'c', 1);
     recordStars(newer, 'd', 2);
-    expect(stored()).toEqual({ stars: { b: 3, c: 1, d: 2 } });
+    expect(stored()).toEqual({ stars: { b: 3, c: 1, d: 2 }, resets: 1 });
   });
 });
 

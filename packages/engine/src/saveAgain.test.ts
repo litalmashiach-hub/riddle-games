@@ -4,7 +4,8 @@ import { loadProgress, markGuideSeen, recordStars, resetSavedProgress } from './
 
 /**
  * The website. WebKit writes a save to the disk half a second after the page made it; when its storage process ends
- * before that, the stored progress goes back to what it was before the save. The page looks a second after each save.
+ * before that, the stored progress goes back to what it was before the save. The page looks a second after each save,
+ * or as soon as it wakes, if it slept meanwhile.
  */
 const KEY = 'riddle-games:progress:v1';
 const EARLIER = '{"stars":{"a":3},"guidesSeen":["a"]}';
@@ -13,6 +14,11 @@ let writes: number;
 const stored = () => JSON.parse(data.get(KEY)!) as unknown;
 /** The storage process ends before the last saves reached the disk. */
 const goBackTo = (text: string) => void data.set(KEY, text);
+/** The page slept from right after its save: the look, due after a second, comes only when it wakes. */
+const wakeAfter = (ms: number) => {
+  vi.setSystemTime(Date.now() + ms);
+  vi.advanceTimersByTime(1000);
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -71,9 +77,29 @@ describe('a save lost with the storage process is made again', () => {
     const p = resetSavedProgress();
     goBackTo(EARLIER);
     vi.advanceTimersByTime(1000);
-    expect(stored()).toEqual({ stars: {} });
+    expect(stored()).toEqual({ stars: {}, resets: 1 });
     recordStars(p, 'b', 2);
-    expect(stored()).toEqual({ stars: { b: 2 } });
+    expect(stored()).toEqual({ stars: { b: 2 }, resets: 1 });
+  });
+
+  it('a win made straight onto a Reset progress', () => {
+    recordStars(resetSavedProgress(), 'b', 2);
+    goBackTo('{"stars":{},"resets":1}');
+    vi.advanceTimersByTime(1000);
+    expect(stored()).toEqual({ stars: { b: 2 }, resets: 1 });
+  });
+
+  it('a win, when the page slept from then on, as when the player left Safari at once', () => {
+    for (const ms of [5000, 60_000, 86_400_000]) {
+      data.set(KEY, EARLIER);
+      const p = recordStars(loadProgress(), 'b', 2);
+      goBackTo(EARLIER);
+      wakeAfter(ms);
+      expect(stored()).toEqual({ stars: { a: 3, b: 2 }, guidesSeen: ['a'] });
+      recordStars(p, 'c', 1);
+      expect(stored()).toEqual({ stars: { a: 3, b: 2, c: 1 }, guidesSeen: ['a'] });
+      vi.advanceTimersByTime(5000);
+    }
   });
 });
 
@@ -95,11 +121,36 @@ describe('what another tab stored since stays', () => {
     expect(stored()).toEqual({ stars: { a: 3, b: 2, c: 1 }, guidesSeen: ['a'] });
   });
 
-  it('whatever it is, when the page slept through that second', () => {
+  // While this page slept, the player erased the stars in another tab and got there again: the same stars and guides.
+  it('a Reset progress and the same progress made again, while the page slept', () => {
+    recordStars(loadProgress(), 'b', 2);
+    recordStars(markGuideSeen(resetSavedProgress(), 'a'), 'a', 3);
+    wakeAfter(60_000);
+    expect(stored()).toEqual({ stars: { a: 3 }, guidesSeen: ['a'], resets: 1 });
+  });
+
+  it('the same once more, when the progress had been reset before', () => {
+    const p = markGuideSeen(resetSavedProgress(), 'a');
+    vi.advanceTimersByTime(5000);
+    recordStars(p, 'b', 2);
+    markGuideSeen(resetSavedProgress(), 'a');
+    wakeAfter(60_000);
+    expect(stored()).toEqual({ stars: {}, guidesSeen: ['a'], resets: 2 });
+  });
+
+  it('a win, while the page slept', () => {
     recordStars(loadProgress(), 'b', 2);
     goBackTo(EARLIER);
-    vi.setSystemTime(Date.now() + 60_000);
-    vi.advanceTimersByTime(1000);
+    recordStars(loadProgress(), 'c', 1);
+    wakeAfter(60_000);
+    expect(stored()).toEqual({ stars: { a: 3, c: 1 }, guidesSeen: ['a'] });
+  });
+
+  // A level solved again there with no more stars than before stores nothing, so the page can't know of it.
+  it('stars that came back after a Reset progress, when the page slept: they are not erased unasked', () => {
+    resetSavedProgress();
+    goBackTo(EARLIER);
+    wakeAfter(60_000);
     expect(data.get(KEY)).toBe(EARLIER);
   });
 });

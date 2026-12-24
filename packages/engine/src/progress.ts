@@ -20,7 +20,7 @@ export interface Progress {
 }
 
 const KEY = 'riddle-games:progress:v1';
-/** What Reset progress stores on the website. */
+/** What Reset progress stored on the website before it counted resets there: the launch version. */
 const NOTHING = '{"stars":{}}';
 
 export function loadProgress(): Progress {
@@ -82,17 +82,22 @@ function store(text: string, opts?: { replacesCopy: boolean }): void {
 /**
  * The website only. WebKit writes a save to the disk half a second after the page made it. If its storage process ends
  * before that, what is stored goes back to what it was before the save, and nothing tells the page. So a second after
- * a save the page looks: if exactly that older progress is stored again, it saves once more, and looks again.
- * Anything else was stored since, perhaps by another tab, and stays. Two cases can't be told from another tab's, and
- * are left alone, so that a reset made there is final:
- * - progress with no stars and no guides: a reset stores just that;
- * - a look that comes late, as after the page slept: a player can have been in another tab meanwhile.
+ * a save the page looks, or as soon as it wakes, if it slept meanwhile: if exactly that older progress is stored
+ * again, it saves once more, and looks again. Anything else was stored since, perhaps by another tab, and stays.
+ *
+ * That it is the same text is proof enough, also when a player was in another tab while this page slept: between
+ * two resets progress only grows, and a reset made there has raised the count that is stored with it (`RESETS`).
+ * Two saves are left alone:
+ * - one made onto the launch version's reset, which has no count, so that a second one can't be told from the first;
+ * - a reset, once the look comes late: a level solved again elsewhere with no more stars than before stores nothing,
+ *   and would be erased with the rest.
  */
 function saveAgainIfLost(before: string | null, saved: string): void {
   if (before === saved || before === NOTHING) return;
   const at = Date.now();
   setTimeout(() => {
-    if (Date.now() - at > 2000 || readStored(KEY) !== before) return;
+    if (readStored(KEY) !== before) return;
+    if (resetsIn(saved) !== resetsIn(before) && Date.now() - at > 2000) return;
     writeStored(KEY, saved);
     // Not where the browser takes no save at all: that would go on for as long as the page is open.
     if (readStored(KEY) === saved) saveAgainIfLost(before, saved);
@@ -102,13 +107,13 @@ function saveAgainIfLost(before: string | null, saved: string): void {
 /**
  * Reset progress: no stars, and the guides show again. This replaces the stars in the app's copy too, also when
  * the copy has not been read back yet: it is never merged with them (backup.ts). The settings are kept apart, and stay.
- * In the app, the stored progress counts the reset (`RESETS` in backup.ts), so that the start can tell the reset
- * from an older copy of the stars, whichever of the two stores missed it. The website stores no count.
+ * The stored progress counts the reset (`RESETS` in backup.ts). In the app, the start can then tell the reset from an
+ * older copy of the stars, whichever of the two stores missed it; on the website, a page can tell it from a save of its
+ * own that was lost (`saveAgainIfLost`).
  */
 export function resetSavedProgress(): Progress {
   const empty: Progress = { stars: {} };
-  const stored = copyInUse() ? { ...empty, [RESETS]: resetsIn(readStored(KEY)) + 1 } : empty;
-  store(JSON.stringify(stored), { replacesCopy: true });
+  store(JSON.stringify({ ...empty, [RESETS]: resetsIn(readStored(KEY)) + 1 }), { replacesCopy: true });
   return empty;
 }
 
@@ -123,8 +128,8 @@ export function resetSavedProgress(): Progress {
  *   last saves reached the disk, which on a full device they never do. The page then holds the wins made since, and
  *   saving without them would take them out of the app's second copy too. For the same reason all that the app reads
  *   again after its start is what it last saved, kept on the page (`held` in backup.ts).
- * On the website, a save lost so is made again a second later (`saveAgainIfLost`). One that isn't, as when the page was
- * closed or slept within that second, stays lost: telling it from a reset in another tab would take one more saved field.
+ * On the website, a save lost so is made again a second later, or when the page wakes (`saveAgainIfLost`). One that
+ * isn't, as when the page was closed within that second, stays lost.
  */
 const latest = (p: Progress): Progress => (copyInUse() ? p : (storedProgress() ?? p));
 

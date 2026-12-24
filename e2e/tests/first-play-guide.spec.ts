@@ -283,7 +283,7 @@ test('Reset progress brings the guide back: level 1 shows it again, as on a fres
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), PROGRESS_KEY),
     'the saved entry after the reset: no stars and no seen flag',
-  ).toEqual({ stars: {} });
+  ).toEqual({ stars: {}, resets: 1 });
 
   // Level 1, opened from the map without a restart: the guide is back, on its first step, over the wolf.
   await page.getByRole('button', { name: 'Levels, back to the map' }).tap();
