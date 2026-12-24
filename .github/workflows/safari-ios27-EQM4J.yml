@@ -1,0 +1,76 @@
+name: Safari on iOS 27 (test only, EQM4J)
+
+# TEST ONLY, never for merging. Builds today's website (main, b640272) and the launch version (3df35a8, this branch's
+# parent) as pages.yml builds them, serves both on a hosted Mac, and plays them in Mobile Safari in the iPhone simulator
+# with iOS 27, by real touches (Appium). In the part "ended" the Mac ends the network process of that Safari.
+# Results go to the branch <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/safari-ios27-3df35a8-EQM4J']
+
+permissions:
+  contents: write
+
+env:
+  OLD: b640272b58ede8510a34b63d44a8897173284736
+  NEW: 3df35a8df9d0c6cec81512b676485f7857fa2350
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build both websites from their own commits
+        run: |
+          mkdir -p "$RUNNER_TEMP/sites"
+          for V in old new; do
+            C="$OLD"; [ "$V" = new ] && C="$NEW"
+            git worktree add "$RUNNER_TEMP/$V" "$C"
+            (cd "$RUNNER_TEMP/$V" && pnpm install --frozen-lockfile && pnpm build)
+            cp -R "$RUNNER_TEMP/$V/apps/web/dist" "$RUNNER_TEMP/sites/$V"
+            echo "$V $C: $(grep -o 'index-[A-Za-z0-9_-]*\.js' "$RUNNER_TEMP/sites/$V/index.html" | head -1)"
+          done
+          tar -czf sites.tgz -C "$RUNNER_TEMP/sites" old new
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites
+          path: sites.tgz
+
+  # GitHub drops a job that has waited 15 minutes for a Mac: then the next one asks again, three asks at most for each part.
+  ended-1:
+    needs: [build]
+    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
+    with: { part: ended, ios: '27-2' }
+  ended-2:
+    needs: [build, ended-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.ended-1.result != 'success' && needs.ended-1.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
+    with: { part: ended, ios: '27-2' }
+  ended-3:
+    needs: [build, ended-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.ended-2.result != 'success' && needs.ended-2.result != 'skipped' && needs.ended-2.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
+    with: { part: ended, ios: '27-2' }
+  taps-1:
+    needs: [build]
+    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
+    with: { part: taps, ios: '27-0' }
+  taps-2:
+    needs: [build, taps-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.taps-1.result != 'success' && needs.taps-1.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
+    with: { part: taps, ios: '27-0' }
+  taps-3:
+    needs: [build, taps-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.taps-2.result != 'success' && needs.taps-2.result != 'skipped' && needs.taps-2.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
+    with: { part: taps, ios: '27-0' }

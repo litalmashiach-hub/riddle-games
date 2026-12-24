@@ -1,0 +1,54 @@
+name: Safari on iOS 27, one part (test only, EQM4J)
+
+# TEST ONLY, never for merging. Called by safari-ios27-EQM4J.yml.
+
+on:
+  workflow_call:
+    inputs:
+      part: { type: string, required: true }
+      ios: { type: string, required: true }
+    outputs:
+      ran:
+        description: is yes once a Mac took the job
+        value: ${{ jobs.play.outputs.ran }}
+
+permissions:
+  contents: write
+
+jobs:
+  play:
+    runs-on: xcode-27
+    timeout-minutes: 240
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      PART: ${{ inputs.part }}
+      LABEL: ${{ inputs.part }}
+      IOS: ${{ inputs.ios }}
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 225
+        run: e2e/safari/job.sh
+      - name: What happened
+        if: always()
+        run: cut -c1-1200 "out/$LABEL/run-log.txt" || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/$LABEL" "$LABEL" "results of run $GITHUB_RUN_ID" final
