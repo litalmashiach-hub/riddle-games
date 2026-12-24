@@ -1,0 +1,1648 @@
+name: QA iPad app play (test only, 8mggj)
+
+# TEST ONLY, never for merging. The launch version 3df35a8 with test tools on top, built unsigned with Xcode 26.6 for the
+# simulator, then played by real touches on two simulated iPads, one job after another (one Mac at a time).
+# Results go to the branch <this branch>-out. No secrets.
+
+on:
+  push:
+    branches: ['test/ipad-app-play-3df35a8-8mggj']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  build-1:
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-2:
+    needs: [build-1]
+    if: ${{ always() && needs.build-1.result != 'success' && needs.build-1.result != 'skipped' && needs.build-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-3:
+    needs: [build-2]
+    if: ${{ always() && needs.build-2.result != 'success' && needs.build-2.result != 'skipped' && needs.build-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-4:
+    needs: [build-3]
+    if: ${{ always() && needs.build-3.result != 'success' && needs.build-3.result != 'skipped' && needs.build-3.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-5:
+    needs: [build-4]
+    if: ${{ always() && needs.build-4.result != 'success' && needs.build-4.result != 'skipped' && needs.build-4.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-6:
+    needs: [build-5]
+    if: ${{ always() && needs.build-5.result != 'success' && needs.build-5.result != 'skipped' && needs.build-5.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-7:
+    needs: [build-6]
+    if: ${{ always() && needs.build-6.result != 'success' && needs.build-6.result != 'skipped' && needs.build-6.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  build-8:
+    needs: [build-7]
+    if: ${{ always() && needs.build-7.result != 'success' && needs.build-7.result != 'skipped' && needs.build-7.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - name: The commits, and the simulators of this Mac
+        run: |
+          git log -4 --format='%H tree %T %s'
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i ipad
+          xcrun simctl list devices available | grep -iE "^--|ipad"
+      - name: App content with the read-only test hooks, synced into the iOS project
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+  mini-low-1:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8]
+    if: ${{ always() && (needs.build-1.result == 'success' || needs.build-2.result == 'success' || needs.build-3.result == 'success' || needs.build-4.result == 'success' || needs.build-5.result == 'success' || needs.build-6.result == 'success' || needs.build-7.result == 'success' || needs.build-8.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-2:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-1]
+    if: ${{ always() && needs.mini-low-1.result != 'success' && needs.mini-low-1.result != 'skipped' && needs.mini-low-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-3:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-2]
+    if: ${{ always() && needs.mini-low-2.result != 'success' && needs.mini-low-2.result != 'skipped' && needs.mini-low-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-4:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-3]
+    if: ${{ always() && needs.mini-low-3.result != 'success' && needs.mini-low-3.result != 'skipped' && needs.mini-low-3.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-5:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-4]
+    if: ${{ always() && needs.mini-low-4.result != 'success' && needs.mini-low-4.result != 'skipped' && needs.mini-low-4.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-6:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-5]
+    if: ${{ always() && needs.mini-low-5.result != 'success' && needs.mini-low-5.result != 'skipped' && needs.mini-low-5.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-7:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-6]
+    if: ${{ always() && needs.mini-low-6.result != 'success' && needs.mini-low-6.result != 'skipped' && needs.mini-low-6.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-low-8:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-7]
+    if: ${{ always() && needs.mini-low-7.result != 'success' && needs.mini-low-7.result != 'skipped' && needs.mini-low-7.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-1-17", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-1-17
+          xcrun simctl list runtimes > out/ipad-mini-1-17/runtimes.txt
+          cp xcode.txt out/ipad-mini-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-1:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-low-8]
+    if: ${{ always() && (needs.build-1.result == 'success' || needs.build-2.result == 'success' || needs.build-3.result == 'success' || needs.build-4.result == 'success' || needs.build-5.result == 'success' || needs.build-6.result == 'success' || needs.build-7.result == 'success' || needs.build-8.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-2:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-1]
+    if: ${{ always() && needs.mini-high-1.result != 'success' && needs.mini-high-1.result != 'skipped' && needs.mini-high-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-3:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-2]
+    if: ${{ always() && needs.mini-high-2.result != 'success' && needs.mini-high-2.result != 'skipped' && needs.mini-high-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-4:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-3]
+    if: ${{ always() && needs.mini-high-3.result != 'success' && needs.mini-high-3.result != 'skipped' && needs.mini-high-3.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-5:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-4]
+    if: ${{ always() && needs.mini-high-4.result != 'success' && needs.mini-high-4.result != 'skipped' && needs.mini-high-4.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-6:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-5]
+    if: ${{ always() && needs.mini-high-5.result != 'success' && needs.mini-high-5.result != 'skipped' && needs.mini-high-5.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-7:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-6]
+    if: ${{ always() && needs.mini-high-6.result != 'success' && needs.mini-high-6.result != 'skipped' && needs.mini-high-6.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  mini-high-8:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-7]
+    if: ${{ always() && needs.mini-high-7.result != 'success' && needs.mini-high-7.result != 'skipped' && needs.mini-high-7.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-mini-18-35", "sim": "iPad mini (A17 Pro)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-mini-18-35
+          xcrun simctl list runtimes > out/ipad-mini-18-35/runtimes.txt
+          cp xcode.txt out/ipad-mini-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-1:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, mini-high-8]
+    if: ${{ always() && (needs.build-1.result == 'success' || needs.build-2.result == 'success' || needs.build-3.result == 'success' || needs.build-4.result == 'success' || needs.build-5.result == 'success' || needs.build-6.result == 'success' || needs.build-7.result == 'success' || needs.build-8.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-2:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-1]
+    if: ${{ always() && needs.pro-low-1.result != 'success' && needs.pro-low-1.result != 'skipped' && needs.pro-low-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-3:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-2]
+    if: ${{ always() && needs.pro-low-2.result != 'success' && needs.pro-low-2.result != 'skipped' && needs.pro-low-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-4:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-3]
+    if: ${{ always() && needs.pro-low-3.result != 'success' && needs.pro-low-3.result != 'skipped' && needs.pro-low-3.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-5:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-4]
+    if: ${{ always() && needs.pro-low-4.result != 'success' && needs.pro-low-4.result != 'skipped' && needs.pro-low-4.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-6:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-5]
+    if: ${{ always() && needs.pro-low-5.result != 'success' && needs.pro-low-5.result != 'skipped' && needs.pro-low-5.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-7:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-6]
+    if: ${{ always() && needs.pro-low-6.result != 'success' && needs.pro-low-6.result != 'skipped' && needs.pro-low-6.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-low-8:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-7]
+    if: ${{ always() && needs.pro-low-7.result != 'success' && needs.pro-low-7.result != 'skipped' && needs.pro-low-7.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-1-17", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "1-17", "flags": "fps=6 card-play hint-look=false replays reopen-play=sample"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-1-17
+          xcrun simctl list runtimes > out/ipad-pro-13-1-17/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-1-17/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-1:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-low-8]
+    if: ${{ always() && (needs.build-1.result == 'success' || needs.build-2.result == 'success' || needs.build-3.result == 'success' || needs.build-4.result == 'success' || needs.build-5.result == 'success' || needs.build-6.result == 'success' || needs.build-7.result == 'success' || needs.build-8.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-2:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-1]
+    if: ${{ always() && needs.pro-high-1.result != 'success' && needs.pro-high-1.result != 'skipped' && needs.pro-high-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-3:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-2]
+    if: ${{ always() && needs.pro-high-2.result != 'success' && needs.pro-high-2.result != 'skipped' && needs.pro-high-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-4:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-3]
+    if: ${{ always() && needs.pro-high-3.result != 'success' && needs.pro-high-3.result != 'skipped' && needs.pro-high-3.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-5:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-4]
+    if: ${{ always() && needs.pro-high-4.result != 'success' && needs.pro-high-4.result != 'skipped' && needs.pro-high-4.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-6:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-5]
+    if: ${{ always() && needs.pro-high-5.result != 'success' && needs.pro-high-5.result != 'skipped' && needs.pro-high-5.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-7:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-6]
+    if: ${{ always() && needs.pro-high-6.result != 'success' && needs.pro-high-6.result != 'skipped' && needs.pro-high-6.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
+  pro-high-8:
+    needs: [build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, pro-high-7]
+    if: ${{ always() && needs.pro-high-7.result != 'success' && needs.pro-high-7.result != 'skipped' && needs.pro-high-7.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 300
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-18-35", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "18-35", "flags": "fps=6 card-play hint-look=false replays ipad-extras only-extras=ending+loss extras"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play in the simulator
+        timeout-minutes: 285
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-18-35
+          xcrun simctl list runtimes > out/ipad-pro-13-18-35/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-18-35/ || true
+          e2e/app/ipad-job.sh publish
