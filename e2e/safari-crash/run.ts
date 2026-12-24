@@ -103,7 +103,20 @@ async function main() {
   let started = false;
   let noReturn = 0;
 
-  const nav = ATTACH && phone.viaDebugger ? (url: string) => phone.viaDebugger!(url) : undefined;
+  // The link of the debugger was never tried on a Mac before this run. If it fails three times, the run goes on without one and says so.
+  let linkFailed = 0;
+  let linked = false;
+  let nav: ((url: string) => void) | undefined;
+  async function link(address: string) {
+    linked = false; nav = undefined;
+    if (!ATTACH || !phone.attach || !phone.viaDebugger || linkFailed >= 3) return;
+    try { await phone.attach(address); linked = true; nav = (url) => phone.viaDebugger!(url); } catch (e) {
+      linkFailed++;
+      log(`   NO DEBUGGER LINK (${linkFailed} of 3): ${short(e)}${linkFailed === 3 ? '; from here on without one' : ''}`);
+      await phone.start().catch((x) => log(`new session: ${short(x)}`));
+      throw new Error('no debugger link');
+    }
+  }
 
   /** A new Safari process that shows this website's blank page, held sideways, and where a touch lands on it. */
   async function newSafari(site: Site) {
@@ -138,7 +151,7 @@ async function main() {
       await site.run('() => { __qa.touches.length = 0; }');
       await phone.tap(at.x, at.y);
       const t = await site.run<any>('async () => { await __qa.until(() => __qa.touches.length, 5000); return { t: __qa.touches[0], w: innerWidth, h: innerHeight }; }');
-      if (t.t && t.w > t.h) { off = { x: t.t.x - at.x, y: t.t.y - at.y }; if (ATTACH) await phone.attach?.(mark); return { ...off, w: t.w, h: t.h }; }
+      if (t.t && t.w > t.h) { off = { x: t.t.x - at.x, y: t.t.y - at.y }; await link(mark); return { ...off, w: t.w, h: t.h }; }
       log(`   the touch on the blank page, try ${i}: ${JSON.stringify(t)}`);
       if (i >= 6) throw new Error('touches do not reach the page');
       await sleep(2500);
@@ -276,6 +289,7 @@ async function main() {
     try {
       where = { set, group: 'mixed' };
       rec.touchOffset = await newSafari(siteOf(order[0]));
+      rec.linked = linked;
       for (const x of Object.values(sites)) x.tab = null;
       for (let i = 0; i < VISITS; i++) {
         const g = order[i];
@@ -347,8 +361,8 @@ async function main() {
   // First visits install each website's offline copy, a heavy moment: they are made before the count begins.
   for (const g of (['old', 'music'] as Group[]).filter((x) => GROUPS.includes(x))) {
     where = { warm: g, set: 'warm', shoot: true };
-    for (let i = 1; i <= 3; i++) {
-      try { await newSafari(siteOf(g)); const v: any = {}; await oneVisit(g, 'moves', v); log(`warm-up ${g}: ${JSON.stringify(v).slice(0, 700)} ${siteOf(g).page.ua}`); await sleep(15_000); break; } catch (e) { fresh = []; log(`warm-up ${g}, try ${i}: ${short(e)}`); await phone.shot(join(out, 'shots', `warm-${g}-${i}`)); if (i === 3) { log('Safari could not be driven'); process.exit(3); } }
+    for (let i = 1; i <= 5; i++) {
+      try { await newSafari(siteOf(g)); const v: any = {}; await oneVisit(g, 'moves', v); log(`warm-up ${g}: ${JSON.stringify(v).slice(0, 700)} ${siteOf(g).page.ua}, debugger ${linked}`); await sleep(15_000); break; } catch (e) { fresh = []; log(`warm-up ${g}, try ${i}: ${short(e)}`); await phone.shot(join(out, 'shots', `warm-${g}-${i}`)); if (i === 5) { log('Safari could not be driven'); process.exit(3); } }
     }
   }
   reports('warm-up');
@@ -362,6 +376,7 @@ async function main() {
       const s = (sum.mixed ??= { visits: 0, music: 0, old: 0, setsWithCrash: 0, odd: 0 });
       s.visits += r.visits; s.music += r.thrown.music; s.old += r.thrown.old; s.odd += r.odd.length; if (r.crashed?.length) s.setsWithCrash++;
       bad = r.visits === 0 ? bad + 1 : 0;
+      if (r.linked && r.visits === 0 && !r.crashed?.length && ++linkFailed === 3) log('   three sets with a link and no visit: from here on without a debugger');
       if (r.odd.length || r.crashed?.length) await phone.start().catch((e) => log(`new session: ${short(e)}`));
       if (bad >= 6) { log('six sets without a visit: stopped'); process.exit(1); }
     } else for (const g of TURNS[(set + turn) % TURNS.length].filter((x) => GROUPS.includes(x))) {
