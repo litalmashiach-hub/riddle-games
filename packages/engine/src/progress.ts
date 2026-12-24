@@ -1,4 +1,5 @@
-import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, readStored, resetsIn, writeStored } from './backup';
+import { PROGRESS_BOOKKEEPING, RESETS, copyInUse, mergeProgressText, progressOnPageOnly, readLocalStorage, readStored, resetsIn, writeStored } from './backup';
+import { clearLevelSave } from './levelSave';
 
 /** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
@@ -72,11 +73,15 @@ export function saveProgress(p: Progress): void {
   store(stored ? mergeProgressText(text, stored) : text);
 }
 
-/** Stores progress, for a win, a guide or a reset. On the website it also looks after the save (`saveAgainIfLost`); the app has its copy. */
+/**
+ * Stores progress, for a win, a guide or a reset. On the website it also looks after the save (`saveAgainIfLost`); the app has its copy.
+ * A lost save leaves what localStorage itself had before it. Where the page still holds an earlier save that was refused, that is
+ * older than what the game reads (`readStored`). A save that is refused can't be lost so: the page holds it, and the next one takes it along.
+ */
 function store(text: string, opts?: { replacesCopy: boolean }): void {
-  const before = readStored(KEY);
+  const before = readLocalStorage(KEY);
   writeStored(KEY, text, opts);
-  if (!copyInUse()) saveAgainIfLost(before, text);
+  if (!copyInUse() && !progressOnPageOnly()) saveAgainIfLost(before, text);
 }
 
 /**
@@ -148,12 +153,23 @@ export function resetSavedProgress(): Progress {
  */
 const latest = (p: Progress): Progress => (copyInUse() ? p : (storedProgress() ?? p));
 
-/** Keeps a win's stars if they are the level's best. Returns the progress to show; on the website, with what another tab saved. */
+/**
+ * Keeps a win's stars if they are the level's best. Returns the progress to show; on the website, with what another tab saved.
+ *
+ * On the website, when the browser refuses the save for want of room, the unfinished level's moves make room for the
+ * stars, and the save is tried once more. The win clears those moves in any case, a moment later (`keepLevelSaved` in
+ * levelSave.ts), so nothing is lost by it. If that is refused too, the page alone holds the win, and the win card says
+ * so (`progressOnPageOnly`).
+ */
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {
   const now = latest(p);
   if (stars <= (now.stars[levelId] ?? 0)) return now;
   const next = { ...now, stars: { ...now.stars, [levelId]: stars } };
   saveProgress(next);
+  if (progressOnPageOnly()) {
+    clearLevelSave();
+    saveProgress(next);
+  }
   return next;
 }
 

@@ -1,5 +1,5 @@
 import { setMusicScene } from '@riddle/fx';
-import { hasSeenGuide, loadProgress, markGuideSeen, onStoredRestored, resetSavedProgress, storedRestoreCount, type Progress } from '@riddle/engine';
+import { hasSeenGuide, loadProgress, markGuideSeen, onStoredRestored, progressOnPageOnly, resetSavedProgress, storedRestoreCount, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { keepPressedPlace, pressedPlace, type KeptPlace, type Place } from './cardLeave';
@@ -72,6 +72,9 @@ export function App() {
   // The win kept at its move, by the level screen's key, for its card to come (onWon, onSolved below).
   const keptWin = useRef<{ key: string; kept: KeptWin } | null>(null);
   shown.current = { playing, about, endless };
+  // The level screen, by its key, whose win card says that the browser can't save the stars; said on one card a visit.
+  const [saysUnsaved, setSaysUnsaved] = useState<string | null>(null);
+  const saidUnsaved = useRef(false);
 
   // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
   // opens fresh next time. Opening it again is a new start, as before.
@@ -209,6 +212,7 @@ export function App() {
               onNext={nextBuilt ? () => open(nextBuilt.id) : openEndless}
               nextLabel={nextBuilt ? undefined : `Play ${ENDLESS_TITLE}`}
               finale={finale}
+              unsaved={saysUnsaved === `${level.id}:${opened}`}
               onWon={(stars) => {
                 // At the winning move itself: the stars, and in the app the first win's day, are saved now, so a game
                 // closed in the celebration before the card keeps them (rating.ts, keepWin).
@@ -217,6 +221,7 @@ export function App() {
                 // A second win of the same run (after an Undo of the first) never takes back a rating request due.
                 const before = keptWin.current?.key === key ? keptWin.current : null;
                 keptWin.current = { key, kept: before?.kept.ask ? before.kept : kept };
+                setSaysUnsaved(!saidUnsaved.current && progressOnPageOnly() ? key : null);
                 // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
                 preloadLevel(nextBuilt);
               }}
@@ -226,6 +231,7 @@ export function App() {
                 const key = `${level.id}:${opened}`;
                 const kept = keptWin.current?.key === key ? keptWin.current.kept : keepWin(setProgress, progress, level.id, stars);
                 keptWin.current = null;
+                if (saysUnsaved === key) saidUnsaved.current = true;
                 askOverCard(setProgress, kept);
                 preloadLevel(nextBuilt);
               }}

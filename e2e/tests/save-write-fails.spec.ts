@@ -290,7 +290,10 @@ for (const before of [null, JSON.stringify({ stars: {} })]) {
     // A win of level 1: the save writes the progress the page holds to the copy.
     await openLevelOne(page);
     await cross(page, 0, 7);
-    await expect(page.getByRole('dialog', { name: 'Solved!' })).toBeVisible({ timeout: 60_000 });
+    const card = page.getByRole('dialog', { name: 'Solved!' });
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    // The copy keeps the stars, so the card has nothing to say of saving (stars-not-saved.spec.ts).
+    await expect(card.getByText(/can't save/)).toHaveCount(0);
     const copy = await page.evaluate((k) => sessionStorage.getItem('stand-in-userdefaults:' + k), PROGRESS_KEY);
     expect({ shown, copy: JSON.parse(copy!).stars }).toEqual({ shown: `5 of ${total} stars`, copy: { ...held, [one.id]: 3 } });
   });

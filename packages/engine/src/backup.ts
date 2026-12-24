@@ -249,13 +249,25 @@ export function writeStored(key: StoredKey, value: string, opts: { replacesCopy?
 
 /** Reads an entry: one held on the page (`held`), else from localStorage. The game reads only this; the second copy is read back once, at start. */
 export function readStored(key: StoredKey): string | null {
-  const kept = held.get(key);
-  if (kept !== undefined) return kept;
+  return held.get(key) ?? readLocalStorage(key);
+}
+
+/** What localStorage itself has, whatever the page holds: null for no entry, or where it can't be read. */
+export function readLocalStorage(key: StoredKey): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether the page alone holds the progress it shows: localStorage refused the last save of it (a full device, or
+ * storage blocked in the browser's settings), and there is no second copy. It is gone once the page is closed. Never
+ * in the app, whose copy takes the save. False again once a save has been taken.
+ */
+export function progressOnPageOnly(): boolean {
+  return !copyInUse() && held.has(PROGRESS_KEY);
 }
 
 type Listener = (key: StoredKey) => void;
