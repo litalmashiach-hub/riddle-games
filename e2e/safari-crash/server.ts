@@ -95,9 +95,10 @@ export class Site {
     }
   }
   /** Leaves for another address of this website by the page's own script, after `src` has run. */
-  async leave(url: string, src = '() => null', arg: unknown = null, ms = 60_000): Promise<{ v: any; page: Born }> {
+  async leave(url: string, src = '() => null', arg: unknown = null, ms = 60_000, by?: (url: string) => void): Promise<{ v: any; page: Born }> {
     const count = this.borns.length;
-    const v = await this.run<any>(src, arg, ms, url);
+    const v = await this.run<any>(src, arg, ms, by ? undefined : url);
+    by?.(url);
     return { v, page: await this.came(count, url.split('#')[0]) };
   }
   close() { this.server.closeAllConnections(); this.server.close(); }

@@ -19,12 +19,16 @@ export interface Phone {
   sideways(): Promise<void>;
   shot(file: string): Promise<void>;
   webContent(): Promise<number[]>;
+  /** Links the test tool's debugger to the tab, as in the test of the morning, and opens addresses through it. Off by default. */
+  attach?(address: string): Promise<void>;
+  viaDebugger?(url: string): void;
   end(): Promise<void>;
 }
 
 export class SafariPhone implements Phone {
   driver: any;
   private udid: string;
+  private attached = false;
   readonly caps: any;
   readonly log: (s: string) => void;
   constructor(caps: any, log: (s: string) => void) { this.caps = caps; this.log = log; this.udid = caps['appium:udid']; }
@@ -35,8 +39,24 @@ export class SafariPhone implements Phone {
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${String(e).slice(0, 200)}`));
   }
   async open(url: string) { const o = await sh('xcrun', ['simctl', 'openurl', this.udid, url], 120_000); if (o) this.log(`   openurl: ${o.slice(0, 200)}`); }
-  async quit() { await sh('xcrun', ['simctl', 'terminate', this.udid, SAFARI], 90_000); await sleep(1500); }
+  async quit() { if (this.attached) await within(this.driver.switchContext('NATIVE_APP'), 30_000, 'native').catch((e) => this.log(`   ${String(e).slice(0, 160)}`)); this.attached = false; await sh('xcrun', ['simctl', 'terminate', this.udid, SAFARI], 90_000); await sleep(1500); }
   async launch() { await sh('xcrun', ['simctl', 'launch', this.udid, SAFARI], 90_000); }
+  async attach(address: string) {
+    const end = Date.now() + 120_000;
+    for (;;) {
+      const all: any[] = await within<any[]>(this.driver.getContexts(), 60_000, 'getContexts').catch((e) => { this.log(`   ${String(e).slice(0, 160)}`); return []; });
+      for (const c of all.map((x) => (typeof x === 'string' ? x : x.id)).filter((n: string) => n.startsWith('WEBVIEW')).reverse()) {
+        try {
+          await within(this.driver.switchContext(c), 60_000, 'switchContext');
+          const href = await within<string>(this.driver.execute('return location.href'), 30_000, 'execute');
+          if (href === address) { this.attached = true; return; }
+        } catch (e) { this.log(`   ${c}: ${String(e).slice(0, 160)}`); }
+      }
+      if (Date.now() > end) throw new Error('the debugger found no tab of this test');
+      await sleep(1500);
+    }
+  }
+  viaDebugger(url: string) { this.driver.url(url).catch((e: unknown) => this.log(`   url: ${String(e).slice(0, 160)}`)); }
   async tap(x: number, y: number) { await within(this.driver.execute('mobile: tap', { x: Math.round(x), y: Math.round(y) }), 90_000, 'touch'); }
   async sideways() { await within(this.driver.setOrientation('LANDSCAPE'), 90_000, 'turn'); await sleep(2000); }
   async shot(file: string) {

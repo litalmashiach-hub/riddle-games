@@ -10,6 +10,9 @@ on:
       turn: { type: number, required: true }
       minutes: { type: number, required: true }
       again: { type: boolean, required: true }
+      attach: { type: string, default: 'no' }
+      visits: { type: number, default: 10 }
+      groups: { type: string, default: 'music,quiet,old' }
 
 permissions:
   contents: write
@@ -24,6 +27,9 @@ jobs:
       LABEL: ${{ inputs.label }}
       TURN: ${{ inputs.turn }}
       MINUTES: ${{ inputs.minutes }}
+      ATTACH: ${{ inputs.attach }}
+      VISITS: ${{ inputs.visits }}
+      GROUPS_ASKED: ${{ inputs.groups }}
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps: &steps

@@ -11,6 +11,7 @@
  * Back button and throws older ones away; two more empty pages at the end of ten visits make it throw the last one away too.
  *
  *   node e2e/safari-crash/run.ts --browser safari|chromium --sites DIR --out DIR [--caps JSON] [--minutes N] [--sets N] [--turn N] [--fps N]
+ *     [--visits N] [--groups music,old] [--attach yes]   (with the test tool's debugger linked to the tab, as in the test before)
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, copyFileSync, renameSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -24,6 +25,8 @@ for (const d of ['shots', 'crashes']) mkdirSync(join(out, d), { recursive: true 
 const SAFARI = args.browser === 'safari';
 const T0 = Date.now();
 const LIMIT = Number(args.minutes ?? 200) * 60_000;
+const ATTACH = args.attach === 'yes';
+const GROUPS = (args.groups ?? 'music,quiet,old').split(',');
 const VISITS = Number(args.visits ?? 10);
 const REPORTS = args.reports ?? join(homedir(), 'Library/Logs/DiagnosticReports');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -99,6 +102,8 @@ async function main() {
   let started = false;
   let noReturn = 0;
 
+  const nav = ATTACH && phone.viaDebugger ? (url: string) => phone.viaDebugger!(url) : undefined;
+
   /** A new Safari process that shows this website's blank page, held sideways, and where a touch lands on it. */
   async function newSafari(site: Site) {
     await phone.quit();
@@ -132,7 +137,7 @@ async function main() {
       await site.run('() => { __qa.touches.length = 0; }');
       await phone.tap(at.x, at.y);
       const t = await site.run<any>('async () => { await __qa.until(() => __qa.touches.length, 5000); return { t: __qa.touches[0], w: innerWidth, h: innerHeight }; }');
-      if (t.t && t.w > t.h) { off = { x: t.t.x - at.x, y: t.t.y - at.y }; return { ...off, w: t.w, h: t.h }; }
+      if (t.t && t.w > t.h) { off = { x: t.t.x - at.x, y: t.t.y - at.y }; if (ATTACH) await phone.attach?.(mark); return { ...off, w: t.w, h: t.h }; }
       log(`   the touch on the blank page, try ${i}: ${JSON.stringify(t)}`);
       if (i >= 6) throw new Error('touches do not reach the page');
       await sleep(2500);
@@ -167,7 +172,7 @@ async function main() {
     const site = siteOf(g);
     const c0 = Date.now();
     await site.run(setUp, { stars: STARS, music: g === 'old' ? null : g === 'music' });
-    await site.leave(`${site.url}?debug#/`);
+    await site.leave(`${site.url}?debug#/`, undefined, null, 60_000, nav);
     if (!(await site.run<any>(`() => __qa.until(${MAP}, 60000)`, null, 90_000))) { if ((await site.run<any>(`() => (${MAP})()`)) !== true) throw new Error('the map never came'); }
     const script = await site.run<string>(`() => (document.querySelector('script[type="module"][src*="index-"]') || { getAttribute: () => 'none' }).getAttribute('src').split('/').pop()`);
     if (script !== (g === 'old' ? 'index-7VvDwqaz.js' : 'index-nYjRvbEB.js')) throw new Error(`${g}: the wrong website came (${script})`);
@@ -177,7 +182,7 @@ async function main() {
     rec.goTouches = await touch(site, GO, `() => !document.querySelector('[role=dialog]')`, '"Let\'s go!"');
     if (where.shoot) await phone.shot(join(out, 'shots', `${where.set}-${g}-${kind}`));
     const a = kind === 'short' ? { moves: [], stay: 1000 } : kind === 'moves' ? { moves: MOVES.slice(0, 3), stay: 600 } : { moves: MOVES, win: true, stay: 400 };
-    const l = await site.leave(`${site.blank}?${Date.now()}`, PLAY, a, 200_000);
+    const l = await site.leave(`${site.blank}?${Date.now()}`, PLAY, a, 200_000, nav);
     rec.play = l.v;
     rec.kept = l.page.left?.kept ?? null;
     rec.atLeaving = l.page.left?.sound ?? null;
@@ -241,7 +246,7 @@ async function main() {
     }
     if (!rec.odd.length && !rec.crashed) {
       try {
-        for (let i = 0; i < 2; i++) { await site.leave(`${site.blank}?end${i}`); keep('blank'); await sleep(700); }
+        for (let i = 0; i < 2; i++) { await site.leave(`${site.blank}?end${i}`, undefined, null, 60_000, nav); keep('blank'); await sleep(700); }
         await sleep(1500);
         await site.run('() => true', null, 40_000);
       } catch (e) { await lost(e); }
@@ -280,7 +285,7 @@ async function main() {
   log('phone ready');
   await proveCache();
   // First visits install each website's offline copy, a heavy moment: they are made before the count begins.
-  for (const g of ['old', 'music'] as Group[]) {
+  for (const g of (['old', 'music'] as Group[]).filter((x) => GROUPS.includes(x))) {
     where = { warm: g, set: 'warm', shoot: true };
     for (let i = 1; i <= 3; i++) {
       try { await newSafari(siteOf(g)); const v: any = {}; await oneVisit(g, 'moves', v); log(`warm-up ${g}: ${JSON.stringify(v).slice(0, 700)} ${siteOf(g).page.ua}`); await sleep(15_000); break; } catch (e) { fresh = []; log(`warm-up ${g}, try ${i}: ${short(e)}`); await phone.shot(join(out, 'shots', `warm-${g}-${i}`)); if (i === 3) { log('Safari could not be driven'); process.exit(3); } }
@@ -292,13 +297,13 @@ async function main() {
   let bad = 0;
   const turn = Number(args.turn ?? 0);
   for (let set = 0; set < Number(args.sets ?? 99) && Date.now() - T0 < LIMIT; set++) {
-    for (const g of TURNS[(set + turn) % TURNS.length]) {
+    for (const g of TURNS[(set + turn) % TURNS.length].filter((x) => GROUPS.includes(x))) {
       if (Date.now() - T0 > LIMIT) break;
       const r = await block(set, g);
       const s = (sum[g] ??= { visits: 0, engines: 0, thrown: 0, blocksWithCrash: 0, odd: 0 });
       s.visits += r.visits; s.engines += r.engines; s.thrown += r.thrown; s.odd += r.odd.length; if (r.crashed?.length) s.blocksWithCrash++;
       bad = r.visits === 0 ? bad + 1 : 0;
-      if (bad === 2 || (r.odd.length && !r.crashed?.length)) await phone.start().catch((e) => log(`new session: ${short(e)}`));
+      if (bad === 2 || (r.odd.length && (ATTACH || !r.crashed?.length))) await phone.start().catch((e) => log(`new session: ${short(e)}`));
       if (bad >= 6) { log('six blocks without a visit: stopped'); process.exit(1); }
     }
     log(`SUM after set ${set}: ${JSON.stringify(sum)}, page crash reports ${crashes}`);
