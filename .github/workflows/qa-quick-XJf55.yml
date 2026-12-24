@@ -1,0 +1,44 @@
+name: QA quick taps in the app (test only, XJf55)
+
+# TEST ONLY, never for merging. Quick second taps in levels 31 and 32 (e2e/app/quick-play.ts), with a close and reopen, in the
+# app that run 51485480866 built (82f2b8c with test tools on top), on a fresh simulated iPhone 17 Pro Max with iOS 26.5.
+# Red when a case went wrong or its taps came too slowly to count. Results go to <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/quick-taps-82f2b8c-XJf55']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+  PLAN: '{"label": "iphone-pro-max-quick", "sim": "iPhone 17 Pro Max", "orient": "-", "levels": "none", "flags": "fps=6 card-play hint-look=false quick-play=31+32"}'
+
+jobs:
+  quick:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51485480866
+          github-token: ${{ github.token }}
+      - name: Quick taps
+        run: e2e/app/ipad-job.sh
+      - name: Keep the results
+        if: always()
+        run: e2e/app/ipad-job.sh publish
