@@ -45,32 +45,27 @@ jobs:
           name: sites
           path: sites.tgz
 
-  # GitHub drops a job that has waited 15 minutes for a Mac: then the next one asks again, three asks at most for each part.
-  ended-1:
+  # GitHub drops a job that has waited 15 minutes for a Mac: then the next one asks again, five asks at most (five were used by the first run).
+  more-1:
     needs: [build]
     uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
-    with: { part: ended, ios: '27-2' }
-  ended-2:
-    needs: [build, ended-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.ended-1.result != 'success' && needs.ended-1.outputs.ran != 'yes' }}
+    with: { part: more, ios: '27-2' }
+  more-2:
+    needs: [build, more-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.more-1.result != 'success' && needs.more-1.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
-    with: { part: ended, ios: '27-2' }
-  ended-3:
-    needs: [build, ended-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.ended-2.result != 'success' && needs.ended-2.result != 'skipped' && needs.ended-2.outputs.ran != 'yes' }}
+    with: { part: more, ios: '27-2' }
+  more-3:
+    needs: [build, more-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.more-2.result != 'success' && needs.more-2.result != 'skipped' && needs.more-2.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
-    with: { part: ended, ios: '27-2' }
+    with: { part: more, ios: '27-2' }
   taps-1:
     needs: [build]
     uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
-    with: { part: taps, ios: '27-0' }
+    with: { part: taps, ios: '27-2' }
   taps-2:
     needs: [build, taps-1]
     if: ${{ always() && needs.build.result == 'success' && needs.taps-1.result != 'success' && needs.taps-1.outputs.ran != 'yes' }}
     uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
-    with: { part: taps, ios: '27-0' }
-  taps-3:
-    needs: [build, taps-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.taps-2.result != 'success' && needs.taps-2.result != 'skipped' && needs.taps-2.outputs.ran != 'yes' }}
-    uses: ./.github/workflows/safari-ios27-one-EQM4J.yml
-    with: { part: taps, ios: '27-0' }
+    with: { part: taps, ios: '27-2' }

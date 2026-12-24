@@ -5,7 +5,7 @@
  *   --part ended : plays in which the Mac ends the network process of the simulator's Safari, and controls in which nothing ends.
  *   --part taps  : touches on the map's level cards, by turns on each website, with every event the page got.
  *
- *   tsx e2e/safari/ios27.ts --part ended|taps --browser safari|chromium --old DIR --new DIR --out DIR [--caps JSON] [--minutes N] [--rounds N]
+ *   tsx e2e/safari/ios27.ts --part ended|taps|stars|more --browser safari|chromium --old DIR --new DIR --out DIR [--caps JSON] [--minutes N] [--rounds N]
  * Exit 3: Safari could not be driven at all (job.sh then tries another way). In Chromium the channels are closed by hand.
  */
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -164,13 +164,23 @@ async function main() {
     if (!SAFARI) {
       rec.ended = `(Chromium: ${await js('() => window.__shutPorts()')} ports closed by hand)`;
     } else {
-      await js('() => { fetch("/blank.html?" + Date.now(), { cache: "no-store" }).catch(function () {}); return true; }');
-      await sleep(1500);
-      const p = await procs();
-      const nets = p.filter((x) => x.what === 'Networking');
-      const mine = await connected(+port, nets);
+      // The page asks for a small file, so that the process holds a connection to this website; looked for three times.
+      let p: Proc[] = [];
+      let nets: Proc[] = [];
+      let mine: Proc[] = [];
+      for (let i = 0; i < 3 && mine.length !== 1; i++) {
+        await js('() => { for (let k = 0; k < 3; k++) fetch("/blank.html?" + Date.now() + k, { cache: "no-store" }).catch(function () {}); return true; }');
+        await sleep(1500);
+        p = await procs();
+        nets = p.filter((x) => x.what === 'Networking');
+        mine = await connected(+port, nets);
+        rec.lookedTimes = i + 1;
+      }
       rec.processes = told(p);
       rec.connected = mine.map((m) => m.pid);
+      rec.toldBy = 'its connection to this website';
+      // Only one network process in the whole simulator: then it is the one that serves its Safari.
+      if (mine.length === 0 && nets.length === 1) { mine = nets; rec.toldBy = 'the only network process of the simulator'; }
       if (mine.length !== 1) { rec.ended = null; rec.why = `not told apart: ${mine.length} of ${nets.length} simulator network processes hold a connection to this website`; return rec; }
       if (how === 'away') {
         rec.home = (await sh('xcrun', ['simctl', 'launch', udid, 'com.apple.Preferences'], 90_000)).trim().slice(0, 120);
@@ -409,7 +419,51 @@ async function main() {
   }
   const timeLeft = () => Date.now() - T0 < LIMIT;
 
-  if (args.part === 'ended') {
+  // `more`: the stars play, then the plays of `ended`.
+  if (args.part === 'stars' || args.part === 'more') {
+    // Asked for by CoVP1: win level 1, two seconds, end the process, win levels 2 and 3, two seconds, close Safari, open the website again: 9 stars?
+    for (let r = 1; r <= Number(args.rounds ?? 3) + 1 && timeLeft(); r++) {
+      const end = r > Number(args.rounds ?? 3) ? 'none' : 'kill';
+      const play: any = { name: `new-stars-${end === 'none' ? 'control' : 'kill'}-${r}`, version: 'new', end, steps: [] };
+      log(`---- ${play.name}`);
+      result.plays.push(play);
+      try {
+        await start('new', []);
+        await go('new');
+        if ((await wait(ON_MAP, 90_000)) === null) throw new Error('the map never came');
+        play.worker = await workerSettled('new');
+        await sleep(2500);
+        await aim();
+        play.touches = (await touchCard(1)).map((x) => ({ ...x, events: undefined }));
+        for (const n of [1, 2, 3]) {
+          if (n > 1) await touch('Next level');
+          if ((await wait(RULES(n), 90_000)) === null) throw new Error(`level ${n} never came`);
+          if (!(await letsGo(play, n))) throw new Error(`the rules card of level ${n} stayed`);
+          await moves(n, 0, lv(n).moves.length, true, play);
+          if ((await wait(`() => Array.from(document.querySelectorAll('h1,h2')).some((e) => /Solved!/.test(e.textContent || ''))`, 90_000)) === null) throw new Error(`no Solved card on level ${n}`);
+          await sleep(2000);
+          if (n === 1) { play.ended = end === 'kill' ? await endNetwork('new', 'kill') : { how: 'none' }; log(`   ended: ${JSON.stringify(play.ended)}`); }
+          play.steps.push(`after level ${n} the page has ${JSON.stringify(await js('(k) => JSON.parse(localStorage.getItem(k) || "{}").stars', K.progress))}`);
+          await sleep(1500);
+        }
+        await shot(`${play.name}-solved-3`);
+        await phone.quit();
+        await phone.comeBack();
+        await helpers();
+        await go('new');
+        await wait(ON_MAP, 90_000);
+        await sleep(2000);
+        play.storedAfterReopening = await js('(k) => JSON.parse(localStorage.getItem(k) || "{}").stars', K.progress);
+        play.map = await js('() => (document.querySelector("[role=img][aria-label*=stars]") || { getAttribute: () => null }).getAttribute("aria-label")');
+        await shot(`${play.name}-map-after-reopening`);
+        play.outcome = `${Object.keys(play.storedAfterReopening ?? {}).length} of 3 wins there; map: ${play.map}`;
+      } catch (e) { play.outcome = `NOT FINISHED: ${short(e, 700)}`; play.sees = await seen(); await shot(`${play.name}-not-finished`); }
+      play.counts = end === 'none' || !!play.ended?.closed;
+      log(`   ${play.outcome}; counts: ${play.counts}; ${JSON.stringify({ steps: play.steps, stored: play.storedAfterReopening, sees: play.sees })}`);
+      save();
+    }
+  }
+  if (args.part === 'ended' || args.part === 'more') {
     const P: ['none' | 'kill' | 'away', 'map' | 'level', 'next' | 'levels', number][] = [];
     for (let r = 1; r <= Number(args.rounds ?? 3); r++) {
       P.push(['kill', 'level', 'next', r], ['kill', 'map', 'next', r]);
@@ -430,9 +484,9 @@ async function main() {
         if (lost >= 4) { log('four plays in a row broke off: stopped'); save(); process.exit(1); }
       }
     const sum: Record<string, string[]> = {};
-    for (const p of result.plays.filter((x) => x.counts)) (sum[`${p.version} ${p.end} ${p.when} ${p.then}`] ??= []).push(p.outcome);
+    for (const p of result.plays.filter((x) => x.counts && x.when)) (sum[`${p.version} ${p.end} ${p.when} ${p.then}`] ??= []).push(p.outcome);
     log(`SUM of the plays that count: ${JSON.stringify(sum, null, 1)}`);
-  } else {
+  } else if (args.part === 'taps') {
     const rounds = Number(args.rounds ?? 48);
     let lost = 0;
     for (let i = 0; i < rounds; i++) {

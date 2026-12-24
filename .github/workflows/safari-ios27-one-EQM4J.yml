@@ -23,7 +23,7 @@ jobs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       PART: ${{ inputs.part }}
-      LABEL: ${{ inputs.part }}
+      LABEL: ${{ inputs.part }}-second-run
       IOS: ${{ inputs.ios }}
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
