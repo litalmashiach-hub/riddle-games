@@ -1,0 +1,146 @@
+name: Safari upgrade check (test only, 763LB)
+
+# TEST ONLY, never for merging. Builds today's website (main, b640272) and the launch version (3df35a8, this branch's
+# parent) as pages.yml builds them, serves them in turn at one address on a hosted Mac, and visits them in Mobile Safari
+# in the iPhone simulator with real touches (Appium). Results go to the branch <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/safari-upgrade-*-763LB']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  OLD: b640272b58ede8510a34b63d44a8897173284736
+  NEW: 3df35a8df9d0c6cec81512b676485f7857fa2350
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build both websites from their own commits
+        run: |
+          mkdir -p "$RUNNER_TEMP/sites"
+          for V in old new; do
+            C="$OLD"; [ "$V" = new ] && C="$NEW"
+            git worktree add "$RUNNER_TEMP/$V" "$C"
+            (cd "$RUNNER_TEMP/$V" && pnpm install --frozen-lockfile && pnpm build)
+            cp -R "$RUNNER_TEMP/$V/apps/web/dist" "$RUNNER_TEMP/sites/$V"
+            echo "$V $C: $(grep -o 'index-[A-Za-z0-9_-]*\.js' "$RUNNER_TEMP/sites/$V/index.html" | head -1)"
+          done
+          tar -czf sites.tgz -C "$RUNNER_TEMP/sites" old new
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites
+          path: sites.tgz
+
+  # GitHub drops a job that has waited 15 minutes for a Mac: then the next one asks again, up to ten times for each phone.
+  pro-1:
+    needs: [build]
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-2:
+    needs: [build, pro-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-1.result != 'success' && needs.pro-1.result != 'skipped' && needs.pro-1.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-3:
+    needs: [build, pro-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-2.result != 'success' && needs.pro-2.result != 'skipped' && needs.pro-2.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-4:
+    needs: [build, pro-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-3.result != 'success' && needs.pro-3.result != 'skipped' && needs.pro-3.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-5:
+    needs: [build, pro-4]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-4.result != 'success' && needs.pro-4.result != 'skipped' && needs.pro-4.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-6:
+    needs: [build, pro-5]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-5.result != 'success' && needs.pro-5.result != 'skipped' && needs.pro-5.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-7:
+    needs: [build, pro-6]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-6.result != 'success' && needs.pro-6.result != 'skipped' && needs.pro-6.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-8:
+    needs: [build, pro-7]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-7.result != 'success' && needs.pro-7.result != 'skipped' && needs.pro-7.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-9:
+    needs: [build, pro-8]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-8.result != 'success' && needs.pro-8.result != 'skipped' && needs.pro-8.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  pro-10:
+    needs: [build, pro-9]
+    if: ${{ always() && needs.build.result == 'success' && needs.pro-9.result != 'success' && needs.pro-9.result != 'skipped' && needs.pro-9.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-17-pro, sim: 'iPhone 17 Pro' }
+  se-1:
+    needs: [build]
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-2:
+    needs: [build, se-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-1.result != 'success' && needs.se-1.result != 'skipped' && needs.se-1.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-3:
+    needs: [build, se-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-2.result != 'success' && needs.se-2.result != 'skipped' && needs.se-2.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-4:
+    needs: [build, se-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-3.result != 'success' && needs.se-3.result != 'skipped' && needs.se-3.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-5:
+    needs: [build, se-4]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-4.result != 'success' && needs.se-4.result != 'skipped' && needs.se-4.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-6:
+    needs: [build, se-5]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-5.result != 'success' && needs.se-5.result != 'skipped' && needs.se-5.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-7:
+    needs: [build, se-6]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-6.result != 'success' && needs.se-6.result != 'skipped' && needs.se-6.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-8:
+    needs: [build, se-7]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-7.result != 'success' && needs.se-7.result != 'skipped' && needs.se-7.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-9:
+    needs: [build, se-8]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-8.result != 'success' && needs.se-8.result != 'skipped' && needs.se-8.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
+  se-10:
+    needs: [build, se-9]
+    if: ${{ always() && needs.build.result == 'success' && needs.se-9.result != 'success' && needs.se-9.result != 'skipped' && needs.se-9.outputs.ran != 'yes' }}
+    uses: ./.github/workflows/safari-upgrade-one-phone-763LB.yml
+    with: { label: iphone-se, sim: 'iPhone SE (3rd generation)' }
