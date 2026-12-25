@@ -1,7 +1,7 @@
 import type { Progress } from '@riddle/engine';
 import { WORLDS, sfx, useSettings } from '@riddle/fx';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useId, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type Ref } from 'react';
 import { hasTestFlag } from '../appShell';
 import { Stars } from '../components/Stars';
 import { LockIcon, PlayIcon, SoundIcon } from '../components/Icons';
@@ -187,6 +187,33 @@ function TallMap({ progress, onPlay, onAbout, onEndless, root }: { progress: Pro
   );
 }
 
+/**
+ * The button of a card on the map, a level's or Endless Jugs'. Its face, all that shows, lifts under a mouse and
+ * shrinks a little while it is pressed; the button itself stays as it is. The browser aims a tap's click at what is
+ * under the finger as it lifts, so when the whole button shrank, a tap on its very edge clicked the gap beside it
+ * and opened nothing. The face lies behind the button's own layer (`isolate`, `-z-10`), or it would cover the ring
+ * that the browser draws on the button for a keyboard. `still`: a card that can't be played yet, whose face doesn't move.
+ */
+function CardButton({ look, compact, ringed, still, children, ...button }: { look: string; compact?: boolean; ringed?: boolean; still?: boolean } & ComponentProps<typeof motion.button>) {
+  const round = compact ? 'rounded-[1.4rem]' : 'rounded-3xl';
+  return (
+    <motion.button
+      whileHover={still ? undefined : 'lifted'}
+      whileTap={still ? undefined : 'pressed'}
+      className={`group isolate text-left ${round} ${compact ? 'h-full w-full' : 'h-36 sm:h-44 grown:h-auto grown:min-h-44'} ${still ? 'cursor-default' : 'cursor-pointer'}`}
+      {...button}
+    >
+      <motion.div
+        variants={{ lifted: { y: compact ? -3 : -6, rotate: -0.6 }, pressed: { scale: 0.97 } }}
+        className={`relative -z-10 h-full overflow-hidden ${round} ${compact ? 'shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'shadow-[0_18px_40px_rgb(0_0_0/0.35)] grown:min-h-44'} ${ringed && compact ? 'ring-[3px] ring-amber-200' : ''}`}
+        style={{ background: look }}
+      >
+        {children}
+      </motion.div>
+    </motion.button>
+  );
+}
+
 function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current }: { entry: LevelEntry; stars: number; unlocked: boolean; onPlay: (id: string) => void; onLocked?: (entry: LevelEntry) => void; compact?: boolean; current?: boolean }) {
   const look = WORLDS[entry.world];
   const grown = useTextGrown();
@@ -198,9 +225,11 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
   const lock = <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 contrast-more:bg-black/65 [&>svg]:h-4 [&>svg]:w-4"><LockIcon /></span>;
   const badge = entry.level ? (unlocked ? <Stars count={stars} size={18} /> : lock) : <span className="rounded-full bg-white/25 contrast-more:bg-black/55 px-2.5 py-0.5 text-xs font-bold">Coming soon</span>;
   return (
-    <motion.button
-      whileHover={playable ? { y: compact ? -3 : -6, rotate: -0.6 } : undefined}
-      whileTap={playable ? { scale: 0.97 } : undefined}
+    <CardButton
+      look={look.uiGradient}
+      compact={compact}
+      ringed={current}
+      still={!playable}
       onClick={(e) => {
         if (playable) return onPlay(entry.id);
         sfx.denied();
@@ -213,8 +242,6 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
       // A finger down on an open card, or the focus on it, is most likely a tap to come: its level is fetched already.
       onPointerDown={playable ? () => preloadLevel(entry) : undefined}
       onFocus={playable ? () => preloadLevel(entry) : undefined}
-      className={`group relative overflow-hidden text-left ${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'} ${current && compact ? 'ring-[3px] ring-amber-200' : ''} ${playable ? 'cursor-pointer' : 'cursor-default'}`}
-      style={{ background: look.uiGradient }}
       aria-label={levelCardName(entry, stars, unlocked)}
       aria-describedby={entry.tagline ? pitchId : undefined}
       data-map-card={entry.id}
@@ -268,7 +295,7 @@ function LevelCard({ entry, stars, unlocked, onPlay, onLocked, compact, current 
           )}
         </>
       )}
-    </motion.button>
+    </CardButton>
   );
 }
 
@@ -290,15 +317,14 @@ function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolea
     </>
   );
   const card = (
-    <motion.button
-      whileHover={{ y: compact ? -3 : -6, rotate: -0.6 }}
-      whileTap={{ scale: 0.97 }}
+    <CardButton
+      look={look.uiGradient}
+      compact={compact}
+      ringed={current}
       onClick={onPlay}
       // As a level's card does: a finger down or the focus on it fetches what it opens.
       onPointerDown={preloadEndless}
       onFocus={preloadEndless}
-      className={`group relative cursor-pointer overflow-hidden text-left ${current && compact ? 'ring-[3px] ring-amber-200 ' : ''}${compact ? 'h-full w-full rounded-[1.4rem] shadow-[0_10px_24px_rgb(0_0_0/0.35)]' : 'h-36 rounded-3xl shadow-[0_18px_40px_rgb(0_0_0/0.35)] sm:h-44 grown:h-auto grown:min-h-44'}`}
-      style={{ background: look.uiGradient }}
       aria-label={`${ENDLESS_TITLE}: ${ENDLESS_TAGLINE}`}
       data-testid="endless-card"
       data-map-card="endless"
@@ -326,7 +352,7 @@ function EndlessSection({ compact, onPlay, current, anchor }: { compact?: boolea
           </div>
         </>
       )}
-    </motion.button>
+    </CardButton>
   );
   if (compact)
     return (
