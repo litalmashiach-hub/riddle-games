@@ -83,7 +83,7 @@ await step('GitHub\'s page at the named commit has a download button that saves 
   const button = () => driver.wait(until.elementLocated(By.css('[data-testid="download-raw-button"]')), 30000);
   await button();
   await sleep(4000);
-  const words = await (await button()).getAttribute('aria-label');
+  const words = await (await button()).getAccessibleName();
   await (await button()).click();
   const got = await arrived(/^make-signing-files.*\.html$/, before);
   const clean = buffer => buffer.toString('utf8').replace(/\r\n/g, '\n');
@@ -209,7 +209,7 @@ if (name === 'firefox') await step('Firefox, not driven: closing the tab before 
   writeFileSync(join(profile, 'user.js'), ['browser.aboutwelcome.enabled", false', 'termsofuse.bypassNotification", true', 'datareporting.policy.dataSubmissionPolicyBypassNotification", true', 'browser.shell.checkDefaultBrowser", false']
     .map(line => `user_pref("${line});\n`).join(''));
   const before = readdirSync(downloads);
-  const browser = spawn('C:\\Program Files\\Mozilla Firefox\\firefox.exe', ['-no-remote', '-profile', profile, pathToFileURL(file).href], { stdio: 'ignore' });
+  spawn('C:\\Program Files\\Mozilla Firefox\\firefox.exe', ['-no-remote', '-profile', profile, pathToFileURL(file).href], { stdio: 'ignore' });
   await sleep(12000);
   key({ win: '{TAB}' });
   await sleep(500);
@@ -220,11 +220,11 @@ if (name === 'firefox') await step('Firefox, not driven: closing the tab before 
   const asked = question();
   key(ESCAPE);
   await sleep(1500);
-  const alive = browser.exitCode === null;
+  const alive = /Make the signing files/.test(ps('(Get-Process firefox | Where-Object MainWindowTitle).MainWindowTitle'));
   // Once the box in step 4 is ticked it closes without a question, but step 4 can't be reached here without Apple's files.
-  browser.kill();
-  if (!asked) throw new Error(`${got} arrived, then no question was seen; Firefox is ${alive ? 'still open' : 'closed'}`);
-  return `${got} arrived; it offers: ${asked}; after Escape Firefox is ${alive ? 'still open' : 'closed'}`;
+  ps('Get-Process firefox | Stop-Process -Force');
+  if (!asked) throw new Error(`${got} arrived, then no question was seen; the page is ${alive ? 'still there' : 'gone'}`);
+  return `${got} arrived; it offers: ${asked}; after Escape the page is ${alive ? 'still there' : 'gone'}`;
 });
 writeFileSync(join(out, 'result.txt'), notes.join('\n') + '\n');
 // Shown on the commit's check, so that the result can be read without the log.
