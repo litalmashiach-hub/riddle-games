@@ -180,6 +180,76 @@ export async function extras(c: Ctx) {
     return pages;
   });
 
+  // TEST ONLY (44f1k): one swipe on the Privacy page moved nothing on the large iPad. Six swipes there and two on Credits,
+  // two of them quick flicks, each with what the page got from the finger and where the page stood for half a minute after.
+  if (c.only?.includes('about-scroll'))
+    await step('about-scroll', async () => {
+      await toMap();
+      await c.page.getByRole('button', { name: 'About and settings' }).tap();
+      await c.page.getByRole('tab', { name: 'Settings' }).waitFor({ state: 'visible', timeout: 60_000 });
+      await sleep(1200);
+      await c.page.evaluate(() => {
+        const w = window as any;
+        w.__swipe = [];
+        for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointercancel'])
+          document.addEventListener(type, (e: any) => {
+            const t = e.changedTouches?.[0] ?? e;
+            w.__swipe.push({ type, ms: Math.round(performance.now()), y: Math.round(t.clientY), panel: !!(e.target as Element)?.closest?.('[role=tabpanel]') });
+          }, { capture: true, passive: true });
+        document.addEventListener('scroll', (e: any) => w.__swipe.push({ type: 'scroll', ms: Math.round(performance.now()), top: Math.round((e.target as Element).scrollTop ?? 0) }), { capture: true, passive: true });
+      });
+      const look = () =>
+        c.page.evaluate(() => {
+          const p = document.querySelector('[role=tabpanel]') as HTMLElement;
+          const r = p.getBoundingClientRect();
+          return { top: Math.round(p.scrollTop), room: p.scrollHeight - p.clientHeight, x: (r.x + r.right) / 2, y0: r.y, y1: r.bottom };
+        });
+      const tries: Record<string, unknown>[] = [];
+      let n = 0;
+      for (const [tab, how] of [['Privacy', 'held'], ['Privacy', 'held'], ['Credits', 'held'], ['Privacy', 'flick'], ['Privacy', 'held'], ['Privacy', 'flick'], ['Privacy', 'held'], ['Credits', 'flick']] as const) {
+        n += 1;
+        const r: Record<string, unknown> = { n, tab, how };
+        try {
+          // Settings first, so that the page starts at its top again.
+          await c.page.getByRole('tab', { name: 'Settings', exact: true }).tap();
+          await sleep(1000);
+          await c.page.getByRole('tab', { name: tab, exact: true }).tap();
+          await sleep(1200);
+          const a = await look();
+          await c.page.evaluate(() => void ((window as any).__swipe.length = 0));
+          const from = { x: a.x, y: a.y1 - 30 };
+          const to = { x: a.x, y: a.y0 + 30 };
+          const t0 = Date.now();
+          if (how === 'flick' && appium)
+            await appium.driver.execute('mobile: dragFromToWithVelocity', { pressDuration: 0.05, holdDuration: 0, velocity: 1500, fromX: from.x, fromY: from.y, toX: to.x, toY: to.y });
+          else await c.backend.drag(from, to, { steps: 10, stepMs: 30, holdMs: 100 });
+          r['sent'] = (Date.now() - t0) / 1000;
+          const seen: { at: number; top: number }[] = [];
+          for (let i = 0; i < 12; i++) {
+            const b = await look();
+            seen.push({ at: Math.round((Date.now() - t0) / 100) / 10, top: b.top });
+            if (i > 0 && b.top > 0 && b.top === seen[i - 1].top) break;
+            await sleep(2500);
+          }
+          const events = (await c.page.evaluate(() => (window as any).__swipe)) as { type: string }[];
+          const count: Record<string, number> = {};
+          for (const e of events) count[e.type] = (count[e.type] ?? 0) + 1;
+          Object.assign(r, { room: a.room, before: a.top, after: seen[seen.length - 1].top, seen, count, first: events.slice(0, 4), last: events.slice(-4), shot: await c.shot(`about-scroll-${n}-${tab.toLowerCase()}`) });
+        } catch (e) {
+          r['error'] = String(e).slice(0, 400);
+        }
+        tries.push(r);
+        c.log(`about scroll ${n}: ${JSON.stringify(r)}`);
+        found['about-scroll'] = tries;
+        save();
+      }
+      const moved = tries.filter((t) => Number(t['after']) > Number(t['before'])).length;
+      c.log(`about scroll: ${moved} of ${tries.length} swipes moved the page`);
+      await c.page.getByRole('button', { name: 'Back to levels' }).tap();
+      await c.waitMap();
+      return tries;
+    });
+
   /** Opens level 1 from the map by touch and passes its rules card. */
   const openLevel1 = async () => {
     await toMap();
