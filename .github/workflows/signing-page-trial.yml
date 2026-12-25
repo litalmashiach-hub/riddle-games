@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 env:
-  PAGE_COMMIT: 242042a0d31b43987c8dac3d2471d5ac27a9f0cc
+  PAGE_COMMIT: 6e10ac330487b7e52f7eddc0a11891ad6361503b
 
 jobs:
   windows:
@@ -41,47 +41,34 @@ jobs:
             ${{ runner.temp }}/out/made-up
           retention-days: 3
 
+  # One Mac for everything, since GitHub's Macs are scarce: Safari and Chrome, then the import of all five files.
   mac:
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [safari, chrome]
+    needs: windows
+    if: always()
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - run: npm install --prefix apps/mobile/signing-page/trial --no-save --ignore-scripts selenium-webdriver@4.55.0
       - run: sudo safaridriver --enable
-      - run: |
-          export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
-          "$OPENSSL" version
-          node apps/mobile/signing-page/trial/walk.mjs "${{ matrix.browser }}" "$RUNNER_TEMP/out" "$PAGE_COMMIT"
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: made-up-mac-${{ matrix.browser }}
-          path: |
-            ${{ runner.temp }}/out/*.png
-            ${{ runner.temp }}/out/result.txt
-            ${{ runner.temp }}/out/made-up
-          retention-days: 3
-
-  import:
-    needs: [windows, mac]
-    if: always()
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - name: Fetch the made-up files of the walks
+      - name: Safari
+        if: always()
+        timeout-minutes: 8
+        run: OPENSSL="$(brew --prefix openssl@3)/bin/openssl" node apps/mobile/signing-page/trial/walk.mjs safari "$RUNNER_TEMP/walks/mac-safari" "$PAGE_COMMIT"
+      - name: Chrome
+        if: always()
+        timeout-minutes: 8
+        run: OPENSSL="$(brew --prefix openssl@3)/bin/openssl" node apps/mobile/signing-page/trial/walk.mjs chrome "$RUNNER_TEMP/walks/mac-chrome" "$PAGE_COMMIT"
+      - name: Fetch the made-up files of the walks on Windows
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/walks"
+      - name: Import them all
+        if: always()
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/walks"
           mkdir "$RUNNER_TEMP/all"
           for d in "$RUNNER_TEMP"/walks/*/; do
             n="$(basename "$d")"
@@ -93,6 +80,6 @@ jobs:
             done
           done
           ls "$RUNNER_TEMP/all"
-      - run: apps/mobile/signing-page/trial/import.sh "$RUNNER_TEMP/all"
+          apps/mobile/signing-page/trial/import.sh "$RUNNER_TEMP/all"
       - if: always()
         run: node apps/mobile/signing-page/trial/real-apple-certificates.mjs

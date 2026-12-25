@@ -1,7 +1,8 @@
 // The page refuses a certificate that its library can't write anew exactly as Apple made it. Does that ever happen?
+// The same for profiles: it refuses one that the library can't read as a whole signed file.
 // Takes the public certificates out of the signed apps on this Mac, all issued by Apple, and tries each.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -15,7 +16,17 @@ vm.runInContext(library, world);
 const { forge } = world;
 
 const seen = new Map();
+const profiles = [];
 for (const app of readdirSync('/Applications').filter(name => name.endsWith('.app'))) {
+  const profile = join('/Applications', app, 'Contents/embedded.provisionprofile');
+  if (existsSync(profile)) {
+    const bytes = readFileSync(profile).toString('latin1');
+    let result = 'read whole';
+    try { forge.asn1.fromDer(bytes); } catch (error) { result = 'REFUSED ' + error.message; }
+    const list = bytes.slice(bytes.indexOf('<?xml'), bytes.indexOf('</plist>'));
+    const names = ['UUID', 'TeamIdentifier', 'ExpirationDate', 'Entitlements', 'DeveloperCertificates'].filter(name => list.includes(`<key>${name}</key>`));
+    profiles.push(`profile in ${app}: ${result}; its list has ${names.join(', ')}`);
+  }
   const dir = mkdtempSync(join(tmpdir(), 'cert-'));
   try {
     execFileSync('codesign', ['-d', '--extract-certificates', join('/Applications', app)], { cwd: dir, stdio: 'pipe' });
@@ -34,5 +45,5 @@ for (const app of readdirSync('/Applications').filter(name => name.endsWith('.ap
 }
 const tally = {};
 for (const line of [...seen.values()].sort()) tally[line] = (tally[line] || 0) + 1;
-const text = Object.entries(tally).map(([line, n]) => `${n} x ${line}`).join('\n') || 'none found';
+const text = Object.entries(tally).map(([line, n]) => `${n} x ${line}`).concat(profiles.length ? profiles : ['no profiles found']).join('\n');
 console.log(`::notice title=Real certificates from Apple::${text.replace(/%/g, '%25').replace(/\n/g, '%0A')}`);

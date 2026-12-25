@@ -1,6 +1,7 @@
 // Walks through make-signing-files.html in a real installed browser, as the owner would, with MADE-UP Apple files.
 //   node walk.mjs <chrome|MicrosoftEdge|firefox|safari> <out folder> <page commit>
 import { Builder, By, until } from 'selenium-webdriver';
+import firefox from 'selenium-webdriver/firefox.js';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -53,7 +54,15 @@ const step = async (title, work) => {
   }
 };
 
-const driver = await new Builder().forBrowser(name).build();
+// WebDriver switches Firefox's question before closing off; this puts back what every other Firefox has.
+const driver = await new Builder().forBrowser(name)
+  .setFirefoxOptions(new firefox.Options().setPreference('dom.disable_beforeunload', false)).build();
+// The buttons that Windows shows a screen reader right now, among those a closing question has.
+const question = () => (win ? ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$is=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+$all=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants,$is)
+($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^(Leave|Stay|Cancel)' }) -join ', '`).trim()
+  : execFileSync('osascript', ['-e', 'tell application "System Events" to get name of every button of every sheet of every window of (first process whose frontmost is true)'], { encoding: 'utf8', timeout: 20000 }).trim());
 const caps = await driver.getCapabilities();
 note(`${name} ${caps.getBrowserVersion()} on ${caps.getPlatform() || process.platform}, driven through its own WebDriver`);
 const text = async id => (await driver.findElement(By.id(id)).getText()).replace(/\n/g, ' / ');
@@ -111,7 +120,7 @@ const apple = madeUpApple(join(out, 'apple'));
 const made = ready && await step('1. Make my request', async () => {
   const before = readdirSync(downloads);
   await press('#make');
-  await said('msg1', /Saved as/);
+  await said('msg1', /Look in your Downloads/);
   desktop('request');
   csr = await arrived(/^distribution-[0-9a-f]{4}\.csr$/, before);
   copyFileSync(join(downloads, csr), apple.path('from-page.csr'));
@@ -123,10 +132,14 @@ if (made) {
   await step('closing the tab now brings up the browser\'s question', async () => {
     key(CLOSE);
     await sleep(2500);
+    let asked;
+    try { asked = question(); } catch (error) { asked = 'its buttons could not be read (' + String(error.message).split('\n').slice(-2).join(' ') + ')'; }
     desktop('close-question');
     key(ESCAPE);
     await sleep(1500);
-    return 'after Escape the page is still there: ' + await text('msg1');
+    if (!/key is now in this tab/.test(await text('msg1'))) throw new Error('the page is gone');
+    if (win && !asked) throw new Error('the page is still there, but no question was seen');
+    return `it offers: ${asked}. After Escape the page is still there`;
   });
   apple.certificate('from-page.csr', 'development.cer', 'Apple Development');
   apple.certificate('from-page.csr', 'distribution.cer');
@@ -150,7 +163,7 @@ if (made) {
   await step('4. Save my secret copy', async () => {
     const before = readdirSync(downloads);
     await press('#save');
-    await said('msg4', /Saved as/);
+    await said('msg4', /Look in your Downloads/);
     const got = await arrived(/^SECRET-signing-copy.*\.txt$/, before);
     desktop('copy-saved');
     copy = readFileSync(join(downloads, got), 'utf8');
@@ -176,13 +189,13 @@ if (made) {
     desktop('all-copied');
     return right + ' of 10';
   });
-  await step('after saving, the tab closes without a question', async () => {
-    const [first] = await driver.getAllWindowHandles();
-    await driver.switchTo().newWindow('tab');
-    await driver.switchTo().window(first);
-    await driver.close();
-    await sleep(1000);
-    if ((await driver.getAllWindowHandles()).length !== 1) throw new Error('the tab is still open');
+  await step('once the box "I opened the file" is ticked, the tab closes without a question', async () => {
+    await press('#seen');
+    key(CLOSE);
+    await sleep(2500);
+    let still = true;
+    try { still = (await driver.getAllWindowHandles()).length > 0; } catch { still = false; }
+    if (still) throw new Error('the tab is still open');
   });
 }
 try { await driver.quit(); } catch { /* it may be closed already */ }
