@@ -237,11 +237,12 @@ async function mapAndAbout(page: Page) {
     await expect(page.getByRole('tab', { name: chosen, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectTouchable(page, ['Levels, back to the map', ...names], `the About screen, on its ${chosen} page`);
   }
-  // Reset progress lies in the page that scrolls: brought to the middle of it first.
+  // Reset progress lies in the page that scrolls: brought into view first, and no further. With the website's line
+  // about the app under it, bringing it to the middle would leave the switches above half behind the card's edge.
   await page.getByRole('tab', { name: 'Settings', exact: true }).tap();
   const reset = page.getByRole('button', { name: 'Reset progress' });
   await expect(reset).toBeEnabled();
-  await reset.evaluate((b) => b.scrollIntoView({ block: 'center' }));
+  await reset.evaluate((b) => b.scrollIntoView({ block: 'nearest' }));
   await expectTouchable(page, ['Reset progress'], "the About screen's Reset progress", NO_PAD);
 }
 

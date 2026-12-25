@@ -41,6 +41,24 @@ export const POLICY_EFFECTIVE_DATE: string | null = null;
  */
 export const ASK_FOR_RATING = true;
 
+/**
+ * EMPTY UNTIL PLAYERS CAN DOWNLOAD THE APP. The app's number at Apple: digits only, e.g. '1234567890'. App Store
+ * Connect shows it as "Apple ID", and it is the number in the app's own App Store link.
+ *
+ * Set, the website's Settings page ends with one line that names the app (APP_NAME) and links to its App Store
+ * page. While it is null the website shows and holds nothing of this. The app never carries the line either way
+ * (shown.ts), and every build checks all three (releaseChecks.ts). See docs/about-screen.md.
+ */
+export const APP_STORE_ID: string | null = null;
+
+/** Where the App Store shows an app, less its number. Apple opens it in the visitor's own country's store. */
+export const APP_STORE_PAGE = 'https://apps.apple.com/app/id';
+
+/** What is wrong with APP_STORE_ID, in plain words; null when it is empty or a number. */
+export function appStoreIdProblem(id: string | null = APP_STORE_ID): string | null {
+  return id === null || /^\d{6,}$/.test(id) ? null : `APP_STORE_ID ("${id}") is not the app's number at Apple, digits only like "1234567890": set it in apps/web/src/about/appInfo.ts, or null until the app is out.`;
+}
+
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
 /** Addresses that are examples, not anyone's mailbox. */
 const EXAMPLE_ADDRESS = /@(example\.(com|org|net)|.*\.(example|invalid|test)|localhost)$|^(todo|placeholder|changeme|you|name|email)@/i;
