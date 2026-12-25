@@ -98,6 +98,8 @@ apple.profile('distribution.cer', 'debug.mobileprovision', { debug: true });
 apple.profile('distribution.cer', 'ended.mobileprovision', { days: -1 });
 apple.profile('distribution.cer', 'all-apps.mobileprovision', { app: TEAM + '.*' });
 apple.profile('other.cer', 'other.mobileprovision');
+writeFileSync(apple.path('cut-short.mobileprovision'), readFileSync(apple.path('store.mobileprovision')).subarray(0, -100));
+writeFileSync(apple.path('big.cer'), Buffer.alloc(1000001));
 
 const refused = async (box, name, step, words) => {
   await choose(box, name);
@@ -109,16 +111,18 @@ const refused = async (box, name, step, words) => {
 await refused('cer', 'AuthKey_MADEUP1234.p8', 2, /key file/);
 await refused('cer', 'store.mobileprovision', 2, /not a certificate/);
 await refused('cer', csr, 2, /not a certificate/);
+await refused('cer', 'big.cer', 2, /too big/);
 await refused('cer', 'development.cer', 2, /another kind/);
 await refused('cer', 'ending.cer', 2, /certificate ends on/);
-await refused('cer', 'other.cer', 2, /another request/);
+await refused('cer', 'other.cer', 2, /doesn't fit the key/);
 await shot('3-wrong-certificate');
 await choose('cer', 'distribution.cer');
 assert.match(await message(2), /right certificate: Apple Distribution: Tést Pérson \(ABCDE12345\)/);
 assert.deepEqual([await open(3), await open(4)], [true, false]);
 await shot('4-certificate-right');
 await refused('profile', 'AuthKey_MADEUP1234.p8', 3, /key file/);
-await refused('profile', 'distribution.cer', 3, /not a profile/);
+await refused('profile', 'distribution.cer', 3, /not a whole profile/);
+await refused('profile', 'cut-short.mobileprovision', 3, /not a whole profile/);
 await refused('profile', 'devices.mobileprovision', 3, /not for the App Store/);
 await refused('profile', 'debug.mobileprovision', 3, /not for the App Store/);
 await refused('profile', 'ended.mobileprovision', 3, /has ended/);
@@ -128,7 +132,7 @@ await shot('5-wrong-profile');
 passed('wrong files are refused in plain words');
 
 await choose('profile', 'store.mobileprovision');
-assert.match(await message(3), new RegExp(`belong together. / App: ${APP} / Team: ${TEAM}`));
+assert.match(await message(3), new RegExp(`identifier\\? / ${APP} / If not`));
 assert.deepEqual([await open(4), await open(5), await warns()], [true, true, true]);
 await shot('6-files-right');
 await choose('cer', 'other.cer');
@@ -137,9 +141,29 @@ await choose('cer', 'distribution.cer');
 assert.deepEqual([await open(4), await open(5)], [true, true]);
 passed('the right files open steps 4 and 5; a wrong one chosen later closes them');
 
+// A file that is slow to read, from a network drive for example, must not overtake one chosen after it.
+await tab.evaluate(() => {
+  const read = Blob.prototype.arrayBuffer;
+  Blob.prototype.arrayBuffer = async function () {
+    if (this.name === 'store.mobileprovision') await new Promise(done => setTimeout(done, 1500));
+    return read.call(this);
+  };
+});
+await choose('profile', 'store.mobileprovision');
+await choose('cer', 'other.cer');
+await tab.waitForTimeout(2000);
+assert.deepEqual([await open(3), await open(4), await open(5)], [false, false, false]);
+assert.match(await message(2), /doesn't fit the key/);
+await choose('cer', 'distribution.cer');
+await tab.waitForTimeout(2000);
+assert.deepEqual([await open(4), await open(5)], [true, true]);
+passed('a slow file does not overtake one that was chosen after it');
+
 const copyFile = await download('#save');
 assert.equal(copyFile, 'SECRET-signing-copy.txt');
 const copy = readFileSync(apple.path(copyFile), 'utf8').split('\n');
+assert.equal(await warns(), true);
+await tab.check('#seen');
 assert.equal(await warns(), false);
 const values = {};
 for (const name of ['APPLE_DISTRIBUTION_CERTIFICATE', 'APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD', 'APPSTORE_PROVISIONING_PROFILE', 'APPLE_TEAM_ID', 'APP_BUNDLE_ID']) {
@@ -152,12 +176,13 @@ for (const name of ['APPLE_DISTRIBUTION_CERTIFICATE', 'APPLE_DISTRIBUTION_CERTIF
 }
 assert.deepEqual([values.APPLE_TEAM_ID, values.APP_BUNDLE_ID], [TEAM, APP]);
 await shot('7-done');
-passed('the saved copy and the ten Copy buttons give the same five values; the tab may close once the copy is saved');
+passed('the saved copy and the ten Copy buttons give the same five values; the tab may close once the owner has seen the copy');
 
 await tab.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')); });
 await tab.click('[data-value="APPLE_TEAM_ID"]');
 await tab.waitForSelector('#manual:not([hidden])');
-assert.equal(await tab.inputValue('#manual'), TEAM);
+assert.equal(await tab.textContent('#manual'), TEAM);
+assert.equal(await tab.evaluate(() => String(getSelection())), TEAM);
 await shot('8-copy-refused');
 passed('if the browser refuses to copy, the text is shown in a box');
 
@@ -198,8 +223,23 @@ passed('testflight-preflight.sh and testflight-profile-check.py accept the page\
 // ── Nothing leaves the page ──
 assert.deepEqual(errors, []);
 assert.deepEqual(requests.filter(url => !url.startsWith('blob:')), ['file://' + page]);
+// Even with a network and a server that would answer, the page's rules refuse a connection.
 await context.setOffline(false);
-assert.equal(await tab.evaluate(() => fetch('https://made-up.invalid/').then(() => 'sent', () => 'refused')), 'refused');
+await context.route('https://made-up.invalid/**', route => route.fulfill({ body: 'hello', headers: { 'access-control-allow-origin': '*' } }));
+const rule = await tab.evaluate(() => new Promise(done => {
+  document.addEventListener('securitypolicyviolation', event => done(event.effectiveDirective));
+  fetch('https://made-up.invalid/').then(() => done('sent'), () => setTimeout(done, 1000, 'refused by something else'));
+}));
+assert.equal(rule, 'connect-src');
+
+// A browser that offers no key generator to a file on disk.
+const poor = await browser.newPage({ viewport: { width: 900, height: 900 } });
+await poor.addInitScript(() => Object.defineProperty(Crypto.prototype, 'subtle', { value: undefined }));
+await poor.goto('file://' + page);
+assert.match(await poor.textContent('#problem'), /can't make the key .* Open With/);
+assert.ok(await poor.isDisabled('#make'));
+if (shots) await poor.screenshot({ path: join(shots, '9-no-key-generator-wide.png') });
+passed('a browser without a key generator is told so at once, and step 1 stays closed');
 await browser.close();
 passed('no request but the page itself and its own saved files, and no error in the console');
 rmSync(work, { recursive: true });

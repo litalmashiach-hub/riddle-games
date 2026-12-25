@@ -4,16 +4,18 @@
   Open this file from disk. It needs no network, sends nothing and stores nothing.
 
   How to read it: everything this page does is in the first script, below the text. The second script, at the very
-  end, is the library node-forge 1.4.5, byte for byte the file dist/forge.min.js of the npm package. It only packs
-  and reads files: the browser's own generator makes the key. The rules in the next tag let these two scripts run,
-  each by its SHA-256, and no others, and refuse every connection.
+  end, is the library node-forge 1.4.5, byte for byte the file dist/forge.min.js of the npm package. It reads
+  Apple's files, signs the request and packs the certificate; the browser's own generator makes the key and the
+  password. The rules in the next tag let these two scripts run, each by its SHA-256, and no others. They also refuse
+  every load and connection a script can make in the background. They can't stop a script from opening another
+  address, so check that neither does.
 
   Test: node apps/mobile/signing-page/test.mjs (it also compares the library with the npm package).
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gk/IQyjnFAwDfmt1QFeE0iWraGpH59IPc+C+d/dIB/E=' 'sha256-GNG7DTXam4qScqvi8EZDrfl5gcaFrRq0SikPjlEDoyE='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q5q2c8yNLh/ilhPKMFgQDqkMUjs/TCPfe2I5yUtVQlE=' 'sha256-GNG7DTXam4qScqvi8EZDrfl5gcaFrRq0SikPjlEDoyE='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Make the signing files</title>
 <style>
@@ -34,7 +36,7 @@
   .msg { font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; color: #0a6b2d; }
   .msg:empty { display: none; }
   .bad { color: #b00020; }
-  textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; }
+  #manual { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #bbb; padding: .5rem; max-height: 8rem; overflow: auto; }
   [hidden] { display: none; }
 </style>
 </head>
@@ -42,26 +44,27 @@
 <h1>Make the signing files</h1>
 <p>Apple wants every app signed with a key that only its owner has. This page makes that key on your computer, and packs it with the two files that Apple gives you. It works with the internet switched off, and sends nothing anywhere.</p>
 <div class="box">
-  <p><b>Keep this tab open until you have saved your copy in step 4.</b> Until then your key is only in this tab. Don't close it, reload it or shut the computer down. Do steps 1 to 4 in one go.</p>
-  <p>If the tab is lost before step 4, no harm is done, but you start again at step 1. If Apple had already made a certificate, revoke it on Apple's page: its key is gone.</p>
+  <p><b>Keep this tab open until you have saved your copy in step 4.</b> Until then your key is only in this tab. Do steps 1 to 4 in one go, and open Apple's website in another tab. If the browser asks whether to leave this page, stay.</p>
+  <p>If you lose the tab before step 4, start again at step 1. A certificate that you had already made with it is then useless: open that one on Apple's website and press Revoke, which cancels it.</p>
   <p>Use your own computer, not a shared one. This page never needs your Apple password or the key file from Apple whose name starts with AuthKey.</p>
 </div>
 <p id="problem" class="msg bad" role="status"></p>
 
 <fieldset id="step1">
   <h2>1. Make the request</h2>
-  <p>This makes your key, and saves a small file that asks Apple for a certificate. The file isn't secret.</p>
+  <p>This makes your key, and saves a small file that asks Apple for a certificate. That file isn't secret, and neither are the two that Apple gives you.</p>
   <button id="make">Make my request</button>
   <p id="msg1" class="msg" role="status"></p>
 </fieldset>
 
 <fieldset id="step2" disabled>
   <h2>2. Get the certificate from Apple</h2>
+  <p>If a name on Apple's website differs from the one here, take the nearest: this page checks each file, and tells you if it's the wrong one.</p>
   <ol>
     <li>In another tab, on developer.apple.com, open Account, then Certificates.</li>
     <li>Press the plus. Choose <b>Apple Distribution</b>, then Continue.</li>
-    <li>Choose the file from step 1, <b id="csrName">distribution-….csr</b>, then Continue.</li>
-    <li>Press Download. Then come back to this tab.</li>
+    <li>Choose the file from step 1, <b id="csrName">distribution-….csr</b>, then Continue. It's fine if Apple says that this file comes from a Mac.</li>
+    <li>Press Download. Don't open the file. Come back to this tab.</li>
   </ol>
   <p><label for="cer">Choose the certificate you downloaded. Its name ends in .cer.</label></p>
   <input id="cer" type="file" accept=".cer" autocomplete="off">
@@ -71,11 +74,11 @@
 <fieldset id="step3" disabled>
   <h2>3. Get the profile from Apple</h2>
   <ol>
-    <li>On the same Apple page, open Profiles and press the plus.</li>
+    <li>On Apple's website, beside Certificates, open Profiles and press the plus.</li>
     <li>Under Distribution, choose <b>App Store Connect</b>, then Continue.</li>
     <li>Choose your game's identifier, then Continue.</li>
-    <li>Choose the certificate you just made, then Continue.</li>
-    <li>Give it a name, such as Riddle App Store. Press Generate, then Download. Then come back to this tab.</li>
+    <li>Choose the certificate you just made, the one that ends last, then Continue.</li>
+    <li>Give it a name, such as Riddle App Store. Press Generate, then Download. Don't open the file. Come back to this tab.</li>
   </ol>
   <p><label for="profile">Choose the profile you downloaded. Its name ends in .mobileprovision.</label></p>
   <input id="profile" type="file" accept=".mobileprovision" autocomplete="off">
@@ -84,17 +87,22 @@
 
 <fieldset id="step4" disabled>
   <h2>4. Save your own copy</h2>
-  <p class="box"><b>This file is secret.</b> Whoever has it can sign apps in your name. Never send it to anyone, and never paste it into a chat.</p>
+  <p class="box"><b>The file that this button saves is secret.</b> Whoever has it can sign apps in your name. What is in it goes only into your password manager and, in step 5, into GitHub. Never send it to anyone or paste it into a chat.</p>
   <button id="save">Save my secret copy</button>
   <p id="msg4" class="msg" role="status"></p>
-  <p>Put all of its text into your password manager, as a secure note. Then delete the file from your Downloads folder, and empty the bin. If you have no password manager, keep the file until step 5 is done, and then delete it.</p>
+  <p><label><input id="seen" type="checkbox" autocomplete="off"> I opened the file, and it has text in it.</label></p>
+  <p>Put all of its text into your password manager, as a secure note. Then delete the file from your Downloads folder, and empty the bin.</p>
+  <p>No password manager? Keep the file until step 5 is done, then delete it in the same way. That is safe: GitHub keeps its own hidden copy, and you can always do this page again.</p>
+  <p>You can stop here and close the tab. To go on later, don't make a new request: copy the names and values for step 5 out of your secret copy.</p>
 </fieldset>
 
 <fieldset id="step5" disabled>
   <h2>5. Paste the values into GitHub</h2>
-  <p>First set up the protected place, <code>testflight</code>, by step 9 of your guide. For each value below: copy its name, paste it into GitHub's Name box, then do the same with the value.</p>
+  <p><b>First do parts 1 and 2 of step 9 in your launch guide</b>, even if <code>testflight</code> is already in GitHub's list. They protect the place where the secrets go.</p>
+  <p>Then, for each one below: copy its name and paste it into GitHub's Name box, copy its value and paste it into the bigger box under it, and press GitHub's Add button. A tick here means only that you copied it: GitHub's list shows what is saved.</p>
+  <p>If your computer keeps a clipboard history, clear it at the end. On Windows, press the Windows key and V, then Clear all.</p>
   <h3>Three secrets</h3>
-  <p>On GitHub: Settings, Environments, <code>testflight</code>, Add environment secret.</p>
+  <p>On your game's page on GitHub: Settings, Environments, <code>testflight</code>, Add environment secret. Don't use New repository secret: that place isn't protected.</p>
   <div class="row"><code>APPLE_DISTRIBUTION_CERTIFICATE</code>
     <div><button data-name="APPLE_DISTRIBUTION_CERTIFICATE">Copy the name</button> <button data-value="APPLE_DISTRIBUTION_CERTIFICATE">Copy the value</button></div></div>
   <div class="row"><code>APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD</code>
@@ -102,14 +110,14 @@
   <div class="row"><code>APPSTORE_PROVISIONING_PROFILE</code>
     <div><button data-name="APPSTORE_PROVISIONING_PROFILE">Copy the name</button> <button data-value="APPSTORE_PROVISIONING_PROFILE">Copy the value</button></div></div>
   <h3>Two variables, not secret</h3>
-  <p>On GitHub: Settings, Secrets and variables, Actions, the Variables tab, New repository variable.</p>
+  <p>On your game's page on GitHub: Settings, Secrets and variables, Actions, the Variables tab, New repository variable.</p>
   <div class="row"><code>APPLE_TEAM_ID</code>
     <div><button data-name="APPLE_TEAM_ID">Copy the name</button> <button data-value="APPLE_TEAM_ID">Copy the value</button></div></div>
   <div class="row"><code>APP_BUNDLE_ID</code>
     <div><button data-name="APP_BUNDLE_ID">Copy the name</button> <button data-value="APP_BUNDLE_ID">Copy the value</button></div></div>
   <div id="copied"><p id="msg5" class="msg" role="status"></p>
-    <textarea id="manual" rows="4" readonly hidden aria-label="The text to copy"></textarea></div>
-  <p>When all five are in GitHub, close this tab. The certificate lasts a year. After that, do this page again.</p>
+    <pre id="manual" hidden></pre></div>
+  <p>When GitHub lists all five, close this tab and go on with step 9 of your guide: three more secrets, from step 6, are still to add. The certificate lasts a year. Then do this page again.</p>
 </fieldset>
 
 <noscript><p class="msg bad">This page can't work here, because scripts are switched off. Open the file in Chrome, Edge or Firefox.</p></noscript>
@@ -117,6 +125,7 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const OTHER_BROWSER = 'Find this file in your Downloads folder, right-click it, choose Open With, and pick Chrome, Edge or Firefox.';
 
 // Everything secret is in these variables, and so only in this tab.
 let keys = null;       // the private and the public key
@@ -124,7 +133,7 @@ let password = '';     // protects the certificate file that holds the key
 let request = '';      // the text of the request to Apple
 let requestName = '';
 let values = null;     // the five values for GitHub, by name
-let saved = false;     // the owner's copy was saved
+let runs = 0;          // counts the checks of files, so that a slow older one can't overtake a newer
 
 function say(step, text, bad) {
   $('msg' + step).textContent = text;
@@ -180,20 +189,18 @@ $('make').onclick = async () => {
     $('make').textContent = 'Save the same request again';
     $('csrName').textContent = requestName;
     $('step2').disabled = false;
-    say(1, 'Saved as ' + requestName + '. Look in your Downloads folder.\nYour key is now in this tab: keep the tab open.');
+    say(1, 'Look in your Downloads folder for ' + requestName + '. If it isn\'t there, press the button again.\nYour key is now in this tab: keep the tab open.');
   } catch (error) {
-    say(1, 'This browser could not make the key. Open this file in Chrome, Edge or Firefox.\n(' + error + ')', true);
+    say(1, 'This browser could not make the key. ' + OTHER_BROWSER + '\n(' + error + ')', true);
   }
   $('make').disabled = false;
 };
 
-// Reads a chosen file. A key file is turned away before anything else is done with it.
+// Reads a chosen file. Apple's files are a few thousand bytes.
 async function readFile(file) {
-  const text = toBinary(await file.arrayBuffer());
-  if (/\.p8$/i.test(file.name) || text.includes('PRIVATE KEY-----')) {
-    throw 'That is a key file. This page never needs it, and has not kept it.';
-  }
-  return text;
+  if (/\.p8$/i.test(file.name)) throw 'That is a key file. This page never needs it.';
+  if (file.size > 1000000) throw 'This file is too big to be the right one.';
+  return toBinary(await file.arrayBuffer());
 }
 
 // Step 2. Returns the certificate, or throws a sentence that says what is wrong.
@@ -209,8 +216,8 @@ function checkCertificate(der) {
     throw 'This is another kind of certificate: ' + name + '.\nOn Apple\'s page, choose Apple Distribution.';
   }
   if (cert.publicKey.n.compareTo(keys.publicKey.n) !== 0) {
-    throw 'Apple made this certificate from another request, not from ' + requestName + '.\n'
-      + 'Choose the certificate that you made from that file. If you uploaded an older request, make a new certificate with this one.';
+    throw 'This certificate doesn\'t fit the key in this tab. Choose the newest .cer file in your Downloads folder: its name may end in (1).\n'
+      + 'If that one doesn\'t fit either, make a new certificate on Apple\'s website with the file ' + requestName + '.';
   }
   if (cert.validity.notAfter < Date.now() + 24 * 3600 * 1000) {
     throw 'This certificate ends on ' + day(cert.validity.notAfter) + '. Make a new one on Apple\'s page.';
@@ -225,8 +232,11 @@ function checkCertificate(der) {
 // Step 3. A profile is a signed list in Apple's plist format. Returns the team and the app it is for.
 function checkProfile(text, certDer) {
   const start = text.indexOf('<?xml'), end = text.indexOf('</plist>');
-  if (start < 0 || end < 0) {
-    throw 'This is not a profile from Apple. Choose the file whose name ends in .mobileprovision.';
+  try {
+    forge.asn1.fromDer(text); // fails if the file is cut short, or isn't a signed one
+    if (start < 0 || end < 0) throw 'no list';
+  } catch (error) {
+    throw 'This is not a whole profile from Apple. Choose the file whose name ends in .mobileprovision, or download it again.';
   }
   const plist = new DOMParser().parseFromString(text.slice(start, end + 8), 'text/xml');
   const get = (dict, key) => {
@@ -245,7 +255,7 @@ function checkProfile(text, certDer) {
   }
   const ends = new Date(get(top, 'ExpirationDate').textContent);
   if (!(ends > Date.now() + 24 * 3600 * 1000)) {
-    throw 'This profile has ended. Make a new one on Apple\'s page.';
+    throw 'This profile has ended, or ends within a day. Make a new one on Apple\'s page.';
   }
   const team = get(top, 'TeamIdentifier').children[0].textContent;
   const app = get(rights, 'application-identifier').textContent;
@@ -257,26 +267,29 @@ function checkProfile(text, certDer) {
 
 // Runs when either file is chosen, and checks both again.
 async function checkFiles() {
+  const run = ++runs;
   values = null;
-  saved = false;
+  $('seen').checked = false;
   for (const step of [3, 4, 5]) $('step' + step).disabled = true;
   for (const step of [2, 3, 4, 5]) say(step, '');
   for (const button of document.querySelectorAll('#step5 button')) button.className = '';
   $('manual').hidden = true;
-  $('manual').value = '';
+  $('manual').textContent = '';
   let step = 2;
   try {
     const cerFile = $('cer').files[0], profileFile = $('profile').files[0];
     if (!cerFile) return;
     const certDer = await readFile(cerFile);
+    if (run !== runs) return;
     const cert = checkCertificate(certDer);
     say(2, 'This is the right certificate: ' + nameOf(cert) + '.\nIt ends on ' + day(cert.validity.notAfter) + '.');
     step = 3;
     $('step3').disabled = false;
     if (!profileFile) return;
     const profile = await readFile(profileFile);
+    if (run !== runs) return;
     const { team, app } = checkProfile(profile, certDer);
-    // The older 3DES protection, as in make-signing-files.sh, because a Mac may not read the newer one.
+    // The key gets the older 3DES protection, as in make-signing-files.sh, because a Mac may not read the newer one.
     const packed = forge.pkcs12.toPkcs12Asn1(keys.privateKey, [cert], password, { algorithm: '3des', friendlyName: 'App Store distribution' });
     values = {
       APPLE_DISTRIBUTION_CERTIFICATE: btoa(forge.asn1.toDer(packed).getBytes()),
@@ -285,9 +298,10 @@ async function checkFiles() {
       APPLE_TEAM_ID: team,
       APP_BUNDLE_ID: app,
     };
-    say(3, 'All the files belong together.\nApp: ' + app + '\nTeam: ' + team + '\nIf the app is not the one you mean, make the profile again.');
+    say(3, 'All the files belong together. Is this your game\'s identifier?\n' + app + '\nIf not, make the profile again with the right one.');
     $('step4').disabled = $('step5').disabled = false;
   } catch (error) {
+    if (run !== runs) return;
     say(step, typeof error === 'string' ? error : 'This file could not be read. Download it again from Apple.\n(' + error + ')', true);
   }
 }
@@ -303,8 +317,7 @@ $('save').onclick = () => {
     + Object.entries(rest).map(([name, value]) => name + '\n' + value + '\n\n').join('')
     + 'If your password manager says the note is too long, leave out everything below: it is not secret, and Apple gives it again.\n\n'
     + 'APPSTORE_PROVISIONING_PROFILE\n' + profile + '\n');
-  saved = true;
-  say(4, 'Saved as SECRET-signing-copy.txt. Check that it is in your Downloads folder before you close this tab.');
+  say(4, 'Look in your Downloads folder for the newest file whose name starts with SECRET-signing-copy, and open it. Then tick the box below. If it isn\'t there, press the button again.');
 };
 
 // Step 5. Each button copies a name or a value, and the answer appears below it.
@@ -314,31 +327,32 @@ for (const button of document.querySelectorAll('#step5 button')) {
     const text = name || values[value];
     const what = name ? 'the name ' + name : 'the value of ' + value;
     $('manual').hidden = true;
+    $('manual').textContent = '';
     button.closest('.row').append($('copied'));
     try {
       await navigator.clipboard.writeText(text);
       say(5, 'Copied ' + what + '. Paste it into GitHub now.');
+      button.className = 'used';
     } catch (error) {
-      $('manual').value = text;
+      $('manual').textContent = text;
       $('manual').hidden = false;
-      $('manual').select();
+      getSelection().selectAllChildren($('manual'));
       say(5, 'This browser did not copy ' + what + '. It is in the box below: copy it from there.', true);
     }
-    button.className = 'used';
   };
 }
 
-// Asks before the tab closes while the key is nowhere else.
+// The browser asks before the tab closes, until the owner has seen the copy.
 window.addEventListener('beforeunload', event => {
-  if (keys && !saved) {
+  if (keys && !$('seen').checked) {
     event.preventDefault();
     event.returnValue = true; // for older browsers
   }
 });
 
 // Safari and some others may offer no key generator to a file opened from disk.
-if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
-  $('problem').textContent = 'This browser can\'t make the key in a file opened from your computer. Open this file in Chrome, Edge or Firefox.';
+if (!window.crypto || !crypto.subtle) {
+  $('problem').textContent = 'This browser can\'t make the key in a file opened from your computer. ' + OTHER_BROWSER;
   $('step1').disabled = true;
 }
 </script>
