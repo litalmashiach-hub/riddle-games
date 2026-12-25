@@ -142,4 +142,12 @@ describe('the privacy policy text', () => {
     expect(phrases).toContain('The game never connects to the internet.');
     expect(phrases).toContain('your sound, music and graphics choices stay.');
   });
+
+  it("gives that search the same words whatever the publisher's name holds: a full stop, an apostrophe, the game's name", () => {
+    // The app build looks for each of them in its files and stops when one is missing. The name itself is written
+    // there apart from the sentence around it, so no piece of it may be left in the words to look for.
+    for (const publisher of ['Ada M. Lovelace', "Ada O'Lovelace", 'Riddlebrook Entertainment International Company', 'Lovelace & Sons, Inc.']) {
+      expect(policyPhrases({ ...READY, publisherName: publisher }), publisher).toEqual(policyPhrases(READY));
+    }
+  });
 });

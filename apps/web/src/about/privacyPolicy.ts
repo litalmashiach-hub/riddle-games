@@ -118,17 +118,19 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
 
 /**
  * Runs of words from every sentence of the policy, for the search of the built files (releaseChecks.ts and
- * e2e/tests/about.spec.ts): the website build must hold none of them. Each sentence is cut at the game's name
- * and at quote marks, which a bundler may write differently, and pieces too short to be the policy's alone
- * are left out. A new sentence in the policy is covered from the moment it is written above.
+ * e2e/tests/about.spec.ts): the website build must hold none of them. The values from appInfo.ts are cut out
+ * first, whole, since a publisher's name may hold a full stop, an apostrophe or the game's name. The rest is cut
+ * into sentences and at quote marks, which a bundler may write differently, and pieces too short to be the
+ * policy's alone are left out. A new sentence in the policy is covered from the moment it is written above.
  */
 export function policyPhrases(info: AppInfo = APP_INFO): string[] {
   const p = privacyPolicy(info);
   const texts = [p.intro, p.short, ...p.sections.flatMap((s) => s.blocks.flatMap((b) => (typeof b === 'string' ? [b] : b.points)))];
-  const cuts = [info.name, info.publisherName, info.contactEmail, info.policyEffectiveDate].filter((c): c is string => !!c);
-  const pieces = texts
-    .flatMap((t) => t.split(/(?<=[.;:])\s+/))
-    .flatMap((sentence) => cuts.reduce((parts, cut) => parts.flatMap((part) => part.split(cut)), sentence.split(/['"`]/)))
+  const cuts = [info.name, info.publisherName, info.contactEmail, info.policyEffectiveDate].filter((c): c is string => !!c).sort((a, b) => b.length - a.length);
+  const pieces = cuts
+    .reduce((parts, cut) => parts.flatMap((part) => part.split(cut)), texts)
+    .flatMap((part) => part.split(/(?<=[.;:])\s+/))
+    .flatMap((sentence) => sentence.split(/['"`]/))
     .map((piece) => piece.trim())
     .filter((piece) => piece.length >= 24);
   return [...new Set(pieces)];
