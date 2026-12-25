@@ -1,0 +1,143 @@
+name: QA iPad about page and cold starts (test only, 44f1k)
+
+# TEST ONLY, never for merging. The app that run 51684847584 built from the launch version 3df35a8, on a simulated iPad Pro
+# 13-inch: the About page by touch, then cold starts looked at by two cameras. One Mac at a time; a job that GitHub drops
+# for want of a Mac is asked for again, twice at most. Results go to the branch <this branch>-out. No secrets.
+
+on:
+  push:
+    branches: ['test/ipad-about-3df35a8-44f1k']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  about-1:
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-about", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "none", "flags": "fps=6 extras extras-steps=stars-over-restart+launch+level-map+about cold-starts=24"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51684847584
+          github-token: ${{ github.token }}
+      - name: Play in the simulator
+        timeout-minutes: 140
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-about
+          xcrun simctl list runtimes > out/ipad-pro-13-about/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-about/ || true
+          e2e/app/ipad-job.sh publish
+  about-2:
+    needs: [about-1]
+    if: ${{ always() && needs.about-1.result != 'success' && needs.about-1.result != 'skipped' && needs.about-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-about", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "none", "flags": "fps=6 extras extras-steps=stars-over-restart+launch+level-map+about cold-starts=24"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51684847584
+          github-token: ${{ github.token }}
+      - name: Play in the simulator
+        timeout-minutes: 140
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-about
+          xcrun simctl list runtimes > out/ipad-pro-13-about/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-about/ || true
+          e2e/app/ipad-job.sh publish
+  about-3:
+    needs: [about-2]
+    if: ${{ always() && needs.about-2.result != 'success' && needs.about-2.result != 'skipped' && needs.about-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      PLAN: '{"label": "ipad-pro-13-about", "sim": "iPad Pro 13-inch (M5)", "orient": "LANDSCAPE", "levels": "none", "flags": "fps=6 extras extras-steps=stars-over-restart+launch+level-map+about cold-starts=24"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 26.6
+        run: xcodebuild -version | tee xcode.txt; grep -qx "Xcode 26.6" xcode.txt; sw_vers
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51684847584
+          github-token: ${{ github.token }}
+      - name: Play in the simulator
+        timeout-minutes: 140
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: e2e/app/ipad-job.sh summary || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-pro-13-about
+          xcrun simctl list runtimes > out/ipad-pro-13-about/runtimes.txt
+          cp xcode.txt out/ipad-pro-13-about/ || true
+          e2e/app/ipad-job.sh publish

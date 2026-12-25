@@ -20,12 +20,15 @@ interface Ctx {
   log(s: string): void;
   bundleId: string;
   waitMap(timeout?: number): Promise<void>;
+  /** TEST ONLY (44f1k): only these steps; all of them if left out. */
+  only?: string[];
 }
 
 export async function extras(c: Ctx) {
   const found: Record<string, unknown> = {};
   const save = () => writeFileSync(join(c.out, 'extras.json'), JSON.stringify(found, null, 1));
   const step = async (name: string, fn: () => Promise<unknown>) => {
+    if (c.only && !c.only.includes(name)) return;
     c.log(`extras: ${name}`);
     try {
       found[name] = await fn();

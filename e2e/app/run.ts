@@ -24,6 +24,7 @@ import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
 import { quickPlay } from './quick-play';
 import { whyNothing } from './why-nothing';
 import { cardTaps } from './card-open';
+import { coldStarts } from './cold-starts';
 import { levelRules } from '../loss-paths';
 
 void READ_SCENE;
@@ -754,10 +755,14 @@ async function main() {
   }
   if (args.extras) {
     try {
-      await extras({ page, backend, run, device, out, shot, log, bundleId, waitMap });
+      await extras({ page, backend, run, device, out, shot, log, bundleId, waitMap, only: args['extras-steps'] ? String(args['extras-steps']).split('+') : undefined });
     } catch (e) {
       log(`extras stopped: ${e}`);
     }
+  }
+  if (Number(args['cold-starts']) > 0) {
+    // TEST ONLY (44f1k): the app started anew again and again, looked at by two cameras (cold-starts.ts).
+    await coldStarts({ page, backend, out, udid: args.udid, bundleId, log, shot, waitMap }, Number(args['cold-starts']), 75).catch((e) => log(`cold starts stopped: ${e}`));
   }
   if (backend instanceof AppiumBackend) {
     const t = backend.execTimes.sort((a, b) => a - b);
