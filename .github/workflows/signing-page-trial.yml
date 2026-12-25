@@ -1,0 +1,98 @@
+name: Signing page trial
+
+# Tries apps/mobile/signing-page/make-signing-files.html in the browsers of GitHub's machines, and imports what it
+# makes on a Mac. Everything in it is made up. It has no secrets, can only read, and starts only by a push to this
+# one branch, which is never merged.
+on:
+  push:
+    branches: [claude/signing-page-trial]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PAGE_COMMIT: 242042a0d31b43987c8dac3d2471d5ac27a9f0cc
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, MicrosoftEdge, firefox]
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: npm install --prefix apps/mobile/signing-page/trial --no-save --ignore-scripts selenium-webdriver@4.55.0
+      - run: node apps/mobile/signing-page/trial/walk.mjs "${{ matrix.browser }}" "$RUNNER_TEMP/out" "$PAGE_COMMIT"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: made-up-windows-${{ matrix.browser }}
+          path: |
+            ${{ runner.temp }}/out/*.png
+            ${{ runner.temp }}/out/result.txt
+            ${{ runner.temp }}/out/made-up
+          retention-days: 3
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [safari, chrome]
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: npm install --prefix apps/mobile/signing-page/trial --no-save --ignore-scripts selenium-webdriver@4.55.0
+      - run: sudo safaridriver --enable
+      - run: |
+          export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+          "$OPENSSL" version
+          node apps/mobile/signing-page/trial/walk.mjs "${{ matrix.browser }}" "$RUNNER_TEMP/out" "$PAGE_COMMIT"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: made-up-mac-${{ matrix.browser }}
+          path: |
+            ${{ runner.temp }}/out/*.png
+            ${{ runner.temp }}/out/result.txt
+            ${{ runner.temp }}/out/made-up
+          retention-days: 3
+
+  import:
+    needs: [windows, mac]
+    if: always()
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Fetch the made-up files of the walks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/walks"
+          mkdir "$RUNNER_TEMP/all"
+          for d in "$RUNNER_TEMP"/walks/*/; do
+            n="$(basename "$d")"
+            for f in "$d"made-up/*; do
+              case "$f" in
+                *-issuer.pem) cp "$f" "$RUNNER_TEMP/all/$n-issuer.pem" ;;
+                *.txt) cp "$f" "$RUNNER_TEMP/all/$n.txt" ;;
+              esac
+            done
+          done
+          ls "$RUNNER_TEMP/all"
+      - run: apps/mobile/signing-page/trial/import.sh "$RUNNER_TEMP/all"
+      - if: always()
+        run: node apps/mobile/signing-page/trial/real-apple-certificates.mjs
