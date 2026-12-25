@@ -1,0 +1,77 @@
+name: QA iOS 27 app, the star on the map (test only, MGFHu)
+
+# TEST ONLY, never for merging. The app that run 51687660656 built from 3df35a8 with Xcode 26.6, looked at on
+# the level map after a win, by real touches on two simulated iPhones with iOS 27, one after the other on one
+# Mac. Results go to the branch <this branch>-out. No secrets, no signing.
+
+on:
+  push:
+    branches: ['test/ios27-app-star-3df35a8-MGFHu']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+
+jobs:
+  star:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version | tee xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51687660656
+          github-token: ${{ github.token }}
+      - name: Play ios27-star-small
+        timeout-minutes: 50
+        env:
+          PLAN: '{"label": "ios27-star-small", "sim": "iPhone SE (3rd generation)", "levels": "1-1", "flags": "fps=6 card-play hint-look=false star-look extras skip-extras=stars-over-restart+launch+level-map+about+background-mid-level+scene-error-card+upright", "orient": "-"}'
+        run: |
+          xcrun simctl shutdown all || true
+          STATUS=0; e2e/app/ipad-job.sh || STATUS=$?
+          e2e/app/ipad-job.sh summary || true
+          mkdir -p out/ios27-star-small
+          cp xcode.txt build-info.txt out/ios27-star-small/ || true
+          e2e/app/ipad-job.sh publish || true
+          exit $STATUS
+      - name: Play ios27-star-large
+        if: always()
+        timeout-minutes: 50
+        env:
+          PLAN: '{"label": "ios27-star-large", "sim": "iPhone 18 Pro Max|iPhone 17 Pro Max", "levels": "1-1", "flags": "fps=6 card-play hint-look=false star-look extras skip-extras=stars-over-restart+launch+level-map+about+background-mid-level+scene-error-card+upright", "orient": "-"}'
+        run: |
+          xcrun simctl shutdown all || true
+          STATUS=0; e2e/app/ipad-job.sh || STATUS=$?
+          e2e/app/ipad-job.sh summary || true
+          mkdir -p out/ios27-star-large
+          cp xcode.txt build-info.txt out/ios27-star-large/ || true
+          e2e/app/ipad-job.sh publish || true
+          exit $STATUS

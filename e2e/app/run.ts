@@ -19,6 +19,7 @@ import { FakePage, sleep, type Backend } from './fake-page';
 import { extras } from './extras';
 import { ipadExtras } from './ipad-extras';
 import { backgroundPlay } from './background-play';
+import { starLook } from './star-look';
 import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
@@ -718,6 +719,9 @@ async function main() {
     await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
   }
 
+  if (args['star-look']) {
+    await starLook({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, () => run.relaunch(), () => waitMap());
+  }
   if (args['background-play']) {
     // TEST ONLY (task MGFHu): sent to the background in the middle of a puzzle and brought back, such as 1:6+12:60+25:180:mid.
     await backgroundPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, String(args['background-play']).split('+'));

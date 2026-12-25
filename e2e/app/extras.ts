@@ -188,6 +188,7 @@ export async function extras(c: Ctx) {
 
   await step('settings-kept', async () => {
     // TEST ONLY (task MGFHu): each switch of Settings by one touch, the app closed and opened, the choice still there, and back by touch.
+    await sleep(2500);
     await toMap();
     const open = async () => {
       await c.page.getByRole('button', { name: 'About and settings' }).tap();
