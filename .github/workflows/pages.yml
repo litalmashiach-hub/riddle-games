@@ -25,7 +25,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # PUBLISH=1: the build refuses while the public privacy or support page would show a placeholder
+      # (apps/web/releaseChecks.ts), so nothing is published until the contact email, publisher and date are set.
       - run: pnpm build
+        env:
+          PUBLISH: '1'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
