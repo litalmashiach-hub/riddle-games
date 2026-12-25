@@ -237,7 +237,7 @@ export async function extras(c: Ctx) {
     const { width, height } = c.backend.size();
     if (!b || b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) {
       // Brought into view by a finger's swipes along the map, as a player would.
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 60; i++) {
         const now = await card.boundingBox();
         if (now && now.x >= 0 && now.y >= 0 && now.x + now.width <= width && now.y + now.height <= height) break;
         const left = now ? now.x < 0 : false;

@@ -18,6 +18,7 @@ import { AppiumBackend, ChromiumBackend, serve } from './backends';
 import { FakePage, sleep, type Backend } from './fake-page';
 import { extras } from './extras';
 import { ipadExtras } from './ipad-extras';
+import { backgroundPlay } from './background-play';
 import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
@@ -717,6 +718,10 @@ async function main() {
     await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
   }
 
+  if (args['background-play']) {
+    // TEST ONLY (task MGFHu): sent to the background in the middle of a puzzle and brought back, such as 1:6+12:60+25:180:mid.
+    await backgroundPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, String(args['background-play']).split('+'));
+  }
   if (args['ipad-extras']) {
     // TEST ONLY: the iPad play's own looks (the ending and Endless Jugs, a loss, the HD switch, the largest text, a newcomer's level 1).
     const lookX = async (name: string) => {

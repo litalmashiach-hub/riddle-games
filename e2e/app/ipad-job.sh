@@ -15,7 +15,7 @@ ORIENT="$(plan orient)"; [ "$ORIENT" = "-" ] || [ "$ORIENT" = "PORTRAIT" ] || OR
 if echo "$PLAN" | grep -q '"orient": *"-"\|"orient":"-"'; then ORIENT="-"; fi
 echo "job $LABEL: $SIM (else $FALLBACK), levels $LEVELS, flags $FLAGS"
 if [ "${1:-}" = "summary" ]; then
-  grep -hE "REOPEN|card:|replay after|loss round|won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped|ipad-extras|tap trial|tapChain" "out/$LABEL/run-log.txt" | cut -c1-700
+  grep -hE "BACKGROUND|REOPEN|card:|replay after|loss round|won by|not won|ERROR|fault|hint look failed|crowding|done:|calibration|run stopped|ipad-extras|tap trial|tapChain" "out/$LABEL/run-log.txt" | cut -c1-700
   exit 0
 fi
 if [ "${1:-}" = "publish" ]; then
