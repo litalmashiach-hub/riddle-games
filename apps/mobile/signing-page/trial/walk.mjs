@@ -1,8 +1,7 @@
 // Walks through make-signing-files.html in a real installed browser, as the owner would, with MADE-UP Apple files.
 //   node walk.mjs <chrome|MicrosoftEdge|firefox|safari> <out folder> <page commit>
 import { Builder, By, until } from 'selenium-webdriver';
-import firefox from 'selenium-webdriver/firefox.js';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -54,9 +53,7 @@ const step = async (title, work) => {
   }
 };
 
-// WebDriver switches Firefox's question before closing off; this puts back what every other Firefox has.
-const driver = await new Builder().forBrowser(name)
-  .setFirefoxOptions(new firefox.Options().setPreference('dom.disable_beforeunload', false)).build();
+const driver = await new Builder().forBrowser(name).build();
 // The buttons that Windows shows a screen reader right now, among those a closing question has.
 const question = () => (win ? ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $is=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
@@ -83,15 +80,16 @@ copyFileSync(original, file);
 await step('GitHub\'s page at the named commit has a download button that saves the file', async () => {
   const before = readdirSync(downloads);
   await driver.get(`https://github.com/litalmashiach-hub/riddle-games/blob/${commit}/apps/mobile/signing-page/make-signing-files.html`);
-  const button = await driver.wait(until.elementLocated(By.css('[data-testid="download-raw-button"]')), 30000);
-  await sleep(2000);
-  desktop('github');
-  await button.click();
+  const button = () => driver.wait(until.elementLocated(By.css('[data-testid="download-raw-button"]')), 30000);
+  await button();
+  await sleep(4000);
+  const words = await (await button()).getAttribute('aria-label');
+  await (await button()).click();
   const got = await arrived(/^make-signing-files.*\.html$/, before);
   const clean = buffer => buffer.toString('utf8').replace(/\r\n/g, '\n');
   if (clean(readFileSync(join(downloads, got))) !== clean(readFileSync(original))) throw new Error('the downloaded file differs');
   file = join(downloads, got);
-  return got + ', the same as in the repository';
+  return `"${words}" saved ${got}, the same as in the repository`;
 });
 
 if (win) await step('this browser is cut off from the network by the firewall', async () => {
@@ -109,6 +107,9 @@ if (win) await step('this browser is cut off from the network by the firewall', 
 
 const ready = await step('the page opens from disk', async () => {
   await driver.get(pathToFileURL(file).href);
+  await sleep(1000);
+  const where = await driver.getCurrentUrl();
+  if (!where.startsWith('file:')) throw new Error('the browser shows ' + where + ' instead');
   const state = await driver.executeScript('return {url: location.protocol, secure: isSecureContext, subtle: !!(window.crypto && crypto.subtle), clipboard: !!navigator.clipboard, problem: document.getElementById("problem").textContent, step1: !document.getElementById("step1").disabled}');
   desktop('start');
   if (!state.step1) throw new Error('step 1 is closed: ' + JSON.stringify(state));
@@ -129,7 +130,8 @@ const made = ready && await step('1. Make my request', async () => {
 });
 
 if (made) {
-  await step('closing the tab now brings up the browser\'s question', async () => {
+  // A Firefox that is driven answers its own question before closing, so that one is tried by hand below.
+  if (name !== 'firefox') await step('closing the tab now brings up the browser\'s question', async () => {
     key(CLOSE);
     await sleep(2500);
     let asked;
@@ -199,6 +201,31 @@ if (made) {
   });
 }
 try { await driver.quit(); } catch { /* it may be closed already */ }
+
+// Firefox as a person starts it, with nothing driving it but keys on the keyboard.
+if (name === 'firefox') await step('Firefox, not driven: closing the tab before the copy is saved brings up the question', async () => {
+  const profile = join(out, 'profile');
+  mkdirSync(profile, { recursive: true });
+  writeFileSync(join(profile, 'user.js'), ['browser.aboutwelcome.enabled", false', 'termsofuse.bypassNotification", true', 'datareporting.policy.dataSubmissionPolicyBypassNotification", true', 'browser.shell.checkDefaultBrowser", false']
+    .map(line => `user_pref("${line});\n`).join(''));
+  const before = readdirSync(downloads);
+  const browser = spawn('C:\\Program Files\\Mozilla Firefox\\firefox.exe', ['-no-remote', '-profile', profile, pathToFileURL(file).href], { stdio: 'ignore' });
+  await sleep(12000);
+  key({ win: '{TAB}' });
+  await sleep(500);
+  key({ win: '{ENTER}' });
+  const got = await arrived(/^distribution-[0-9a-f]{4}\.csr$/, before, 15);
+  key(CLOSE);
+  await sleep(3000);
+  const asked = question();
+  key(ESCAPE);
+  await sleep(1500);
+  const alive = browser.exitCode === null;
+  // Once the box in step 4 is ticked it closes without a question, but step 4 can't be reached here without Apple's files.
+  browser.kill();
+  if (!asked) throw new Error(`${got} arrived, then no question was seen; Firefox is ${alive ? 'still open' : 'closed'}`);
+  return `${got} arrived; it offers: ${asked}; after Escape Firefox is ${alive ? 'still open' : 'closed'}`;
+});
 writeFileSync(join(out, 'result.txt'), notes.join('\n') + '\n');
 // Shown on the commit's check, so that the result can be read without the log.
 for (let i = 0; i < notes.length; i += 6) {

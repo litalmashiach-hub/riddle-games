@@ -9,11 +9,10 @@ import vm from 'node:vm';
 
 const html = readFileSync(new URL('../make-signing-files.html', import.meta.url), 'utf8');
 const library = [...html.matchAll(/<script>([^]*?)<\/script>/g)][1][1];
-const world = vm.createContext({ setTimeout, clearTimeout });
-world.window = world;
-world.self = world;
-vm.runInContext(library, world);
-const { forge } = world;
+globalThis.window = globalThis.self = globalThis;
+globalThis.addEventListener = () => {};
+vm.runInThisContext(library);
+const { forge } = globalThis;
 
 const seen = new Map();
 const profiles = [];

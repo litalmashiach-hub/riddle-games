@@ -46,7 +46,7 @@ jobs:
     needs: windows
     if: always()
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -57,6 +57,10 @@ jobs:
         if: always()
         timeout-minutes: 8
         run: OPENSSL="$(brew --prefix openssl@3)/bin/openssl" node apps/mobile/signing-page/trial/walk.mjs safari "$RUNNER_TEMP/walks/mac-safari" "$PAGE_COMMIT"
+      - name: Safari, not driven
+        if: always()
+        timeout-minutes: 12
+        run: OPENSSL="$(brew --prefix openssl@3)/bin/openssl" node apps/mobile/signing-page/trial/safari-by-hand.mjs "$RUNNER_TEMP/walks/mac-safari-by-hand"
       - name: Chrome
         if: always()
         timeout-minutes: 8
