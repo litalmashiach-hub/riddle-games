@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENDLESS_TITLE } from '../endless/card';
 import { GRAPHICS_SWITCH } from '../graphicsSwitch';
+import { APP_NAME, WEBSITE_NAME } from './appInfo';
 import { QUICK_ANSWERS } from './quickAnswers';
 import { PAGES } from './shown';
 
@@ -17,13 +18,14 @@ describe("the support page's quick answers", () => {
     }
   });
 
-  it("call the game's own buttons what the game calls them", () => {
+  it('call HD, Endless Jugs and Settings what the game calls them', () => {
     expect(words).toContain(`the ${GRAPHICS_SWITCH.shown} switch`);
     expect(words).toContain(ENDLESS_TITLE);
-    expect(words).toContain(`tap the cog on the level map, then ${PAGES[0].label}.`);
+    expect(words).toContain(`tap the cog at the top of the level map, then ${PAGES[0].label}.`);
   });
 
   it('stay true from version to version: no version, no update, no name of the game', () => {
-    expect(words).not.toMatch(/\d|version|update|fix|bug|Riddle/i);
+    expect(words).not.toMatch(/\d|\b(version|update|fix|bug)/i);
+    for (const name of [APP_NAME, WEBSITE_NAME]) expect(words).not.toContain(name);
   });
 });

@@ -52,9 +52,9 @@ them, and the offline service worker leaves them to the network: only the game's
 players ask most, in `apps/web/src/about/quickAnswers.ts`. The app's Contact page does not have them, and neither build
 of the game holds them, so changing one changes nothing in the app. Players of the app and of the website both read
 that page, and it stays up while the app gets new versions. So each answer must be true of both, and of every version
-that players may still have: name no version, fault or fix, and promise nothing. When the Hint button, Undo, the HD
-switch, the speaker button, the cog or Settings changes its name or place, or the way moves and stars are saved
-changes, check the answers too.
+that players may still have: name no version, fault or fix, and promise nothing. When a button named there
+(Hint, Undo, the rules' i, the speaker, HD, the cog, Settings, Reset progress) changes its name, look or place, or the
+way moves and stars are kept changes, in Endless Jugs too, check the answers.
 
 While the contact email, the publisher's name or the policy's date is still a placeholder, the pages say so, as the
 app's pages do ("The contact address will be here before the game is released."). Such a page must never go public, so

@@ -17,31 +17,31 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
   {
     question: "I'm stuck on a level.",
     answer:
-      "Tap the gold Hint button: it shows the best next move from where you are, as often as you like. If there's no way to win from there, it tells you to undo or restart. To win all three stars, start the level again and solve it in the fewest moves without a hint.",
+      "Tap the gold Hint button with the light bulb: it shows the best next move, as often as you like. If there's no way to win from where you are, it tells you to undo or restart. A hint costs the third star on that try, so for all three stars, start the level again and solve it in the fewest moves without a hint.",
   },
   {
     question: 'My moves are gone.',
     answer:
-      'Going back to the level map starts a level over, so finish the level first if you can. If you close the whole app or web page in the middle of a level instead, your moves are usually there when you open it again. Endless Jugs starts afresh each time.',
+      'Going back to the level map starts the level over, so try to finish it first. If you close the app or web page in the middle of a level, your moves are usually there when you open it again. Endless Jugs is different: it starts fresh each time and keeps no stars.',
   },
   {
     question: 'My stars are gone.',
     answer:
-      "Your stars are kept only on your device, in the app or browser you won them in. There's no account to bring them back, so deleting the app or clearing the browser's data removes them, and another device starts without them. If none of that happened, close the game fully and open it again before you play on, and if the stars are still missing, please write to us.",
+      "Stars are saved only on your device, in the app or browser where you won them, so another device may start without them. They go if the app is deleted, the browser's data is cleared, a private window is closed or Reset progress is used, and a browser can also clear them by itself. If yours are missing, please don't delete the app: close the game fully, open it again before you play on, and write to us if they are still missing.",
   },
   {
     question: "There's no sound.",
     answer:
-      'Turn the volume up while the game is open, and check that the speaker button at the top of the screen is on. Silent Mode on an iPhone or iPad can mute the game too. Music has its own switch and plays only while Sound is on: between levels, tap the cog on the level map, then Settings.',
+      "Turn the volume up while the game is open, and if the speaker button at the top of the screen has a cross on it, tap it. Silent Mode on an iPhone or iPad can mute the game too. Music has its own switch: when you've finished your level, tap the cog at the top of the level map, then Settings.",
   },
   {
     question: 'I tap and nothing happens.',
     answer:
-      'Let the last move finish, then tap once more, near the middle of the piece or button. If the wrong piece moved, Undo takes the move back. If one spot keeps failing, please write to us and say which level it is.',
+      "Wait for the last move to finish, then tap once more, in the middle of the piece or button. The i button at the top shows the rules again, and after a wrong move the Undo arrow takes you one move back. If it still doesn't work, please write to us and say which level it is.",
   },
   {
     question: 'The game closed by itself, or it feels slow.',
     answer:
-      'Close the game fully and open it again: an unfinished level usually comes back with its moves. If it feels slow, check that the HD switch at the top of the level is off. If it happens again, please write to us and say what was on the screen.',
+      'If it closed or got stuck, close it fully and open it again: an unfinished level usually comes back with its moves. If it feels slow, check that the HD switch at the top of the level is off. If it keeps happening, please write to us and say what was on the screen.',
   },
 ];
