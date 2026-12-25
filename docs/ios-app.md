@@ -256,8 +256,8 @@ start it again, and the stars are back.
 - Final name and bundle identifier, in `AppIdentity.xcconfig`.
 - The Privacy Policy URL and Support URL in App Store Connect: https://litalmashiach-hub.github.io/riddle-games/privacy/
   and https://litalmashiach-hub.github.io/riddle-games/support/. The website build writes both pages from the app's
-  own text, and publishes them only once the contact email, publisher and policy date are set
-  ([about-screen.md](about-screen.md#the-public-privacy-and-support-pages)).
+  own text, plus the support page's quick answers, and publishes them only once the contact email, publisher and
+  policy date are set ([about-screen.md](about-screen.md#the-public-privacy-and-support-pages)).
 - Signing with the owner's Apple developer account.
 - `Info.plist` declares that the app uses no non-exempt encryption (`ITSAppUsesNonExemptEncryption` = NO). That
   is true of the code today: the game makes no network calls and has no encryption of its own. It is the owner's

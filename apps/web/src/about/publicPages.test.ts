@@ -3,6 +3,7 @@ import { APP_INFO, type AppInfo } from './appInfo';
 import { contactWords } from './contact';
 import { policyPhrases } from './privacyPolicy';
 import { PUBLIC_PAGES, pageText, privacyPageHtml, publicPages, supportPageHtml } from './publicPages';
+import { QUICK_ANSWERS } from './quickAnswers';
 
 const READY: AppInfo = { name: 'Riddlebrook', version: '1.0', contactEmail: 'hello@riddlebrook.app', publisherName: 'A. Publisher', policyEffectiveDate: '1 December 2026', asksForRating: true };
 
@@ -31,6 +32,22 @@ describe("the website's public privacy and support pages", () => {
       } else {
         expect(text).toContain(c.pending);
         expect(supportPageHtml(info)).not.toContain('mailto:');
+      }
+    });
+
+    it(`the support page answers each quick question below the contact, and the privacy page none, ${what}`, () => {
+      const html = supportPageHtml(info);
+      const text = pageText(html);
+      const c = contactWords(info);
+      // The contact comes first: the address (or the words in its place), and who makes the game.
+      const start = text.indexOf('Quick answers');
+      expect(start).toBeGreaterThan(text.indexOf(info.contactEmail ?? c.pending));
+      expect(start).toBeGreaterThan(text.indexOf(c.madeBy));
+      expect(text.slice(start)).toContain(QUICK_ANSWERS.map((a) => `${a.question} ${a.answer}`).join(' '));
+      expect(html.match(/<h3>/g)).toHaveLength(QUICK_ANSWERS.length);
+      for (const { question, answer } of QUICK_ANSWERS) {
+        expect(pageText(privacyPageHtml(info))).not.toContain(question);
+        expect(pageText(privacyPageHtml(info))).not.toContain(answer);
       }
     });
 

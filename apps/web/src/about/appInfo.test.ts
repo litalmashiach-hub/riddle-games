@@ -34,7 +34,7 @@ describe('release placeholders', () => {
   });
 
   it('takes real names and real days as they are', () => {
-    for (const publisher of ['A. Publisher', 'Li-Tal Mashiach', 'Riddle Works Ltd', 'Ödön & Co.', 'Tod Oakes', 'Tbilisi Games', 'Examples Apart Ltd']) {
+    for (const publisher of ['A. Publisher', 'Ada Lovelace', 'Ada-Marie Lovelace', 'Riddle Works Ltd', 'Ödön & Co.', 'Tod Oakes', 'Tbilisi Games', 'Examples Apart Ltd']) {
       expect(releaseBlockers({ ...READY, publisherName: publisher }), publisher).toEqual([]);
     }
     for (const date of ['1 December 2026', '29 February 2028', '31 January 2027', '1 january 2027', 'December 1, 2026', 'February 29, 2028', '  15 March 2027  ']) {
@@ -141,5 +141,13 @@ describe('the privacy policy text', () => {
     }
     expect(phrases).toContain('The game never connects to the internet.');
     expect(phrases).toContain('your sound, music and graphics choices stay.');
+  });
+
+  it("gives that search the same words whatever the publisher's name holds: a full stop, an apostrophe, the game's name", () => {
+    // The app build looks for each of them in its files and stops when one is missing. The name itself is written
+    // there apart from the sentence around it, so no piece of it may be left in the words to look for.
+    for (const publisher of ['Ada M. Lovelace', "Ada O'Lovelace", 'Riddlebrook Entertainment International Company', 'Lovelace & Sons, Inc.']) {
+      expect(policyPhrases({ ...READY, publisherName: publisher }), publisher).toEqual(policyPhrases(READY));
+    }
   });
 });
