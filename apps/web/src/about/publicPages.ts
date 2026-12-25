@@ -37,13 +37,17 @@ export function pageText(html: string): string {
     .trim();
 }
 
-/** The game's colours: the night sky of the map, light text, amber headings. Readable at any text size, no fonts fetched. */
+/**
+ * The game's colours: the night sky of the map, light text, amber headings. Readable at any text size, no fonts
+ * fetched. The space at the sides grows with the text only up to a share of the screen, so that the largest text
+ * keeps its room.
+ */
 const STYLE = `
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: #0f2236; color: #e6f1fb; font: 1.0625rem/1.6 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-main { max-width: 42rem; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left)); }
+main { max-width: 42rem; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) max(min(1.25rem, 6vw), env(safe-area-inset-right)) 1rem max(min(1.25rem, 6vw), env(safe-area-inset-left)); }
 .name { margin: 0; color: #fcd34d; font-weight: 700; letter-spacing: 0.02em; }
 h1 { margin: 0.25rem 0 0; font-size: 1.75rem; line-height: 1.25; }
 h2 { margin: 1.75rem 0 0.25rem; font-size: 1.2rem; color: #fde68a; }
@@ -54,12 +58,12 @@ li { margin: 0.25rem 0; }
 li::marker { color: #fcd34d; }
 .date { color: #b9cde0; font-size: 0.95rem; }
 .short { padding: 0.6rem 1rem; border-radius: 1rem; background: rgba(253, 230, 138, 0.14); color: #fef3c7; font-weight: 700; }
-.contact { margin: 1.25rem 0; padding: 1.25rem 1rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.07); text-align: center; }
-.button { display: inline-block; padding: 0.7rem 1.4rem; border-radius: 1rem; background: linear-gradient(#fde68a, #fbbf24); color: #451a03; font-weight: 700; text-decoration: none; }
+.contact { margin: 1.25rem 0; padding: 1.25rem min(1rem, 5vw); border-radius: 1rem; background: rgba(255, 255, 255, 0.07); text-align: center; }
+.button { display: inline-block; padding: 0.7rem min(1.4rem, 6.5vw); border-radius: 1rem; background: linear-gradient(#fde68a, #fbbf24); color: #451a03; font-weight: 700; text-decoration: none; }
 .email { margin-top: 0.75rem; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
 .small { color: #b9cde0; font-size: 0.95rem; }
 a { color: #fcd34d; }
-footer { max-width: 42rem; margin: 0 auto; padding: 1rem max(1.25rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left)); border-top: 1px solid rgba(255, 255, 255, 0.12); }
+footer { max-width: 42rem; margin: 0 auto; padding: 1rem max(min(1.25rem, 6vw), env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(min(1.25rem, 6vw), env(safe-area-inset-left)); border-top: 1px solid rgba(255, 255, 255, 0.12); }
 `.trim();
 
 function document(title: string, description: string, body: string, footer: string): string {

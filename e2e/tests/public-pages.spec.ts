@@ -4,9 +4,10 @@ import type { AddressInfo } from 'node:net';
 import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { APP_INFO } from '../../apps/web/src/about/appInfo';
 import { contactWords } from '../../apps/web/src/about/contact';
 import { policyPhrases, privacyPolicy } from '../../apps/web/src/about/privacyPolicy';
-import { PUBLIC_PAGES } from '../../apps/web/src/about/publicPages';
+import { PUBLIC_PAGES, supportPageHtml } from '../../apps/web/src/about/publicPages';
 import { QUICK_ANSWERS } from '../../apps/web/src/about/quickAnswers';
 import { expect, test } from './fixtures';
 
@@ -83,6 +84,24 @@ test('the quick answers stand below the contact, and fit every screen, at the la
       }
       const contactBottom = await page.locator('.contact').evaluate((e) => e.getBoundingClientRect().bottom);
       expect(contactBottom, `the contact first, ${size.name}, text ${text}`).toBeLessThanOrEqual(await answers.evaluate((e) => e.getBoundingClientRect().top));
+      expect(await overflows(page), `nothing wider than the screen, ${size.name}, text ${text}`).toBe(false);
+    }
+  }
+});
+
+test('the email button and the address stay inside their box, at the largest text too', async ({ page }) => {
+  // With a made-up address, whatever the code holds today: the page is drawn by the build's own function.
+  const html = supportPageHtml({ ...APP_INFO, contactEmail: 'hello@example.com', publisherName: 'A. Publisher' });
+  for (const size of SIZES) {
+    for (const text of ['100%', '300%']) {
+      await page.setViewportSize(size);
+      await page.setContent(html);
+      await page.addStyleTag({ content: `html { font-size: ${text}; }` });
+      const [box, button, address] = await Promise.all(['.contact', '.button', '.email'].map((s) => page.locator(s).evaluate((e) => ({ left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right }))));
+      for (const inside of [button, address]) {
+        expect(inside.left, `${size.name}, text ${text}`).toBeGreaterThanOrEqual(box.left);
+        expect(inside.right, `${size.name}, text ${text}`).toBeLessThanOrEqual(box.right);
+      }
       expect(await overflows(page), `nothing wider than the screen, ${size.name}, text ${text}`).toBe(false);
     }
   }
