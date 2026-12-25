@@ -294,6 +294,34 @@ html[data-windowed] .safe-top {
     0 3px 8px rgb(0 0 0 / 0.25),
     inset 0 1px 0 rgb(255 255 255 / 0.5);
 }
+/*
+ * A pressed button sinks 3 pixels, away from a finger at its top edge, and the browser aims a tap's click at what is
+ * under the finger as it lifts: a slow tap there pressed nothing. So a pressed button also takes touches where its
+ * top stood before it sank, by an unseen pad with the same rounded corners.
+ *
+ * WebKit ends the press before it aims the click, so the pad has to last while the button comes back up: it shrinks
+ * away with the same timing. At rest it has no height, and must have none: the button is not positioned then (see
+ * `touch-44` below), so the pad's place is counted from some box around the button. The two can end a frame apart,
+ * so the pad is small, and sized in pixels: a share of that other box could cover the screen.
+ *
+ * The 1 pixel is the glass buttons' border: the pad is placed from inside it. 24 pixels reach past every rounded corner.
+ */
+.btn-3d::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 0;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  transition: top 0.08s ease, height 0.08s ease;
+}
+.btn-3d:active::after {
+  top: -4px;
+  height: 24px;
+}
 
 /* A focus that the game itself moved after a tap (see focusReturn.ts) shows no ring; after a key press it does. */
 [data-quiet-focus]:focus-visible {
@@ -439,6 +467,14 @@ html.app-shell svg {
   position: absolute;
   width: 44px;
   height: 44px;
+}
+/* The pad of a button that sinks when pressed stays where it was too (see `btn-3d`): it grows upwards by those 3 pixels. */
+.btn-3d.touch-44::before {
+  transition: height 0.08s ease, margin-top 0.08s ease;
+}
+.btn-3d.touch-44:active::before {
+  height: 47px;
+  margin-top: -3px;
 }
 
 /*
