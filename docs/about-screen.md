@@ -39,7 +39,7 @@ beside the game:
 | Page | Address | Says |
 | --- | --- | --- |
 | `privacy/index.html` | https://litalmashiach-hub.github.io/riddle-games/privacy/ | the app's Privacy page, word for word |
-| `support/index.html` | https://litalmashiach-hub.github.io/riddle-games/support/ | the app's Contact page, word for word: one email link and the address |
+| `support/index.html` | https://litalmashiach-hub.github.io/riddle-games/support/ | the app's Contact page, word for word: one email link and the address. Then the quick answers |
 
 They are drawn by `apps/web/src/about/publicPages.ts` from the same text as the app's pages: `privacyPolicy.ts` for
 the policy and `contact.ts` for the contact page, both filled from `appInfo.ts`. So the name, the contact email, the
@@ -47,6 +47,14 @@ publisher and the policy's date are set in one place, and the app and the websit
 The pages hold no script and fetch nothing from elsewhere; each links to the other. The game itself does not link to
 them, and the offline service worker leaves them to the network: only the game's own page is kept for offline play
 (`apps/web/src/pwa/sw-template.js`).
+
+**The quick answers** are on the support page alone, below the contact, which stays first: a few short answers to what
+players ask most, in `apps/web/src/about/quickAnswers.ts`. The app's Contact page does not have them, and neither build
+of the game holds them, so changing one changes nothing in the app. Players of the app and of the website both read
+that page, and it stays up while the app gets new versions. So each answer must be true of both, and of every version
+that players may still have: name no version, fault or fix, and promise nothing. When a button named there
+(Hint, Undo, the rules' i, the speaker, HD, the cog, Settings, Reset progress) changes its name, look or place, or the
+way moves and stars are kept changes, in Endless Jugs too, check the answers.
 
 While the contact email, the publisher's name or the policy's date is still a placeholder, the pages say so, as the
 app's pages do ("The contact address will be here before the game is released."). Such a page must never go public, so
@@ -121,8 +129,10 @@ loads `shown.ts` in each build's mode.
 
 The public pages: `apps/web/src/about/publicPages.test.ts` (in `pnpm test`) checks that the privacy page holds every
 sentence of the app's policy and the support page the Contact page's words and email link, as the code stands and with
-every value filled in, under either name. `e2e/tests/public-pages.spec.ts` opens both built pages at the iPhone sizes,
-and opens the game with no network after a visit to the policy, under the real offline worker: the game must come up,
+every value filled in, under either name, and that the quick answers come after the contact; `quickAnswers.test.ts`
+beside it keeps them few, short and free of versions. `e2e/tests/public-pages.spec.ts` opens both built pages at the
+iPhone sizes, the quick answers at the largest text too, and checks that no file of the game holds those answers. It
+also opens the game with no network after a visit to the policy, under the real offline worker: the game must come up,
 not the policy. `apps/web/src/pwa/sw.test.ts` runs the worker's own code on the same case.
 
 What the tests cover: the screen opens from the map and leads back; every section of that build
