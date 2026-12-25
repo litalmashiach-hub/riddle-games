@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP_ONLY_WORDS } from '../../apps/web/src/about/appInfo';
+import { APP_NAME, APP_ONLY_WORDS, APP_STORE_ID, APP_STORE_PAGE } from '../../apps/web/src/about/appInfo';
 import { policyPhrases } from '../../apps/web/src/about/privacyPolicy';
 import { LEVELS } from '../levels';
 import { expect, savedStars, seedProgress, SETTINGS_KEY, test } from './fixtures';
@@ -21,6 +21,8 @@ const WEBSITE_PAGES = ['Settings', 'Credits'] as const;
 /** True in the projects that open the app build. */
 const appBuild = () => test.info().project.name.startsWith('app-');
 const pagesHere = () => (appBuild() ? ALL_PAGES : WEBSITE_PAGES);
+/** The website's line about the app is there once the app has its number at Apple (appInfo.ts); the app never has it. */
+const storeLineHere = () => !appBuild() && APP_STORE_ID !== null;
 const nameHere = () => (appBuild() ? APP_ONLY_WORDS.name : 'Riddle Games');
 
 /** Every built file of a build, as text. */
@@ -252,7 +254,27 @@ test('the sound and graphics switches work and are remembered', async ({ page })
   expect((await settings(page)).sound).toBe(true);
 });
 
-test('the screen has no link out but the contact', async ({ page }) => {
+test('the website says that there is an app once it has its number at Apple, and the app never does', async ({ page }) => {
+  await openAbout(page);
+  const line = page.getByTestId('store-line');
+  if (!storeLineHere()) {
+    await expect(page.getByRole('switch', { name: 'Sound' })).toBeVisible();
+    await expect(line).toHaveCount(0);
+    await expect(page.locator('#root')).not.toContainText('App Store');
+    return;
+  }
+  for (const size of SIZES) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await line.scrollIntoViewIfNeeded();
+    await expect(line, size.name).toContainText(`called ${APP_NAME}. Stars don't move between the two.`);
+    const link = line.getByRole('link', { name: 'View on the App Store' });
+    await expect(link, size.name).toBeInViewport({ ratio: 1 });
+    await expect(link).toHaveAttribute('href', `${APP_STORE_PAGE}${APP_STORE_ID}`);
+    expect((await link.boundingBox())!.height, `${size.name}: a fingertip's height`).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('the screen has no link out but the contact, and on the website the App Store', async ({ page }) => {
   await openAbout(page);
   const links: string[] = [];
   for (const name of pagesHere()) {
@@ -260,8 +282,8 @@ test('the screen has no link out but the contact', async ({ page }) => {
     if (name === 'Credits') for (const b of await page.getByRole('button', { name: /License|Universal/ }).all()) await b.tap();
     links.push(...(await page.locator('#root').locator('a[href], [src], form, iframe').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? e.outerHTML.slice(0, 80)))));
   }
-  expect(links.filter((l) => !l.startsWith('mailto:'))).toEqual([]);
-  expect(links.length, 'at most the one contact link').toBeLessThanOrEqual(1);
+  expect(links.filter((l) => !l.startsWith('mailto:'))).toEqual(storeLineHere() ? [`${APP_STORE_PAGE}${APP_STORE_ID}`] : []);
+  expect(links.length, 'at most one link').toBeLessThanOrEqual(1);
   // The fixture also fails this test on any request to another host.
 });
 
@@ -293,23 +315,28 @@ test('the website build leaves the policy, the contact and the working name out;
     await expect(page.getByRole('tab', { name: /Privacy|Contact/ })).toHaveCount(0);
     for (const name of pagesHere()) {
       await page.getByRole('tab', { name }).tap();
-      await expect(page.locator('#root')).not.toContainText(/privacy|contact|Riddlebrook/i);
+      await expect(page.locator('#root')).not.toContainText(/privacy|contact/i);
+      if (name !== 'Settings' || !storeLineHere()) await expect(page.locator('#root')).not.toContainText(APP_NAME);
     }
     // No address opens them either.
     for (const hash of ['#/about/privacy', '#/about/contact', '#/privacy', '#/contact', '#/about?page=privacy']) {
       await page.goto('about:blank');
       await page.goto(hash);
       await expect(page.locator('#root')).not.toBeEmpty();
-      await expect(page.locator('#root')).not.toContainText(/privacy policy|contact address|Riddlebrook/i);
+      await expect(page.locator('#root')).not.toContainText(/privacy policy|contact address/i);
+      if (!storeLineHere()) await expect(page.locator('#root')).not.toContainText(APP_NAME);
     }
   }
   // In the built files themselves, as served.
   const web = builtText(fileURLToPath(new URL('../../apps/web/dist', import.meta.url)));
   const app = builtText(fileURLToPath(new URL('../../apps/web/dist-app', import.meta.url)));
   for (const [what, words] of Object.entries(APP_ONLY_WORDS)) {
-    expect(web.includes(words), `the website's files hold no ${what} text`).toBe(false);
+    // The website's line about the app names it, once there is one.
+    expect(web.includes(words), `the website's files hold no ${what} text`).toBe(what === 'name' && APP_STORE_ID !== null);
     expect(app.includes(words), `the app's files hold the ${what} text`).toBe(true);
   }
+  expect(web.includes(APP_STORE_PAGE), "the website's files hold the App Store address only with the app's number").toBe(APP_STORE_ID !== null);
+  expect(app.includes(APP_STORE_PAGE), "the app's files never hold it").toBe(false);
   // Every sentence of the policy, the new ones too.
   const phrases = policyPhrases();
   expect(phrases.length).toBeGreaterThan(20);

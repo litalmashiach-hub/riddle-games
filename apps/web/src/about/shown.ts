@@ -1,5 +1,5 @@
 import { APP_SHELL } from '../appShell';
-import { APP_NAME, WEBSITE_NAME } from './appInfo';
+import { APP_NAME, APP_STORE_ID, APP_STORE_PAGE, WEBSITE_NAME } from './appInfo';
 
 /**
  * WHICH BUILD SHOWS WHAT on the About and settings screen. The one place that decides it.
@@ -30,3 +30,9 @@ export type PageId = 'settings' | 'privacy' | 'contact' | 'credits';
 
 /** The game's name as this build shows it. */
 export const SHOWN_NAME: string = APP_SHELL ? APP_NAME : WEBSITE_NAME;
+
+/**
+ * The website's line about the app, at the end of Settings: the app's name and its App Store page. Null while
+ * APP_STORE_ID is empty, and always in the app, which holds neither the line nor the address.
+ */
+export const STORE_LINE: { name: string; url: string } | null = !APP_SHELL && APP_STORE_ID ? { name: APP_NAME, url: `${APP_STORE_PAGE}${APP_STORE_ID}` } : null;
