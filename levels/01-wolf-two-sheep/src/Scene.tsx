@@ -1,6 +1,6 @@
 import type { FirstPlayGuide, GuideStep, SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Sheep, Wolf, groundHeight, type Mood, useRefusal } from '@riddle/props';
+import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, useChangedAt, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
+import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Sheep, Wolf, groundHeight, type Mood, useRefusal, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
@@ -12,14 +12,17 @@ const animalPad = tapPadRaycast();
 const boatHits = tapBackdropRaycast();
 const boatPad = tapPadRaycast({ rank: 1 });
 
-/** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
-const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
-
 const CROSS_MS = 1900;
 /** Pause after docking before the passenger steps out. */
 const DOCK_MS = 250;
 const HOP_MS = 520;
 export const MOVE_MS = CROSS_MS + DOCK_MS + HOP_MS;
+/**
+ * How much sooner than DOCK_MS the passenger steps out. Their ride and hop keep to the move's own clock (`startedAt`),
+ * so they are over this long before the game takes taps again: the last of the hop is drawn in the first frame after
+ * it ends, and that frame must come before then.
+ */
+const SPARE_MS = 100;
 
 const sign = (s: Side) => (s === 'L' ? -1 : 1);
 const boatX = (s: Side) => sign(s) * 1.55;
@@ -72,7 +75,8 @@ const wolfHome = slot('wolf', 'L');
 const inBoat = seat('L', 'L');
 /** Where the guide rings, and what it says, at the opening position (see GUIDE). */
 export const GUIDE_STEPS = {
-  wolf: { at: [wolfHome[0], wolfHome[1] + 0.6, wolfHome[2]], radius: 0.72, say: 'Tap the wolf' },
+  // A VoiceOver player can't tap the wolf: they hear the moves list's button that makes this move.
+  wolf: { at: [wolfHome[0], wolfHome[1] + 0.6, wolfHome[2]], radius: 0.72, say: 'Tap the wolf', spoken: 'Take the wolf across' },
   boat: { at: [boatX('L'), 0.35, 0], radius: 1.25, say: 'Tap the boat' },
   sheepOut: { at: [inBoat[0], inBoat[1] + 0.55, inBoat[2]], radius: 0.6, say: 'Take it out' },
 } satisfies Record<string, GuideStep>;
@@ -94,7 +98,7 @@ export const GUIDE: FirstPlayGuide<State, Move> = {
   learned: (move, before) => atStart(before) && move.passenger === 'wolf',
 };
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, onPick }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt, onPick }: SceneProps<State, Move>) {
   /** The animal the player has put in the boat but not rowed yet (UI only, not a move). */
   const [loaded, setLoaded] = useState<Animal | null>(null);
   // The shell's first-play guide follows what is in the boat.
@@ -158,18 +162,24 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   }, [won]);
 
   const rowing = busy && forward && !over ? true : busy && forward;
-  const animKey = `${moveCount}|${resetCount}|${loaded}`;
 
   // ---- Boat ----
   const boat = useRef<THREE.Group>(null);
   const boatSegs: PathSegment[] = forward
     ? [{ to: [boatX(state.farmer), 0, 0], durationMs: CROSS_MS, height: 0, onStart: sfx.row }]
     : [{ to: [boatX(state.farmer), 0, 0], durationMs: 400, height: 0 }];
-  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false });
+  // Kept to the clock from the move itself, as its passenger is (see the actor): one long frame on a phone can't make
+  // the crossing outlast the move's busy time, nor leave the passenger out of step with the boat they sit in. Counted
+  // from when the session made the move (`movedAt`), not from the drawing that brings it, which can come a slow task
+  // later.
+  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`, movedAt) });
 
   const nope = useRefusal();
-  const toggle = (a: Animal) => {
+  const seatTaps = useSeatTaps<Animal>();
+  const toggle = (a: Animal, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a figure: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(a, loaded === a, tap)) return;
     // The last crossing has finished. Stop treating its riders as riding, or the new selection would
     // replay their ride and put them back in the boat (one tap looked like two animals boarding).
     dir.current.forward = false;
@@ -184,6 +194,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setLoaded(null);
     } else {
       sfx.hop();
+      seatTaps.seated(a, tap);
       setLoaded(a);
     }
   };
@@ -205,7 +216,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <RiverValley />
 
       <group ref={boat}>
-        <Clickable onClick={row} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || row()} disabled={busy || over} hoverScale={1.03}>
           <group raycast={boatHits}>
             <Boat rowing={rowing}>
               <FarmerInBoat side={state.farmer} rowing={rowing} won={won && !busy} />
@@ -217,27 +229,23 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           </mesh>
         </Clickable>
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
+          <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
             <button
               onClick={row}
               // VoiceOver reads this label in place of the text, so it never says "right arrow".
               aria-label={`${state.farmer === 'L' ? 'Row across' : 'Row back'}, ${loaded ? (loaded === 'wolf' ? 'with wolf' : 'with sheep') : 'alone'}`}
               style={{
-                fontFamily: 'Fredoka, system-ui, sans-serif',
-                fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                ...GO_BUTTON_WORDS,
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded ? 'linear-gradient(#ffe08a,#f4b03e)' : 'linear-gradient(#ffffff,#dbeafe)',
                 color: '#1f2937',
                 boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
-                whiteSpace: 'nowrap',
                 cursor: 'pointer',
               }}
             >
-              {state.farmer === 'L' ? 'Row across ➜' : '⬅ Row back'}
-              <span style={{ opacity: 0.7, fontSize: 13, marginLeft: 6 }}>{loaded ? (loaded === 'wolf' ? 'with wolf' : 'with sheep') : 'alone'}</span>
+              <span style={GO_BUTTON_MAIN}>{state.farmer === 'L' ? 'Row across ➜' : '⬅ Row back'}</span>
+              <span style={goButtonMore(0.7)}>{loaded ? (loaded === 'wolf' ? 'with wolf' : 'with sheep') : 'alone'}</span>
             </button>
           </Html>
         )}
@@ -253,7 +261,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           lastMove={lastMove}
           forward={forward}
           loaded={loaded === a}
-          animKey={animKey}
+          moveKey={`${moveCount}|${resetCount}`}
+          movedAt={movedAt}
           danger={danger}
           fail={fail}
           gagWords={gagWords}
@@ -261,7 +270,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           disabled={busy || over}
           busy={busy}
           boat={boat}
-          onClick={() => toggle(a)}
+          onClick={(tap) => toggle(a, tap)}
         />
       ))}
 
@@ -303,7 +312,10 @@ interface ActorProps {
   lastMove: Move | null;
   forward: boolean;
   loaded: boolean;
-  animKey: string;
+  /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
+  moveKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   danger: Side | null;
   fail: FailPhase | null;
   /** The gag's own words are up: the wolf's "*burp*" goes when the "Oh no!" card comes. */
@@ -312,10 +324,10 @@ interface ActorProps {
   disabled: boolean;
   busy: boolean;
   boat: RefObject<THREE.Group | null>;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
-function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
+function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, moveKey, movedAt, danger, fail, gagWords, won, disabled, busy, boat, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state[kind];
   const rode = forward && lastMove?.passenger === kind && previous != null;
@@ -326,6 +338,20 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
   const pouncing = danger && isWolf;
   // Reactions wait until the boat has landed.
   const react = !busy;
+  /**
+   * A new path at every move, Undo, Redo and Restart, and when this animal gets into the boat or out of it: not when
+   * another one does. With the whole boat's load in the key, a tap that seated the wolf sent both sheep up 0.7 in a hop
+   * on the spot for half a second, and a quick tap on a sheep then fell on the empty place where it had stood, and was
+   * lost: two taps in a row, the wolf and then a sheep, left the wolf in the boat. Level 2 keys its figures so too.
+   */
+  const animKey = `${moveKey}|${loaded}`;
+  /**
+   * The fail scene's beats, for the two animals in the scuffle alone. With every animal's path started again at each
+   * beat, the animal that had just crossed was put back in the boat (its ride, following the boat, began again) at the
+   * windup, the fight and the end, and sat there for most of the scene; and a sheep standing with the farmer, out of
+   * it, hopped 0.7 on the spot at each beat.
+   */
+  const failKey = pouncing || lonelySheep ? fail : null;
 
   const segs = useMemo<PathSegment[]>(() => {
     if (rode && previous) {
@@ -333,12 +359,18 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
       const ride = seat(state.farmer, from);
       return [
         // Sit in the boat for the whole crossing, then step out once it has docked.
-        { to: ride, follow: boat, offset: [sign(from) * 0.72, 0.05, 0], durationMs: CROSS_MS + DOCK_MS },
+        { to: ride, follow: boat, offset: [sign(from) * 0.72, 0.05, 0], durationMs: CROSS_MS + DOCK_MS - SPARE_MS },
         { to: slot(kind, side), durationMs: HOP_MS, height: 0.9, onStart: sfx.hop },
       ];
     }
     if (loaded) return [{ to: seat(state.farmer, state.farmer), durationMs: 480, height: 0.9 }];
-    const home: PathSegment = { to: slot(kind, side), durationMs: 480, height: 0.7 };
+    // One hop home, from the boat or the other bank. After an Undo or a Restart, an animal already standing there stays
+    // put, with no hop on the spot: they open taps at once, and such a hop had a sheep 0.6 up in the air, off the place
+    // a quick tap on it aimed at. As the boat sets off, and through a loss, the hop is kept as it was: taps wait then.
+    const to = slot(kind, side);
+    const cur = ref.current?.position;
+    const there = !forward && !danger && !!cur && Math.hypot(cur.x - to[0], cur.y - to[1], cur.z - to[2]) <= 0.05;
+    const home: PathSegment = there ? { to, durationMs: 1, height: 0 } : { to, durationMs: 480, height: 0.7 };
     // Fail scene: the wolf leaps at the sheep, and after the scuffle both end up beside the cloud.
     if (danger && (fail === 'fight' || fail === 'after') && (pouncing || lonelySheep)) {
       const spot = fightSpot(state, danger);
@@ -350,9 +382,19 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
     }
     return [home];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animKey, danger, fail]);
+  }, [animKey, danger, failKey]);
 
-  usePath(ref, segs, `${animKey}|${danger}|${fail}`, { face: true });
+  // A passenger's ride and hop off keep to the move's own clock, as the boat does: the hop is over before the game
+  // takes taps again, however late a frame was drawn. Counted from the frame the ride ended in, as before, one frame
+  // of half a second during a crossing left the passenger hopping off for that long after taps were back.
+  // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: on a tap on Row
+  // the scene first draws the emptied seat, and the move only in a later task of its own, so one slow task between the
+  // two put the whole ride that much later, and with SPARE_MS to spare the passenger was still on the boat's edge, about
+  // to hop off, when the game took taps again. The key leaves out the seat (`loaded`, in `animKey`): emptying it is no
+  // move, and a key that changes only with the session's own changes (and the danger, and the fail phases for the two
+  // in the scuffle) is what useChangedAt asks for when it is given `movedAt`.
+  const changedAt = useChangedAt(`${moveKey}|${danger}|${failKey}`, movedAt);
+  usePath(ref, segs, `${animKey}|${danger}|${failKey}`, { face: true, startedAt: rode ? changedAt : undefined });
 
   // Face the river when standing on a bank.
   const facing = useRef<THREE.Group>(null);
@@ -395,9 +437,10 @@ function AnimalActor({ kind, seed, state, previous, lastMove, forward, loaded, a
           </mesh>
         </Clickable>
       </group>
-      {fail === 'windup' && lonelySheep && <Bubble position={[0, 1.3, 0]} tone="red">!</Bubble>}
-      {fail === 'windup' && pouncing && <Bubble position={[0, 1.5, 0]} tone="white">GRRR!</Bubble>}
-      {after && gagWords && pouncing && <Bubble position={[0, 1.55, 0]} tone="gold">*burp*</Bubble>}
+      {/* Grown with the text size, the wolf's "GRRR!" rose with its leap under the first-play guide's Skip button and the move counter (667 by 375); at the standard size it still touched the counter at the top of the leap there. The bubbles step off the bars at every size. */}
+      {fail === 'windup' && lonelySheep && <Bubble position={[0, 1.3, 0]} tone="red" clearOfBars="always">!</Bubble>}
+      {fail === 'windup' && pouncing && <Bubble position={[0, 1.5, 0]} tone="white" clearOfBars="always">GRRR!</Bubble>}
+      {after && gagWords && pouncing && <Bubble position={[0, 1.55, 0]} tone="gold" clearOfBars="always">*burp*</Bubble>}
       {after && lonelySheep && <DizzyStars position={[0, 1.0, 0]} radius={0.28} />}
       {loaded && <HintRing position={[0, 0.06, 0]} radius={0.45} color="#7ee0b0" />}
     </group>

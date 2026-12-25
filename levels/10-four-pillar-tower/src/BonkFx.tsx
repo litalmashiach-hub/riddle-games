@@ -50,8 +50,13 @@ export function BonkFx({ at, position, radius }: { at: number; position: [number
       })),
     [PUFFS, SPARKS],
   );
-  const [word, setWord] = useState<string | null>(null);
-  const [dizzy, setDizzy] = useState(false);
+  /**
+   * The word and the dizzy stars, each with the impact they belong to: they show only while `at` is still that impact.
+   * So when the gag is taken away (`at` back to 0, by an Undo or a Restart), they go in that very drawing, and their
+   * timers with them; kept as bare state, a word already up stayed on screen with no timer left to take it away.
+   */
+  const [word, setWord] = useState<{ at: number; text: string } | null>(null);
+  const [dizzyAt, setDizzyAt] = useState(0);
 
   // The comic word pops and the squashed cog sees stars, starting at the impact.
   useEffect(() => {
@@ -59,14 +64,16 @@ export function BonkFx({ at, position, radius }: { at: number; position: [number
     const wait = Math.max(0, at - performance.now());
     const timers = [
       setTimeout(() => {
-        setWord(WORDS[Math.floor(at / 7) % WORDS.length]);
-        setDizzy(true);
+        setWord({ at, text: WORDS[Math.floor(at / 7) % WORDS.length] });
+        setDizzyAt(at);
       }, wait),
       setTimeout(() => setWord(null), wait + 1000),
-      setTimeout(() => setDizzy(false), wait + 1700),
+      setTimeout(() => setDizzyAt(0), wait + 1700),
     ];
     return () => timers.forEach(clearTimeout);
   }, [at]);
+  const text = at && word?.at === at ? word.text : null;
+  const dizzy = !!at && dizzyAt === at;
 
   useFrame(() => {
     const raw = at ? (performance.now() - at) / 1000 : 99;
@@ -111,7 +118,7 @@ export function BonkFx({ at, position, radius }: { at: number; position: [number
       <instancedMesh ref={sparks} args={[star, undefined, SPARKS]} frustumCulled={false}>
         <meshStandardMaterial color="#ffd54a" emissive="#ffb300" emissiveIntensity={2.6} roughness={0.4} metalness={0.3} />
       </instancedMesh>
-      {word && <ComicWord key={at} position={[0.3, 0.9, 0]} text={word} color="#ff4d6d" ink="#3b0d18" size={38} tilt={-10} />}
+      {text && <ComicWord key={at} position={[0.3, 0.9, 0]} text={text} color="#ff4d6d" ink="#3b0d18" size={38} tilt={-10} />}
       <DizzyStars position={[0, 0.4, 0]} radius={0.42} count={4} visible={dizzy} />
     </group>
   );

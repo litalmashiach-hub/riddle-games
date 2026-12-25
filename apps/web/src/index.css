@@ -8,6 +8,14 @@
 /* The words have grown with the player's text size setting (textSize.ts): for the few layouts that change then. */
 @custom-variant grown (&:where(html[data-text-grow]:not([data-text-grow='1']) *));
 
+/*
+ * The app in a resized iPad window (iOS 27 SDK): GameViewController.swift sets `data-windowed` on <html>, and where the
+ * window's own controls (the dots at its top left) end, as `--window-controls-left` and `--window-controls-top`.
+ * On iPhone, on an iPad with no window controls in its corner, and on the website none of them is set, and these
+ * styles do nothing. See docs/ios-app.md.
+ */
+@custom-variant windowed (&:where(html[data-windowed] *));
+
 @theme {
   --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
   --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
@@ -51,6 +59,41 @@
   font-size: calc(2rem * var(--text-grow-title));
 }
 
+/*
+ * The hint toast's side padding and its close ✕ (PlayScreen.tsx), which sits in that right padding. With Larger
+ * Text the ✕ grows with the words: its circle from 14 to 24 px (22 held sideways) and its cross from 9 to 18 px
+ * (17), as `--text-grow` goes from 1 to 2. The right padding grows by what the circle needs, and the left padding
+ * gives up just as much, so the two always add up to the same: 2.5rem, or 2rem held sideways. The toast is then
+ * exactly as wide and tall as at the standard size, its words wrap the same, and it finds the same free place
+ * over the scene (hintPlace.ts): a wider toast found none in five levels at the small iPhone's size.
+ * At the standard size and on the website these are the sizes the ✕ always had.
+ */
+@utility hint-toast-pad {
+  --hint-grown: calc(var(--text-grow) - 1);
+  /* Upright and on an iPad: 16 px left and 24 right, to 8 and 32. */
+  padding-left: calc(1rem - 0.5rem * var(--hint-grown));
+  padding-right: calc(1.5rem + 0.5rem * var(--hint-grown));
+  /* Held sideways: 12 px left and 20 right, to 6 and 26. */
+  @media (max-height: 500px) {
+    padding-left: calc(0.75rem - 0.375rem * var(--hint-grown));
+    padding-right: calc(1.25rem + 0.375rem * var(--hint-grown));
+  }
+}
+/* The ✕ in that padding: its circle and edge gap add up to the right padding less a gap from the words (4 px, 2 held sideways). */
+@utility hint-close {
+  --hint-grown: calc(var(--text-grow) - 1);
+  width: calc(0.875rem + 0.625rem * var(--hint-grown));
+  height: calc(0.875rem + 0.625rem * var(--hint-grown));
+  right: calc(0.375rem - 0.125rem * var(--hint-grown));
+  font-size: calc(0.5625rem + 0.5625rem * var(--hint-grown));
+  @media (max-height: 500px) {
+    width: calc(0.875rem + 0.5rem * var(--hint-grown));
+    height: calc(0.875rem + 0.5rem * var(--hint-grown));
+    right: calc(0.25rem - 0.125rem * var(--hint-grown));
+    font-size: calc(0.5625rem + 0.5rem * var(--hint-grown));
+  }
+}
+
 html,
 body,
 #root {
@@ -65,6 +108,24 @@ body,
 /* Words with no size of their own take the body's, which grows with the text size setting too. */
 body {
   font-size: calc(1rem * var(--text-grow));
+}
+
+/*
+ * Bold Text (iPhone and iPad: Settings > Accessibility > Display & Text Size > Bold Text). iOS boldens its own
+ * system font by itself, but the game's words are in its own fonts (Nunito and Fredoka), which the setting does not
+ * reach. Apple asks a custom font to do as the system font does, so the app sets `data-bold-text` on <html> while the
+ * setting is on (GameViewController.swift), and every weight of the shell's words steps up here: the plain body text
+ * from 500 to 700, medium and semibold to 700, bold to 800 (Fredoka's heaviest is 700, which it keeps). Words a 3D
+ * scene draws with a weight of its own keep it. On the website, and with the setting off, nothing changes.
+ * See docs/bold-text.md.
+ */
+html[data-bold-text] {
+  --font-weight-medium: 700;
+  --font-weight-semibold: 700;
+  --font-weight-bold: 800;
+}
+html[data-bold-text] body {
+  font-weight: 700;
 }
 
 /* Touch devices: no tap flash, no long-press menus, no page zoom (pinch or double-tap). Scrolling still works. */
@@ -83,11 +144,26 @@ canvas {
   touch-action: none;
 }
 
+/* Smart Invert (iPhone and iPad: Settings > Accessibility > Display & Text Size) turns the whole page into a
+   negative, and WebKit puts back only pictures and video, by inverting them once more in its own style sheet.
+   The 3D scene is drawn into a canvas, so it is put back here the same way, with the same plain invert, and
+   keeps its true colours; menus, cards and text still follow the setting. It matches only while Smart Invert
+   is on (Classic Invert inverts everything and is left alone). See docs/ios-app.md and smartInvert.test.ts. */
+@media (inverted-colors: inverted) {
+  canvas {
+    filter: invert(100%);
+  }
+}
+
 /* Keep the HUD clear of the iPad status bar and rounded corners when installed. */
 .safe-top {
   padding-top: max(0.75rem, env(safe-area-inset-top));
   padding-left: max(0.75rem, env(safe-area-inset-left));
   padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+/* In a resized window, the home button steps right of the window's controls. */
+html[data-windowed] .safe-top {
+  padding-left: max(0.75rem, env(safe-area-inset-left), var(--window-controls-left, 0px));
 }
 
 .glass {
@@ -128,6 +204,39 @@ canvas {
 }
 .panel-red {
   background: linear-gradient(180deg, rgb(136 19 55 / 0.96), rgb(76 5 25 / 0.97));
+}
+
+/*
+ * Increase Contrast (iPhone and iPad: Settings > Accessibility > Display & Text Size > Increase Contrast). WebKit tells
+ * the page with `prefers-contrast: more`, and Apple asks an app to strengthen its own colours then, as iOS does its own.
+ * Colour only: no size, place or layout changes, so every screen keeps its shape. With the setting off, and on a
+ * browser that is not asked for more contrast, nothing here applies. See docs/increase-contrast.md.
+ * - The frosted panels (`glass`) turn from a light, see-through white to the readout glass's deep blue, almost solid,
+ *   so their white words and icons no longer depend on the scene behind them. Every edge line gets stronger.
+ * - Faded words and controls (`contrast-more:` in the components) are drawn in their full colour.
+ * - A level's words over the scene that are faded at the standard setting use `fadedOpacity` and `offOpacity`
+ *   (@riddle/fx, moreContrast.ts): their opacity reads these two values, which only exist here.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --faded-opacity: 1;
+    --off-opacity: 0.7;
+  }
+  .glass {
+    background: linear-gradient(180deg, rgb(15 34 54 / 0.92), rgb(15 34 54 / 0.88));
+    border-color: rgb(255 255 255 / 0.7);
+  }
+  .glass-readout {
+    background: linear-gradient(180deg, rgb(15 34 54 / 0.94), rgb(15 34 54 / 0.9));
+    border-color: rgb(255 255 255 / 0.7);
+  }
+  .panel {
+    background: linear-gradient(180deg, rgb(32 58 92), rgb(15 34 54));
+    border-color: rgb(255 255 255 / 0.6);
+  }
+  .panel-red {
+    background: linear-gradient(180deg, rgb(136 19 55), rgb(76 5 25));
+  }
 }
 
 /* A calm way in for the level-loading sign (LevelGate.tsx). With Reduce Motion it is simply there (see below). */
@@ -184,6 +293,34 @@ canvas {
     0 1px 0 rgb(0 0 0 / 0.25),
     0 3px 8px rgb(0 0 0 / 0.25),
     inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+/*
+ * A pressed button sinks 3 pixels, away from a finger at its top edge, and the browser aims a tap's click at what is
+ * under the finger as it lifts: a slow tap there pressed nothing. So a pressed button also takes touches where its
+ * top stood before it sank, by an unseen pad with the same rounded corners.
+ *
+ * WebKit ends the press before it aims the click, so the pad has to last while the button comes back up: it shrinks
+ * away with the same timing. At rest it has no height, and must have none: the button is not positioned then (see
+ * `touch-44` below), so the pad's place is counted from some box around the button. The two can end a frame apart,
+ * so the pad is small, and sized in pixels: a share of that other box could cover the screen.
+ *
+ * The 1 pixel is the glass buttons' border: the pad is placed from inside it. 24 pixels reach past every rounded corner.
+ */
+.btn-3d::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 0;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  transition: top 0.08s ease, height 0.08s ease;
+}
+.btn-3d:active::after {
+  top: -4px;
+  height: 24px;
 }
 
 /* A focus that the game itself moved after a tap (see focusReturn.ts) shows no ring; after a key press it does. */
@@ -330,6 +467,14 @@ html.app-shell svg {
   position: absolute;
   width: 44px;
   height: 44px;
+}
+/* The pad of a button that sinks when pressed stays where it was too (see `btn-3d`): it grows upwards by those 3 pixels. */
+.btn-3d.touch-44::before {
+  transition: height 0.08s ease, margin-top 0.08s ease;
+}
+.btn-3d.touch-44:active::before {
+  height: 47px;
+  margin-top: -3px;
 }
 
 /*

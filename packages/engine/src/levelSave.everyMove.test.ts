@@ -39,17 +39,21 @@ const SCENE_MOVES: Record<number, (s: State, random: () => number) => Move[]> = 
       .filter((r) => !(r.includes('father') && r.some((p) => p.startsWith('daughter'))) && !(r.includes('mother') && r.some((p) => p.startsWith('son'))))
       .map((riders) => ({ riders })),
   // Two to twelve coins, half on each pan, in the order they were tapped. There are millions: a few drawn at random.
-  12: (s, random) =>
-    s.log.length >= 3
-      ? []
-      : Array.from({ length: 40 }, () => {
-          const coins = Array.from({ length: 12 }, (_, i) => [random(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
-          const n = 1 + Math.floor(random() * 6);
-          return { kind: 'weigh', left: coins.slice(0, n), right: coins.slice(n, 2 * n) };
-        }),
+  // And, at any time, any coin named as the fake: a wrong name loses.
+  12: (s, random) => [
+    ...Array.from({ length: s.log.length >= 3 ? 0 : 40 }, () => {
+      const coins = Array.from({ length: 12 }, (_, i) => [random(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+      const n = 1 + Math.floor(random() * 6);
+      return { kind: 'weigh', left: coins.slice(0, n), right: coins.slice(n, 2 * n) };
+    }),
+    ...Array.from({ length: 24 }, (_, i) => ({ kind: 'accuse', coin: i >> 1, heavy: i % 2 === 0 })),
+  ],
   16: jarMoves,
   25: jarMoves,
 };
+
+/** The levels of those that a pair tapped in the other order, or another of the like explorers, can lose. */
+const LOST_BY_SUCH_A_MOVE = [6, 7, 9, 11];
 
 /** The same draws on every run (mulberry32). */
 function seeded(seed: number): () => number {
@@ -85,13 +89,15 @@ const whole = (s: { history: State[]; moves: Move[]; future: unknown[] }) => ({ 
 /**
  * Plays `runs` runs of up to `steps` moves drawn at random from all the scene can send, and closes and opens the game
  * after each move. Half the draws are from the moves that `legalMoves` doesn't list, where there are any. A move that
- * loses is made too, and undone, so that Redo has it. A run ends where every move would end the level.
- * Returns how many moves were made, and how many of them `legalMoves` doesn't list.
+ * loses is made too, and the game closed on the loss: it opens as one Undo leaves the loss, with the losing move there
+ * to redo, also when `legalMoves` doesn't list it. A run ends where every move would end the level.
+ * Returns how many moves were made, how many of them `legalMoves` doesn't list, and how many such moves lost.
  */
 function closeAfterEveryMove(level: RiddleLevel, runs: number, steps: number) {
   const { rules } = level;
   let made = 0;
   let unlisted = 0;
+  let unlistedLosses = 0;
   for (let run = 0; run < runs; run++) {
     const random = seeded(level.number * 1000 + run);
     let session = createSession(level);
@@ -112,11 +118,27 @@ function closeAfterEveryMove(level: RiddleLevel, runs: number, steps: number) {
       if (losing !== undefined) {
         session.getState().play(losing);
         vi.advanceTimersByTime(60_000);
-        session.getState().undo();
+        const lost = session.getState();
+        const lossAfter = `level ${level.number}, run ${run}, a loss: ${JSON.stringify(losing)}`;
+        expect(lost.status.kind, lossAfter).toBe('lost');
         stop();
+        if (!listed.has(JSON.stringify(losing))) unlistedLosses++;
+
+        // Closed on the loss.
+        const reopened = createSession(level, resumeLevel(level));
+        lost.undo();
         const undone = session.getState();
+        expect(undone.future.map((f) => f.move)[0], lossAfter).toEqual(losing);
+        expect(whole(reopened.getState()), `${lossAfter}, closed on it`).toEqual(whole(undone));
+        // Redo makes the same loss again, and closed once more it is still there to redo.
+        stop = keepLevelSaved(reopened);
+        reopened.getState().redo();
+        vi.advanceTimersByTime(60_000);
+        expect(whole(reopened.getState()), `${lossAfter}, redone`).toEqual(whole(lost));
+        expect(reopened.getState().status, lossAfter).toEqual(lost.status);
+        stop();
         session = createSession(level, resumeLevel(level));
-        expect(whole(session.getState()), `level ${level.number}, run ${run}, a loss undone: ${JSON.stringify(losing)}`).toEqual(whole(undone));
+        expect(whole(session.getState()), `${lossAfter}, redone and closed on it`).toEqual(whole(undone));
         stop = keepLevelSaved(session);
       }
 
@@ -152,18 +174,41 @@ function closeAfterEveryMove(level: RiddleLevel, runs: number, steps: number) {
     }
     stop();
   }
-  return { made, unlisted };
+  return { made, unlisted, unlistedLosses };
 }
 
 describe('a game closed after any move a finger can make opens again as it was', () => {
   it('has all 35 levels', () => expect(BUILT).toHaveLength(35));
 
   it.each(BUILT.map((l) => [l.number, l.id, l] as const))('level %i (%s)', (n, _id, level) => {
-    const { made, unlisted } = closeAfterEveryMove(level, 12, 25);
+    const { made, unlisted, unlistedLosses } = closeAfterEveryMove(level, 12, 25);
     expect(made).toBeGreaterThan(12);
     // The test is of use only if it plays moves of the kind that used to be lost.
     if (SCENE_MOVES[n]) expect(unlisted).toBeGreaterThan(0);
+    if (LOST_BY_SUCH_A_MOVE.includes(n)) expect(unlistedLosses).toBeGreaterThan(0);
   });
+});
+
+it.each([
+  [16, 4],
+  [25, 5],
+])('level %i: a lone firefly sent to an empty jar as the last move there is patience for is there to redo', (n, empty) => {
+  const level = BUILT.find((l) => l.number === n)!;
+  const session = createSession(level);
+  const stop = keepLevelSaved(session);
+  const play = (move: Move) => {
+    session.getState().play(move);
+    vi.advanceTimersByTime(60_000);
+  };
+  play({ from: 0, to: empty });
+  for (let i = 0; i < 200 && session.getState().status.kind === 'playing'; i++) play(i % 2 === 0 ? { from: empty, to: empty + 1 } : { from: empty + 1, to: empty });
+  stop();
+  const lost = session.getState();
+  expect(lost.status.kind).toBe('lost');
+  const reopened = createSession(level, resumeLevel(level));
+  lost.undo();
+  expect(session.getState().future).toHaveLength(1);
+  expect(whole(reopened.getState())).toEqual(whole(session.getState()));
 });
 
 describe('a saved move that no finger can make drops the run', () => {

@@ -80,6 +80,51 @@ export function restartView(controls: Controls & { update?(): void }, camera: Ca
   controls.update?.();
 }
 
+/** The limits that orbit controls keep a camera within, by their own names. */
+export interface OrbitLimits {
+  target: THREE.Vector3;
+  minAzimuthAngle: number;
+  maxAzimuthAngle: number;
+  minPolarAngle: number;
+  maxPolarAngle: number;
+  minDistance: number;
+  maxDistance: number;
+}
+
+/**
+ * Where orbit controls with these limits hold a camera put at `pos` (the scene's up being +y): its turn, tilt and
+ * distance are clamped as the controls' own update clamps them (three's OrbitControls). A level's opening view can
+ * lie a little past a limit (level 10's is tilted past the lowest view the player may turn to): the controls then
+ * settle it there on their next update, and that settled view, not the asked-for one, is the camera's untouched view.
+ */
+export function restingPose(c: OrbitLimits, pos: THREE.Vector3): THREE.Vector3 {
+  const s = new THREE.Spherical().setFromVector3(pos.clone().sub(c.target));
+  let [min, max] = [c.minAzimuthAngle, c.maxAzimuthAngle];
+  if (isFinite(min) && isFinite(max)) {
+    const wrap = (a: number) => (a < -Math.PI ? a + 2 * Math.PI : a > Math.PI ? a - 2 * Math.PI : a);
+    [min, max] = [wrap(min), wrap(max)];
+    if (min <= max) s.theta = Math.max(min, Math.min(max, s.theta));
+    else s.theta = s.theta > (min + max) / 2 ? Math.max(min, s.theta) : Math.min(max, s.theta);
+  }
+  s.phi = Math.max(c.minPolarAngle, Math.min(c.maxPolarAngle, s.phi));
+  s.makeSafe();
+  s.radius = Math.max(c.minDistance, Math.min(c.maxDistance, s.radius));
+  return new THREE.Vector3().setFromSpherical(s).add(c.target);
+}
+
+/** Farther than this share of the camera's distance from its target, the view counts as turned: about one degree. */
+export const TURNED = 0.02;
+
+/**
+ * Whether the player has turned or pinched the view away from `home`, where the camera stands with nobody's hand on
+ * it, `dist` from its target. A fail scene's zoom is not the player's doing: while one is to be undone, the view it
+ * goes back to is what counts.
+ */
+export function viewTurned(controls: Controls, camera: Cam, home: THREE.Vector3, dist: number): boolean {
+  const pos = homes.get(controls)?.pos ?? camera.position;
+  return pos.distanceTo(home) > dist * TURNED;
+}
+
 type Schedule = (step: (nowMs: number) => void) => unknown;
 
 /**

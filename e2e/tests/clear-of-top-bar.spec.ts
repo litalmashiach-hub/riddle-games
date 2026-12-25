@@ -35,7 +35,9 @@ const PINNED = [
   // The meter has no name of its own: it is the pill around its words.
   { level: LEVELS.find((l) => l.id === 'firefly-lanterns')!, selector: 'span:first-child', words: '^(Awake for|Zzz)', what: 'level 14\'s sleep meter' },
   { level: LEVELS.find((l) => l.id === 'bridge-and-torch')!, selector: '[data-testid="torch-clock"]', words: '', what: 'level 5\'s torch clock' },
-  { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-ledger', words: '', what: 'level 12\'s weighing ledger' },
+  // Once the words grow, the ledger stands in the left column with the scales' line, and the column (which scrolls,
+  // and so clips the ledger) is what hangs under the bar: the first of the two found, as it holds the ledger.
+  { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-left, .tc-ledger', words: '', what: 'level 12\'s weighing ledger' },
 ];
 /** Gaps are read from the drawn boxes: 4 pixels, against the 6 the levels keep, allows for rounding. */
 const MIN_GAP = 4;

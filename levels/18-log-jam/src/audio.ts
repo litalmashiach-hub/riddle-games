@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafeAll } from '@riddle/fx';
 
 /**
  * A few pond sounds made with WebAudio, so the level needs no audio files. They play on the game's one sound
@@ -44,7 +44,7 @@ function noise(dur: number, gain: number, freq: number, delay = 0, type: BiquadF
   src.start(t);
 }
 
-export const pond = {
+export const pond = soundSafeAll({
   /** Water swishing past a sliding log. */
   slide: () => noise(0.45, 0.1, 700),
   /** A hollow wooden knock when a log bumps to a stop. */
@@ -69,4 +69,4 @@ export const pond = {
   bloop: () => tone(300, 0.2, 'sine', 0.1, 0, 700),
   select: () => tone(700, 0.1, 'sine', 0.07, 0, 980),
   sparkle: () => [1320, 1760, 2350].forEach((f, i) => tone(f, 0.25, 'sine', 0.04, i * 0.07)),
-};
+});

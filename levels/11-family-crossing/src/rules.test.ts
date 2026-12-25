@@ -38,6 +38,26 @@ describe('Family Crossing', () => {
     expect(rules.status(s).kind).toBe('lost');
   });
 
+  it('names the children in a loss as the tags do, one or both, as the scene shows them', () => {
+    const start = rules.initialState;
+    const reason = (s: State) => {
+      const st = rules.status(s);
+      return st.kind === 'lost' ? st.reason : '';
+    };
+    // Dad and one daughter on the near bank, Mom away: one daughter.
+    expect(reason(play([{ riders: ['mother', 'daughterA'] }]))).toBe('Dad was left with a daughter without Mom. His terrible jokes made her cry!');
+    // Both daughters with Dad, Mom away (set up directly: the guard has taken the thief and Mom across).
+    const dadBoth: State = { ...start, mother: 'R', guard: 'R', thief: 'R', raft: 'R' };
+    expect(reason(dadBoth)).toBe('Dad was left with both daughters without Mom. His terrible jokes made them cry!');
+    // Mom with one son, Dad away; then with both sons.
+    const momOne: State = { ...start, father: 'R', sonA: 'R', daughterA: 'R', daughterB: 'R', guard: 'R', thief: 'R', raft: 'R' };
+    expect(reason(momOne)).toBe('Mom was left with a son without Dad. He ran wild and she lost her temper!');
+    const momBoth: State = { ...start, father: 'R', daughterA: 'R', daughterB: 'R', guard: 'R', thief: 'R', raft: 'R' };
+    expect(reason(momBoth)).toBe('Mom was left with both sons without Dad. They ran wild and she lost her temper!');
+    // No loss line says "boys" or "girls": the tags say Son and Daughter.
+    for (const s of [dadBoth, momOne, momBoth]) expect(reason(s)).not.toMatch(/boys|girls/);
+  });
+
   it('is fine to send the guard and the thief over first', () => {
     const s = play([{ riders: ['guard', 'thief'] }]);
     expect(rules.status(s).kind).toBe('playing');

@@ -31,6 +31,26 @@ export function quietFocus(el: HTMLElement) {
   el.focus({ preventScroll: true });
 }
 
+/** The first element under `root`, by `selectors` in order of choice, that can take the focus now. */
+export function firstFocusable(root: ParentNode | null | undefined, selectors: string[]): HTMLElement | undefined {
+  if (!root) return undefined;
+  for (const sel of selectors) {
+    const found = [...root.querySelectorAll(sel)].find(canTakeFocus);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Puts VoiceOver's place on `el`, as quietFocus does, also when the focus is on `el` already. VoiceOver moves to
+ * a focus that moves; one that is already there tells it nothing, and its cursor stays where the control it was
+ * on vanished. So the focus is let go first, and given again.
+ */
+export function placeFocus(el: HTMLElement) {
+  if (document.activeElement === el) el.blur();
+  quietFocus(el);
+}
+
 interface Return {
   /** The card that closes; null if it is already out of the page. */
   from: Element | null;
@@ -49,13 +69,6 @@ interface Return {
 export function returnFocus({ from, opener, root, fallbacks }: Return) {
   const active = document.activeElement;
   if (active && active !== document.body && !from?.contains(active)) return;
-  let target: HTMLElement | undefined;
-  if (canTakeFocus(opener) && !from?.contains(opener)) target = opener;
-  else if (root) {
-    for (const sel of fallbacks) {
-      target = [...root.querySelectorAll(sel)].find(canTakeFocus);
-      if (target) break;
-    }
-  }
+  const target = canTakeFocus(opener) && !from?.contains(opener) ? opener : firstFocusable(root, fallbacks);
   if (target) quietFocus(target);
 }

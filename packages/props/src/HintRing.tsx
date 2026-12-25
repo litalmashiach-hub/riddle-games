@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { reducedMotion } from '@riddle/fx';
-import { HINT_EDGE, HINT_GOLD, HINT_SWELL, RING_OPACITY, ringBands } from './hintMark';
+import { HINT_EDGE, HINT_GOLD, HINT_SWELL, RING_OPACITY, pickDashes, ringBands } from './hintMark';
 
 /** A mark is looked at, never tapped: no ray hits it, so it takes no touch from what it marks. */
 export const noHit = () => null;
@@ -17,8 +17,17 @@ export const HINT_MARK = 'hint-mark';
  */
 export const PLAY_MARK = 'play-mark';
 
+interface Band {
+  from: number;
+  to: number;
+  color: string;
+  /** Where the band starts and how far round it goes, in radians: a whole turn unless given. */
+  start?: number;
+  length?: number;
+}
+
 /** Flat bands round the middle, one colour each, as one mesh: the dark edges can never be drawn over the band. */
-function bandsGeometry(bands: { from: number; to: number; color: string }[], segments: number, thetaStart = 0) {
+function bandsGeometry(bands: Band[], segments: number, thetaStart = 0) {
   const positions: number[] = [];
   const colors: number[] = [];
   const index: number[] = [];
@@ -27,14 +36,18 @@ function bandsGeometry(bands: { from: number; to: number; color: string }[], seg
     // Read the way a material reads its colour, so a band looks the same as a mesh of that colour.
     c.set(band.color);
     const base = positions.length / 3;
-    for (let i = 0; i <= segments; i++) {
-      const a = thetaStart + (i / segments) * Math.PI * 2;
+    const start = band.start ?? thetaStart;
+    const length = band.length ?? Math.PI * 2;
+    // A piece of a turn gets as many straight pieces as its share of a whole band, and at least two.
+    const n = band.length === undefined ? segments : Math.max(2, Math.ceil((segments * length) / (Math.PI * 2)));
+    for (let i = 0; i <= n; i++) {
+      const a = start + (i / n) * length;
       for (const r of [band.from, band.to]) {
         positions.push(Math.cos(a) * r, Math.sin(a) * r, 0);
         colors.push(c.r, c.g, c.b);
       }
     }
-    for (let i = 0; i < segments; i++) {
+    for (let i = 0; i < n; i++) {
       const a = base + i * 2;
       index.push(a, a + 1, a + 3, a, a + 3, a + 2);
     }
@@ -62,6 +75,31 @@ export function edgedBandGeometry(inner: number, outer: number, edge: number, co
 }
 
 /**
+ * A band like `edgedBandGeometry`'s, broken into `count` pieces with a clear gap of `gap` (along the band's middle)
+ * between them. Each piece has the dark edge all round it, its two ends too, so it shows on ground of its own colour.
+ * The first piece is centred at `thetaStart`.
+ */
+export function dashedBandGeometry(inner: number, outer: number, edge: number, color: string, count: number, gap: number, thetaStart = 0) {
+  const mid = (inner + outer) / 2;
+  const turn = (Math.PI * 2) / count;
+  // A dark end as wide as the edge at the inside of the band, where an angle is shortest.
+  const cap = edge / inner;
+  const fill = turn - gap / mid - 2 * cap;
+  const bands: Band[] = [];
+  for (let i = 0; i < count; i++) {
+    const at = thetaStart + i * turn - fill / 2;
+    bands.push(
+      { from: inner, to: outer, color, start: at, length: fill },
+      { from: inner, to: outer, color: HINT_EDGE, start: at - cap, length: cap },
+      { from: inner, to: outer, color: HINT_EDGE, start: at + fill, length: cap },
+      { from: Math.max(0, inner - edge), to: inner, color: HINT_EDGE, start: at - cap, length: fill + 2 * cap },
+      { from: outer, to: outer + edge, color: HINT_EDGE, start: at - cap, length: fill + 2 * cap },
+    );
+  }
+  return bandsGeometry(bands, 48);
+}
+
+/**
  * The gentle pulse every hint mark shares: a little larger and smaller, and never fainter than RING_OPACITY.low.
  * With Reduce Motion on, the mark holds still at its full size and its strongest (RING_OPACITY.high).
  */
@@ -79,6 +117,8 @@ export function useHintPulse(ref: React.RefObject<THREE.Mesh | null>) {
 /**
  * A glowing pulsing ring on the ground, to point at something (hints, selection).
  * It has a dark edge, so it shows on ground of its own colour too, and it takes no taps.
+ * Hint's own ring is whole. Any other ring (a pick, a place a piece can go) is dashed, so the two differ by shape,
+ * not by colour alone: to a red-green colour-blind player the green pick ring and Hint's gold ring look alike.
  * Where the ground at a figure's feet can be hidden by other figures, add a `HintHalo` round the figure.
  *
  * The hint's words keep clear of Hint's own rings and of what stands in them (apps/web/src/hintNamed.ts). The ring
@@ -104,13 +144,17 @@ export function HintRing({
 }) {
   const ref = useRef<THREE.Mesh>(null);
   useHintPulse(ref);
+  const hintOwn = hint ?? color === HINT_GOLD;
   const geometry = useMemo(() => {
     const b = ringBands(radius);
-    return edgedBandGeometry(b.inner, b.outer, b.edge, color);
-  }, [radius, color]);
+    if (hintOwn) return edgedBandGeometry(b.inner, b.outer, b.edge, color);
+    const d = pickDashes(radius);
+    // A piece straight in front of what the ring is round, and one behind it (an even count), where the eye looks first.
+    return dashedBandGeometry(b.inner, b.outer, b.edge, color, d.count, d.gap, Math.PI / 2);
+  }, [radius, color, hintOwn]);
   if (!visible) return null;
   return (
-    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} geometry={geometry} renderOrder={renderOrder} raycast={noHit} name={HINT_MARK} userData={{ hintOwn: hint ?? color === HINT_GOLD, stands: true }}>
+    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} geometry={geometry} renderOrder={renderOrder} raycast={noHit} name={HINT_MARK} userData={{ hintOwn, dashed: !hintOwn, stands: true }}>
       {/* No fog: a world's haze would fade the mark towards the colour of the ground it lies on. */}
       <meshBasicMaterial vertexColors transparent toneMapped={false} depthWrite={false} fog={false} />
     </mesh>

@@ -24,20 +24,14 @@ describe('Tower of Hanoi', () => {
     expect(JSON.stringify(rules.initialState)).toBe(before);
   });
 
-  it('names a disc in a hint as the screen shows it: no number, since the discs carry none', () => {
-    expect(rules.describeMove({ from: 0, to: 1 }, rules.initialState)).toBe('Move the smallest disc from the left pillar to the middle pillar');
-    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[4, 3, 2], [1], []] })).toBe('Move the top disc from the left pillar to the right pillar');
-    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[4], [3, 2, 1], []] })).toBe('Move the biggest disc from the left pillar to the right pillar');
-    // Every hint of the shortest way: no digit in any of them.
-    let s = rules.initialState;
-    for (const m of solve(rules)!.moves) {
-      expect(rules.describeMove(m, s)).not.toMatch(/\d/);
-      s = rules.apply(s, m);
-    }
-  });
-
-  it('keeps the numbers in the moves list, where each pillar is heard by its discs\' numbers', () => {
-    expect(rules.moveLabel!({ from: 0, to: 2 }, { pegs: [[4, 3, 2], [1], []] })).toBe('Move disc 2 to the right pillar');
+  it('names a disc in a hint as its button does: by its number, where it is neither the smallest nor the biggest', () => {
+    // The moves list's buttons fall back to these words: a VoiceOver player who hears the hint finds its button by ear.
+    expect(rules.moveLabel).toBeUndefined();
+    expect(rules.describeMove({ from: 0, to: 1 }, rules.initialState)).toBe('Move the smallest disc to the middle pillar');
+    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[4, 3, 2], [1], []] })).toBe('Move disc 2 to the right pillar');
+    expect(rules.describeMove({ from: 0, to: 2 }, { pegs: [[4], [3, 2, 1], []] })).toBe('Move the biggest disc to the right pillar');
+    // The discs carry no numbers, so the rules card says how they count.
+    expect(level.instructions.join(' ')).toContain('disc 1 is the smallest');
   });
 
   it('is won only with the full tower on the right pillar', () => {

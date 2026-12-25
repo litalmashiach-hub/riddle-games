@@ -13,7 +13,7 @@
  *
  * motion cancels an animation when it is done with it (at its end, or when it stops it or its element goes), and
  * nothing in the game plays a cancelled one again, so nothing on screen changes. Nothing else in the game uses Web
- * Animations. main.tsx imports this first, before motion's first animation.
+ * Animations. main.tsx imports this second, after steadyScheduler.ts and before motion's first animation.
  */
 if (typeof Animation === 'function') {
   const cancel = Animation.prototype.cancel;

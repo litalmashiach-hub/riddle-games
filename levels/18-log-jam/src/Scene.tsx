@@ -1,14 +1,14 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useHeldTap, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
-import { HintRing, PlaceLabels, RefusalMark, toon, useRefusal } from '@riddle/props';
+import { Burst, ComicWord, DizzyStars, FocusCam, LiftPress, PRESS_SLOP, Shake, clickGuard, liftTapped, reducedMotion, sfx, useChangedAt, useHeldTap, usePath, usePhases, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { HintRing, HintSpare, PlaceLabels, RefusalMark, toon, useRefusal, useHudClear } from '@riddle/props';
 import { useCursor } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { pond } from './audio';
 import { Dottie, Duckling, type DuckMood } from './Duck';
-import { EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
+import { BOB, CELL_SPARES, EXIT_Z, FLOAT_Y, GRID_LABELS, HALF, LAGOON, LOG_R, MOVE_MS, PICK_LIFT, RAFT_HOME, SAIL_MS, SLIDE_MS, cellX, cellZ, pieceCenter } from './layout';
 import { Frog, LogFlowers, LogModel, LogMushrooms, RaftModel, Snail } from './Logs';
 import { Pond } from './Pond';
 import { useJam } from './context';
@@ -46,8 +46,10 @@ const DUCKLING_PARTY: Vec3[] = [
   [RAFT_HOME[0] + 0.6, 0.02, RAFT_HOME[2] + 0.62],
 ];
 
-export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   const { pieces: PIECES, patience: PATIENCE, grid, reach } = useJam();
+  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
+  const grumpClear = useHudClear<HTMLDivElement>();
   const [selected, setSelected] = useState<number | null>(null);
   const [snap, setSnap] = useState(0);
   const [burst, setBurst] = useState(0);
@@ -358,8 +360,12 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
   return (
     <Shake trigger={shake} intensity={0.18}>
       <Pond />
-      {/* The row and column numbers that the hint and the moves list count by. */}
-      <PlaceLabels labels={GRID_LABELS} size={0.62} />
+      {/* The row and column numbers that the hint and the moves list count by: the hint's words keep off them all. */}
+      <PlaceLabels labels={GRID_LABELS} size={0.62} spare />
+      {/* Each of the pond's cells, for the words to keep off too, the logs they don't name with them (HintSpare). */}
+      {CELL_SPARES.map(({ key, position, size }) => (
+        <HintSpare key={key} position={position} size={size} />
+      ))}
       <RefusalMark refusal={nope.refusal} />
 
       {PIECES.map((pc, i) => (
@@ -371,6 +377,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
           moved={forward && lastMove?.piece === i}
           forward={forward}
           animKey={`${moveCount}|${resetCount}|${snap}`}
+          movedAt={movedAt}
           won={won && i === 0}
           selected={selected === i}
           hinted={hint?.piece === i && !busy}
@@ -381,14 +388,17 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
             <group position={[0.15, 0.23, 0]} rotation-y={Math.PI / 2} visible={!raftHidden}>
               <Dottie mood={won && !busy ? 'happy' : phase === 'huff' ? 'huff' : 'idle'} grump={over ? 0 : grump} scale={1.35} />
               {!over && left <= 12 && left > 0 && (
-                <Html position={[0, 1.45, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-                  <div style={pill(left <= 5)}>{left <= 5 ? `😤 ${left} slide${left > 1 ? 's' : ''} left!` : `Dottie is getting grumpy… ${left} left`}</div>
+                <Html position={[0, 1.45, 0]} calculatePosition={grumpClear.place} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+                  <div ref={grumpClear.ref} style={pill(left <= 5)}>
+                    {/* The huffing face is a picture only: VoiceOver reads the words alone. */}
+                    {left <= 5 ? <><span aria-hidden="true">😤</span> {`${left} slide${left > 1 ? 's' : ''} left!`}</> : `Dottie is getting grumpy… ${left} left`}
+                  </div>
                   <style>{`@keyframes lj-throb{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}`}</style>
                 </Html>
               )}
             </group>
           )}
-          {pc.rider === 'frog' && <FrogRider index={i} moveCount={moveCount} lastMove={lastMove} forward={forward} />}
+          {pc.rider === 'frog' && <FrogRider index={i} moveCount={moveCount} movedAt={movedAt} lastMove={lastMove} forward={forward} />}
           {pc.rider === 'snail' && <Snail />}
           {pc.rider === 'mushrooms' && <LogMushrooms seed={i} />}
           {pc.rider === 'flowers' && <LogFlowers />}
@@ -406,7 +416,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
       {phase === 'huff' && <ComicWord position={[failPlan.start[0], 1.5, failPlan.start[2]]} text="QUACK!!" color="#fff36b" />}
       {phase === 'slip' && <ComicWord position={[failPlan.perch[0], 1.4, failPlan.perch[2]]} text="WHOOPS!" color="#7ef0ff" tilt={8} />}
       {(phase === 'splash' || phase === 'after') && <ComicWord position={[failPlan.splash[0], 1.5, failPlan.splash[2]]} text="SPLOOSH!" color="#9be7ff" />}
-      {phase === 'after' && <ComicWord position={[DUCKLING_HOME[1][0], 0.9, DUCKLING_HOME[1][2]]} text="hee hee!" color="#ffe14d" size={28} tilt={-4} />}
+      {phase === 'after' && <ComicWord position={[DUCKLING_HOME[1][0], 0.9, DUCKLING_HOME[1][2]]} text="hee hee!" color="#ffe14d" size={28} tilt={-4} keepOnScreen besideCard />}
       <FocusCam target={[failPlan.splash[0] * 0.6, 0.2, EXIT_Z + 0.4]} active={phase !== null} closer={0.72} />
 
       <Burst trigger={splashBurst} position={[failPlan.splash[0], 0.1, failPlan.splash[2]]} colors={['#bfefff', '#7fd8ff', '#ffffff', '#5fb24f']} power={0.55} size={0.8} count={120} />
@@ -418,7 +428,8 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
 const pill = (hot: boolean): React.CSSProperties => ({
   fontFamily: 'Fredoka, system-ui, sans-serif',
   fontWeight: 700,
-  fontSize: 14,
+  // Grows with the player's text size setting (docs/larger-text.md): the slides left are what loses the level.
+  fontSize: grownPx(14),
   padding: '4px 12px',
   borderRadius: 999,
   background: hot ? '#c8203f' : 'rgba(255,255,255,.92)',
@@ -437,6 +448,8 @@ interface ActorProps {
   moved: boolean;
   forward: boolean;
   animKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   won: boolean;
   selected: boolean;
   hinted: boolean;
@@ -445,7 +458,7 @@ interface ActorProps {
   children?: React.ReactNode;
 }
 
-function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selected, hinted, disabled, onDown, children }: ActorProps) {
+function PieceActor({ index, groupRef, to, moved, forward, animKey, movedAt, won, selected, hinted, disabled, onDown, children }: ActorProps) {
   const { pieces: PIECES } = useJam();
   const pc = PIECES[index];
   const inner = useRef<THREE.Group>(null);
@@ -472,7 +485,15 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
     return [{ to: won ? RAFT_HOME : target, durationMs: forward ? 10 : 260 }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, won]);
-  usePath(groupRef, segs, `${animKey}|${won}`, { face: false });
+  // The slide counts from when the move was made, read in the drawing that brought it, as the game's lock does. Counted
+  // from the effect, one slow frame between that drawing and the effect (a phone can hold one for half a second) put the
+  // whole slide that much later, and the log was still sliding when the game took taps again. And counted from when the
+  // session made the move (`movedAt`), not from that drawing: the 3D scene is drawn in a task of its own after the move
+  // is made, and one slow task before that drawing put the whole slide that much later all the same. A snap back after
+  // a drag (`snap`, in `animKey`) is no move: useChangedAt counts it from its own drawing, as the session has not
+  // changed since the key last changed.
+  const pathKey = `${animKey}|${won}`;
+  usePath(groupRef, segs, pathKey, { face: false, startedAt: useChangedAt(pathKey, movedAt) });
 
   useFrame(({ clock }) => {
     const g = inner.current;
@@ -481,7 +502,7 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
     const since = (performance.now() - bumpAt.current) / 1000;
     // Gentle bobbing, plus a wobble when the log bumps to a stop.
     const wob = since < 1.2 ? Math.sin(since * 16) * Math.exp(-since * 4) : 0;
-    g.position.y = Math.sin(t * 1.4) * 0.018 + (selected ? 0.07 : 0) - Math.abs(wob) * 0.04;
+    g.position.y = Math.sin(t * 1.4) * BOB + (selected ? PICK_LIFT : 0) - Math.abs(wob) * 0.04;
     const roll = Math.sin(t * 0.9) * 0.025 + wob * 0.08;
     if (pc.axis === 'h') g.rotation.set(roll, 0, 0);
     else g.rotation.set(0, Math.PI / 2, roll);
@@ -523,15 +544,17 @@ function PieceActor({ index, groupRef, to, moved, forward, animKey, won, selecte
   );
 }
 
-function FrogRider({ index, moveCount, lastMove, forward }: { index: number; moveCount: number; lastMove: Move | null; forward: boolean }) {
+function FrogRider({ index, moveCount, movedAt: sessionMovedAt, lastMove, forward }: { index: number; moveCount: number; movedAt?: number; lastMove: Move | null; forward: boolean }) {
   const [at, setAt] = useState(-1e9);
+  // The frog cheers as its log stops: SLIDE_MS after the move was made, on the same clock as the slide.
+  const movedAt = useChangedAt(String(moveCount), sessionMovedAt);
   useEffect(() => {
     if (!forward || lastMove?.piece !== index) return;
     const t = setTimeout(() => {
       setAt(performance.now());
       pond.croak();
       pond.croak(0.25);
-    }, SLIDE_MS);
+    }, Math.max(0, SLIDE_MS - (performance.now() - movedAt)));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveCount]);

@@ -87,7 +87,7 @@ describe('the privacy policy text', () => {
     expect(list.points).toEqual([
       'the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;',
       'your choices for graphics quality, sound and music;',
-      'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that you can go on from there; the game erases them when you solve or lose the riddle or restart it, and usually when you leave it for another screen.',
+      'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that you can go on from there; the game erases them when you solve the riddle, restart it or leave it for another screen.',
     ]);
   });
 

@@ -1,13 +1,13 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, gameAudio, reducedMotion, sfx, useSettings } from '@riddle/fx';
-import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon } from '@riddle/props';
+import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, fadedOpacity, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth, soundSafe } from '@riddle/fx';
+import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon, useHudClear } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
-import { BURP_MS, EMPTY_MS, GagFx, gagSound, type GagEvent, type GagKind } from './Gags';
-import { CAPACITY, FLASKS, GOAL, pourAmount, rules, type Flask, type Move, type State } from './rules';
+import { BURP_MS, EMPTY_MS, GagFx, gagHoldsTaps, gagSound, type GagEvent, type GagKind } from './Gags';
+import { CAPACITY, FLASKS, GOAL, flaskSpoken, pourAmount, rules, type Flask, type Move, type State } from './rules';
 import { SkyLab } from './SkyLab';
 
 // ---- Timeline of one pour (ms from the tap) ----
@@ -94,7 +94,7 @@ function useShownLevels(state: State, anim: MutableRefObject<Anim | null>) {
 }
 
 // ---- Sound: a bubbly glug while potion flows, on the game's one sound engine ----
-function glug(durationMs: number) {
+const glug = soundSafe(function glug(durationMs: number) {
   if (!useSettings.getState().sound || typeof window === 'undefined') return;
   const a = gameAudio();
   if (!a) return;
@@ -114,7 +114,7 @@ function glug(durationMs: number) {
     o.start(t);
     o.stop(t + 0.1);
   }
-}
+});
 
 /** The flask's glass outline, turned on a lathe: straight body, sloped shoulder, neck and lip. */
 function flaskGeometry(f: Flask) {
@@ -174,6 +174,7 @@ interface FlaskProps {
 
 function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, hintUp, disabled, onTap }: FlaskProps) {
   const high = useSettings((s) => s.quality) === 'high';
+  const plaque = plaqueSize(useTextGrowth());
   const mover = useRef<THREE.Group>(null);
   const tilter = useRef<THREE.Group>(null);
   const squash = useRef<THREE.Group>(null);
@@ -299,7 +300,7 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, h
           </>
         )}
         {/* The plaque, with its bob and its shadow: a box that holds still. */}
-        {hintUp && <HintNamed position={[0, 0.2, 0.98]} rotation={[-0.45, 0, 0]} size={[1.15, 0.52, 0.02]} />}
+        {hintUp && <HintNamed position={[0, plaque.y - 0.02, 0.98]} rotation={[-0.45, 0, 0]} size={[plaque.w + 0.054, plaque.h + 0.162, 0.02]} />}
       </group>
 
       {/* the flask: pivot is the mouth, so tipping pours from the lip */}
@@ -361,11 +362,25 @@ function FlaskActor({ f, anim, shown, selected, gags, winBlend, hinted, named, h
   );
 }
 
-/** A little floating plaque in front of each pedestal: "5 / 8 L". Drawn to a canvas, redrawn when the number changes. */
-/** A pill as wide and high as the plaque's own, larger by `grow` all round. */
-const pillGeometry = (grow: number) => {
-  const hw = 0.548 + grow;
-  const hh = 0.179 + grow;
+/**
+ * The plaque's size and place, which grow with the player's text size setting (docs/larger-text.md): its words are
+ * how full each flask is, the level's whole puzzle. Grown by `g`, the plaque is drawn `g` times as large in the
+ * scene, so its words are `g` times as large on the screen, and it stands on the same lower edge, growing up in front
+ * of its pedestal. It gives up the slack either side of its words (244 page pixels wide at the standard size, 164 at
+ * twice the size, which its words fill), so three plaques twice the size still stand apart (the flasks are 1.95 apart,
+ * a plaque at twice the size 1.48 wide).
+ */
+export function plaqueSize(g: number) {
+  const width = 244 - 80 * (g - 1);
+  // The pill drawn round it, in the scene's units: 1.096 by 0.358 at the standard size.
+  return { width, scale: 0.18 * g, w: 1.096 * (width / 244) * g, h: 0.358 * g, y: 0.22 + 0.18 * (g - 1) };
+}
+
+/** A pill as wide and high as the plaque's own (at growth `g`), larger by `grow` all round. */
+const pillGeometry = (grow: number, g = 1) => {
+  const size = plaqueSize(g);
+  const hw = size.w / 2 + grow;
+  const hh = size.h / 2 + grow;
   const s = new THREE.Shape();
   s.absarc(hw - hh, 0, hh, -Math.PI / 2, Math.PI / 2, false);
   s.absarc(-hw + hh, 0, hh, Math.PI / 2, (Math.PI * 3) / 2, false);
@@ -377,9 +392,9 @@ const pillGeometry = (grow: number) => {
  * on the pale table runs behind the plaque, and every flask stands on a gold base, so the plaque of the
  * flask to tap is marked too. A plaque filled with gold means "4 litres": this is a band, not a fill.
  */
-function PlaqueBand() {
+function PlaqueBand({ g }: { g: number }) {
   const ref = useRef<THREE.Group>(null);
-  const layers = useMemo(() => [{ grow: 0.105, color: HINT_EDGE }, { grow: 0.08, color: HINT_GOLD }, { grow: 0.022, color: HINT_EDGE }].map((l) => ({ ...l, geometry: pillGeometry(l.grow) })), []);
+  const layers = useMemo(() => [{ grow: 0.105, color: HINT_EDGE }, { grow: 0.08, color: HINT_GOLD }, { grow: 0.022, color: HINT_EDGE }].map((l) => ({ ...l, geometry: pillGeometry(l.grow, g) })), [g]);
   useFrame(({ clock }) => {
     const s = 1 + Math.sin(clock.elapsedTime * 5) * 0.03;
     ref.current?.scale.set(s, s, s);
@@ -401,6 +416,8 @@ function PlaqueBand() {
  * sky's bloom washed painted letters out to under 3 to 1, and page text stays crisp and is read by VoiceOver too.
  */
 function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number[]>; hinted: boolean }) {
+  const g = useTextGrowth();
+  const size = plaqueSize(g);
   const ref = useRef<THREE.Group>(null);
   const pill = useRef<HTMLDivElement>(null);
   const num = useRef<HTMLSpanElement>(null);
@@ -410,10 +427,13 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
     if (!pill.current || !num.current || !cap.current) return;
     const goal = n === GOAL && f !== 2;
     num.current.textContent = String(n);
+    // Read by VoiceOver in place of "3 / 8 L", whose "L" it says as a letter.
+    pill.current.setAttribute('aria-label', flaskSpoken(f, n));
     pill.current.style.background = goal ? 'linear-gradient(#fff3c4,#ffc94a)' : 'linear-gradient(#ffffff,#e0e7ff)';
     pill.current.style.color = goal ? '#7c2d12' : '#312e81';
-    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more.
-    cap.current.style.opacity = goal ? '1' : '0.8';
+    // Softened on the pale pill, full strength on the gold one, so both read 4.5 to 1 or more. With Increase Contrast,
+    // full strength on both (fadedOpacity, docs/increase-contrast.md): set here on every count, so it must say so here too.
+    cap.current.style.opacity = goal ? '1' : fadedOpacity(0.8);
   };
   useFrame(({ clock }) => {
     const n = Math.round(Math.max(0, shown.current[f]));
@@ -421,17 +441,18 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
       drawn.current = n;
       draw(n);
     }
-    if (ref.current) ref.current.position.y = 0.22 + Math.sin(clock.elapsedTime * 1.8 + f) * 0.025;
+    if (ref.current) ref.current.position.y = size.y + Math.sin(clock.elapsedTime * 1.8 + f) * 0.025;
   });
   return (
-    <group ref={ref} position={[0, 0.22, 0.98]} rotation-x={-0.45}>
-      {hinted && <PlaqueBand />}
+    <group ref={ref} position={[0, size.y, 0.98]} rotation-x={-0.45}>
+      {hinted && <PlaqueBand g={g} />}
       {/* 244 by 80 page pixels at this scale are 1.1 by 0.36 of the scene's units: the plaque the band is drawn round. */}
-      <Html transform scale={0.18} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+      <Html transform scale={size.scale} zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
         <div
           ref={pill}
+          role="img"
           style={{
-            width: 244,
+            width: size.width,
             height: 80,
             borderRadius: 40,
             display: 'flex',
@@ -450,7 +471,7 @@ function Plaque({ f, shown, hinted }: { f: Flask; shown: MutableRefObject<number
           }}
         >
           <span ref={num} style={{ fontSize: 54, lineHeight: 1 }} />
-          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: 0.8 }}>/ {CAPACITY[f]} L</span>
+          <span ref={cap} style={{ fontSize: 36, fontWeight: 600, opacity: fadedOpacity(0.8) }}>/ {CAPACITY[f]} L</span>
         </div>
       </Html>
     </group>
@@ -530,11 +551,17 @@ function Stream({ anim, shown, winBlend }: { anim: MutableRefObject<Anim | null>
 
 export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const [selected, setSelected] = useState<Flask | null>(null);
+  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
+  const pourClear = useHudClear<HTMLDivElement>();
   const [burst, setBurst] = useState(0);
   const [note, setNote] = useState<{ f: Flask; text: string; tone: 'gold' | 'white' | 'red'; id: number } | null>(null);
   const anim = useRef<Anim | null>(null);
   const gags = useRef<{ kind: GagKind; t0: number }[]>(FLASKS.map(() => ({ kind: 'burp' as GagKind, t0: -1e9 })));
   const gagEvents = useRef<GagEvent[]>([]);
+  /** A gag's words and sounds still to come (the empty flask's "plip…", the burp's poof). */
+  const gagTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Counts up each time Undo or Restart ends every gag at once (GagFx clears what is left of them). */
+  const gagsEnded = useRef(0);
   const potion = useRef(POTION.clone());
   const [shake, setShake] = useState(0);
   const [reaction, setReaction] = useState<{ mood: AlchemistMood; quip?: string; id: number } | null>(null);
@@ -542,6 +569,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const path = useRef<string[]>([rules.key(state)]);
   const winBlend = useRef(0);
   const lastCount = useRef(moveCount);
+  const lastReset = useRef(resetCount);
   const shown = useShownLevels(state, anim);
   const won = status.kind === 'won';
   const over = status.kind !== 'playing';
@@ -549,7 +577,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // Start the pour animation before the next frame, so levels never jump.
   useLayoutEffect(() => {
     const forward = moveCount > lastCount.current;
+    // Undo (fewer moves) or Restart (a new reset): the game is taken back.
+    const back = moveCount < lastCount.current || resetCount !== lastReset.current;
     lastCount.current = moveCount;
+    lastReset.current = resetCount;
+    if (back) endGags();
     setSelected(null);
     const k = rules.key(state);
     const wasted = forward && path.current.slice(0, moveCount).includes(k) && rules.status(state).kind === 'playing';
@@ -557,6 +589,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     if (moveCount === 0) path.current = [k];
     if (forward && previous && lastMove) {
       anim.current = { start: performance.now(), move: lastMove, prev: previous, next: state };
+      // A new pour: the last gag's words are done. With Reduce Motion on a pour can start straight after a
+      // gag (gagTimes.ts), and its "plip…" or quip must not come up over the flasks as they pour.
+      endGagWords();
       const timers = [setTimeout(() => glug(LEVEL_END - LEVEL_START), LEVEL_START)];
       // Back where you already were: the alchemist gets dizzy.
       if (wasted)
@@ -584,6 +619,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     return () => clearTimeout(t);
   }, [reaction]);
 
+  // Leaving the level: no word of a gag comes up afterwards.
+  useEffect(() => () => gagTimers.current.forEach(clearTimeout), []);
+
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 1400);
@@ -598,15 +636,38 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     potion.current.copy(POTION_GLOW).lerp(GOLD_GLOW, winBlend.current);
   });
 
-  const gagBusy = () => gags.current.some((g) => performance.now() - g.t0 < (g.kind === 'burp' ? BURP_MS : EMPTY_MS));
+  /** The gags' words are over: the one on screen, the alchemist's quip about it and those still to come. */
+  function endGagWords() {
+    gagTimers.current.forEach(clearTimeout);
+    gagTimers.current = [];
+    setNote(null);
+    setReaction((r) => (r && (r.mood === 'facepalm' || r.mood === 'shrug') ? null : r));
+  }
+
+  /**
+   * Undo or Restart: every gag is over at once. Its words go, a flask that burps or hangs upside down rights itself
+   * (and holds no tap), and its drops, smoke ring and moth go. The game is back to a move that no gag belongs to.
+   */
+  function endGags() {
+    endGagWords();
+    gags.current = FLASKS.map(() => ({ kind: 'burp' as GagKind, t0: -1e9 }));
+    gagEvents.current = [];
+    gagsEnded.current++;
+  }
+
+  // Taps wait only while a gag's flask moves; with Reduce Motion on it stays still, so a tap is taken at once (gagTimes.ts).
+  const gagBusy = () => gagHoldsTaps(gags.current, performance.now(), reducedMotion());
 
   /** A silly tap: play a funny reaction on flask f instead of a plain "no". */
   const gag = (f: Flask, kind: GagKind) => {
     const t0 = performance.now();
     gags.current[f] = { kind, t0 };
+    // The words of a gag still to come give way to this one's.
+    gagTimers.current.forEach(clearTimeout);
+    gagTimers.current = [];
     if (kind === 'burp') {
       sfx.burp();
-      setTimeout(sfx.poof, 120);
+      gagTimers.current.push(setTimeout(sfx.poof, 120));
       setShake((n) => n + 1);
       gagEvents.current.push({ kind, at: [X[f], PEDESTAL + mouthH(f), 0], floor: PEDESTAL, t0 });
       setNote({ f, text: 'BURP!', tone: 'gold', id: Math.random() });
@@ -615,7 +676,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       sfx.squeak();
       gagSound.plip();
       gagEvents.current.push({ kind, at: [X[f], PEDESTAL + 0.95, 0], floor: PEDESTAL, t0 });
-      setTimeout(() => setNote({ f, text: 'plip…', tone: 'white', id: Math.random() }), 700);
+      gagTimers.current.push(setTimeout(() => setNote({ f, text: 'plip…', tone: 'white', id: Math.random() }), 700));
       setReaction({ mood: 'shrug', quip: 'Nothing in it!', id: Math.random() });
     }
   };
@@ -669,7 +730,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       ))}
       <Stream anim={anim} shown={shown} winBlend={winBlend} />
-      <GagFx events={gagEvents} potion={potion} />
+      <GagFx events={gagEvents} potion={potion} ended={gagsEnded} />
 
       {selected !== null && !busy && <HintRing position={[X[selected], 0.04, 0]} radius={0.82} color="#7ee0b0" />}
       {hintFlask !== null && !busy && !over && <HintRing position={[X[hintFlask], 0.05, 0]} radius={0.95} />}
@@ -685,12 +746,14 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       )}
       {selected !== null && !busy && !over && (
-        <Html position={[X[selected], PEDESTAL + mouthH(selected) + 0.75, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[X[selected], PEDESTAL + mouthH(selected) + 0.75, 0]} calculatePosition={pourClear.place} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <div
+            ref={pourClear.ref}
             style={{
               fontFamily: 'Fredoka, system-ui, sans-serif',
               fontWeight: 700,
-              fontSize: 14,
+              // Grows with the player's text size setting (docs/larger-text.md).
+              fontSize: grownPx(14),
               color: '#1f2937',
               padding: '4px 12px',
               borderRadius: 999,

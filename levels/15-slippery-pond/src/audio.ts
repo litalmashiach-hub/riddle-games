@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafeAll } from '@riddle/fx';
 
 /**
  * Little synthesized sounds for the pond (sliding, bonks, splashes). They play on the game's one sound engine
@@ -48,7 +48,7 @@ const run = (fn: (a: AudioContext, t: number) => void) => () => {
   if (a) fn(a, a.currentTime);
 };
 
-export const pond = {
+export const pond = soundSafeAll({
   /** Push off: a little "hup!" */
   hup: run((a, t) => tone(a, t, 420, 0.12, 0.08, 'triangle', 700)),
   /** Whoosh along the ice; longer slides whoosh longer. */
@@ -73,7 +73,7 @@ export const pond = {
   }),
   whistle: run((a, t) => tone(a, t, 1800, 0.34, 0.05, 'sine', 300)),
   splash: run((a, t) => {
-    hiss(a, t, 0.9, 0.35, 'lowpass', 4000, 300);
+    hiss(a, t, 0.9, 0.1, 'lowpass', 4000, 300);
     tone(a, t, 300, 0.4, 0.12, 'sine', 80);
     [0.15, 0.3, 0.42, 0.55].forEach((d, i) => tone(a, t + d, 700 + i * 180, 0.08, 0.05, 'sine', 1300 + i * 200));
   }),
@@ -87,4 +87,4 @@ export const pond = {
   yum: run((a, t) => {
     [660, 880, 1100].forEach((f, i) => tone(a, t + i * 0.09, f, 0.16, 0.08, 'triangle'));
   }),
-};
+});

@@ -13,11 +13,15 @@ import type { RiddleLevel, RiddleRules, RiddleStatus } from './types';
  * rules changed since), a move the rules no longer take, a save that can't be read, one of another format, or
  * one that would open into a won or lost level: each is dropped, and the level starts fresh, as before.
  *
- * A win's stars are kept at the winning move itself, before the save is cleared (`keepLevelSaved`, `onWon`), so a
- * game closed in the level's end scene, before the "Solved!" card, keeps them.
- *
- * There is at most one save, of one level. It is cleared on a win, a loss, a restart, and when the player
- * leaves the level for the map or another level. It is kept beside the stars and settings, in localStorage and,
+ * There is at most one save, of one level. It is cleared on a win, a restart, and when the player leaves the
+ * level for the map or another level (not when it never opened: its code didn't come, App.tsx); nothing the level
+ * still does as its screen fades out writes it again (`keepLevelSaved`, `left`). A loss is kept
+ * as one Undo leaves it: the moves before the losing one, with the losing move first in the redo list, so a
+ * game closed on its "Oh no!" card opens where the player can take the loss back (or play it again with Redo).
+ * Such a save is an ordinary one, of a position in play, that every version of the game reads alike: a save of
+ * the lost position itself would be dropped by the launch version, which opens no level into a loss. A win's
+ * stars are kept at the winning move itself, before the save is cleared (`keepLevelSaved`, `onWon`), so a game
+ * closed in the celebration before the "Solved!" card keeps them. It is kept beside the stars and settings, in localStorage and,
  * in the app, in the app's own copy (backup.ts). A cleared save is written as an empty entry, not removed, so
  * that the app's copy (which is only ever written) clears with it.
  */
@@ -87,12 +91,34 @@ export function clearLevelSave(): void {
   if (readStored(LEVEL_SAVE_KEY)) writeStored(LEVEL_SAVE_KEY, '');
 }
 
-/** Saves where a run of this level stands, or clears the save when there is nothing to keep or the run is over. */
+/**
+ * A lost run as one Undo leaves it: the losing move taken back and put first in the redo list (session.ts, undo).
+ * Any other run as it is.
+ */
+function asUndoLeavesIt<S, M>(
+  rules: RiddleRules<S, M>,
+  run: { history: S[]; moves: M[]; future: { move: M }[]; hintsUsed: number },
+): { history: S[]; moves: M[]; future: { move: M }[]; hintsUsed: number } {
+  const now = run.history[run.history.length - 1];
+  if (rules.status(now).kind !== 'lost' || run.moves.length === 0 || run.history.length < 2) return run;
+  return {
+    history: run.history.slice(0, -1),
+    moves: run.moves.slice(0, -1),
+    future: [{ move: run.moves[run.moves.length - 1] }, ...run.future],
+    hintsUsed: run.hintsUsed,
+  };
+}
+
+/**
+ * Saves where a run of this level stands, or clears the save when there is nothing to keep or the level is won.
+ * A lost run is saved as one Undo leaves it (`asUndoLeavesIt`): a position in play, with the losing move to redo.
+ */
 export function writeLevelSave<S, M>(
   level: RiddleLevel<S, M>,
-  run: { history: S[]; moves: M[]; future: { move: M }[]; hintsUsed: number },
+  played: { history: S[]; moves: M[]; future: { move: M }[]; hintsUsed: number },
 ): void {
   const { rules } = level;
+  const run = asUndoLeavesIt(rules, played);
   const now = run.history[run.history.length - 1];
   const nothingToKeep = run.moves.length === 0 && run.future.length === 0 && run.hintsUsed === 0;
   if (nothingToKeep || rules.status(now).kind !== 'playing') {
@@ -180,20 +206,27 @@ export function resumeLevel<S, M>(level: RiddleLevel<S, M>): Resume<S, M> | null
  * fires after the player has left the level never brings its save back.
  *
  * `onWon` is called at the winning move itself (a move or a Redo that wins), with the run's stars, before the save
- * is cleared: the place to keep the win. The level's own end scene lasts 0.8 to 6.6 s before the "Solved!" card
- * (`ended`), and a game closed in it (a swipe-away, or iOS ending the app in the background, where the card's timer
- * never runs) kept no stars when they were kept only with the card, and its save was already cleared. Called once
- * for each move that wins: again only after an Undo of the win and another winning move, which a keeper of the
- * best stars counts once.
+ * is cleared: the place to keep the win. The celebration that follows lasts 0.8 to 6.6 s by level before the
+ * "Solved!" card (`ended`), and a game closed in it, as iOS may close an app in the background, kept no stars
+ * when they were kept only with the card. It is called once for each move that wins: again only after an Undo
+ * of the win and another winning move, which a keeper of the best stars counts once.
+ *
+ * `left` says that the player has left the level (Back to levels, Next level, the browser's back): from then on
+ * nothing is written and nothing is kept, whatever the session still does. Leaving clears the save (App.tsx), and
+ * the level's screen fades out for 0.4 s or more after that: a tap held during a move and acted on in that fade,
+ * a key, or a timer, would otherwise write the save of the level just left back, and the next start of the app
+ * with no address would open that level again in place of the map. A win made before the player left was kept at
+ * its move, before they left.
  */
 export function keepLevelSaved<S, M>(
   session: {
     getState(): SessionLike<S, M>;
     subscribe(listener: (now: SessionLike<S, M>, before: SessionLike<S, M>) => void): () => void;
   },
-  opts: { onWon?(stars: number): void } = {},
+  opts: { onWon?(stars: number): void; left?(): boolean } = {},
 ): () => void {
   return session.subscribe((now, before) => {
+    if (opts.left?.()) return;
     if (now.moves === before.moves && now.future === before.future && now.hintsUsed === before.hintsUsed && now.status === before.status) return;
     if (now.status.kind === 'won' && before.status.kind !== 'won' && now.moves.length > before.moves.length) {
       try {

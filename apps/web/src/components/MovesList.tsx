@@ -55,7 +55,7 @@ export function MovesList({ rules, state, status, moveCount, resetCount, moveNou
     <button
       type="button"
       aria-disabled={busy || undefined}
-      className="sr-only text-sm font-semibold group-focus-within:not-sr-only group-focus-within:rounded-xl group-focus-within:bg-white/15 group-focus-within:px-3 group-focus-within:py-2 aria-disabled:opacity-60"
+      className="sr-only text-sm font-semibold group-focus-within:not-sr-only group-focus-within:rounded-xl group-focus-within:bg-white/15 group-focus-within:px-3 group-focus-within:py-2 aria-disabled:opacity-60 contrast-more:aria-disabled:opacity-85"
       onClick={() => {
         if (busy) return;
         pressed.current = true;

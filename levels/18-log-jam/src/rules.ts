@@ -130,12 +130,14 @@ export function makeJam(pieces: Piece[], start: number[], patience: number): Jam
     // The move counter is left out: the solver only cares where the logs are.
     key: (s) => s.pos.join(','),
 
+    // The hint's words, and the moves list's button names (which fall back to these): the piece, the way and how far
+    // it slides, and the cells it ends on ("Slide the log in column 2 down 2, to rows 5 and 6"). One name for one
+    // move, so a VoiceOver player who hears the hint finds its button by ear.
     describeMove(m, s) {
       const pc = pieces[m.piece];
       const d = m.to - s.pos[m.piece];
-      const steps = Math.abs(d);
       const dir = pc.axis === 'h' ? (d > 0 ? 'right' : 'left') : d > 0 ? 'down' : 'up';
-      return `Slide ${names[m.piece]} ${dir} ${steps} space${steps > 1 ? 's' : ''}`;
+      return `Slide ${names[m.piece]} ${dir} ${Math.abs(d)}, to ${span(pc, m.to)}`;
     },
   };
 
@@ -169,13 +171,13 @@ export function pieceNames(pieces: Piece[], start: number[]): string[] {
 }
 
 /**
- * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. A button names the piece,
- * the way and how far it slides, and the cells it ends on ("Slide the log in column 2 down 2, to rows 5 and 6").
+ * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. A button says the hint's
+ * words (makeJam, `describeMove`): the piece, the way and how far it slides, and the cells it ends on.
  * The line said after each move gives where the raft is, what lies between it and the gap, and the slides left;
  * the map gives the whole pond row by row, as a sighted player sees it. Nothing says which slide helps.
  * Kept beside makeJam, not in it, so each jam that uses it (18, 27) has had its own words looked at.
  */
-export function jamWords(jam: Jam): Pick<RiddleRules<State, Move>, 'describeState' | 'moveLabel' | 'describeMap'> {
+export function jamWords(jam: Jam): Pick<RiddleRules<State, Move>, 'describeState' | 'describeMap'> {
   const { pieces, start, patience } = jam;
   const names = pieceNames(pieces, start);
   const raft = pieces[0];
@@ -192,13 +194,6 @@ export function jamWords(jam: Jam): Pick<RiddleRules<State, Move>, 'describeStat
       const way = jam.isFree(s.pos) ? '' : inWay.length ? ` Between it and the gap: ${list(inWay.map((k) => names[k]))}.` : ' Nothing lies between it and the gap.';
       const left = patience - s.moves;
       return left > 0 ? `${at}${way} ${left} ${left === 1 ? 'slide' : 'slides'} left.` : `${at}${way}`;
-    },
-    moveLabel(m, s) {
-      const pc = pieces[m.piece];
-      const d = m.to - s.pos[m.piece];
-      const dir = pc.axis === 'h' ? (d > 0 ? 'right' : 'left') : d > 0 ? 'down' : 'up';
-      const name = names[m.piece];
-      return `Slide ${name} ${dir} ${Math.abs(d)}, to ${span(pc, m.to)}`;
     },
     describeMap(s) {
       const g = jam.grid(s.pos);

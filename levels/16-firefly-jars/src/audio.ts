@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafe } from '@riddle/fx';
 
 /**
  * Small synthesized firefly sounds for this level. They play on the game's one sound engine (`gameAudio` in
@@ -53,51 +53,51 @@ function buzzAt(a: AudioContext, t: number, dur: number, base: number, gain: num
 const PITCH = { gold: 784, pink: 880, mint: 988, sky: 1175, violet: 1319 } as const;
 
 /** A firefly lifts off. */
-export function liftSound() {
+export const liftSound = soundSafe(function liftSound() {
   const a = audio();
   if (!a) return;
   buzzAt(a, a.currentTime, 0.28, 210, 0.05);
   note(a, a.currentTime, 600, 0.12, 0.05, 'sine', 900);
-}
+});
 
 /** A firefly flies across. */
-export function flySound() {
+export const flySound = soundSafe(function flySound() {
   const a = audio();
   if (!a) return;
   buzzAt(a, a.currentTime, 0.6, 240, 0.045, 22);
-}
+});
 
 /** Lands in a jar: a soft glassy tink, pitched by colour. */
-export function landSound(color: keyof typeof PITCH) {
+export const landSound = soundSafe(function landSound(color: keyof typeof PITCH) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   note(a, t, PITCH[color] * 2, 0.25, 0.05, 'sine');
   note(a, t, PITCH[color] * 3.01, 0.18, 0.02, 'sine');
-}
+});
 
 /** A whole jar of one colour: a sparkly arpeggio. */
-export function jarDoneSound(color: keyof typeof PITCH) {
+export const jarDoneSound = soundSafe(function jarDoneSound(color: keyof typeof PITCH) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   [1, 1.25, 1.5, 2].forEach((m, i) => note(a, t + i * 0.07, PITCH[color] * m, 0.35, 0.06, 'triangle'));
-}
+});
 
 /** Grumbly "hmph" buzz from the fireflies. */
-export function grumbleSound() {
+export const grumbleSound = soundSafe(function grumbleSound() {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   buzzAt(a, t, 0.35, 130, 0.06, 12);
   buzzAt(a, t + 0.3, 0.3, 110, 0.05, 12);
-}
+});
 
 /** The whole swarm buzzing angrily. */
-export function swarmSound(durationMs: number) {
+export const swarmSound = soundSafe(function swarmSound(durationMs: number) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   const dur = durationMs / 1000;
   [150, 190, 233, 270].forEach((f, i) => buzzAt(a, t + i * 0.05, dur, f, 0.035, 18 + i * 7));
-}
+});

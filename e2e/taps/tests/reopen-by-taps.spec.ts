@@ -14,6 +14,10 @@ import { PLAYERS } from '../players';
  * Such moves are tapped on the scene, then the page is closed and the game opened with no address, as the app opens
  * after iOS ended it. The run must be whole: every move and position, and the count in the top bar. Then Undo is
  * tapped, the game closed and opened once more, and Redo tapped; and the next move is tapped on the scene.
+ *
+ * Then the level is lost by taps, and the game closed on its "Oh no!" card. It opens as one Undo leaves the loss: every
+ * move before the losing one, and Redo makes the same loss again. (Levels 16 and 25 are lost only after some thirty
+ * moves: their loss is held without a browser.)
  * Every level, with moves of every kind, is held without a browser in levelSave.everyMove.test.ts.
  */
 
@@ -23,14 +27,16 @@ interface Case {
   made: unknown[];
   /** Tapped at the end, in the reopened game. */
   next: unknown;
+  /** Tapped after that: the last one loses. */
+  lost?: unknown[];
 }
 
 const CASES: Case[] = [
-  { level: 6, made: [{ riders: ['e1', 'g2'] }, { riders: ['e1'] }], next: { riders: ['g1', 'g0'] } },
-  { level: 7, made: [{ riders: ['l0', 'g0'] }, { riders: ['g0'] }, { riders: ['l2', 'l1'] }], next: { riders: ['l0'] } },
-  { level: 9, made: [{ walkers: ['mira', 'zip'] }, { walkers: ['mira'] }], next: { walkers: ['tuk', 'elm'] } },
-  { level: 11, made: [{ riders: ['thief', 'guard'] }, { riders: ['guard'] }, { riders: ['sonB', 'guard'] }], next: { riders: ['thief', 'guard'] } },
-  { level: 12, made: [{ kind: 'weigh', left: [3, 0, 9, 6], right: [11, 4, 1, 8] }, { kind: 'weigh', left: [9, 2], right: [5, 0] }], next: { kind: 'weigh', left: [7], right: [10] } },
+  { level: 6, made: [{ riders: ['e1', 'g2'] }, { riders: ['e1'] }], next: { riders: ['g1', 'g0'] }, lost: [{ riders: ['g2'] }, { riders: ['e1'] }] },
+  { level: 7, made: [{ riders: ['l0', 'g0'] }, { riders: ['g0'] }, { riders: ['l2', 'l1'] }], next: { riders: ['l0'] }, lost: [{ riders: ['g1', 'l0'] }] },
+  { level: 9, made: [{ walkers: ['mira', 'zip'] }, { walkers: ['mira'] }], next: { walkers: ['tuk', 'elm'] }, lost: [{ walkers: ['tuk', 'elm'] }, { walkers: ['tuk', 'elm'] }] },
+  { level: 11, made: [{ riders: ['thief', 'guard'] }, { riders: ['guard'] }, { riders: ['sonB', 'guard'] }], next: { riders: ['thief', 'guard'] }, lost: [{ riders: ['daughterB', 'mother'] }] },
+  { level: 12, made: [{ kind: 'weigh', left: [3, 0, 9, 6], right: [11, 4, 1, 8] }, { kind: 'weigh', left: [9, 2], right: [5, 0] }], next: { kind: 'weigh', left: [7], right: [10] }, lost: [{ kind: 'accuse', coin: 4, heavy: true }] },
   { level: 16, made: [{ from: 0, to: 5 }, { from: 5, to: 4 }], next: { from: 1, to: 5 } },
   { level: 25, made: [{ from: 0, to: 6 }, { from: 6, to: 5 }], next: { from: 1, to: 6 } },
 ];
@@ -42,7 +48,7 @@ const run = (page: Page) =>
     return { level: s.level.id as string, history: s.history as unknown[], moves: s.moves as unknown[], future: s.future as unknown[], status: s.status.kind as string };
   });
 
-for (const { level: n, made, next } of CASES) {
+for (const { level: n, made, next, lost } of CASES) {
   const level = LEVELS.find((l) => l.number === n)!;
   test(`level ${n} ${level.id}: closed after taps the solver never makes, it opens again as it was`, async ({ page, faults }) => {
     const taps = new Taps(page, level, page.viewportSize()!);
@@ -100,6 +106,31 @@ for (const { level: n, made, next } of CASES) {
 
     await player.setup?.(taps);
     await play(next, made.length);
+
+    if (lost) {
+      const card = page.getByRole('dialog', { name: 'Oh no!' });
+      for (const [i, move] of lost.entries()) {
+        await player.setup?.(taps);
+        await play(move, made.length + 1 + i);
+      }
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      const over = await run(page);
+      expect(over.status).toBe('lost');
+
+      await reopen();
+      const state = over.history[over.history.length - 1];
+      expect(await run(page), 'closed on the loss: it opens as one Undo leaves it').toEqual({
+        level: level.id,
+        history: over.history.slice(0, -1),
+        moves: over.moves.slice(0, -1),
+        future: [{ state, move: over.moves[over.moves.length - 1] }],
+        status: 'playing',
+      });
+      await count(over.moves.length - 1);
+      await taps.tapButton(redo, 'Redo');
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      expect(await run(page)).toEqual(over);
+    }
     expectClean(faults);
   });
 }

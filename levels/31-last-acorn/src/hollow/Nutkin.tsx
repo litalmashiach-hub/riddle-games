@@ -10,6 +10,23 @@ const FUR = '#c9703a';
 const DARK = '#9a4f27';
 const CREAM = '#f6e3c4';
 
+/** His idle nod, about x (radians): he leans this far forward and back. */
+export const NUTKIN_NOD = 0.02;
+/** The shake of his head at a move he refuses (`nope`), about y: its first swing, which then dies away. */
+export const NUTKIN_NOPE = 0.4;
+/** His tail's tilt back, about x, and how far it sways either side of that. */
+export const NUTKIN_TAIL = { tilt: -0.25, sway: 0.08 };
+
+/**
+ * The furthest each of his moving parts turns, about x and y, while he idles and shakes his head at a refused move:
+ * his body (the nod and the shake) and his tail (its sway). Each part carries its own as `userData.reach`, so that a
+ * check can turn him to its ends and find all he reaches (e2e/tests/hint-off-board.spec.ts, level 33's box round him).
+ * The shake's swing dies away as it turns (`nope`, below): its widest turn is 0.352 of `NUTKIN_NOPE`'s 0.4, and the
+ * body eases after it, so the shake never turns him further than that.
+ */
+const BODY_REACH = { x: [-NUTKIN_NOD, NUTKIN_NOD], y: [-0.352, 0.352] };
+const TAIL_REACH = { x: [NUTKIN_TAIL.tilt - NUTKIN_TAIL.sway, NUTKIN_TAIL.tilt + NUTKIN_TAIL.sway] };
+
 /**
  * Nutkin the squirrel, who watches every level of Harvest Hollow. He faces +z; stands about 1.3 tall.
  * `bounce` counts up to make him hop once (his turn, a move he likes); `nope` to make him shake his head.
@@ -55,14 +72,14 @@ export function Nutkin({ mood = 'idle', bounce = 0, nope = 0 }: { mood?: NutkinM
     const s = (now - bounceAt.current) / 1000;
     if (s < 0.5 && !still) y += Math.sin((s / 0.5) * Math.PI) * 0.3;
     const n = (now - nopeAt.current) / 1000;
-    if (n < 0.45 && !still) ry += Math.sin(n * 28) * 0.4 * (1 - n / 0.45);
-    if (mood === 'idle') rx = Math.sin(t * 2) * 0.02;
+    if (n < 0.45 && !still) ry += Math.sin(n * 28) * NUTKIN_NOPE * (1 - n / 0.45);
+    if (mood === 'idle') rx = Math.sin(t * 2) * NUTKIN_NOD;
     const k = 1 - Math.exp(-10 * dt);
     b.position.y += (y - b.position.y) * k;
     b.rotation.x += (rx - b.rotation.x) * k;
     b.rotation.y += (ry - b.rotation.y) * k;
     b.rotation.z += (rz - b.rotation.z) * k;
-    if (tail.current) tail.current.rotation.x = -0.25 + Math.sin(t * 2.4) * 0.08;
+    if (tail.current) tail.current.rotation.x = NUTKIN_TAIL.tilt + Math.sin(t * 2.4) * NUTKIN_TAIL.sway;
     const puff = mood === 'cheeky' ? 1.9 : 1;
     cheeks.current.forEach((c) => c && c.scale.setScalar(c.scale.x + (puff - c.scale.x) * k));
     const shut = mood === 'asleep' ? 1 : 0.05;
@@ -74,7 +91,7 @@ export function Nutkin({ mood = 'idle', bounce = 0, nope = 0 }: { mood?: NutkinM
   const cream = toon(CREAM, { flat: false });
   const black = toon('#1b1410', { rough: 0.2, flat: false });
   return (
-    <group ref={body}>
+    <group ref={body} userData={{ reach: BODY_REACH }}>
       {/* body and belly */}
       <mesh position-y={0.42} scale={[0.34, 0.44, 0.32]} material={fur} castShadow>
         <icosahedronGeometry args={[1, 1]} />
@@ -114,7 +131,7 @@ export function Nutkin({ mood = 'idle', bounce = 0, nope = 0 }: { mood?: NutkinM
         </group>
       ))}
       {/* the tail: a tall curl behind him */}
-      <group ref={tail} position={[0, 0.2, -0.3]}>
+      <group ref={tail} position={[0, 0.2, -0.3]} userData={{ reach: TAIL_REACH }}>
         <mesh position={[0, 0.45, -0.12]} scale={[0.2, 0.5, 0.22]} material={dark} castShadow>
           <icosahedronGeometry args={[1, 1]} />
         </mesh>

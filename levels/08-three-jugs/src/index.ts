@@ -9,8 +9,8 @@ const level: RiddleLevel<State, Move> = {
   world: 'sky',
   tagline: 'Split 8 litres of potion into two fours.',
   instructions: [
-    'The 8 L flask is full of potion. The 5 L and 3 L flasks are empty.',
-    'Split the potion into two equal halves: 4 L in the 8 L flask and 4 L in the 5 L flask.',
+    'The 8 litre flask is full of potion. The 5 litre and 3 litre flasks are empty.',
+    'Split the potion into two equal halves: 4 litres in the 8 litre flask and 4 litres in the 5 litre flask.',
     "The gold line shows the goal. A pour can't stop at a line: it stops only when one flask is empty or the other is full.",
   ],
   controls: ['Tap a flask to pick it up, then tap another flask to pour into it.', 'Tap the raised flask again to put it down.'],

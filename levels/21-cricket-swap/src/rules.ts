@@ -59,7 +59,12 @@ export function leaps(cell: number, board: Board = BOARD): number[] {
 export const freeLeaps = (s: State, cell: number, board: Board = BOARD) => (s.board[cell] === '.' ? [] : leaps(cell, board).filter((to) => s.board[to] === '.'));
 
 const ROW = ['back', 'middle', 'front'];
-const ROW4 = ['back', 'second', 'third', 'front'];
+/**
+ * Level 29's four rows. "Second" and "third" alone left a player asking second from which end (first-time player's
+ * walk of 1.1, on the hint "to the second right one"), so the two middle rows say which end they lie nearer: the
+ * mid-back row next to the back row, the mid-front row next to the front row. Kept short, for the hint to fit.
+ */
+const ROW4 = ['back', 'mid-back', 'mid-front', 'front'];
 const COL = ['left', 'middle', 'right'];
 export const cellName = (cell: number, board: Board = BOARD) => `${(board.rows === 4 ? ROW4 : ROW)[Math.floor(cell / board.cols)]} ${COL[cell % board.cols]}`;
 

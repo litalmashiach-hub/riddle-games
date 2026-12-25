@@ -1,9 +1,9 @@
 import type { SceneProps } from '@riddle/engine';
 import { Html, useCursor } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Burst, Clickable, Shake, ambientDt, sfx, useHeldTap, usePath, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintNamed, HintRing, toon } from '@riddle/props';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Burst, Clickable, Shake, ambientDt, sfx, useChangedAt, useHeldTap, usePath, type PathSegment, type Vec3, grownPx } from '@riddle/fx';
+import { Bubble, HintNamed, HintRing, toon, useHudClear } from '@riddle/props';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Citadel } from './Citadel';
 import { cogGeometry } from './cog';
@@ -50,12 +50,15 @@ interface Bonk {
   /** The smaller cog it landed on. */
   under: number;
   at: number;
+  /** The move and restart counts when it was tried: the gag is over once either changes. */
+  moves: number;
+  resets: number;
 }
 const TOO_BIG = ['Too big!', 'Ouch, squish!', 'Big on small? Nope!', 'Boing! Try again!'];
 /** Squash-and-stretch wobble: 1 at rest, `amount` lower at t = 0, springing back. */
 const wobble = (t: number, amount: number) => (t < 0 || t > 1.2 ? 1 : 1 - amount * Math.exp(-5 * t) * Math.cos(17 * t));
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   /** The pillar whose top cog the player has lifted (UI only, not a move yet). */
   const [held, setHeld] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -65,10 +68,41 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     at: number;
   }>({ mood: 'idle', say: null, at: 0 });
   const [bonk, setBonk] = useState<Bonk | null>(null);
+  /**
+   * The last gag tried, kept when the gag ends: its comic word, the squashed cog's dizzy stars and Tock's startle run
+   * their own time from it, and go on their own. Fed the gag itself, they lost it the moment it ended early, as the cog
+   * was put back or moved right as taps opened again: the word's and stars' "go away" timers were cancelled with it,
+   * so the word stayed on screen, dropped to the bottom, until the next gag.
+   */
+  const [lastGag, setLastGag] = useState<Bonk | null>(null);
+  /**
+   * An Undo or a Restart takes the gag's word, stars and startle away with it, at any moment: the tower they stood on is
+   * set back. Kept, a gag undone before the cogs met still popped its word a moment later over the reset tower, with no
+   * gag there, and one undone while the word showed left it for the rest of its second. A move (or a put-back) still
+   * lets them run their time, as above. Dropped here, in the very drawing of the change, not an effect a frame later.
+   */
+  const [counts, setCounts] = useState({ moveCount, resetCount });
+  if (counts.moveCount !== moveCount || counts.resetCount !== resetCount) {
+    const undone = moveCount < counts.moveCount || resetCount !== counts.resetCount;
+    setCounts({ moveCount, resetCount });
+    if (undone) setLastGag(null);
+  }
   /** Bumped on each impact to shake the tower. */
   const [thud, setThud] = useState(0);
   /** Taps are ignored until the gag has played out. */
   const lockedUntil = useRef(0);
+  /**
+   * An Undo or a Restart reopens taps at once, as it takes the gag's word away (above): the tower is set back and looks
+   * ready, so a tap on it must be taken. Kept, taps stayed dead for the rest of the gag's 1.3 s from its tap, with no
+   * sound, so the very next tap after a quick Undo did nothing. A move or a put-back keeps the gag's time, as before.
+   * A layout effect runs before the browser can hand over any tap after the change is drawn.
+   */
+  const lockCounts = useRef({ moveCount, resetCount });
+  useLayoutEffect(() => {
+    const was = lockCounts.current;
+    if (moveCount < was.moveCount || resetCount !== was.resetCount) lockedUntil.current = 0;
+    lockCounts.current = { moveCount, resetCount };
+  }, [moveCount, resetCount]);
   const [burst, setBurst] = useState(0);
   /** The cog that was already lifted when the move was played, so it skips the lift. */
   const lifted = useRef<number | null>(null);
@@ -139,19 +173,25 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     if (held === p) {
       sfx.deselect();
       setHeld(null);
+      // Put back: any gag is over. Kept on, a cog's next change of path played the whole gag again.
+      setBonk(null);
       return;
     }
     if (!canMove(state, held, p)) {
       const at = performance.now();
       lockedUntil.current = at + BONK_MS + 60;
       sfx.deselect();
-      setBonk({
+      const gag = {
         cog: heldCog,
         from: held,
         target: p,
         under: topCog(state, p),
         at,
-      });
+        moves: moveCount,
+        resets: resetCount,
+      };
+      setBonk(gag);
+      setLastGag(gag);
       return;
     }
     lifted.current = heldCog;
@@ -160,6 +200,16 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
   // Hint: ring the pillar to lift from, or (if that cog is already lifted) the pillar to drop on.
   const hintPillar = hint && !busy ? (held === hint.from ? hint.to : hint.from) : null;
+
+  /**
+   * The gag as the cogs see it: only while its cog is still the lifted one, with no move, undo or restart since. The gag
+   * state itself is cleared only after such a change (an effect, a drawing later), and a cog shows the gag whenever its
+   * path is worked out anew while one is set. So in the drawing that brought a move, the moved cog flew the gag's path
+   * again, and a drawing later, with the gag cleared, swapped it for the short low hop of an undo: it skimmed across
+   * in place of lifting, gliding and dropping. Ended here, in the very drawing of the change, the gag goes, and the
+   * cog's path is worked out once, for what was done.
+   */
+  const cogBonk = bonk && bonk.moves === moveCount && bonk.resets === resetCount && held === bonk.from ? bonk : null;
 
   const movedCog = forward && lastMove && previous ? topCog(previous, lastMove.from) : -1;
   /** The cog in the air while the last move animates: a tap on it is for the pillar behind it. */
@@ -193,10 +243,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             forward={forward}
             moveCount={moveCount}
             resetCount={resetCount}
+            movedAt={movedAt}
             held={c === heldCog && !busy}
             celebrate={celebrate}
-            bonk={bonk && bonk.cog === c ? bonk : null}
-            squashAt={bonk && bonk.under === c ? bonk.at + BONK_IMPACT : 0}
+            bonk={cogBonk && cogBonk.cog === c ? cogBonk : null}
+            squashAt={cogBonk && cogBonk.under === c ? cogBonk.at + BONK_IMPACT : 0}
             onClick={() => onPillar(state.peg[c])}
           />
         ))}
@@ -225,7 +276,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <group position={[-4.7, 0.33, 2.5]} rotation-y={0.55}>
         <Tock
           scale={1.3}
-          surprisedAt={bonk ? bonk.at + BONK_IMPACT : 0}
+          surprisedAt={lastGag ? lastGag.at + BONK_IMPACT : 0}
           mood={celebrate ? 'happy' : tockMood.mood}
           lookX={held !== null ? PX[held] : hover !== null ? PX[hover] : null}
         />
@@ -241,11 +292,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         )}
       </group>
 
-      {/* Always mounted (hidden until a bonk) so its shaders are ready and the gag never hitches. */}
+      {/* Always mounted (hidden until a bonk) so its shaders are ready and the gag never hitches. Its word and stars stay with the squashed cog. */}
       <BonkFx
-        at={bonk ? bonk.at + BONK_IMPACT : 0}
-        position={bonk ? slotTop(state, bonk.under) : [0, -5, 0]}
-        radius={bonk ? radius(bonk.under) : 0.5}
+        at={lastGag ? lastGag.at + BONK_IMPACT : 0}
+        position={lastGag ? slotTop(state, lastGag.under) : [0, -5, 0]}
+        radius={lastGag ? radius(lastGag.under) : 0.5}
       />
 
       <Burst trigger={burst} position={[PX[GOAL], 2.6, 0]} />
@@ -269,6 +320,8 @@ function Pillar({
   onHover(on: boolean): void;
 }) {
   const goal = index === GOAL;
+  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
+  const goalClear = useHudClear<HTMLDivElement>();
   // drei <Html> placed on the very first render can stay empty, so mount the label a moment later.
   const [labelReady, setLabelReady] = useState(false);
   useEffect(() => {
@@ -325,12 +378,14 @@ function Pillar({
                 <meshBasicMaterial color="#ffd166" toneMapped={false} />
               </mesh>
               {labelReady && (
-                <Html position={[0, ROD_TOP + 0.75, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+                <Html position={[0, ROD_TOP + 0.75, 0]} calculatePosition={goalClear.place} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
                   <div
+                    ref={goalClear.ref}
                     style={{
                       fontFamily: 'Fredoka, system-ui, sans-serif',
                       fontWeight: 700,
-                      fontSize: 13,
+                      // Grows with the player's text size setting (docs/larger-text.md).
+                      fontSize: grownPx(13),
                       letterSpacing: 1.5,
                       padding: '3px 10px',
                       borderRadius: 999,
@@ -366,6 +421,8 @@ interface CogProps {
   forward: boolean;
   moveCount: number;
   resetCount: number;
+  /** When the session made its last change (SceneProps.movedAt): a move's path counts from then. */
+  movedAt?: number;
   held: boolean;
   celebrate: boolean;
   /** Set when this cog is the one that tried to land on a smaller cog. */
@@ -377,7 +434,7 @@ interface CogProps {
   onClick(): void;
 }
 
-function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, resetCount, held, celebrate, bonk, squashAt, flying, onClick }: CogProps) {
+function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, resetCount, movedAt, held, celebrate, bonk, squashAt, flying, onClick }: CogProps) {
   const ref = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
   const r = radius(c);
@@ -462,7 +519,16 @@ function Cog({ index: c, state, lastMove, liftedAtPlay, forward, moveCount, rese
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  usePath(ref, segs, key, { face: false });
+  // Kept to the clock from the change itself, as level 6's paths are: the path counts from the drawing that brought
+  // the change, and each leg starts when the one before was due to end. So one long frame mid-move (a shader compiled,
+  // memory freed, the app back from the background) costs no more than that frame, and the cog is down when the
+  // move's busy time is over. Counted from the frame each leg ended in, as before, a frame of 650 ms left the cog
+  // gliding for up to half a second after the game took taps again, and at 30 frames a second each leg ended a frame
+  // late.
+  // A move counts from when the session made it (movedAt), not from the drawing that brought it: a move from a held tap
+  // is drawn a task after the game locks for it, and a slow frame between the two left the cog gliding when the game
+  // took taps again. A lift or a bonk, no move of the session's, counts from its own drawing.
+  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key, movedAt) });
 
   const speed = useRef(0);
   useFrame(({ clock }, dt) => {

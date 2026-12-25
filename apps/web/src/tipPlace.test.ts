@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TIP_GAP, tipDrop, type Box } from './tipPlace';
+import { TIP_GAP, tipDrop, tipMeets, type Box } from './tipPlace';
 
 const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
 
@@ -52,5 +52,31 @@ describe('tipDrop', () => {
 
   it('gives whole pixels', () => {
     expect(Number.isInteger(tipDrop(box(16, 80.4, 374, 136.4), [box(12, 84, 262, 201.3)]))).toBe(true);
+  });
+});
+
+describe('tipMeets', () => {
+  const tip = box(16, 80, 374, 136);
+  const ledger = box(12, 84, 262, 202);
+
+  it('tells a tip that its step leaves clear from one it does not', () => {
+    expect(tipMeets(tip, [], 0)).toBe(false);
+    expect(tipMeets(tip, [ledger], 0)).toBe(true);
+    expect(tipMeets(tip, [ledger], tipDrop(tip, [ledger]))).toBe(false);
+    expect(tipMeets(tip, [ledger], ledger.bottom + TIP_GAP - tip.top - 1)).toBe(true);
+  });
+
+  it('finds no room where the lowest step allowed still meets the panel: level 12\'s left column, words grown', () => {
+    // 390 by 844 at the largest text, as measured on the website: the tip 162 high under the top bar, the left column
+    // from under the bar to above the undo buttons. The tip may go no lower than to leave its bottom at 60 % (506).
+    const grownTip = box(16, 80, 374, 242);
+    const column = box(12, 101, 117, 762);
+    const most = 844 * 0.6 - grownTip.bottom;
+    const drop = tipDrop(grownTip, [column], TIP_GAP, most);
+    expect(drop).toBe(Math.ceil(most));
+    expect(tipMeets(grownTip, [column], drop)).toBe(true);
+    // Where the column is short enough to step below, there is room.
+    const short = box(12, 101, 117, 200);
+    expect(tipMeets(grownTip, [short], tipDrop(grownTip, [short], TIP_GAP, most))).toBe(false);
   });
 });

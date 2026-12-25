@@ -1,4 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
+import { grownPx } from '@riddle/fx';
 import type { Vec3 } from '@riddle/fx';
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -126,7 +127,8 @@ export function Pill({ children, tone = 'white' }: { children: ReactNode; tone?:
         borderRadius: 999,
         fontFamily: 'Fredoka, system-ui, sans-serif',
         fontWeight: 700,
-        fontSize: 22,
+        // Grows with the player's text size setting, as the shared speech bubbles do (docs/larger-text.md).
+        fontSize: grownPx(22),
         boxShadow: '0 6px 16px rgba(0,0,0,.3)',
         whiteSpace: 'nowrap',
         animation: 'jugs-pop .35s cubic-bezier(.34,1.56,.64,1)',

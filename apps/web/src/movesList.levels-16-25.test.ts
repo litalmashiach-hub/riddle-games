@@ -320,7 +320,9 @@ for (const [n, r, PATIENCE, best] of LEVELS)
         if (new Set(names).size !== names.length) faults.push(`two buttons of one name at ${r.key(s)}`);
         const reached = new Set<string>();
         for (const c of choices) {
-          if (BAR_WORDS.test(c.label) || c.label === r.describeMove(c.move, s)) faults.push(`button ${c.label}`);
+          // A button's name is the hint's words for its move, which name both jars: a VoiceOver player who hears the
+          // hint finds its button by ear (apps/web/src/hintIsButton.test.ts).
+          if (BAR_WORDS.test(c.label) || c.label !== r.describeMove(c.move, s)) faults.push(`button ${c.label}`);
           // The listener reads which move it is, and foresees what it does by the rules card alone.
           const b = hearButton(c.label);
           if (b.from !== c.move.from || b.to !== c.move.to) faults.push(`button ${c.label} is ${JSON.stringify(c.move)}`);

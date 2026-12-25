@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KNOWN_FAULTS } from '../../known-faults';
 import { LEVELS } from '../../levels';
+import { setSystemBodySize, SYSTEM_BODY } from '../../textFit';
 import { expect, expectClean, passRulesCard, savedStars, seedProgress, test, waitForSession } from '../../tests/fixtures';
 import { ALLOW_FAKE_POINTER, FAKE_POINTER, READ_SCENE, TapFault, Taps, waitCameraStill, waitIdle } from '../harness';
 import { KNOWN_TAP_FAULTS } from '../known-tap-faults';
@@ -14,8 +15,13 @@ import { BROKEN_PLAYERS, PLAYERS } from '../players';
  *
  * With E2E_PRESS_HOLD_MS set (say 900), every tap on the scene is instead a press held that long and lifted
  * with no click after it, as iOS does after a long press. Page buttons are still tapped.
+ *
+ * With E2E_SYSTEM_BODY set to a system body text size in pixels (SYSTEM_BODY in e2e/textFit.ts: 53 is the
+ * largest), every level is played with the words grown as the device's Larger Text setting grows them
+ * (docs/larger-text.md). The website build follows the setting with `?debug`, as the app does.
  */
 const PRESS_HOLD_MS = process.env.E2E_PRESS_HOLD_MS ? Number(process.env.E2E_PRESS_HOLD_MS) : null;
+const SYSTEM_BODY_PX = process.env.E2E_SYSTEM_BODY ? Number(process.env.E2E_SYSTEM_BODY) : null;
 for (const level of LEVELS) {
   const nn = String(level.number).padStart(2, '0');
   test(`level ${nn} ${level.id}: won by taps alone`, async ({ page, faults }, testInfo) => {
@@ -53,6 +59,7 @@ for (const level of LEVELS) {
 
     await page.addInitScript(READ_SCENE);
     if (PRESS_HOLD_MS !== null) await page.addInitScript(ALLOW_FAKE_POINTER, FAKE_POINTER);
+    if (SYSTEM_BODY_PX !== null) await setSystemBodySize(page, SYSTEM_BODY_PX);
     await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
     await page.goto(`?debug&quality=low#/level/${level.id}`);
     await waitForSession(page, level.id);
@@ -60,6 +67,11 @@ for (const level of LEVELS) {
       if (pageFault?.when === 'start') faults.knownOpen = true;
     });
     await page.waitForFunction(() => window.__taps.ready());
+    // The level is played only once the game has taken the size in (textGrowth in apps/web/src/textSize.ts).
+    if (SYSTEM_BODY_PX !== null) {
+      const grow = Math.round(Math.min(2, Math.max(1, SYSTEM_BODY_PX / SYSTEM_BODY.standard)) * 1000) / 1000;
+      await expect(page.locator('html'), 'the text size in force').toHaveAttribute('data-text-grow', String(grow));
+    }
     await waitCameraStill(page);
     await waitIdle(page);
 

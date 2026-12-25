@@ -20,21 +20,29 @@ export interface PrivacyPolicy {
 
 /**
  * The privacy policy, as text inside the game (Apple's guideline 5.1.1(i) wants it reachable in the app).
- * The wording is the launch policy's, word for word, with the game's name, the publisher, the date and the
- * contact filled in from appInfo.ts. The public web page of the policy must say the same before it is
- * published, so the text names "the game's About & settings screen" and not "this screen".
+ * The wording is the launch policy's, word for word but for when an unfinished riddle's moves are erased (below),
+ * with the game's name, the publisher, the date and the contact filled in from appInfo.ts. The public web page of
+ * the policy must say the same before it is published, so the text names "the game's About & settings screen" and
+ * not "this screen".
  *
  * What the text says of the game is true of the code, and must stay so: no network call anywhere; three things
  * saved, one for each entry of STORED_KEYS in the engine's backup.ts (the stars with the first riddle's pointer
  * flag; the sound, music and graphics choices; and the moves, undone moves and hint count of a level left
- * unfinished, which levelSave.ts clears on a win, a loss, a restart and on leaving the level); Reset progress
+ * unfinished, which levelSave.ts clears on a win, a restart and on leaving the level, and keeps after a loss as one
+ * Undo leaves it, so that the loss can be taken back); Reset progress
  * clears the stars and the pointer flag, and keeps the three choices (App.tsx). With ASK_FOR_RATING on (appInfo.ts),
- * the app also keeps two dates in the stars' entry, the second with the count of riddles solved by then, for the App Store rating request (rating.ts); Reset progress
- * clears them with the stars, and the first point and the Apple section say so. With it off, neither does. It is reached only from the About
- * screen, and opening that screen has cleared the unfinished level, "usually": a tap still held as the player leaves
- * can make its move while the level fades out, and that saves the moves again. The Contact page's one link opens the
- * player's own email app (AboutStorePages.tsx). A fourth entry in STORED_KEYS needs a fourth point here and in
- * the launch policy.
+ * the app also keeps two dates in the stars' entry, the second with the count of riddles solved by then, for the App
+ * Store rating request (rating.ts); Reset progress clears them with the stars, and the first point and the Apple
+ * section say so. With it off, neither does. It is reached only from the About screen, and opening that screen has
+ * already cleared the unfinished level.
+ *
+ * The third point is not the launch version's. That one erases a lost riddle's moves ("solve or lose"), and there a
+ * tap held while leaving can save the moves again ("usually"). Here a loss is kept, and nothing is saved once the
+ * player has left (`left` in levelSave.ts). "Go on from there", not "as you left it": a riddle closed on its loss
+ * opens one move back. Going back from a level's loading sign, before it opened, leaves its save alone (App.tsx).
+ *
+ * The Contact page's one link opens the player's own email app (AboutStorePages.tsx). A fourth entry in STORED_KEYS
+ * needs a fourth point here and in the launch policy.
  */
 export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
   const { name } = info;
@@ -68,7 +76,7 @@ export function privacyPolicy(info: AppInfo = APP_INFO): PrivacyPolicy {
                 ? 'the stars you have earned on each riddle, whether you have seen the short pointer on the first riddle, and two dates: the day you first solved a riddle, and the last day the game asked for an App Store rating, with how many riddles you had solved by then;'
                 : 'the stars you have earned on each riddle, and whether you have seen the short pointer on the first riddle;',
               'your choices for graphics quality, sound and music;',
-              'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that you can go on from there; the game erases them when you solve or lose the riddle or restart it, and usually when you leave it for another screen.',
+              'the moves you have made, and the number of hints you have asked for, in a riddle you left unfinished, so that you can go on from there; the game erases them when you solve the riddle, restart it or leave it for another screen.',
             ],
           },
           'The game never sends this information anywhere. We cannot see it, and nobody receives it from us.',

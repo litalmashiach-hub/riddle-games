@@ -3,6 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useState, type ReactNode } from 'react';
 import { useHeldTap } from './heldTaps';
 import { clickGuard, LiftPress, liftTapped, PRESS_SLOP } from './pressOnLift';
+import { sceneTap, type SceneTap } from './seatTaps';
 
 /** Lifts that a Clickable has already taken: one inside another doesn't take the same lift again. */
 const taken = new WeakSet<Event>();
@@ -16,6 +17,9 @@ const taken = new WeakSet<Event>();
  * the page, or one that no pointer made, is never held off. Two fingers on
  * the screen are a camera gesture and no tap, however still. A click with no lift seen here (another object
  * held the pointer) still counts, as before.
+ *
+ * `onClick` is told when and where the finger made the tap (seatTaps.ts): a tap held for later, or handed over
+ * late by a busy phone, still carries the moment it was made.
  */
 export function Clickable({
   onClick,
@@ -24,7 +28,7 @@ export function Clickable({
   hoverScale = 1.06,
   passThrough = false,
 }: {
-  onClick: () => void;
+  onClick: (tap: SceneTap) => void;
   disabled?: boolean;
   children: ReactNode;
   hoverScale?: number;
@@ -63,12 +67,12 @@ export function Clickable({
         clickGuard().holdOffClick(lift);
         if (was !== 'tap') return;
         liftTapped();
-        tap();
+        tap(sceneTap(lift));
       }}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         if (passThrough) return;
         e.stopPropagation();
-        if (e.delta <= PRESS_SLOP) tap();
+        if (e.delta <= PRESS_SLOP) tap(sceneTap(e.nativeEvent));
       }}
     >
       {children}

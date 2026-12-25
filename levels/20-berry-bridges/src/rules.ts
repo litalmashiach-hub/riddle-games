@@ -72,12 +72,11 @@ export const rules: RiddleRules<State, Move> = {
     return { kind: 'playing' };
   },
   key: (s) => `${s.at}|${s.used}`,
-  describeMove: (m, s) => (s.at === ON_RAFT ? `Start on the ${ISLAND_NAMES[m.to]} islet` : `Cross the bridge to the ${ISLAND_NAMES[m.to]} islet`),
-
-  // The moves list (apps/web/src/movesList.ts), for VoiceOver. A seeing player counts each islet's bridges on the
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for VoiceOver:
+  // one name for one move, so the hint's button is found by ear. A seeing player counts each islet's bridges on the
   // map and sees which have sunk; the buttons say the same in words: how many bridges an islet has at the start,
   // and how many are still standing from an islet after crossing to it (none means stranded there).
-  moveLabel: (m, s) => {
+  describeMove: (m, s) => {
     const name = ISLAND_NAMES[m.to];
     if (s.at === ON_RAFT) {
       const n = bridgesFrom({ at: ON_RAFT, used: 0 }, m.to);

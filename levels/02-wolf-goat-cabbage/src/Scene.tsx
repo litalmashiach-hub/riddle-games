@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Wolf, groundHeight, toon, type Mood, useRefusal } from '@riddle/props';
+import { Burst, Clickable, ComicWord, DizzyStars, FightCloud, FocusCam, Shake, sfx, useChangedAt, usePath, usePhases, useFaceYaw, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
+import { Boat, Bubble, Farmer, HintRing, RefusalMark, RiverValley, Wolf, groundHeight, toon, type Mood, useRefusal, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -14,14 +14,17 @@ const animalPad = tapPadRaycast();
 const boatHits = tapBackdropRaycast();
 const boatPad = tapPadRaycast({ rank: 1 });
 
-/** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
-const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
-
 const CROSS_MS = 1900;
 /** Pause after docking before the passenger steps out. */
 const DOCK_MS = 250;
 const HOP_MS = 520;
 export const MOVE_MS = CROSS_MS + DOCK_MS + HOP_MS;
+/**
+ * How much sooner than DOCK_MS the passenger steps out. Their ride and hop keep to the move's own clock (`startedAt`),
+ * so they are over this long before the game takes taps again: the last of the hop is drawn in the first frame after
+ * it ends, and that frame must come before then.
+ */
+const SPARE_MS = 100;
 const LUNGE_MS = 450;
 
 /**
@@ -71,7 +74,7 @@ const LABEL: Record<Item, string> = { wolf: 'with wolf', goat: 'with goat', cabb
 /** How far the eater lunges toward its prey (1 = all the way). */
 const LUNGE_K = { wolf: 0.8, goat: 0.62 };
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   /** The passenger the player has put in the boat but not rowed yet (UI only, not a move). */
   const [loaded, setLoaded] = useState<Item | null>(null);
   const [burst, setBurst] = useState(0);
@@ -151,11 +154,18 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const boatSegs: PathSegment[] = forward
     ? [{ to: [boatX(state.farmer), 0, 0], durationMs: CROSS_MS, height: 0, onStart: sfx.row }]
     : [{ to: [boatX(state.farmer), 0, 0], durationMs: 400, height: 0 }];
-  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false });
+  // Kept to the clock from the move itself, as its passenger is (see the actor): one long frame on a phone can't make
+  // the crossing outlast the move's busy time, nor leave the passenger out of step with the boat they sit in. Counted
+  // from when the session made the move (`movedAt`), not from the drawing that brings it, which can come a slow task
+  // later.
+  usePath(boat, boatSegs, `${moveCount}|${resetCount}`, { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`, movedAt) });
 
   const nope = useRefusal();
-  const toggle = (a: Item) => {
+  const seatTaps = useSeatTaps<Item>();
+  const toggle = (a: Item, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a figure: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(a, loaded === a, tap)) return;
     if (state[a] !== state.farmer) {
       sfx.denied();
       const at = slot(a, state[a]);
@@ -167,6 +177,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setLoaded(null);
     } else {
       sfx.hop();
+      seatTaps.seated(a, tap);
       setLoaded(a);
     }
   };
@@ -186,7 +197,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Farmyard />
 
       <group ref={boat}>
-        <Clickable onClick={row} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || row()} disabled={busy || over} hoverScale={1.03}>
           <group raycast={boatHits}>
             <Boat rowing={rowing}>
               <FarmerInBoat side={state.farmer} rowing={rowing} won={won && !busy} />
@@ -198,27 +210,23 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           </mesh>
         </Clickable>
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
+          <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
             <button
               onClick={row}
               // VoiceOver reads this label in place of the text, so it never says "right arrow".
               aria-label={`${state.farmer === 'L' ? 'Row across' : 'Row back'}, ${loaded ? LABEL[loaded] : 'alone'}`}
               style={{
-                fontFamily: 'Fredoka, system-ui, sans-serif',
-                fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                ...GO_BUTTON_WORDS,
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded ? 'linear-gradient(#ffe08a,#f4b03e)' : 'linear-gradient(#ffffff,#dbeafe)',
                 color: '#1f2937',
                 boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.25)',
-                whiteSpace: 'nowrap',
                 cursor: 'pointer',
               }}
             >
-              {state.farmer === 'L' ? 'Row across ➜' : '⬅ Row back'}
-              <span style={{ opacity: 0.7, fontSize: 13, marginLeft: 6 }}>{loaded ? LABEL[loaded] : 'alone'}</span>
+              <span style={GO_BUTTON_MAIN}>{state.farmer === 'L' ? 'Row across ➜' : '⬅ Row back'}</span>
+              <span style={goButtonMore(0.7)}>{loaded ? LABEL[loaded] : 'alone'}</span>
             </button>
           </Html>
         )}
@@ -235,6 +243,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           forward={forward}
           loaded={loaded === a}
           animKey={`${animKey}|${loaded === a}`}
+          moveKey={animKey}
+          movedAt={movedAt}
           danger={danger}
           won={won}
           disabled={busy || over}
@@ -242,7 +252,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           boat={boat}
           phase={phase}
           bites={bites}
-          onClick={() => toggle(a)}
+          onClick={(tap) => toggle(a, tap)}
         />
       ))}
       {danger && <FailGag danger={danger} phase={phase} bits={bits} />}
@@ -291,6 +301,10 @@ interface ActorProps {
   forward: boolean;
   loaded: boolean;
   animKey: string;
+  /** Changes with every move, Undo, Redo and Restart, and with nothing else. */
+  moveKey: string;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   danger: Trouble | null;
   won: boolean;
   disabled: boolean;
@@ -298,7 +312,7 @@ interface ActorProps {
   boat: RefObject<THREE.Group | null>;
   phase: FailPhase | null;
   bites: number;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
 /** Where the eater ends its lunge, and the middle of the action. */
@@ -339,7 +353,7 @@ function FailGag({ danger, phase, bits }: { danger: Trouble; phase: FailPhase | 
   );
 }
 
-function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, danger, won, disabled, busy, boat, phase, bites, onClick }: ActorProps) {
+function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey, moveKey, movedAt, danger, won, disabled, busy, boat, phase, bites, onClick }: ActorProps) {
   const ref = useRef<THREE.Group>(null);
   const side = state[kind];
   const rode = forward && lastMove?.passenger === kind && previous != null;
@@ -357,7 +371,7 @@ function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey
       const from = previous[kind];
       return [
         // Sit in the boat for the whole crossing, then step out once it has docked.
-        { to: seat(state.farmer, from), follow: boat, offset: [sign(from) * 0.72, 0.05, 0], durationMs: CROSS_MS + DOCK_MS },
+        { to: seat(state.farmer, from), follow: boat, offset: [sign(from) * 0.72, 0.05, 0], durationMs: CROSS_MS + DOCK_MS - SPARE_MS },
         { to: slot(kind, side), durationMs: HOP_MS, height: kind === 'cabbage' ? 0.6 : 0.9, onStart: sfx.hop },
       ];
     }
@@ -367,11 +381,26 @@ function Actor({ kind, seed, state, previous, lastMove, forward, loaded, animKey
     if (stage === 1 && danger) return [{ to: gagSpots(danger).eaterAt, durationMs: LUNGE_MS, height: kind === 'wolf' ? 1.3 : 0.6 }];
     // Already home when a loss shows up: stay put (no hop) until the gag starts.
     if (eater) return [{ to: home, durationMs: 10 }];
+    // One hop home, from the boat or the other bank. After an Undo or a Restart, a figure already standing there stays
+    // put, with no hop on the spot: taps are open again at once, and the hop had the figure 0.7 up in the air, off the
+    // place a quick tap on it aimed at, and the tap was lost. As the boat sets off, and on a loss, the hop is kept as it
+    // was: taps wait then. (Levels 1 and 6 do the same.)
+    const cur = ref.current?.position;
+    if (!forward && !danger && !!cur && Math.hypot(cur.x - home[0], cur.y - home[1], cur.z - home[2]) <= 0.05) return [{ to: home, durationMs: 1, height: 0 }];
     return [{ to: home, durationMs: 480, height: 0.7 }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animKey, dangerKey, stage]);
 
-  usePath(ref, segs, `${animKey}|${dangerKey}|${stage}`, { face: true });
+  // A passenger's ride and hop off keep to the move's own clock, as the boat does: the hop is over before the game
+  // takes taps again, however late a frame was drawn. Counted from the frame the ride ended in, as before, one frame
+  // of half a second during a crossing left the passenger hopping off for that long after taps were back.
+  // And counted from when the session made the move (`movedAt`), not from the drawing that brings it: on a tap on Row
+  // the scene first draws the emptied seat, and the move only in a later task of its own, so one slow task between the
+  // two put the whole ride that much later, and with SPARE_MS to spare the passenger was still on the boat's edge when
+  // the game took taps again. The key leaves out the seat (`loaded`, in `animKey`): emptying it is no move, and
+  // a key that changes only with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
+  const changedAt = useChangedAt(`${moveKey}|${dangerKey}|${stage}`, movedAt);
+  usePath(ref, segs, `${animKey}|${dangerKey}|${stage}`, { face: true, startedAt: rode ? changedAt : undefined });
 
   // Face the river when standing on a bank; the eater turns toward its prey.
   const facing = useRef<THREE.Group>(null);

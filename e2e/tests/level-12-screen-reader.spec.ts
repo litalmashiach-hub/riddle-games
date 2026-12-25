@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { LEVELS } from '../levels';
-import { expect, passRulesCard, savedStars, test } from './fixtures';
+import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
+import { expect, passRulesCard, savedStars, test, waitForSession } from './fixtures';
 
 /**
  * Level 12, The Twelve Coins, the way a VoiceOver player plays it: with the moves list (apps/web/src/movesList.ts),
@@ -123,3 +124,110 @@ test('level 12: a guess is said as a loss, the card gives the reason, and Undo b
   await expect(moves(page).getByRole('button', { name: 'Coin 9 is the fake, heavier', exact: true })).toHaveCount(1);
   expect(await pointers(page)).toBe(0);
 });
+
+/**
+ * A screen reader reads the scene's buttons in the page's order, and a sighted helper beside a VoiceOver player
+ * sees them in the panel's order: the two must be one. On a phone held sideways with grown words, "Clear" moves
+ * down beside "Clues" (Scene.tsx, CONTROLS_CSS), third in the column; it was moved on screen alone, and VoiceOver
+ * still read it first, before "Weigh" and "Name the fake" above it. Here, at every layout the panel takes (a phone
+ * held sideways at the three iPhone sizes, a phone held upright) and at standard and grown words, the buttons that
+ * are read, in the order of the accessibility tree, must be the buttons in view, row by row from the top and left to
+ * right in a row. Each button in view is read once. The scene's own taps (coins) go through the `?debug` camera.
+ * The order on screen is taken from the panel as it is drawn, so the check holds whatever layout the panel takes.
+ */
+
+const SCREENS = [
+  { width: 852, height: 393, name: 'iPhone held sideways' },
+  { width: 667, height: 375, name: 'small iPhone held sideways' },
+  { width: 956, height: 440, name: 'largest iPhone held sideways' },
+  { width: 390, height: 844, name: 'iPhone held upright' },
+];
+
+/** Where coin i lies on the table. From traySlot() in levels/12-twelve-coins/src/Scene.tsx (as touch-layout.spec.ts). */
+const coinSlot = (i: number) => [((i % 6) - 2.5) * 0.8, 0.95, 1.15 + Math.floor(i / 6) * 0.72] as const;
+
+/** A tap on the scene where a point of the 3D world is drawn, by the camera that `?debug` shows. */
+async function tapWorld(page: Page, world: readonly [number, number, number]) {
+  const at = await page.evaluate((w) => {
+    const { camera } = window.__camera!;
+    camera.updateMatrixWorld();
+    const v = camera.position.clone().set(w[0], w[1], w[2]).project(camera);
+    const r = document.querySelector('canvas')!.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  }, world);
+  await page.touchscreen.tap(at.x, at.y);
+}
+
+/** The panel's buttons in view, row by row from the top, and left to right in each row; by their spoken names. */
+function shownOrder(page: Page) {
+  return page.locator('.tc-buttons').evaluate((row) => {
+    const spoken = (b: Element) => {
+      const c = b.cloneNode(true) as Element;
+      c.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove());
+      return (c.textContent ?? '').trim().replace(/\s+/g, ' ');
+    };
+    const boxes = [...row.querySelectorAll(':scope > button')]
+      .map((b) => ({ name: spoken(b), r: b.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 1 && r.height > 1);
+    // One row: boxes whose middles lie within the other's height.
+    boxes.sort((a, b) => {
+      const sameRow = Math.abs(a.r.top + a.r.height / 2 - (b.r.top + b.r.height / 2)) < Math.min(a.r.height, b.r.height) / 2;
+      return sameRow ? a.r.left - b.r.left : a.r.top - b.r.top;
+    });
+    return boxes.map((b) => b.name);
+  });
+}
+
+/** The panel's buttons as a screen reader goes through them: the accessibility tree, in its order. */
+async function readOrder(page: Page) {
+  const tree = await page.locator('.tc-buttons').ariaSnapshot();
+  return [...tree.matchAll(/- button "([^"]*)"/g)].map((m) => m[1]);
+}
+
+/**
+ * The buttons read are the buttons in view, in the same order, each once. `want` are the buttons that must be in
+ * view (in any order): the panel's buttons change with the state, and it is read once they are all there.
+ */
+async function expectReadAsShown(page: Page, where: string, want: string[]) {
+  await expect
+    .poll(async () => {
+      const shown = await shownOrder(page);
+      return want.filter((name) => !shown.includes(name));
+    }, { message: `${where}: buttons not yet in view` })
+    .toEqual([]);
+  const shown = await shownOrder(page);
+  expect(new Set(shown).size, `${where}: each button in view once (${shown.join(', ')})`).toBe(shown.length);
+  expect(await readOrder(page), `${where}: the order a screen reader reads them in`).toEqual(shown);
+}
+
+for (const [text, body] of [['standard', SYSTEM_BODY.standard], ['largest plain', SYSTEM_BODY.xxxLarge], ['largest', SYSTEM_BODY.ax5]] as const) {
+  test(`level 12's own buttons are read in the order they are shown, at every layout (${text} text)`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+    await setSystemBodySize(page, body);
+    for (const screen of SCREENS) {
+      const where = `${screen.name}, ${screen.width} by ${screen.height}, ${text} text`;
+      await page.setViewportSize({ width: screen.width, height: screen.height });
+      // A fresh load at each size (the same address again would only move within the page).
+      await page.goto('about:blank');
+      await page.goto(`?all&debug&quality=low#/level/${l.id}`);
+      await waitForSession(page, l.id);
+      await passRulesCard(page, l.title);
+      const grown = await page.evaluate(() => document.documentElement.dataset.textGrow ?? '1');
+      expect(grown !== '1', `${where}: the words have grown`).toBe(body !== SYSTEM_BODY.standard);
+      await expectReadAsShown(page, `${where}, at the start`, ['Weigh (3 left)', 'Name the fake']);
+      // A coin on a pan brings Clear: first, or third beside "Clues" where the words have grown on a phone held sideways
+      // (the order is the panel's own; it is read as it shows).
+      await tapWorld(page, coinSlot(0));
+      await expect(page.getByRole('button', { name: 'Clear', exact: true }), `${where}: Clear, once and read once`).toHaveCount(1);
+      await expectReadAsShown(page, `${where}, with a coin on a pan`, ['Clear', 'Weigh (3 left)', 'Name the fake']);
+      // Clues off: the same buttons, the last one renamed.
+      await page.getByRole('button', { name: 'Clues on', exact: true }).tap();
+      await expectReadAsShown(page, `${where}, with Clues off`, ['Clear', 'Weigh (3 left)', 'Name the fake']);
+      await expect(page.getByRole('button', { name: 'Clues off', exact: true })).toHaveCount(1);
+      // Naming the fake: Heavier, Lighter and Back once a coin is picked.
+      await page.getByRole('button', { name: 'Name the fake', exact: true }).tap();
+      await tapWorld(page, coinSlot(7));
+      await expectReadAsShown(page, `${where}, saying heavier or lighter`, ['Heavier', 'Lighter', 'Back']);
+    }
+  });
+}

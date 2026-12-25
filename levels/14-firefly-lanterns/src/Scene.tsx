@@ -1,5 +1,5 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
+import { Burst, ComicWord, comicWordReach, DizzyStars, FocusCam, Shake, sfx, usePath, usePhases, type PathSegment, type Vec3, grownPx, useTextGrowth } from '@riddle/fx';
 import { Bubble, HintRing, TOP_BAR_GAP, topBarReader } from '@riddle/props';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -25,11 +25,25 @@ const FAIL: ['yawn' | 'slip' | 'under' | 'surfaced', number][] = [
 ];
 export const END_DELAY_MS = 1300 + 550 + 450 + 1300;
 
+/** Where "SPLOOSH!" hangs over the splash. */
+const SPLOOSH_AT = (splash: Vec3): Vec3 => [splash[0], 1.3, splash[2]];
+/**
+ * How far "SPLOOSH!" reaches down from its middle on the screen, in CSS pixels, at its widest wobble: its words as
+ * Fredoka lays them out (219 by 46 pixels at the standard text size) turned by its tilt, with its ink. The frog's
+ * "Blub!" keeps below that. A comic word grows by half as much as the player's text size (`ComicWord`), so at the
+ * largest size the word is half as large again and reaches further down: worked out at the standard size only,
+ * "Blub!" ran into it on every phone and on an iPad.
+ */
+const splooshReach = (growth: number) => {
+  const k = 1 + (growth - 1) / 2;
+  return comicWordReach(219 * k, 46 * k, 8, Math.max(3, (46 * k) / 12)).y;
+};
 /** The frog sits at the front edge of a pad, beside the lantern. */
 const frogSpot = (cell: number): Vec3 => (cell < 0 ? FROG_HOME : [padPos(cell)[0] + 0.12, 0.07, padPos(cell)[2] + 0.4]);
 
 export function Scene({ state, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const glows = useMemo(makeGlows, []);
+  const growth = useTextGrowth();
   const ripples = useMemo<Ripple[]>(() => [0, 1, 2].map(() => ({ x: 0, z: 0, t: -1, strength: 0 })), []);
   const rippleSlot = useRef(0);
   const addRipple = (x: number, z: number, strength: number) => {
@@ -157,8 +171,13 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
       {/* fail-scene gags */}
       {fail === 'yawn' && <Bubble position={[frogPos[0], frogPos[1] + 0.9, frogPos[2]]}>*yaaawn*</Bubble>}
       {fail === 'yawn' && <Bubble position={[0, 1.6, -1.2]} tone="gold">Zzz…</Bubble>}
-      {(fail === 'under' || fail === 'surfaced') && <ComicWord position={[splashAt[0], 1.3, splashAt[2]]} text="SPLOOSH!" color="#7ee7ff" ink="#0b2a4a" />}
-      {fail === 'surfaced' && <Bubble position={[splashAt[0], 0.75, splashAt[2]]}>Blub!</Bubble>}
+      {(fail === 'under' || fail === 'surfaced') && <ComicWord position={SPLOOSH_AT(splashAt)} text="SPLOOSH!" color="#7ee7ff" ink="#0b2a4a" />}
+      {/* Kept under "SPLOOSH!": on an iPad mini the bubble lay 12 pixels into the word, and more on a phone. */}
+      {fail === 'surfaced' && (
+        <Bubble position={[splashAt[0], 0.75, splashAt[2]]} under={{ position: SPLOOSH_AT(splashAt), reach: splooshReach(growth) }}>
+          Blub!
+        </Bubble>
+      )}
       {fail === 'surfaced' && <DizzyStars position={[splashAt[0], 0.42, splashAt[2]]} radius={0.26} />}
       <Burst trigger={splash} position={[splashAt[0], 0.1, splashAt[2]]} colors={['#bff4ff', '#7ee7ff', '#ffffff', '#5cc46f']} power={0.55} size={0.8} count={120} />
       <FocusCam target={[frogPos[0], 0.2, frogPos[2]]} active={!!fail} closer={0.6} />
@@ -219,7 +238,8 @@ function SleepMeter({ taps }: { taps: number }) {
           backdropFilter: 'blur(6px)',
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 600,
-          fontSize: 13,
+          // Grows with the player's text size setting (docs/larger-text.md): the taps left are what loses the level.
+          fontSize: grownPx(13),
           color: '#f4f1ff',
           whiteSpace: 'nowrap',
           boxShadow: '0 6px 18px rgba(0,0,0,.35)',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AfterCard, FRAMES_AFTER, PRESS_MARGIN, pressedPlace } from './cardLeave';
+import { AfterCard, DOUBLE_TAP, FRAMES_AFTER, PRESS_MARGIN, pressedPlace } from './cardLeave';
 
 describe('the place a leaving card keeps', () => {
   const cover = { left: 0, top: 0, width: 667, height: 375 };
@@ -172,5 +172,99 @@ describe('the place kept after the card is gone', () => {
     expect(k.shown).toBe(false);
     k.frame(1030);
     expect(k.shown).toBe(true);
+  });
+});
+
+describe('the place kept from the press: out of sight, and a double tap by its time', () => {
+  const box = { left: 100, top: 200, width: 120, height: 60 };
+  const on = { x: 150, y: 230 };
+  const off = { x: 500, y: 100 };
+  /** "Let's go!" pressed at 1000 (its click's own time); the card starts to leave in the page and is still seen. */
+  const pressed = () => new AfterCard(box, 1000, true);
+  /** The card faded out of sight at 1150; frames began at 1160 and 1180, so the scene showed from 1180. */
+  function faded() {
+    const k = pressed();
+    k.outOfSight();
+    k.frame(1160);
+    k.frame(1180);
+    return k;
+  }
+
+  it('waits on as many frames as it likes while the card can still be seen', () => {
+    const k = pressed();
+    for (let t = 1010; t < 1600; t += 16) k.frame(t);
+    expect(k.shown).toBe(false);
+    // Long past a double tap's time, but the card still showed: the touch was aimed at it (a page stalled with it up).
+    expect(k.down({ pointerId: 1, ...on, made: 1700, now: 1700 })).toBe(true);
+    k.outOfSight();
+    k.frame(1720);
+    k.frame(1740);
+    expect(k.down({ pointerId: 11, ...on, made: 1750, now: 1750 })).toBe(false);
+  });
+
+  it("keeps a double tap's second touch on the place, made after the card faded but within a double tap's time", () => {
+    const k = faded();
+    expect(k.down({ pointerId: 2, ...on, made: 1000 + DOUBLE_TAP - 50, now: 1460 })).toBe(true);
+    expect(k.lifted(2, false)).toBe(true);
+    expect(k.click({ pointerId: 2, ...on, detail: 1 })).toBe(true);
+  });
+
+  it("lets a tap on the place through once a double tap's time has passed and the scene showed, and then lets go", () => {
+    const k = faded();
+    expect(k.down({ pointerId: 3, ...on, made: 1000 + DOUBLE_TAP + 100, now: 1610 })).toBe(false);
+    expect(k.lifted(3, false)).toBe(false);
+    expect(k.click({ pointerId: 3, ...on, detail: 1 })).toBe(false);
+    expect(k.done).toBe(true);
+  });
+
+  it('a touch elsewhere within a double tap\'s time does not let the place go: the second touch may still come', () => {
+    const k = faded();
+    expect(k.down({ pointerId: 4, ...off, made: 1200, now: 1210 })).toBe(false);
+    expect(k.done).toBe(false);
+    expect(k.down({ pointerId: 5, ...on, made: 1300, now: 1310 })).toBe(true);
+  });
+
+  it('keeps a touch made in a stall before the scene showed, though a double tap\'s time had passed', () => {
+    const k = pressed();
+    k.outOfSight();
+    // Frames after a stall: the scene showed from 2700.
+    k.frame(2600);
+    k.frame(2700);
+    expect(k.down({ pointerId: 6, ...on, made: 1800, now: 2750 })).toBe(true);
+    expect(k.down({ pointerId: 7, ...on, made: 2720, now: 2760 })).toBe(false);
+  });
+
+  it('a press with a time from another clock goes by the frames from the card\'s leaving the page, as before', () => {
+    const k = new AfterCard(box, 1.7e12, true);
+    k.outOfSight();
+    k.frame(1160);
+    k.frame(1180);
+    // Faded, but still in the page: a double tap can't be told by its time, so the place is kept for the whole leave.
+    expect(k.down({ pointerId: 8, ...on, made: 1400, now: 1410 })).toBe(true);
+    k.left();
+    k.frame(1700);
+    k.frame(1720);
+    expect(k.down({ pointerId: 9, ...on, made: 1750, now: 1760 })).toBe(false);
+  });
+
+  it('a press with no time goes by the frames from the card\'s leaving the page, as before', () => {
+    const k = new AfterCard(box, null, true);
+    k.outOfSight();
+    k.frame(1160);
+    k.frame(1180);
+    expect(k.down({ pointerId: 10, ...on, made: 1400, now: 1410 })).toBe(true);
+    k.left();
+    k.frame(1700);
+    k.frame(1720);
+    expect(k.down({ pointerId: 11, ...on, made: 1750, now: 1760 })).toBe(false);
+  });
+
+  it('a touch whose time is from another clock is kept for the whole leave, though the press has a time', () => {
+    const k = faded();
+    expect(k.down({ pointerId: 12, ...on, made: 1.7e12, now: 1700 })).toBe(true);
+    k.left();
+    k.frame(1800);
+    k.frame(1820);
+    expect(k.down({ pointerId: 13, ...on, made: 1.7e12, now: 1830 })).toBe(false);
   });
 });

@@ -1,18 +1,19 @@
 import { Html } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, ComicWord, FocusCam, Shake, sfx, usePhases } from '@riddle/fx';
-import { HintRing, PlaceLabels, type PlaceLabel } from '@riddle/props';
+import { Burst, ComicWord, FocusCam, Shake, reducedMotion, sfx, usePhases, grownPx } from '@riddle/fx';
+import { HintRing, PlaceLabels, type PlaceLabel, hudClearAt, safeInsets } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { moonSfx, useSoundUnlock } from './audio';
+import { beamChimes, quietAfter, type Counts } from './chimes';
 import { BEAM_RENDER_ORDER, Beam } from './Beam';
 import { TurnPreview } from './Preview';
 import { Fireflies, LagoonShore, NightWater } from './Lagoon';
 import { useLayout } from './context';
-import { LABEL_MIN_PX, LABEL_SIZE, LABEL_TILT, PAD_Y, beamPath, cellLabels, cellPos, cellZ, gridLabels, labelsUnderBeam, sharedLength, sourcePos, type V3 } from './layout';
+import { LABEL_MIN_PX, LABEL_SIZE, LABEL_TILT, PAD_Y, S, beamPath, cellLabels, cellPos, cellZ, gridLabels, sharedLength, sourcePos, type V3 } from './layout';
 import { Crystal, MoonFlower, MoonLantern, MossRock, Toad, type ToadMode } from './Pieces';
-import type { Move, State } from './rules';
+import { ROWS, type Move, type State } from './rules';
 
 export const MOVE_MS = 1900;
 /** The crystal turns first, then the beam regrows from it. */
@@ -42,7 +43,6 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   const TOAD_HOME = useMemo(() => cellPos(LAYOUT.toad.c, LAYOUT.toad.r, 0), [LAYOUT]);
   const path = useMemo(() => beamPath(state, LAYOUT), [state, LAYOUT]);
   const labels = useMemo(() => gridLabels(LAYOUT), [LAYOUT]);
-  const underBeam = useMemo(() => labelsUnderBeam(path, labels), [path, labels]);
   const over = status.kind !== 'playing';
   const won = status.kind === 'won';
   const toadLost = status.kind === 'lost' && path.end === 'toad';
@@ -56,14 +56,16 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   const lastReset = useRef(resetCount);
   const litFlowers = useRef<boolean[]>(LAYOUT.flowers.map(() => false));
   const litMirrors = useRef<boolean[]>(LAYOUT.mirrors.map(() => false));
-  // An undo snaps the beam back, and the flowers on it light again at once and without a chime: the level is as it
-  // was, also after a loss, when the toad's sneeze or the setting moon put them out.
+  // An undo puts the beam back, and the flowers and crystals on it light again without a chime: the level is as it
+  // was, also after a loss, when the toad's sneeze or the setting moon put them out, and also when the beam grows
+  // again from the lantern (an undo back to the first turn). A new move or a restart ends it (chimes.ts).
   // Worked out during render, so the first frame drawn after the undo already knows.
   const quietRelight = useRef(false);
-  const counted = useRef({ moves: moveCount, resets: resetCount });
+  const counted = useRef<Counts>({ moves: moveCount, resets: resetCount });
   if (counted.current.moves !== moveCount || counted.current.resets !== resetCount) {
-    if (moveCount < counted.current.moves && resetCount === counted.current.resets) quietRelight.current = true;
-    counted.current = { moves: moveCount, resets: resetCount };
+    const now = { moves: moveCount, resets: resetCount };
+    quietRelight.current = quietAfter(counted.current, now, quietRelight.current);
+    counted.current = now;
   }
 
   // The opening beam waits for the rules card to go, so its chimes follow the player's first tap and are heard.
@@ -172,21 +174,23 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     }
     power.current = THREE.MathUtils.damp(power.current, dark ? 0 : 1, blown ? 14 : moonPhase ? 2 : 6, dt);
     const rv = reveal.current;
-    const quiet = quietRelight.current;
-    path.flowerAt.forEach((d, i) => {
-      const on = rv >= d - 0.01;
-      if (on && !litFlowers.current[i] && !over && !quiet) moonSfx.bloom(i);
-      litFlowers.current[i] = on && !dark;
+    const chimes = beamChimes({
+      reveal: rv,
+      total: path.total,
+      flowerAt: path.flowerAt,
+      mirrorAt: path.mirrorAt,
+      litFlowers: litFlowers.current,
+      litMirrors: litMirrors.current,
+      over,
+      dark,
+      growing: !!grow.current,
+      quiet: quietRelight.current,
     });
-    // The quiet relight ends on the first frame that shows the whole beam, undimmed.
-    if (quiet && !dark && rv >= path.total) quietRelight.current = false;
+    for (const i of chimes.blooms) moonSfx.bloom(i);
+    for (let n = 0; n < chimes.pings; n++) moonSfx.ping();
+    quietRelight.current = chimes.quiet;
     const nowSettled = !grow.current && reveal.current >= path.total - 0.01;
     if (nowSettled !== settled) setSettled(nowSettled);
-    path.mirrorAt.forEach((d, i) => {
-      const on = rv >= d - 0.01;
-      if (on && !litMirrors.current[i] && (grow.current || rv < path.total)) moonSfx.ping();
-      litMirrors.current[i] = on && !dark;
-    });
     const set = moonPhase ? 1.25 : frac;
     const tx = -2.2 - set * 2.6;
     const tz = -6.6 - set * 4.5;
@@ -201,10 +205,10 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   };
 
   const hintCell = hint ? LAYOUT.mirrors[hint.mirror] : null;
-  // The numbers the hint names ("row 3, column 4") stand on solid discs while Hint rings their crystal, and so do
-  // those the beam shoots over.
+  // The numbers the hint names ("row 3, column 4") get a band of Hint's gold round their disc while Hint rings
+  // their crystal.
   const hinted = hintCell && !busy && !over ? cellLabels(labels, hintCell.c, hintCell.r) : [];
-  const strongLabel = (l: PlaceLabel) => underBeam.includes(l) || hinted.includes(l);
+  const strongLabel = (l: PlaceLabel) => hinted.includes(l);
   const turnsLeft = LAYOUT.maxTurns - state.turns;
   const toadMode: ToadMode = toadPhase ?? (moonPhase ? 'yawn' : party ? 'dream' : 'sleep');
   const toadFocus: V3 = toadPhase === 'after' ? [landing[0], 0.4, landing[2]] : [TOAD_HOME[0], 0.5, TOAD_HOME[2]];
@@ -215,11 +219,12 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       <LagoonShore />
       <Fireflies swarm={party} />
       <MoonLantern position={sourcePos(LAYOUT)} />
-      {/* The row and column numbers that the hint and the moves list count by. Drawn after the beam, and on a solid
-          disc where the beam leaves the pond over one or Hint names one, so neither its glow nor Hint's ring can wash
-          the number out; leaning toward the
-          camera, and never smaller on the screen than LABEL_MIN_PX, so the far rows' numbers read on a small iPhone too. */}
-      <PlaceLabels labels={labels} size={LABEL_SIZE} rotation={LABEL_TILT} renderOrder={BEAM_RENDER_ORDER + 1} minPx={LABEL_MIN_PX} strong={strongLabel} />
+      {/* The row and column numbers that the hint and the moves list count by. Drawn after the beam, and every one on
+          a solid disc, at all times (`solid`), so neither the beam's glow, Hint's ring nor a lit flower's light can wash
+          a number out: at full graphics on an iPad a soft disc read at under 2 to 1 by a lit flower. The two Hint names
+          get a band of its gold round their disc. Leaning toward the camera, and never smaller on the screen than
+          LABEL_MIN_PX, so the far rows' numbers read on a small iPhone too. */}
+      <PlaceLabels labels={labels} size={LABEL_SIZE} rotation={LABEL_TILT} renderOrder={BEAM_RENDER_ORDER + 1} minPx={LABEL_MIN_PX} solid strong={strongLabel} />
 
       {LAYOUT.rocks.map((k, i) => (
         <MossRock key={i} c={k.c} r={k.r} />
@@ -236,7 +241,7 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       <TurnPreview state={state} layout={LAYOUT} path={path} show={settled && !busy && !over} />
 
       {hintCell && !busy && !over && <HintRing position={cellPos(hintCell.c, hintCell.r, PAD_Y + 0.09)} radius={0.66} />}
-      <TurnsBadge left={turnsLeft} />
+      <TurnsBadge left={turnsLeft} labels={labels} hold={toadPhase != null} />
 
       {/* fail beats */}
       <FocusCam target={toadFocus} active={toadPhase != null} closer={0.55} />
@@ -255,13 +260,84 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
   );
 }
 
+/** The room kept between the board's front edge (its front numbers' discs) and the screen's bottom edge, in page pixels. */
+const FRONT_GAP = 6;
+/** How far past a number's middle its disc reaches toward the camera, in the scene's units, with a little to spare. */
+const LABEL_REACH = LABEL_SIZE * 0.5 + 0.06;
+
 /**
  * "N turns until moonset" pill above the far edge of the lily pads. Its bottom edge, not its middle, sits at that point,
  * a little above it: with its middle there, its lower half lay over the tops of the back row's crystals (level 26's
  * back row has two, and 15 pixels of them were hidden on every screen size). Lifted so, it clears them by a few pixels
  * and still stands under the top bar's height, between its two ends.
+ *
+ * Grown with the player's text size, it is too wide to stand between the top bar's two ends on a small iPhone held
+ * sideways (375 points wide at 667 by 375), and steps down below the bar (hudClearAt). There it lay over the board's
+ * whole back row: its crystals and flowers, the sleeping toad and row number 1, which level 17's first hint names.
+ * So the board steps down with it: the scene is drawn lower on the screen by as many pixels as the pill stepped down
+ * (the camera's view offset, which moves the picture without changing its angle), and the pill stands above the back
+ * row again, as at the standard size. The board goes no lower than leaves its front numbers whole above the screen's
+ * bottom edge (and its safe area); at 667 by 375 that is room enough. Where the pill needn't step down (the standard
+ * size, larger screens) the camera is left exactly as the level sets it.
  */
-function TurnsBadge({ left }: { left: number }) {
+function TurnsBadge({ left, labels, hold }: { left: number; labels: readonly PlaceLabel[]; hold: boolean }) {
+  const canvas = useThree((s) => s.gl.domElement);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const ref = useRef<HTMLDivElement>(null);
+  /** How far the scene is to be drawn lower, and how far it is now (eased), in page pixels. */
+  const lower = useRef({ want: 0, now: 0, applied: -1, width: 0, height: 0 });
+  const holding = useRef(hold);
+  holding.current = hold;
+  // The front-most point of the board: its front row of numbers, or the front pads' rims where the numbers aren't there.
+  const front = useMemo(() => {
+    const pads = cellZ(ROWS - 1) + S / 2;
+    const ahead = labels.reduce((z, l) => Math.max(z, l.position[2] + LABEL_REACH), pads);
+    const at = labels.find((l) => l.position[2] + LABEL_REACH === ahead);
+    return new THREE.Vector3(at ? at.position[0] : 0, at ? at.position[1] : 0, ahead);
+  }, [labels]);
+  const place = useMemo(() => {
+    const clear = hudClearAt(canvas, ref, [0.5, 1]);
+    const point = new THREE.Vector3();
+    const near = new THREE.Vector3();
+    return (el: THREE.Object3D, cam: THREE.Camera, view: { width: number; height: number }) => {
+      const now = lower.current.now;
+      point.setFromMatrixPosition(el.matrixWorld).project(cam);
+      // Its point as the level's own camera puts it, before the scene is drawn lower.
+      const home: [number, number] = [((point.x + 1) * view.width) / 2, ((1 - point.y) * view.height) / 2 - now];
+      const placed = clear(home, view);
+      // The room under the board's front edge, before it is drawn lower.
+      near.copy(front).project(cam);
+      const edge = ((1 - near.y) * view.height) / 2 - now;
+      const origin = canvas.getBoundingClientRect();
+      const bottom = Math.min(view.height, innerHeight - safeInsets().bottom - origin.top) - FRONT_GAP;
+      // Held where it is while the camera swoops to the sneezing toad and back (a loss's FocusCam).
+      if (!holding.current) lower.current.want = Math.max(0, Math.min(placed[1] - home[1], bottom - edge));
+      return placed;
+    };
+  }, [canvas, front]);
+
+  useFrame((_, dt) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const l = lower.current;
+    l.now = reducedMotion() ? l.want : THREE.MathUtils.damp(l.now, l.want, 8, dt);
+    if (Math.abs(l.now - l.want) < 0.25) l.now = l.want;
+    if (l.now === l.applied && l.width === size.width && l.height === size.height) return;
+    l.applied = l.now;
+    l.width = size.width;
+    l.height = size.height;
+    if (l.now === 0) cam.clearViewOffset();
+    else cam.setViewOffset(size.width, size.height, 0, -l.now, size.width, size.height);
+  });
+  // The canvas and its camera stay for the next level: the view is put back as the level leaves.
+  useEffect(
+    () => () => {
+      (camera as THREE.PerspectiveCamera).clearViewOffset();
+      lower.current.applied = -1;
+    },
+    [camera],
+  );
+
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 600);
@@ -269,14 +345,20 @@ function TurnsBadge({ left }: { left: number }) {
   }, []);
   if (!ready) return null;
   const low = left <= 2;
+  const words = left > 0 ? `${left} ${left === 1 ? 'turn' : 'turns'} until moonset` : 'The moon has set';
   return (
-    <Html position={[0, 0.25, cellZ(-1.05)]} zIndexRange={[4, 0]} style={{ pointerEvents: 'none', transform: 'translate(-50%, calc(-100% - 4px))' }}>
+    <Html position={[0, 0.25, cellZ(-1.05)]} calculatePosition={place} zIndexRange={[4, 0]} style={{ pointerEvents: 'none', transform: 'translate(-50%, calc(-100% - 4px))' }}>
+      {/* Named for VoiceOver by its words alone: not "crescent moon" before them. */}
       <div
+        ref={ref}
         data-testid="moonset-badge"
+        role="img"
+        aria-label={words}
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,
-          fontSize: 15,
+          // Grows with the player's text size setting (docs/larger-text.md): the turns left are what loses the level.
+          fontSize: grownPx(15),
           padding: '5px 14px',
           borderRadius: 999,
           whiteSpace: 'nowrap',
@@ -287,7 +369,7 @@ function TurnsBadge({ left }: { left: number }) {
           transition: 'background .3s',
         }}
       >
-        {left > 0 ? `🌙 ${left} ${left === 1 ? 'turn' : 'turns'} until moonset` : '🌙 The moon has set'}
+        {`🌙 ${words}`}
       </div>
     </Html>
   );

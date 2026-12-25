@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafe } from '@riddle/fx';
 
 /**
  * Small synthesized water sounds for this level (the shared sfx has no pouring sound). They play on the game's
@@ -43,7 +43,7 @@ function hiss(a: AudioContext, t: number, dur: number, gain: number, freq: numbe
 }
 
 /** Running water with glugs. A pour into a jug glugs higher as it fills. */
-export function pourSound(durationMs: number, kind: 'fill' | 'pour' | 'splash') {
+export const pourSound = soundSafe(function pourSound(durationMs: number, kind: 'fill' | 'pour' | 'splash') {
   const a = audio();
   if (!a) return;
   const t0 = a.currentTime;
@@ -55,10 +55,10 @@ export function pourSound(durationMs: number, kind: 'fill' | 'pour' | 'splash') 
     const base = kind === 'splash' ? 180 : 260 + k * 420; // rising pitch as the jug fills
     blip(a, t0 + k * dur * 0.95 + Math.random() * 0.04, base * (0.9 + Math.random() * 0.2), 0.07, 0.07);
   }
-}
+});
 
 /** Squeaky pump handle. */
-export function pumpSound() {
+export const pumpSound = soundSafe(function pumpSound() {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
@@ -75,10 +75,10 @@ export function pumpSound() {
     o.start(t + i * 0.3);
     o.stop(t + i * 0.3 + 0.2);
   }
-}
+});
 
 /** A cartoon duck quack: two nasal honks. */
-export function quackSound() {
+export const quackSound = soundSafe(function quackSound() {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
@@ -99,10 +99,10 @@ export function quackSound() {
     o.start(t + d);
     o.stop(t + d + 0.2);
   });
-}
+});
 
 /** A silly "nuh-uh" for a move that would do nothing: a wobbly boing down. */
-export function oopsSound() {
+export const oopsSound = soundSafe(function oopsSound() {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
@@ -124,12 +124,12 @@ export function oopsSound() {
   lfo.start(t);
   o.stop(t + 0.55);
   lfo.stop(t + 0.55);
-}
+});
 
 /** Water whooshing out of a jug on undo / restart. */
-export function sloshSound() {
+export const sloshSound = soundSafe(function sloshSound() {
   const a = audio();
   if (!a) return;
   hiss(a, a.currentTime, 0.45, 0.12, 1400);
   blip(a, a.currentTime + 0.05, 220, 0.12, 0.06);
-}
+});

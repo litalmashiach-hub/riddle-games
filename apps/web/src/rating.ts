@@ -1,4 +1,4 @@
-import { recordStars, saveProgress, type Progress } from '@riddle/engine';
+import { loadProgress, recordStars, saveProgress, type Progress } from '@riddle/engine';
 import { ASK_FOR_RATING } from './about/appInfo';
 import { APP_SHELL } from './appShell';
 
@@ -131,16 +131,16 @@ export interface KeptWin {
 }
 
 /**
- * What App.tsx does at the winning move itself (PlayScreen's `onWon`), before the level's end scene and the win
- * card: the stars are saved on the device at once, and in the app the first win's day with them. So a game closed
- * before the card, as a player may swipe it away or iOS may end it in the background, keeps the win. `set` is
- * React's state setter for the progress. Returns what the card needs (`askOverCard`). A second call for the same
- * win (after an Undo of it and another winning move) changes nothing: a save keeps a level's best stars.
+ * What App.tsx does at the winning move itself (PlayScreen's `onWon`), before the celebration and the win card:
+ * the stars are saved on the device at once, and in the app the first win's day with them. So a game closed in
+ * the celebration, as iOS may close an app in the background, keeps the win. `set` is React's state setter for
+ * the progress. Returns what the card needs (`askOverCard`). A second call for the same win (after an Undo of it
+ * and another winning move) changes nothing: a save keeps a level's best stars, and the riddle is already solved.
  */
 export function keepWin(set: (next: (p: Progress) => Progress) => void, current: Progress, levelId: string, stars: number, now = new Date()): KeptWin {
   const day = dayOf(now);
   if (!RATING_ON) {
-    // Saved now, not when React next draws.
+    // Saved now, not when React next draws: a save only adds to what is stored (progress.ts in the engine).
     recordStars(current, levelId, stars);
     set((p) => recordStars(p, levelId, stars));
     return { day, ask: false };
@@ -148,7 +148,10 @@ export function keepWin(set: (next: (p: Progress) => Progress) => void, current:
   const won = recordStars(current, levelId, stars);
   const { progress, ask } = afterWin(current, won, day);
   if (progress !== won) saveProgress(progress);
-  set(() => progress);
+  // What is now stored: a save only adds to it, so it also holds stars that came back from the app's copy after
+  // `current` was drawn. The app reads this from the page (`held` in backup.ts in the engine), never from web storage
+  // that fell back to an older entry meanwhile.
+  set(() => loadProgress());
   return { day, ask };
 }
 

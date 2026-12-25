@@ -135,7 +135,8 @@ export const cellLabels = (labels: PlaceLabel[], c: number, r: number): PlaceLab
 
 /**
  * The row and column numbers that the beam passes over: where it leaves the pond, it shoots on across the water
- * over that row's or column's number. The scene draws those on a solid disc, so the glow can't show through them.
+ * over that row's or column's number. Every number stands on a solid disc in the scene, so the glow can't show
+ * through these.
  */
 export function labelsUnderBeam(path: BeamPath, labels: PlaceLabel[]): PlaceLabel[] {
   const near = ([x, , z]: [number, number, number]) => {

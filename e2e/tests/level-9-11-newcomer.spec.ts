@@ -24,10 +24,10 @@ const spoken9 = (t: Traveller) => `${NAMES[t]}, ${MINUTES[t]} ${MINUTES[t] === 1
 const SPOKEN11: Record<Person, string> = {
   father: 'Dad',
   mother: 'Mom',
-  sonA: 'First son',
-  sonB: 'Second son',
-  daughterA: 'First daughter',
-  daughterB: 'Second daughter',
+  sonA: 'Son, the first',
+  sonB: 'Son, the second',
+  daughterA: 'Daughter, the first',
+  daughterB: 'Daughter, the second',
   guard: 'Guard',
   thief: 'Thief',
 };
@@ -173,7 +173,7 @@ test.describe('level 9: the time labels', () => {
     for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
     await tapLabel(page, LABELS9, 'tuk', ['tuk'], 'start bank, 20 minutes gone');
     await tapLabel(page, LABELS9, 'zip', ['zip', 'tuk'], 'start bank, 20 minutes gone');
-    const cross = page.getByRole('button', { name: 'Cross, 12 minutes, more than the lantern has left' });
+    const cross = page.getByRole('button', { name: 'Cross, 12 minutes, too long: more than the lantern has left' });
     await expect(cross).toBeVisible();
     await expect(cross).toContainText('too long');
     await expect(cross).toBeInViewport({ ratio: 1 });

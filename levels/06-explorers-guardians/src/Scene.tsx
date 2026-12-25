@@ -1,8 +1,8 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3 } from '@riddle/fx';
-import { Bubble, HintHalo, HintRing } from '@riddle/props';
+import { Burst, Clickable, ComicWord, fadedOpacity, FocusCam, Shake, sceneSeconds, sfx, useChangedAt, usePath, usePhases, useFaceYaw, useSettings, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
+import { Bubble, HintHalo, HintRing, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Barge } from './Barge';
@@ -18,9 +18,6 @@ const personPad = tapPadRaycast();
 const bargePad = tapPadRaycast({ rank: 1 });
 /** The barge is a backdrop for taps (see tapBackdropRaycast in @riddle/fx): a tap beside someone on it still picks them, not the barge. */
 const bargeHits = tapBackdropRaycast();
-
-/** The go button sits in a bar just above the game's own buttons, so on a phone it never covers the boat or anyone on it. */
-const pinAboveButtons = (_el: unknown, _cam: unknown, size: { width: number; height: number }) => [size.width / 2, size.height - 62 - size.height * 0.13];
 
 const CROSS_MS = 2000;
 const HOP_MS = 520;
@@ -54,7 +51,7 @@ function groupLabel(riders: Who[]) {
 /** The middle of an explorer or a guardian, above the floor they stand on: both are about one unit tall. */
 const BODY_Y = 0.52;
 
-export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
+export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount, movedAt }: SceneProps<State, Move>) {
   const low = useSettings((s) => s.quality) === 'low';
   /** Who the player has seated in the barge but not sent yet (UI only, not a move). */
   const [loaded, setLoaded] = useState<Who[]>([]);
@@ -98,7 +95,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       : [{ to: [boatX(state.boat), 0, 0], durationMs: 400, height: 0 }],
     `${moveCount}|${resetCount}`,
     // Kept to the clock from the move itself, as its riders are (see Actor): the crossing is over when the busy time is.
-    { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`) },
+    // Counted from when the session made the move (`movedAt`), not from the drawing that brings it, which can come a
+    // slow task later.
+    { face: false, startedAt: useChangedAt(`${moveCount}|${resetCount}`, movedAt) },
   );
 
   // Feed the barge position and the mood of the level to the water shader.
@@ -116,8 +115,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     w.dangerSide = danger && settled ? sign(danger) : 0;
   });
 
-  const toggle = (w: Who) => {
+  const seatTaps = useSeatTaps<Who>();
+  const toggle = (w: Who, tap?: SceneTap) => {
     if (busy || over) return;
+    // The second touch of a fast double tap that has just seated a figure: let go (seatTaps.ts in @riddle/fx).
+    if (seatTaps.sameTouch(w, loaded.includes(w), tap)) return;
     if (state[w] !== state.boat) {
       sfx.denied();
       setTip('The barge is on the other side');
@@ -131,6 +133,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       setTip('The barge only holds two');
     } else {
       sfx.hop();
+      seatTaps.seated(w, tap);
       setLoaded([...loaded, w]);
     }
   };
@@ -190,7 +193,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       <Cavern ref={water} low={low} won={won && settled} danger={danger && settled ? (sign(danger) as -1 | 1) : 0} />
 
       <group ref={barge}>
-        <Clickable onClick={sail} disabled={busy || over} hoverScale={1.03}>
+        {/* A fast double tap's second touch, on the boat behind a figure that has just hopped in, is let go (seatTaps.ts). */}
+        <Clickable onClick={(tap) => seatTaps.onBoat(tap) || sail()} disabled={busy || over} hoverScale={1.03}>
           <group raycast={bargeHits}>
             <Barge sailing={sailing} />
           </group>
@@ -199,28 +203,25 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           </mesh>
         </Clickable>
         {!busy && !over && (
-          <Html calculatePosition={pinAboveButtons} center zIndexRange={[5, 0]}>
+          <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
             <button
               onClick={sail}
-              // VoiceOver reads this label in place of the text, so it never says "right arrow" or "plus".
-              aria-label={`${state.boat === 'L' ? 'Sail across' : 'Sail back'}, ${groupLabel(loaded).replace(' + ', ' and ')}`}
+              // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
+              // and nothing between them, the "+" too (read "plus"), so a Voice Control player can say what they see.
+              aria-label={`${state.boat === 'L' ? 'Sail across' : 'Sail back'}, ${groupLabel(loaded)}`}
               style={{
-                fontFamily: 'Fredoka, system-ui, sans-serif',
-                fontWeight: 700,
-                fontSize: 17,
-                padding: '8px 16px',
+                ...GO_BUTTON_WORDS,
                 borderRadius: 999,
                 border: '2px solid rgba(255,255,255,.8)',
                 background: loaded.length ? 'linear-gradient(#a7f3d0,#34d399)' : 'linear-gradient(#ffffff,#e5e7eb)',
                 color: '#1f2937',
                 boxShadow: '0 4px 0 rgba(0,0,0,.2), 0 10px 20px rgba(0,0,0,.3)',
-                whiteSpace: 'nowrap',
                 cursor: 'pointer',
-                opacity: loaded.length ? 1 : 0.85,
+                opacity: loaded.length ? 1 : fadedOpacity(0.85),
               }}
             >
-              {state.boat === 'L' ? 'Sail across ➜' : '⬅ Sail back'}
-              <span style={{ fontSize: 13, marginLeft: 6 }}>{groupLabel(loaded)}</span>
+              <span style={GO_BUTTON_MAIN}>{state.boat === 'L' ? 'Sail across ➜' : '⬅ Sail back'}</span>
+              <span style={goButtonMore()}>{groupLabel(loaded)}</span>
             </button>
           </Html>
         )}
@@ -239,6 +240,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           seatIndex={loaded.indexOf(w)}
           moveCount={moveCount}
           resetCount={resetCount}
+          movedAt={movedAt}
           danger={danger}
           victim={victims.length ? victims[GUARDIANS.indexOf(w as never) % victims.length] : undefined}
           shout={w === firstAngry}
@@ -247,7 +249,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           won={won}
           settled={settled}
           disabled={busy || over}
-          onClick={() => toggle(w)}
+          onClick={(tap) => toggle(w, tap)}
         />
       ))}
 
@@ -271,6 +273,8 @@ interface ActorProps {
   seatIndex: number;
   moveCount: number;
   resetCount: number;
+  /** When the session made the last move (SceneProps.movedAt). */
+  movedAt?: number;
   danger: Side | null;
   /** For an angry guardian: the explorer it stomps toward. */
   victim?: Who;
@@ -283,7 +287,7 @@ interface ActorProps {
   won: boolean;
   settled: boolean;
   disabled: boolean;
-  onClick(): void;
+  onClick(tap: SceneTap): void;
 }
 
 function Actor(p: ActorProps) {
@@ -336,7 +340,14 @@ function Actor(p: ActorProps) {
   // before the busy time (MOVE_MS) is, also where the first frame after the move is drawn late. Counted from that
   // first frame instead, the hop home was still to come when the game took taps again, and the rider was in the
   // air in front of a guardian that a finger aimed at.
-  usePath(ref, segs, key, { face: false, startedAt: useChangedAt(key) });
+  // A rider's crossing counts from when the session made the move (`movedAt`), not from the drawing that brings it: on
+  // a tap on the barge the scene first draws the emptied seats, and the move only in a later task of its own, so one
+  // slow task between the two put the whole crossing that much later, and the rider was still hopping home when the
+  // game took taps again. That clock's key leaves out the seat (`mode`): emptying it is no move, and a key that changes
+  // only with the session's own changes is what useChangedAt asks for when it is given `movedAt`.
+  const changedAt = useChangedAt(key);
+  const rideAt = useChangedAt(`${p.moveCount}|${p.resetCount}|${danger}`, p.movedAt);
+  usePath(ref, segs, key, { face: false, startedAt: rode ? rideAt : changedAt });
 
   // Explorers caught outnumbered: "Uh-oh!", a boop, a flight, a splash, then they bob about dizzy.
   const [phase, setPhase] = useState<'none' | 'flying' | 'splashed'>('none');

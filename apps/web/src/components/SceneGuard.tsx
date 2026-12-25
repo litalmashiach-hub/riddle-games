@@ -3,18 +3,17 @@ import { hasTestFlag } from '../appShell';
 import { returnFocus } from '../focusReturn';
 import { Button } from './Button';
 import { HomeIcon, RestartIcon } from './Icons';
+import { watchContextLoss, waitOutLoss } from './contextLoss';
 import { stageLost, whenStageBack } from './sceneStage';
 
-/**
- * How long a lost 3D context may stay lost before the player is told. The browser often hands it
- * back within a moment (iOS does so when the app returns from the background), and then nothing shows.
- */
-export const CONTEXT_LOST_GRACE_MS = 2500;
+/** How long a lost 3D context may stay lost, on screen, before the player is told (contextLoss.ts). */
+export { CONTEXT_LOST_GRACE_MS } from './contextLoss';
 
 /**
  * How long a scene may take for its first drawing before the player is told. A slow device may need
  * well over ten seconds, and until then the loading sign beats the card. The play-through tests
  * (`?debug`, never in the app build) may set another wait, so that they do not hang on the test machine's speed.
+ * Only time on screen counts toward it (visibleTimeout.ts): time spent in another app is no waiting.
  */
 export const SCENE_WAIT_MS = 30000;
 export const sceneWaitMs = (): number => (hasTestFlag('debug') && (window as any).__sceneWaitMs) || SCENE_WAIT_MS;
@@ -54,26 +53,12 @@ export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) 
   const [failedWhileLost, setFailedWhileLost] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  // These two events do not bubble, but they can be caught on the way down to the canvas.
+  // These two events do not bubble, but they can be caught on the way down to the canvas. Only time on screen counts
+  // toward the grace: an iPhone takes the context while the app is away and hands it back a moment after its return.
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onLost = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => setLost(true), CONTEXT_LOST_GRACE_MS);
-    };
-    const onRestored = () => {
-      clearTimeout(timer);
-      setLost(false);
-    };
-    el.addEventListener('webglcontextlost', onLost, true);
-    el.addEventListener('webglcontextrestored', onRestored, true);
-    return () => {
-      clearTimeout(timer);
-      el.removeEventListener('webglcontextlost', onLost, true);
-      el.removeEventListener('webglcontextrestored', onRestored, true);
-    };
+    return watchContextLoss(el, setLost);
   }, [attempt]);
 
   const onError = useCallback(() => (stageLost() ? setFailedWhileLost(true) : setFailed(true)), []);
@@ -88,13 +73,13 @@ export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) 
   retryNow.current = retry;
 
   // The canvas has left with the failed scene, so its events no longer pass through the box: the stage tells.
-  // The card comes after the same grace as for any lost context, and goes by itself if the context comes back later.
+  // The card comes after the same grace as for any lost context, on screen, and goes by itself if the context comes back later.
   useEffect(() => {
     if (!failedWhileLost) return;
-    const timer = setTimeout(() => setLost(true), CONTEXT_LOST_GRACE_MS);
+    const stopWait = waitOutLoss(() => setLost(true));
     const stop = whenStageBack(() => retryNow.current());
     return () => {
-      clearTimeout(timer);
+      stopWait();
       stop();
     };
   }, [failedWhileLost]);
@@ -161,14 +146,14 @@ function SceneMessage({ onRetry, onExit }: { onRetry(): void; onExit(): void }) 
       tabIndex={-1}
       aria-labelledby="scene-message-title"
       aria-describedby="scene-message-text"
-      className="absolute inset-0 z-30 flex items-center justify-center outline-none bg-slate-950/90 backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+      className="absolute inset-0 z-30 flex items-center justify-center outline-none bg-slate-950/90 backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] windowed:pt-[max(0.75rem,env(safe-area-inset-top),var(--window-controls-top,0px))]"
     >
       <div className="panel flex max-h-full w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-[2rem] p-5 text-center sm:p-6 short:p-4">
         <h2 id="scene-message-title" className="font-display text-3xl font-bold short:text-2xl">
           <span className="block text-5xl short:mr-2 short:inline short:text-2xl" aria-hidden>🙈</span>
           This level can't be shown
         </h2>
-        <p id="scene-message-text" className="mt-3 text-white/85 short:mt-2">
+        <p id="scene-message-text" className="mt-3 text-white/85 contrast-more:text-white short:mt-2">
           Your device didn't draw the 3D scene this time. Your moves are kept. Try again, or go back and pick a level.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2 short:mt-3">
