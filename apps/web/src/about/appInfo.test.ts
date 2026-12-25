@@ -34,7 +34,7 @@ describe('release placeholders', () => {
   });
 
   it('takes real names and real days as they are', () => {
-    for (const publisher of ['A. Publisher', 'Li-Tal Mashiach', 'Riddle Works Ltd', 'Ödön & Co.', 'Tod Oakes', 'Tbilisi Games', 'Examples Apart Ltd']) {
+    for (const publisher of ['A. Publisher', 'Ada Lovelace', 'Ada-Marie Lovelace', 'Riddle Works Ltd', 'Ödön & Co.', 'Tod Oakes', 'Tbilisi Games', 'Examples Apart Ltd']) {
       expect(releaseBlockers({ ...READY, publisherName: publisher }), publisher).toEqual([]);
     }
     for (const date of ['1 December 2026', '29 February 2028', '31 January 2027', '1 january 2027', 'December 1, 2026', 'February 29, 2028', '  15 March 2027  ']) {
