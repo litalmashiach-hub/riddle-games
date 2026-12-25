@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, extname, join, sep } from 'node:path';
@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { contactWords } from '../../apps/web/src/about/contact';
 import { policyPhrases, privacyPolicy } from '../../apps/web/src/about/privacyPolicy';
+import { PUBLIC_PAGES } from '../../apps/web/src/about/publicPages';
+import { QUICK_ANSWERS } from '../../apps/web/src/about/quickAnswers';
 import { expect, test } from './fixtures';
 
 /**
@@ -14,6 +16,7 @@ import { expect, test } from './fixtures';
  */
 
 const WEB_BUILD = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'apps', 'web', 'dist');
+const APP_BUILD = join(WEB_BUILD, '..', 'dist-app');
 const policy = privacyPolicy();
 const contact = contactWords();
 
@@ -63,6 +66,36 @@ test("the support page says what the app's Contact page says, fits every screen 
   await page.getByRole('link', { name: 'Privacy policy' }).tap();
   await expect(page).toHaveURL(/\/privacy\/$/);
   await expect(page.getByRole('heading', { level: 1, name: policy.title })).toBeVisible();
+});
+
+test('the quick answers stand below the contact, and fit every screen, at the largest text too', async ({ page }) => {
+  for (const size of SIZES) {
+    for (const text of ['100%', '300%']) {
+      await page.setViewportSize(size);
+      await page.goto('support/');
+      // Safari's largest page text size, from its page menu.
+      await page.addStyleTag({ content: `html { font-size: ${text}; }` });
+      const answers = page.getByRole('heading', { level: 2, name: 'Quick answers' });
+      await expect(answers).toBeVisible();
+      for (const { question, answer } of QUICK_ANSWERS) {
+        await expect(page.getByRole('heading', { level: 3, name: question })).toBeVisible();
+        await expect(page.getByText(answer)).toBeVisible();
+      }
+      const contactBottom = await page.locator('.contact').evaluate((e) => e.getBoundingClientRect().bottom);
+      expect(contactBottom, `the contact first, ${size.name}, text ${text}`).toBeLessThanOrEqual(await answers.evaluate((e) => e.getBoundingClientRect().top));
+      expect(await overflows(page), `nothing wider than the screen, ${size.name}, text ${text}`).toBe(false);
+    }
+  }
+});
+
+test('only the support page holds the quick answers: neither the game on the website nor the app does', () => {
+  const holds = (dir: string) =>
+    readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((f) => /\.(js|css|html|json|webmanifest)$/.test(f))
+      .filter((f) => QUICK_ANSWERS.some((a) => readFileSync(join(dir, f), 'utf8').includes(a.answer)))
+      .map((f) => f.split(sep).join('/'));
+  expect(holds(WEB_BUILD)).toEqual([PUBLIC_PAGES.support]);
+  expect(holds(APP_BUILD)).toEqual([]);
 });
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };

@@ -1,6 +1,7 @@
 import { APP_INFO, type AppInfo } from './appInfo';
 import { contactWords } from './contact';
 import { privacyPolicy } from './privacyPolicy';
+import { QUICK_ANSWERS } from './quickAnswers';
 
 /**
  * THE WEBSITE'S PUBLIC PRIVACY AND SUPPORT PAGES, the addresses the App Store listing gives:
@@ -8,7 +9,8 @@ import { privacyPolicy } from './privacyPolicy';
  *
  * They are the app's Privacy and Contact pages, word for word: the text comes from privacyPolicy.ts and
  * contact.ts, which read the name, the contact email, the publisher and the policy's date from appInfo.ts. So
- * the app and the website can never say different things. The website build writes them as two plain HTML
+ * the app and the website can never say different things. Below the contact, the support page alone also answers
+ * what players ask most (quickAnswers.ts). The website build writes them as two plain HTML
  * files, with no script and nothing fetched from elsewhere (vite.config.ts); the game itself still shows neither
  * (src/about/shown.ts). While a value is still a placeholder the pages say so, as the app does, and the build
  * that publishes the website (PUBLISH=1, in .github/workflows/pages.yml) refuses: see releaseChecks.ts.
@@ -45,6 +47,7 @@ main { max-width: 42rem; margin: 0 auto; padding: max(1.5rem, env(safe-area-inse
 .name { margin: 0; color: #fcd34d; font-weight: 700; letter-spacing: 0.02em; }
 h1 { margin: 0.25rem 0 0; font-size: 1.75rem; line-height: 1.25; }
 h2 { margin: 1.75rem 0 0.25rem; font-size: 1.2rem; color: #fde68a; }
+h3 { margin: 1.25rem 0 0.25rem; font-size: 1.0625rem; }
 p, ul { margin: 0.5rem 0; }
 ul { padding-left: 1.25rem; }
 li { margin: 0.25rem 0; }
@@ -117,19 +120,24 @@ export function privacyPageHtml(info: AppInfo = APP_INFO): string {
   return document(p.title, `The privacy policy of ${info.name}: ${p.short.replace(/^The short version: /, '')}`, body, `<a href="../support/">Contact and support</a>`);
 }
 
-/** The support page (support/), the app's Contact page word for word: one email link, and the address written out. */
+/**
+ * The support page (support/): the app's Contact page word for word, one email link and the address written out,
+ * and then the quick answers. The contact stays first: Apple asks for an easy way to reach us here.
+ */
 export function supportPageHtml(info: AppInfo = APP_INFO): string {
   const c = contactWords(info);
   const line =
     c.email && c.mailto
       ? `<a class="button" href="${escapeHtml(c.mailto)}">${escapeHtml(c.button)}</a>\n<p class="email">${escapeHtml(c.email)}</p>`
       : `<p>${escapeHtml(c.pending)}</p>`;
+  const answers = QUICK_ANSWERS.map((a) => `<h3>${escapeHtml(a.question)}</h3>\n<p>${escapeHtml(a.answer)}</p>`).join('\n');
   const body = [
     `<p class="name">${escapeHtml(info.name)}</p>`,
     `<h1>${escapeHtml(c.title)}</h1>`,
     `<p>${escapeHtml(c.invite)}</p>`,
     `<div class="contact">\n${line}\n</div>`,
     `<p class="small">${escapeHtml(c.madeBy)}</p>`,
+    `<section>\n<h2>Quick answers</h2>\n${answers}\n</section>`,
   ].join('\n');
   return document(`${info.name}: Contact and support`, `How to reach the makers of ${info.name}.`, body, `<a href="../privacy/">Privacy policy</a>`);
 }
