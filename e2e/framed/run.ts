@@ -114,7 +114,13 @@ async function main() {
   const js = <T>(src: string, arg?: unknown) => web.run<T>('frame', src, arg);
   const top = <T>(src: string, arg?: unknown) => web.run<T>('top', src, arg);
   const button = (name: string | RegExp) => page.getByRole('button', { name });
-  const shot = (name: string) => phone.shot(join(shots, name)).catch((e) => log(`picture ${name} failed: ${short(e, 200)}`));
+  let noPicturesUntil = 0;
+  const shot = async (name: string) => {
+    if (Date.now() < noPicturesUntil) return;
+    const from = Date.now();
+    await phone.shot(join(shots, name)).catch((e) => log(`picture ${name} failed: ${short(e, 200)}`));
+    if (Date.now() - from > 90_000) { noPicturesUntil = Date.now() + 12 * 60_000; log('pictures take minutes here: none for the next twelve'); }
+  };
   const wait = async (what: string, src: string, ms: number, arg?: unknown): Promise<number> => {
     const from = Date.now();
     for (;;) {
@@ -424,7 +430,7 @@ async function main() {
     log(`outer page at the end: ${JSON.stringify(await top('() => window.__qa.look()'))}`);
   });
 
-  await part('3 play', async () => {
+  const play3 = () => part('3 play', async () => {
     await js('() => { localStorage.removeItem("riddle-games:level:v1"); return true; }');
     await reload();
     await onMap();
@@ -444,9 +450,11 @@ async function main() {
     const s2 = await sound("in level 26, after Let's go");
     check('the sound engine runs after the first touches, and something reaches its end', !!s2 && /running/.test(s2.now?.join() ?? '') && Math.max(s1?.peak ?? 0, s2.peak) > 0.001, { afterCard: s1, inLevel: s2 });
     await shot('3-level-26');
-    await win(26, 'every');
-    for (const n of [27, 28, 29, 30]) {
-      await press('Next level', '(id) => !!window.__riddle && window.__riddle.getState().level.id === id', lv(n).id, 60_000);
+    let next = (await win(26, 'every')).fault === null;
+    for (const n of [27, 28, 29, 30]) try {
+      if (next) await press('Next level', '(id) => !!window.__riddle && window.__riddle.getState().level.id === id', lv(n).id, 60_000);
+      else { const c = web.borns.length; await phone.open(url()); await bothCame(c, 300_000); await onMapOrBack(); await openCard(n); }
+      next = false;
       await letsGo(n);
       await shot(`3-level-${n}`);
       if (n === 27) {
@@ -463,10 +471,12 @@ async function main() {
       }
       if (n === 28) await leave('a minute in another app', 60_000);
       if (n === 29) await leave('six minutes in another app', 6 * 60_000);
-      await win(n, 'first');
-    }
+      next = (await win(n, 'first')).fault === null;
+    } catch (e) { check(`level ${n}: ran to its end`, false, short(e instanceof Error ? e.stack : e, 500)); }
     await sound('after the win of level 30');
   });
+  const LATE = !!ONLY && ONLY.indexOf('3') > 0;
+  if (!LATE) await play3();
   /** Safari is left for another app in the middle of the level, and opened again. */
   async function leave(what: string, ms: number) {
     const cur = await session();
@@ -495,34 +505,41 @@ async function main() {
   });
 
   await part('5 closed', async () => {
-    // Safari is closed for good in the middle of a level and opened again.
-    const c0 = web.borns.length;
-    await phone.open(url());
-    await bothCame(c0, 300_000);
-    await onMapOrBack();
-    await onMap();
-    await openCard(29);
-    await letsGo(29);
-    await play(29, { upTo: 3 });
-    await sleep(3000);
-    const was = { ...(await session()), store: await store() };
-    const c = web.borns.length;
-    await phone.quit();
-    await phone.comeBack();
-    let { f } = await bothCame(c, 200_000);
-    const byItself = !!f;
-    if (!f) { log(`Safari opened again without the page; ${JSON.stringify(await phone.words())}`); await phone.open(url()); ({ f } = await bothCame(c, 300_000)); }
-    if (!f) throw new Error('the page did not come back');
-    await sleep(6000);
-    const now = await store();
-    await shot('5-after-closing-safari');
-    result.kept.closed = { was, now, byItself };
-    log(`closed and opened: before level ${was.id} with ${was.moves} moves, ${starSum(was.store)} stars; after ${JSON.stringify({ level: now.level, moves: now.moves, stars: starSum(now) })}; the tab came back by itself: ${byItself}`);
-    check('Safari closed and opened again: the unfinished level and the real stars are still there', now.moves === was.moves && starSum(now) === starSum(was.store), { was: [was.id, was.moves, starSum(was.store)], now: [now.level, now.moves, starSum(now)] });
-    const locked = await js<any>(`() => ({ text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 120), cards: document.querySelectorAll('button[aria-label^="Level "]').length, locked: Array.from(document.querySelectorAll('button[aria-label^="Level "]')).filter((b) => /locked/i.test(b.getAttribute('aria-label')) || b.disabled).length })`);
-    check('and no level is locked', locked.locked === 0, locked);
-    await onMapOrBack();
-    await aim(true);
+    // Safari is closed for good in the middle of a level and opened again: once from the front, once after it was left for another app.
+    // The outer page notes something of its own beside it, to tell a frame's storage from a page's.
+    for (const way of ['from the front', 'after leaving it']) {
+      await onMapOrBack();
+      await openCard(29);
+      await letsGo(29);
+      const p = await play(29, { hints: 'first' });
+      await sleep(4000);
+      await onMapOrBack();
+      await openCard(26);
+      await letsGo(26);
+      const q = await play(26, { upTo: 3 });
+      await top('(w) => { localStorage.setItem("of-the-outer-page", w); return true; }', way);
+      await sleep(20_000);
+      const was = { ...(await session()), store: await store() };
+      const c = web.borns.length;
+      if (way !== 'from the front') await phone.away(20_000, false);
+      await phone.quit();
+      await phone.comeBack();
+      let { f } = await bothCame(c, 200_000);
+      const byItself = !!f;
+      if (!f) { log(`Safari opened again without the page; ${JSON.stringify(await phone.words())}`); await phone.open(url()); ({ f } = await bothCame(c, 300_000)); }
+      if (!f) throw new Error('the page did not come back');
+      await sleep(8000);
+      const now = await store();
+      const outer = await top<string | null>('() => localStorage.getItem("of-the-outer-page")');
+      await shot(`5-after-closing-${way.replace(/ /g, '-')}`);
+      const seen = await said();
+      (result.kept.closed ??= []).push({ way, was, now, byItself, outer, seen, borns: web.borns.slice(c), faults: [p.fault, q.fault] });
+      check(`Safari closed ${way} and opened again: the unfinished level and the real stars are still there`, now.moves === was.moves && starSum(now) === starSum(was.store), { was: [was.id, was.moves, starSum(was.store)], now: [now.level, now.moves, starSum(now)], theOuterPagesOwnNoteIsKept: outer === way, byItself, shows: seen, faults: [p.fault, q.fault] });
+      await onMapOrBack();
+      const locked = await js<any>(`() => { const c = Array.from(document.querySelectorAll('button[aria-label^="Level "]')); return { cards: c.length, locked: c.filter((b) => /locked/i.test(b.getAttribute('aria-label')) || b.disabled).length }; }`);
+      check('and all levels are open', locked.cards === 35 && locked.locked === 0, locked);
+      await aim(true);
+    }
   });
 
   await part('6 sitting', async () => {
@@ -578,6 +595,7 @@ async function main() {
     log(`network process ended: was ${JSON.stringify([was.moves, starSum(was.store), was.store.moves])}; the page now ${JSON.stringify([after.moves, starSum(after.store), after.store?.moves])}; processes ${await mem()}`);
     const p = await play(29, { upTo: 5 });
     await sleep(2500);
+    if (web.borns.length > c) { log(`THE PAGE CAME ANEW after its network process ended: ${JSON.stringify(web.borns.slice(c))}`); await letsGo(29).catch((e) => log(short(e, 200))); }
     const later = { ...(await session()), store: await store() };
     await reload();
     await sleep(8000);
@@ -611,6 +629,7 @@ async function main() {
     }
   });
 
+  if (LATE) await play3();
   log(`touches on buttons: ${JSON.stringify(result.presses)}`);
   result.withoutPass = web.withoutPass.slice(0, 20);
   save();

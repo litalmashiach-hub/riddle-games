@@ -23,7 +23,7 @@ export interface Phone {
   turn(o: 'PORTRAIT' | 'LANDSCAPE'): Promise<void>;
   shot(file: string): Promise<void>;
   /** Another app for a while, then Safari again. */
-  away(ms: number): Promise<boolean>;
+  away(ms: number, back?: boolean): Promise<boolean>;
   quit(): Promise<void>;
   comeBack(): Promise<void>;
   procs(): Promise<Proc[]>;
@@ -64,9 +64,10 @@ export class SafariPhone implements Phone {
     if (existsSync(`${file}.jpg`)) rmSync(`${file}.png`, { force: true });
     else this.log(`   picture ${file.split('/').pop()}: ${a.trim().slice(0, 200)}; ${b.trim().slice(0, 200)}; ${Math.round((Date.now() - from) / 1000)} s`);
   }
-  async away(ms: number) {
+  async away(ms: number, back = true) {
     this.log(`   ${(await sh('xcrun', ['simctl', 'launch', this.udid, 'com.apple.Preferences'], 90_000)).trim().slice(0, 100)}`);
     await sleep(ms);
+    if (!back) return true;
     this.log(`   ${(await sh('xcrun', ['simctl', 'launch', this.udid, SAFARI], 90_000)).trim().slice(0, 100)}`);
     await sleep(4000);
     return true;

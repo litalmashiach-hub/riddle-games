@@ -107,7 +107,7 @@ export class Framed {
     }).end(rel === 'index.html' ? body.toString('utf8').replace('<head>', `<head>${this.hooks.frame}`) : body);
   }
   /** Runs a reading function in the newest page of its kind. */
-  async run<T>(where: Where, src: string, arg: unknown = null, ms = 300_000): Promise<T> {
+  async run<T>(where: Where, src: string, arg: unknown = null, ms = 420_000): Promise<T> {
     const n = ++this.n;
     const page = this.page(where)?.id;
     this.work[where].push({ n, src, arg: arg ?? null });
