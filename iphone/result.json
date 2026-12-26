@@ -1,0 +1,672 @@
+{
+ "checks": [
+  {
+   "what": "the game loads in the frame, all 35 levels open",
+   "ok": true,
+   "saw": "{\"ms\":5743,\"cards\":35,\"locked\":0,\"inView\":[33,34,35],\"stars\":\"34 of 105 stars\",\"origin\":\"https://one.inner-files.test:8766\",\"outer\":\"\",\"ua\":\"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1\"}"
+  },
+  {
+   "what": "the frame's pass came with every file of the game",
+   "ok": true,
+   "saw": "[]"
+  },
+  {
+   "what": "nothing refused or broken at the start, but the offline worker",
+   "ok": true,
+   "saw": "[]"
+  },
+  {
+   "what": "map, swipe left at its end: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, swipe left at its end\",\"err\":\"\",\"samples\":64,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"pointercancel\",\"scroll\",\"touchend\"]}"
+  },
+  {
+   "what": "map, swipe right: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, swipe right\",\"err\":\"\",\"samples\":62,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"pointercancel\",\"scroll\",\"touchend\"]}"
+  },
+  {
+   "what": "map, swipe up: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, swipe up\",\"err\":\"\",\"samples\":56,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\"]}"
+  },
+  {
+   "what": "map, swipe down: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, swipe down\",\"err\":\"\",\"samples\":67,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\"]}"
+  },
+  {
+   "what": "map, double tap on the words at the top: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, double tap on the words at the top\",\"err\":\"\",\"samples\":46,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\",\"dblclick\",\"click\"]}"
+  },
+  {
+   "what": "map, two fingers apart: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, two fingers apart\",\"err\":\"\",\"samples\":60,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"gesturestart\",\"gestureend\",\"touchend\"]}"
+  },
+  {
+   "what": "map, two fingers together: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"map, two fingers together\",\"err\":\"\",\"samples\":66,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"gesturestart\",\"gestureend\",\"touchend\"]}"
+  },
+  {
+   "what": "level 26, finger drawn across: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, finger drawn across\",\"err\":\"\",\"samples\":72,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\"]}"
+  },
+  {
+   "what": "level 26, finger drawn up: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, finger drawn up\",\"err\":\"\",\"samples\":58,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\"]}"
+  },
+  {
+   "what": "level 26, finger drawn down: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, finger drawn down\",\"err\":\"\",\"samples\":59,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\"]}"
+  },
+  {
+   "what": "level 26, double tap: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, double tap\",\"err\":\"\",\"samples\":43,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\",\"click\",\"dblclick\"]}"
+  },
+  {
+   "what": "level 26, long press: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, long press\",\"err\":\"\",\"samples\":70,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"touchend\",\"click\"]}"
+  },
+  {
+   "what": "level 26, two fingers apart: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, two fingers apart\",\"err\":\"\",\"samples\":94,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"gesturestart\",\"gestureend\",\"touchend\"]}"
+  },
+  {
+   "what": "level 26, two fingers together: the outer page stays still",
+   "ok": true,
+   "saw": "{\"what\":\"level 26, two fingers together\",\"err\":\"\",\"samples\":107,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"gesturestart\",\"gestureend\",\"touchend\"]}"
+  }
+ ],
+ "levels": [],
+ "gestures": [
+  {
+   "what": "map, swipe left at its end",
+   "err": "",
+   "samples": 64,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "pointercancel",
+    "scroll",
+    "touchend"
+   ]
+  },
+  {
+   "what": "map, swipe right",
+   "err": "",
+   "samples": 62,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "pointercancel",
+    "scroll",
+    "touchend"
+   ]
+  },
+  {
+   "what": "map, swipe up",
+   "err": "",
+   "samples": 56,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend"
+   ]
+  },
+  {
+   "what": "map, swipe down",
+   "err": "",
+   "samples": 67,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend"
+   ]
+  },
+  {
+   "what": "map, double tap on the words at the top",
+   "err": "",
+   "samples": 46,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend",
+    "dblclick",
+    "click"
+   ]
+  },
+  {
+   "what": "map, two fingers apart",
+   "err": "",
+   "samples": 60,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "gesturestart",
+    "gestureend",
+    "touchend"
+   ]
+  },
+  {
+   "what": "map, two fingers together",
+   "err": "",
+   "samples": 66,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "gesturestart",
+    "gestureend",
+    "touchend"
+   ]
+  },
+  {
+   "what": "level 26, finger drawn across",
+   "err": "",
+   "samples": 72,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend"
+   ]
+  },
+  {
+   "what": "level 26, finger drawn up",
+   "err": "",
+   "samples": 58,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend"
+   ]
+  },
+  {
+   "what": "level 26, finger drawn down",
+   "err": "",
+   "samples": 59,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend"
+   ]
+  },
+  {
+   "what": "level 26, double tap",
+   "err": "",
+   "samples": 43,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend",
+    "click",
+    "dblclick"
+   ]
+  },
+  {
+   "what": "level 26, long press",
+   "err": "",
+   "samples": 70,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "touchend",
+    "click"
+   ]
+  },
+  {
+   "what": "level 26, two fingers apart",
+   "err": "",
+   "samples": 94,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "gesturestart",
+    "gestureend",
+    "touchend"
+   ]
+  },
+  {
+   "what": "level 26, two fingers together",
+   "err": "",
+   "samples": 107,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "gesturestart",
+    "gestureend",
+    "touchend"
+   ]
+  },
+  {
+   "what": "the outer page's bar, double tap",
+   "err": "",
+   "samples": 59,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": []
+  },
+  {
+   "what": "the outer page's bar, drawn down",
+   "err": "",
+   "samples": 66,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 1,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": []
+  },
+  {
+   "what": "the outer page's bar, two fingers apart",
+   "err": "",
+   "samples": 59,
+   "moved": [
+    "{\"scale\":1.05,\"left\":49,\"top\":3,\"sx\":49,\"sy\":3,\"rx\":-49,\"ry\":-3,\"w\":653,\"h\":294,\"frame\":[-49,45,750,290]}",
+    "{\"scale\":1.05,\"left\":100,\"top\":6,\"sx\":100,\"sy\":6,\"rx\":-100,\"ry\":-6,\"w\":550,\"h\":248,\"frame\":[-100,42,750,290]}",
+    "{\"scale\":1.05,\"left\":137,\"top\":9,\"sx\":137,\"sy\":9,\"rx\":-137,\"ry\":-9,\"w\":475,\"h\":214,\"frame\":[-137,39,750,290]}",
+    "{\"scale\":1.05,\"left\":167,\"top\":11,\"sx\":167,\"sy\":11,\"rx\":-167,\"ry\":-11,\"w\":416,\"h\":188,\"frame\":[-167,37,750,290]}"
+   ],
+   "frameMoved": [],
+   "after": {
+    "scale": 2.339,
+    "left": 237,
+    "top": 15,
+    "sx": 237,
+    "sy": 15,
+    "rx": -237,
+    "ry": -15,
+    "w": 275,
+    "h": 124,
+    "frame": [
+     -237,
+     33,
+     750,
+     290
+    ]
+   },
+   "stays": true,
+   "frameGot": []
+  },
+  {
+   "what": "then two fingers together on the game",
+   "err": "",
+   "samples": 55,
+   "moved": [],
+   "frameMoved": [],
+   "after": {
+    "scale": 2.339,
+    "left": 237,
+    "top": 15,
+    "sx": 237,
+    "sy": 15,
+    "rx": -237,
+    "ry": -15,
+    "w": 275,
+    "h": 124,
+    "frame": [
+     -237,
+     33,
+     750,
+     290
+    ]
+   },
+   "stays": false,
+   "frameGot": [
+    "touchstart",
+    "gesturestart",
+    "gestureend",
+    "touchend"
+   ]
+  },
+  {
+   "what": "then two fingers together on the bar",
+   "err": "",
+   "samples": 57,
+   "moved": [
+    "{\"scale\":2.727,\"left\":229,\"top\":15,\"sx\":229,\"sy\":15,\"rx\":-229,\"ry\":-15,\"w\":292,\"h\":132,\"frame\":[-229,33,750,290]}",
+    "{\"scale\":2.727,\"left\":218,\"top\":14,\"sx\":218,\"sy\":14,\"rx\":-218,\"ry\":-14,\"w\":313,\"h\":141,\"frame\":[-218,34,750,290]}",
+    "{\"scale\":2.727,\"left\":197,\"top\":13,\"sx\":197,\"sy\":13,\"rx\":-197,\"ry\":-13,\"w\":357,\"h\":161,\"frame\":[-197,35,750,290]}",
+    "{\"scale\":1.869,\"left\":174,\"top\":11,\"sx\":174,\"sy\":11,\"rx\":-174,\"ry\":-11,\"w\":401,\"h\":181,\"frame\":[-174,37,750,290]}"
+   ],
+   "frameMoved": [],
+   "after": {
+    "scale": 1.869,
+    "left": 0,
+    "top": 0,
+    "sx": 0,
+    "sy": 0,
+    "rx": 0,
+    "ry": 0,
+    "w": 750,
+    "h": 338,
+    "frame": [
+     0,
+     48,
+     750,
+     290
+    ]
+   },
+   "stays": true,
+   "frameGot": []
+  }
+ ],
+ "sitting": [],
+ "loads": [],
+ "sound": {},
+ "kept": {},
+ "over": "https://play.outer-page.test:8765",
+ "aim": [
+  "screen 874x402, frame 750x290; touched [{\"x\":306,\"y\":201},{\"x\":568,\"y\":273},{\"x\":437,\"y\":169}], the frame saw [{\"x\":244,\"y\":89},{\"x\":506,\"y\":161},{\"x\":375,\"y\":57}]: same, offset -62,-112, error 0.0 pt"
+ ],
+ "presses": {
+  "first": 2,
+  "more": 0
+ }
+}
