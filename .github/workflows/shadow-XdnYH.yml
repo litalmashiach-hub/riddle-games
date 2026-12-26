@@ -33,7 +33,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile && pnpm build && tar -czf site.tgz -C apps/web/dist . && sed -i '' "s/shadows: true,/shadows: 'basic',/" apps/web/src/components/SceneCanvas.tsx && pnpm build && tar -czf site-basic.tgz -C apps/web/dist . && git diff --stat
+      - run: |
+          pnpm install --frozen-lockfile && pnpm build
+          tar -czf site.tgz -C apps/web/dist .
+          sed -i '' "s/shadows: true,/shadows: 'basic',/" apps/web/src/components/SceneCanvas.tsx
+          git diff --stat | grep SceneCanvas
+          pnpm build
+          tar -czf site-basic.tgz -C apps/web/dist .
       - name: Look
         run: e2e/shadow/job.sh
       - name: Keep the results on the results branch
