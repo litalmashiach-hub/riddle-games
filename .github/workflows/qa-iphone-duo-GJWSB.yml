@@ -1,0 +1,169 @@
+name: QA iPhone Duo play (test only, GJWSB)
+
+# TEST ONLY, never for merging. The launch version 3df35a8, built unsigned with Xcode 26.6 for the simulator by run 51975959136,
+# played by real touches on a simulated iPhone Duo that is folded and opened during play. One Mac at a time.
+# Results go to the branch <this branch>-out. No secrets, no signing.
+
+on:
+  push:
+    branches: ['test/iphone-duo-3df35a8-GJWSB']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+
+jobs:
+  duo-1:
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "duo-first", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          ls -d /Applications/Xcode* | tee xcode.txt
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          node --version | tee -a xcode.txt
+          xcodebuild -version | tee -a xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51975959136
+          github-token: ${{ github.token }}
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-first/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo-first
+          cp xcode.txt build-info.txt out/duo-first/ || true
+          e2e/app/ipad-job.sh publish
+  duo-2:
+    needs: [duo-1]
+    if: ${{ always() && needs.duo-1.result != 'success' && needs.duo-1.result != 'skipped' && needs.duo-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "duo-first", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          ls -d /Applications/Xcode* | tee xcode.txt
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          node --version | tee -a xcode.txt
+          xcodebuild -version | tee -a xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51975959136
+          github-token: ${{ github.token }}
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-first/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo-first
+          cp xcode.txt build-info.txt out/duo-first/ || true
+          e2e/app/ipad-job.sh publish
+  duo-3:
+    needs: [duo-2]
+    if: ${{ always() && needs.duo-2.result != 'success' && needs.duo-2.result != 'skipped' && needs.duo-2.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 355
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      XCODE_VERSION: "27.2"
+      PLAN: '{"label": "duo-first", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          ls -d /Applications/Xcode* | tee xcode.txt
+          e2e/app/xcode27-pick.sh
+          [ -d "$DEVELOPER_DIR" ] || DEVELOPER_DIR=$(xcode-select -p)
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          node --version | tee -a xcode.txt
+          xcodebuild -version | tee -a xcode.txt; sw_vers | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          if xcrun simctl list runtimes | grep -q "^iOS 27.2 "; then echo "SIM_RUNTIME=27.2" >> "$GITHUB_ENV"; else echo "SIM_RUNTIME=27" >> "$GITHUB_ENV"; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          run-id: 51975959136
+          github-token: ${{ github.token }}
+      - name: Play in the simulator
+        timeout-minutes: 330
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-first/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo-first
+          cp xcode.txt build-info.txt out/duo-first/ || true
+          e2e/app/ipad-job.sh publish

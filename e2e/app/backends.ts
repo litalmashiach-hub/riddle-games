@@ -43,6 +43,7 @@ export class AppiumBackend implements Backend {
       capabilities: (attach ? { ...this.caps, 'appium:forceAppLaunch': false, 'appium:shouldTerminateApp': false } : this.caps) as any,
     });
     // The game draws all the time: XCTest must not wait for the app to go idle before each touch.
+    await this.driver.setTimeout({ script: 600_000 }).catch((e: unknown) => this.log(`script timeout: ${e}`));
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${e}`));
     try {
       // The first look: on a hosted Mac under load the large iPad's page showed up a minute after 180 s had passed.
@@ -231,44 +232,52 @@ export class AppiumBackend implements Backend {
   }
 
   /**
-   * XCTest's touch points and the page's points may differ by the screen's turn. A clear sheet is laid
-   * over the page for a moment (so the touches press nothing), touched at two points, and the turn that
-   * puts both touches where the page saw them is kept.
+   * TEST ONLY (GJWSB, iPhone Duo). The game's window may lie anywhere on the screen, turned and scaled. A clear sheet is
+   * laid over the page for a moment (so the touches press nothing) and touched at points of the screen, from its middle
+   * out, until four that are not in a line were seen; the straight map (turn, scale and place) from page to screen is
+   * worked out from three and tried on the fourth.
    */
   async calibrate(): Promise<string> {
     await this.measure();
-    await this.exec(`() => { const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; }`);
-    const W = this.w;
-    const H = this.h;
-    const shots: Point[] = [
-      { x: Math.round(W * 0.3), y: Math.round(H * 0.4) },
-      { x: Math.round(W * 0.7), y: Math.round(H * 0.75) },
-    ];
-    const seen: Point[] = [];
-    for (const p of shots) {
-      await this.driver.execute('mobile: tap', { x: p.x, y: p.y });
-      await sleep(800);
+    const info = await this.driver.execute('mobile: deviceScreenInfo').catch((e: unknown) => ({ error: String(e).slice(0, 200) }));
+    const rect = info?.screenSize ?? { width: this.w, height: this.h, info };
+    await this.exec(`() => { document.getElementById('__calib')?.remove(); const d = document.createElement('div'); d.id = '__calib'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent'; document.body.appendChild(d); window.__appTouches.length = 0; return true; }`);
+    const seen: { d: Point; p: Point }[] = [];
+    const missed: Point[] = [];
+    const cands: Point[] = [];
+    for (const [W, H] of [[rect.width, rect.height], [rect.height, rect.width]])
+      for (const [fx, fy] of [[0.42, 0.45], [0.6, 0.5], [0.5, 0.62], [0.36, 0.6], [0.62, 0.36], [0.5, 0.5]]) cands.push({ x: Math.round(W * fx), y: Math.round(H * fy) });
+    const area = (a: Point, b: Point, c: Point) => Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+    for (const d of cands) {
+      if (seen.length >= 4) break;
+      await this.exec('() => { window.__appTouches.length = 0; return true; }');
+      await this.driver.execute('mobile: tap', { x: d.x, y: d.y }).catch((e: unknown) => this.log(`calibration touch at ${JSON.stringify(d)}: ${String(e).slice(0, 200)}`));
+      await sleep(900);
       const t = await this.exec<Point[]>('() => window.__appTouches.map((t) => ({ x: t.x, y: t.y }))');
-      seen.push(t[t.length - 1] ?? { x: NaN, y: NaN });
+      if (!t.length) missed.push(d);
+      else if (seen.length !== 2 || area(seen[0].d, seen[1].d, d) > 400) seen.push({ d, p: t[t.length - 1] });
     }
     await this.exec(`() => { document.getElementById('__calib')?.remove(); window.__appTouches.length = 0; return true; }`);
-    const cands: Transform[] = [
-      { name: 'same', toDevice: (p) => p, toPage: (p) => p },
-      { name: 'turned right', toDevice: (p) => ({ x: H - p.y, y: p.x }), toPage: (d) => ({ x: d.y, y: H - d.x }) },
-      { name: 'turned left', toDevice: (p) => ({ x: p.y, y: W - p.x }), toPage: (d) => ({ x: W - d.y, y: d.x }) },
-      { name: 'upside down', toDevice: (p) => ({ x: W - p.x, y: H - p.y }), toPage: (d) => ({ x: W - d.x, y: H - d.y }) },
-    ];
-    let best: Transform | null = null;
-    let bestErr = Infinity;
-    for (const c of cands) {
-      const err = shots.reduce((s, p, i) => s + Math.hypot(c.toPage(p).x - seen[i].x, c.toPage(p).y - seen[i].y), 0);
-      if (err < bestErr) {
-        bestErr = err;
-        best = c;
-      }
+    if (seen.length < 4) {
+      this.transform = { name: 'same (calibration failed)', toDevice: (p) => p, toPage: (p) => p };
+      return `CALIBRATION FAILED: seen ${JSON.stringify(seen)}, missed ${JSON.stringify(missed)}, app rect ${JSON.stringify(rect)}`;
     }
-    this.transform = best && bestErr < 12 ? best : { name: 'same (calibration failed)', toDevice: (p) => p, toPage: (p) => p };
-    return `touched ${JSON.stringify(shots)}, the page saw ${JSON.stringify(seen)}: ${this.transform.name} (error ${bestErr.toFixed(1)} pt)`;
+    // d = M p + o, from the first three touches.
+    const [s0, s1, s2, s3] = seen;
+    const det = (s1.p.x - s0.p.x) * (s2.p.y - s0.p.y) - (s2.p.x - s0.p.x) * (s1.p.y - s0.p.y);
+    const row = (k: 'x' | 'y') => {
+      const u = s1.d[k] - s0.d[k], v = s2.d[k] - s0.d[k];
+      const a = (u * (s2.p.y - s0.p.y) - v * (s1.p.y - s0.p.y)) / det, b = (v * (s1.p.x - s0.p.x) - u * (s2.p.x - s0.p.x)) / det;
+      return [a, b, s0.d[k] - a * s0.p.x - b * s0.p.y];
+    };
+    const X = row('x'), Y = row('y');
+    const toDevice = (p: Point) => ({ x: X[0] * p.x + X[1] * p.y + X[2], y: Y[0] * p.x + Y[1] * p.y + Y[2] });
+    const D = X[0] * Y[1] - X[1] * Y[0];
+    const toPage = (d: Point) => ({ x: (Y[1] * (d.x - X[2]) - X[1] * (d.y - Y[2])) / D, y: (X[0] * (d.y - Y[2]) - Y[0] * (d.x - X[2])) / D });
+    const err = Math.hypot(toDevice(s3.p).x - s3.d.x, toDevice(s3.p).y - s3.d.y);
+    this.transform = { name: 'map', toDevice, toPage };
+    const r = (n: number) => Math.round(n * 1000) / 1000;
+    return `page ${this.w}x${this.h} in app rect ${JSON.stringify(rect)}: screen x = ${X.map(r)}, y = ${Y.map(r)} (times page x, page y, plus); fourth touch off by ${err.toFixed(1)} pt; missed ${JSON.stringify(missed)}${err > 4 ? ' CALIBRATION POOR' : ''}`;
   }
 
   /** TEST ONLY (task 8mggj): touches these screen points on a clear sheet (it presses nothing); where the page saw each. */

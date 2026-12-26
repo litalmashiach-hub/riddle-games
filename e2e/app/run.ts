@@ -20,6 +20,7 @@ import { extras } from './extras';
 import { ipadExtras } from './ipad-extras';
 import { backgroundPlay } from './background-play';
 import { starLook } from './star-look';
+import { duoPlay } from './duo-play';
 import { tapTrials, TRIAL_LEVELS } from './tap-trials';
 import { cardPlay } from './card-play';
 import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
@@ -746,6 +747,10 @@ async function main() {
   if (Number(args['many-reopens']) > 0) {
     // TEST ONLY (task WE986): closed in the middle of a level and on the map, over and over, counted (many-reopens.ts).
     await manyReopens({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, Number(args['many-reopens']), Number(args['reopens-from'] ?? 0), Number(args['bare-reopens'] ?? 0));
+  }
+  if (args['duo-play']) {
+    // TEST ONLY (task GJWSB): the iPhone Duo folded and opened in the middle of levels (duo-play.ts).
+    await duoPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, String(args.udid ?? ''), String(args['duo-play']).split('+'));
   }
   if (args['star-look']) {
     await starLook({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, () => run.relaunch(), () => waitMap());
