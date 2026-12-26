@@ -9,10 +9,13 @@ name: TestFlight upload
 # keychain that lives only for the run: GitHub's documented way to sign on its Macs. A run creates nothing in the
 # owner's Apple account, so it signs the same way on every new Mac. The API key is used only to upload.
 #
-# Nothing here holds a key, a certificate or a team. The owner adds them in the repository's settings:
-#   variables  APP_BUNDLE_ID, APPLE_TEAM_ID (or APPLE_TEAM_ID as a secret), optional BUILD_NUMBER_OFFSET
-#   secrets    APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY (the .p8 file's text),
-#              APPLE_DISTRIBUTION_CERTIFICATE, APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD, APPSTORE_PROVISIONING_PROFILE
+# Nothing here holds a key, a certificate or a team. The owner adds them in the repository's settings, the secrets
+# only in the environment "testflight", which allows only main and waits for the owner's approval (docs/ios-app.md):
+#   repository variables  APP_BUNDLE_ID, APPLE_TEAM_ID (or APPLE_TEAM_ID as an environment secret), optional
+#                         BUILD_NUMBER_OFFSET
+#   environment secrets   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY (the .p8
+#                         file's text), APPLE_DISTRIBUTION_CERTIFICATE, APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD,
+#                         APPSTORE_PROVISIONING_PROFILE
 # With any of them missing, a run by hand stops at its first step and names what to add.
 #
 # On a pull request that changes this workflow or its scripts it runs in check mode: it reports what is missing
@@ -62,6 +65,11 @@ jobs:
     # Capacitor 8 needs Xcode 26 or newer, and Apple takes uploads only from Xcode 26 and the iOS 26 SDK.
     runs-on: macos-26
     timeout-minutes: 60
+    # Every run by hand, check mode too, runs in the environment that holds the owner's keys: GitHub starts it only
+    # from main and only once the owner approves it. A pull request's rehearsal names no environment, so it needs no
+    # approval and can't reach the keys. The protection is in the environment's settings, not here: if no environment
+    # of this name exists, GitHub makes an empty, unprotected one on the first run by hand.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'testflight' || '' }}
     # Xcode is pinned, not left to the runner image's default, so a change of that default can't change the SDK
     # the app is built with. 26.6 is on GitHub's macos-26 image (actions/runner-images, macos-26 Readme).
     env:
@@ -96,9 +104,10 @@ jobs:
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        # No package cache here, on purpose: this job later holds the owner's keys, so it downloads every package
+        # afresh and checks each one against the lockfile.
         with:
           node-version: 22
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
 
       - name: Set the bundle identifier and a new build number

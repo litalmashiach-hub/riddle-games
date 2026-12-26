@@ -70,9 +70,15 @@ On developer.apple.com, Account, Membership details: copy the Team ID, 10 letter
 
 You can revoke the key at any time on the same page; the workflow then stops working until you add a new one.
 
-## 7. Merge the two workflow pull requests
+## 7. Merge the launch version, the build tools, then the guard for your keys
 
-**Only you**, since changes to the repository's workflows are yours to merge. They are "Build the iOS app for the simulator on a macOS runner" (pull request 43) and "TestFlight upload: build the signed store version and send it to Apple" (pull request 73). A second role of the team looks at each before you do. After this, the script of step 8 is on main.
+**Only you**, since every merge to main publishes the live website at once, and changes to the repository's workflows are yours to merge. A second role of the team looks at each before you do. In this order, each with **Create a merge commit**, not squash or rebase:
+
+1. "The launch version: everything on the launch branch, into main" (pull request 204).
+2. "iPhone build tools in one merge" (pull request 206). It replaces the older pull requests 43, 73, 93, 152 and 153. Two of its checks are red, and that is expected: "testflight" until the five release details are in ("Before you start"), and "app build, privacy manifest, short play-through" because main lacked the launch version's privacy entry when it ran. GitHub doesn't run that one again when 204 merges. **Don't press Update branch**, even if GitHub shows it: merge it as it is. The same check runs on main after the merge.
+3. "TestFlight upload: keep the keys in a protected environment" (pull request 377). It shows the same two red checks, for the same reasons. It was built on 206's branch, so **before you merge it, check that its page says it merges into `main`**; merged into any other branch, it protects nothing. The team points it at main and marks it ready once 206 is in. Merge it before step 9, which sets up what it needs.
+
+After this, the script of step 8 is on main.
 
 ## 8. Make your signing certificate and profile, without a Mac
 
@@ -99,19 +105,28 @@ The certificate lasts a year, and the profile as long as the certificate. When A
 
 **Only you.** No one in the team sees these values, now or later.
 
-1. Open github.com/litalmashiach-hub/riddle-games, then Settings, then Secrets and variables, then Actions.
-2. On the **Secrets** tab, press New repository secret six times:
+The six secrets go into a protected place, a GitHub environment named `testflight`: only a run from main can use it, and only after you approve that run. The protection is in these settings, so set it up before you add any secret.
+
+What the approval proves: that your GitHub account approved the run, not that you did. The team's sessions work on GitHub through that same account, so GitHub may not be able to tell an approval of theirs from yours. The team's rule is that no session ever approves a run. If you see an approval that you didn't give, tell the mission, and revoke the key (step 6).
+
+1. Open github.com/litalmashiach-hub/riddle-games, then Settings, then **Environments**, then New environment. Name it exactly `testflight` and press Configure environment. (If `testflight` is already in the list, open it: GitHub made it, with no protection, when the upload was run before this step.)
+2. Protect it:
+   - Tick **Required reviewers** and add yourself. Leave "Prevent self-review" unticked: you start the runs, so with it ticked you couldn't approve them.
+   - Untick **Allow administrators to bypass configured protection rules**. Press Save protection rules.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags**, press Add deployment branch or tag rule, keep Branch, type `main`, and press Add rule. Don't choose "Protected branches only": unless main has a protection rule of its own, GitHub then lets every branch in.
+3. On the same page, under **Environment secrets**, press Add environment secret six times:
    - `APP_STORE_CONNECT_KEY_ID`: the Key ID.
    - `APP_STORE_CONNECT_ISSUER_ID`: the Issuer ID.
    - `APP_STORE_CONNECT_KEY`: open the `.p8` file in a text editor and paste all of it, from the BEGIN line to the END line.
    - `APPLE_DISTRIBUTION_CERTIFICATE`: all of `APPLE_DISTRIBUTION_CERTIFICATE.txt` from step 8.
    - `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD`: all of `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD.txt`.
    - `APPSTORE_PROVISIONING_PROFILE`: all of `APPSTORE_PROVISIONING_PROFILE.txt`.
-3. On the **Variables** tab, press New repository variable twice:
+4. Go to Settings, then Secrets and variables, then Actions. On the **Secrets** tab, "Repository secrets" must hold none of those six names. If one is there, delete it: a workflow on any branch could read it.
+5. On the **Variables** tab, press New repository variable twice:
    - `APPLE_TEAM_ID`: the Team ID.
    - `APP_BUNDLE_ID`: the bundle identifier, exactly as registered.
-4. Keep the `.p8` file somewhere safe of your own, such as a password manager, or delete it: GitHub keeps its copy hidden, and you can always make a new key.
-5. Delete the `apple-signing` folder. If you used a codespace, delete the whole codespace: github.com, your picture, Your codespaces, the three dots beside it, Delete.
+6. Keep the `.p8` file somewhere safe of your own, such as a password manager, or delete it: GitHub keeps its copy hidden, and you can always make a new key.
+7. Delete the `apple-signing` folder. If you used a codespace, delete the whole codespace: github.com, your picture, Your codespaces, the three dots beside it, Delete.
 
 ## 10. Run the upload
 
@@ -120,14 +135,15 @@ The certificate lasts a year, and the profile as long as the certificate. When A
 Before you press it:
 
 - The About screen's contact email, publisher name and policy date must be on main (the team does this once you have given them, "Before you start"). Without them the run stops at "Test the game".
-- **The encryption declaration.** Every build says to Apple that the app uses no non-exempt encryption, so uploading it is that declaration. It is true of the game today: it makes no network calls and encrypts nothing. Confirm it to yourself now; step 14 only repeats it.
+- **The encryption declaration.** Every build says to Apple that the app uses no non-exempt encryption, so uploading it is that declaration. It is true of the game today: it makes no network calls and adds no encryption to what is built into Apple's own system. Confirm it to yourself now; step 14 only repeats it.
 - To try your files first, you can run it once with "Check mode" ticked: it imports your certificate, checks your profile against the team, the identifier and the certificate, and stops before signing, sending nothing to Apple.
 
 1. On the repository's page, open Actions, then "TestFlight upload" on the left, then Run workflow.
-2. Branch: main. Leave "Check mode" unticked. Press Run workflow.
-3. It takes about 20 to 40 minutes.
+2. Branch: main (no other branch can use your keys). Leave "Check mode" unticked. Press Run workflow.
+3. The run waits for you to approve it. Only you do this: no session of the team ever approves a run. Open it, press **Review deployments**, tick `testflight`, and press **Approve and deploy**. Approve only a run you started yourself. A run with "Check mode" ticked asks the same way, and each new run asks again. If an earlier run is still waiting for approval, approve it or cancel it (Cancel workflow) before you start another: the new one may not start while the old one waits.
+4. It takes about 20 to 40 minutes.
 
-**It worked when** the run is green and its summary says "Uploaded to App Store Connect" with a build number. If it stops at its first step, the run lists exactly which secret or variable is missing or wrong; fix that and run again. If it stops at "Import your certificate and profile", it says which of the files of step 8 is wrong and how. If it fails later, tell the mission and the team reads the log.
+**It worked when** the run is green and its summary says "Uploaded to App Store Connect" with a build number. If it starts without asking for your approval, the environment isn't protected: press Cancel workflow and go back to step 9, part 2. If it stops at its first step, the run lists exactly which secret or variable is missing or wrong; fix that and run again. If it stops at "Import your certificate and profile", it says which of the files of step 8 is wrong and how. If it fails later, tell the mission and the team reads the log.
 
 Every run gets a new, higher build number, and signs the same way as the first, so you can run it again whenever the game changes and you want the new version on your phone.
 
@@ -149,7 +165,7 @@ Every run gets a new, higher build number, and signs the same way as the first, 
 **Only you** type it in; **the team** wrote every text, and fits it to the final build first.
 
 1. In App Store Connect, open the app. On the 1.0 version page (Distribution tab), copy in from launch/listing.md: promotional text, description, keywords, support URL, version, copyright. Leave the marketing URL empty.
-2. On the App Information page: subtitle, category (Games; Puzzle and Family), content rights (no third-party content).
+2. On the App Information page: subtitle, category (Games; Puzzle and Family), content rights (suggested: No. The game does use two free fonts and open-source code by others, licensed and credited; if Apple's wording counts those, Yes, and that you have the rights).
 3. On Pricing and Availability: Free, and the regions (launch/checklist.md, item 2.6).
 
 The support page and the privacy policy must be public before you submit (launch/privacy-policy.md, Parts 1 and 3). Publishing them is your step: read them first.
@@ -159,17 +175,17 @@ The support page and the privacy policy must be public before you submit (launch
 **Only you**, since they are your declarations to Apple.
 
 1. App Privacy, then Get Started: answer "No, we do not collect data from this app", and save and publish. Enter the privacy policy's public address. Why it is true: launch/privacy-policy.md, Part 2.
-2. Export encryption: the build already declares that the app uses no non-exempt encryption, so App Store Connect should not ask. If it does ask, answer that the app uses no encryption. It is true of the game today: it makes no network calls and encrypts nothing. Your upload in step 10 was that declaration, which that step asked you to confirm first.
+2. Export encryption: the build already declares that the app uses no non-exempt encryption, so App Store Connect should not ask. If it does ask, answer that the game uses only what is built into Apple's own system, and adds none. It is true of the game today: it makes no network calls and adds no encryption of its own. Your upload in step 10 was that declaration, which that step asked you to confirm first.
 
 ## 15. The age rating
 
-**Only you.** On App Information, Age Rating, Edit: answer each question as launch/rating.md says. It comes to 9+, because five levels end a loss in a cartoon fight cloud. Choosing 4+ instead needs the game changed first (rating.md says how).
+**Only you.** On App Information, Age Rating, Edit: answer each question as launch/rating.md says. It comes to 9+, because about eight levels show a short cartoon fight or bonk on a loss. Crude humor and mature themes are your own calls (suggested: Infrequent for both). Choosing 4+ instead needs the game changed first (rating.md says how).
 
 ## 16. Screenshots
 
 **Only you** upload them; **the team** made them.
 
-On the 1.0 version page, under Previews and Screenshots, drag in the iPhone 6.9-inch set and the iPad 13-inch set from launch/screenshots, in their numbered order. launch/screenshots.md says what each shows. If App Store Connect insists on a smaller iPhone size as well, tell the mission and the team makes that set.
+On the 1.0 version page, under Previews and Screenshots, drag in three sets from launch/screenshots, each in its numbered order: the iPhone 6.3-inch set (the one iPhone size Apple requires), the iPhone 6.9-inch set and the iPad 13-inch set. Take only the pictures that sit directly in that folder, nine per set, not those in its subfolders. launch/screenshots.md says what each shows.
 
 ## 17. Notes for Apple's reviewer
 

@@ -87,23 +87,32 @@ nothing anywhere. The `.p12` uses PBE-SHA1-3DES, which macOS's `security import`
 
 ### What it needs
 
-All added by the owner in the repository's settings (Settings, Secrets and variables, Actions); nothing is committed:
+All added by the owner in the repository's settings; nothing is committed. The secrets go only into the environment
+`testflight` (Settings, Environments), the variables into the repository's own (Settings, Secrets and variables,
+Actions, Variables):
 
 | Name | Kind | What it is |
 | --- | --- | --- |
 | `APP_BUNDLE_ID` | variable | The bundle identifier of the app's record in App Store Connect. Not needed once `AppIdentity.xcconfig` holds the real one. |
-| `APPLE_TEAM_ID` | variable (or secret) | The Apple team ID, 10 characters. |
-| `APP_STORE_CONNECT_KEY_ID` | secret | The API key's Key ID. |
-| `APP_STORE_CONNECT_ISSUER_ID` | secret | The Issuer ID shown above the team's keys. |
-| `APP_STORE_CONNECT_KEY` | secret | The whole text of the key's `.p8` file. |
-| `APPLE_DISTRIBUTION_CERTIFICATE` | secret | The Apple Distribution certificate with its private key, a `.p12` as base64 text. |
-| `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD` | secret | The `.p12`'s password. |
-| `APPSTORE_PROVISIONING_PROFILE` | secret | The App Store profile for the app's identifier and that certificate, as base64 text. |
+| `APPLE_TEAM_ID` | variable (or environment secret) | The Apple team ID, 10 characters. |
+| `APP_STORE_CONNECT_KEY_ID` | environment secret | The API key's Key ID. |
+| `APP_STORE_CONNECT_ISSUER_ID` | environment secret | The Issuer ID shown above the team's keys. |
+| `APP_STORE_CONNECT_KEY` | environment secret | The whole text of the key's `.p8` file. |
+| `APPLE_DISTRIBUTION_CERTIFICATE` | environment secret | The Apple Distribution certificate with its private key, a `.p12` as base64 text. |
+| `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD` | environment secret | The `.p12`'s password. |
+| `APPSTORE_PROVISIONING_PROFILE` | environment secret | The App Store profile for the app's identifier and that certificate, as base64 text. |
 | `BUILD_NUMBER_OFFSET` | variable, optional | Added to the run number, if builds were ever uploaded some other way with higher numbers. |
 
-Secrets are given to a step only on a run by hand (each is written `github.event_name == 'workflow_dispatch' &&
-secrets.X`), so a pull request from a branch of this repository, which GitHub would otherwise give them to, gets
-empty values. The actions are pinned to full commit hashes, with the tag beside each.
+The environment `testflight` is what guards the secrets. The owner sets it up once (`docs/launch-steps.md`, step 9):
+only the branch `main` may use it, and each run waits until the owner approves it. The job names it on every run by
+hand, check mode included, so a run by hand works only from `main`. The rehearsal on a pull request names no
+environment, so it runs without approval and has no way to the secrets. Two things undo the guard: a secret of the
+same name left in the repository's own secrets, which a workflow on any branch can read, and an environment that was
+never set up, since GitHub then makes an empty, unprotected one at the first run by hand.
+
+As a second guard, in the workflow itself, secrets are given to a step only on a run by hand (each is written
+`github.event_name == 'workflow_dispatch' && secrets.X`), so a pull request gets empty values. The
+actions are pinned to full commit hashes, with the tag beside each.
 
 ### What a run does, in order
 
