@@ -1,0 +1,45 @@
+name: Light and shadows in the simulator (test only, XdnYH)
+
+# TEST ONLY, never for merging. Builds the launch version (3df35a8, this branch's parent) and draws its levels in Safari on a Mac and in
+# Apple's simulators, to see why sunlight and shadows are missing there. Results go to <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/shadow-probe-3df35a8-XdnYH']
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: iphone, runner: macos-26, ios: 26-5, device: iPhone 17 Pro, frame: 'w=852&h=393' }
+          - { label: ipad, runner: xcode-27, ios: 27-2, device: 'iPad mini (A17 Pro)', frame: 'w=1133&h=744' }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 170
+    env:
+      LABEL: ${{ matrix.label }}
+      DEVICE: ${{ matrix.device }}
+      IOS: ${{ matrix.ios }}
+      FRAME: ${{ matrix.frame }}
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && pnpm build && tar -czf site.tgz -C apps/web/dist .
+      - name: Look
+        run: e2e/shadow/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/shadow/publish-out.sh "out/$LABEL" "$LABEL" "results of run $GITHUB_RUN_ID" final

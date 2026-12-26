@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>shadow run</title>
+<body style="margin:0;background:#333;color:#fff"><pre id=o></pre><script>
+const q = new URLSearchParams(location.search), log = (x) => { document.getElementById('o').textContent = JSON.stringify(x); return fetch('/log', { method: 'POST', body: JSON.stringify({ tag: q.get('tag'), ...x }) }); };
+const W = +(q.get('w') || 852), H = +(q.get('h') || 393);
+function probe() {
+  const c = document.createElement('canvas'); c.width = c.height = 1; const gl = c.getContext('webgl2'); if (!gl) return { webgl2: false };
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), out = { ua: navigator.userAgent, renderer: gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER), version: gl.getParameter(gl.VERSION), dpr: devicePixelRatio, maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE), rows: [] };
+  const prog = (type, expr) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, 'void main(){gl_Position=vec4(0.,0.,0.,1.);gl_PointSize=1.;}'], [gl.FRAGMENT_SHADER, `precision highp float;precision highp ${type};uniform ${type} m;uniform float z;out vec4 o;void main(){float v=${expr};o=vec4(v);}`]]) { const s2 = gl.createShader(t); gl.shaderSource(s2, '#version 300 es\n' + s); gl.compileShader(s2); if (!gl.getShaderParameter(s2, gl.COMPILE_STATUS)) out.bad = gl.getShaderInfoLog(s2); gl.attachShader(p, s2); } gl.linkProgram(p); return p; };
+  const cmp = prog('sampler2DShadow', 'texture(m,vec3(.5,.5,z))'), raw = prog('sampler2D', 'texture(m,vec2(.5)).r');
+  const draw = (p, z) => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, 1, 1); gl.clearColor(0, 1, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p); gl.uniform1f(gl.getUniformLocation(p, 'z'), z); gl.drawArrays(gl.POINTS, 0, 1); const b = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return +(b[0] / 255).toFixed(2); };
+  for (const [fmt, type] of [['DEPTH_COMPONENT24', 'UNSIGNED_INT'], ['DEPTH_COMPONENT16', 'UNSIGNED_SHORT'], ['DEPTH_COMPONENT32F', 'FLOAT']]) for (const filter of ['LINEAR', 'NEAREST']) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl[fmt], 8, 8, 0, gl.DEPTH_COMPONENT, gl[type], null);
+    for (const k of ['WRAP_S', 'WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.CLAMP_TO_EDGE);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.clearDepth(0.5); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const set = (flt, mode) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl[flt]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl[flt]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, mode); };
+    const row = { fmt, filter }; set(filter, gl.COMPARE_REF_TO_TEXTURE);
+    for (const fn of ['LEQUAL', 'GEQUAL', 'ALWAYS', 'NEVER']) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl[fn]); row[fn] = [draw(cmp, 0.25), draw(cmp, 0.75)]; }
+    set('NEAREST', gl.NONE); row.stored = draw(raw, 0); row.err = gl.getError(); out.rows.push(row);
+  }
+  return out;
+}
+(async () => {
+  if (q.get('probe')) await log({ probe: probe() });
+  for (;;) {
+    const n = await (await fetch('/next?' + q)).json(); if (!n.i) break;
+    const f = document.createElement('iframe'); f.style = `border:0;width:${W}px;height:${H}px;display:block`;
+    const got = new Promise((r) => { const h = (e) => { removeEventListener('message', h); r(e.data); }; addEventListener('message', h); setTimeout(() => r({ fail: 'no answer', i: n.i, mode: n.mode }), 200000); });
+    f.src = `/game/index.html?all&debug&quality=${q.get('quality') || 'high'}&mode=${n.mode}&i=${n.i}&tag=${q.get('tag')}#/level/${n.id}`; document.body.append(f);
+    await log({ level: await got }); f.src = 'about:blank'; f.remove(); await new Promise((r) => setTimeout(r, 500));
+  }
+  await log({ done: true });
+})().catch((e) => log({ crash: String(e) }));
+</script>
