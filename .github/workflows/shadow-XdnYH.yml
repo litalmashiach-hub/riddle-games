@@ -16,8 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: iphone, runner: macos-26, ios: 26-5, device: iPhone 17 Pro, frame: 'w=852&h=393' }
-          - { label: ipad, runner: xcode-27, ios: 27-2, device: 'iPad mini (A17 Pro)', frame: 'w=1133&h=744' }
+          - { label: iphone-2, runner: macos-26, ios: 26-5, device: iPhone 17 Pro, frame: 'w=852&h=393' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 170
     env:
@@ -34,7 +33,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile && pnpm build && tar -czf site.tgz -C apps/web/dist .
+      - run: pnpm install --frozen-lockfile && pnpm build && tar -czf site.tgz -C apps/web/dist . && sed -i '' "s/shadows: true,/shadows: 'basic',/" apps/web/src/components/SceneCanvas.tsx && pnpm build && tar -czf site-basic.tgz -C apps/web/dist . && git diff --stat
       - name: Look
         run: e2e/shadow/job.sh
       - name: Keep the results on the results branch

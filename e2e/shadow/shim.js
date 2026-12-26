@@ -1,4 +1,4 @@
-// TEST ONLY (XdnYH). First script of the page. mode=plain: the game as it is. mode=never: every shadow comparison answers 0, as WebKit's
+// TEST ONLY (XdnYH). First script of the page. mode=plain: the game as it is (basic: built with shadows 'basic'). mode=never: every shadow comparison answers 0, as WebKit's
 // ANGLE says it does on a GPU below Apple family 3. mode=manual: the same comparison worked out in the shader, without a compare sampler.
 (() => {
   const q = new URLSearchParams(location.search), mode = q.get('mode') || 'plain';
@@ -6,7 +6,7 @@
   const get = C.getContext;
   C.getContext = function (t, a) { return get.call(this, t, /^webgl/.test(t) ? { ...a, preserveDrawingBuffer: true } : a); };
   let replaced = 0, draws = 0;
-  if (mode !== 'plain') {
+  if (mode === 'never' || mode === 'manual') {
     const src = P.shaderSource;
     P.shaderSource = function (s, text) {
       if (text.includes('texture( shadowMap, vec3(')) {
@@ -44,7 +44,7 @@
     const c = pic(), o = document.createElement('canvas'); o.width = innerWidth; o.height = innerHeight;
     await frame(); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height);
     const b = await new Promise((r) => o.toBlob(r, 'image/jpeg', 0.92));
-    await fetch(`/shot?tag=${q.get('tag')}&mode=${mode}&i=${q.get('i')}&name=${name}`, { method: 'POST', body: b });
+    await fetch(`/shot?tag=${q.get('tag')}&mode=${mode}&i=${q.get('i')}&name=${name}`, { method: 'POST', body: await b.arrayBuffer() });
   };
   (async () => {
     const t0 = Date.now(); let go, r = {};

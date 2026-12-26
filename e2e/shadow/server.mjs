@@ -16,9 +16,9 @@ http.createServer(async (req, res) => {
   }
   if (u.pathname === '/run') return send(readFileSync(join(here, 'run.html')), 'text/html');
   if (u.pathname === '/shim.js') return send(readFileSync(join(here, 'shim.js')), 'text/javascript');
-  if (u.pathname.startsWith('/game/')) {
-    const f = join(dist, decodeURIComponent(u.pathname.slice(6)));
-    try { if (!f.startsWith(dist) || f.endsWith('sw.js') || !statSync(f).isFile()) throw 0; let b = readFileSync(f); if (f.endsWith('index.html')) b = b.toString().replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" /><script src="/shim.js"></script>'); return send(b, TYPES[extname(f)] || 'application/octet-stream'); } catch {}
+  if (/^\/game(-basic)?\//.test(u.pathname)) {
+    const [, one, rest] = u.pathname.split(/^\/(game|game-basic)\//), root = one === 'game' ? dist : dist + '-basic', f = join(root, decodeURIComponent(rest));
+    try { if (!f.startsWith(root) || f.endsWith('sw.js') || !statSync(f).isFile()) throw 0; let b = readFileSync(f); if (f.endsWith('index.html')) b = b.toString().replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" /><script src="/shim.js"></script>'); return send(b, TYPES[extname(f)] || 'application/octet-stream'); } catch {}
   }
   res.writeHead(404); res.end();
 }).listen(8765, '127.0.0.1');

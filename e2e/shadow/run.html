@@ -25,7 +25,7 @@ function probe() {
     const n = await (await fetch('/next?' + q)).json(); if (!n.i) break;
     const f = document.createElement('iframe'); f.style = `border:0;width:${W}px;height:${H}px;display:block`;
     const got = new Promise((r) => { const h = (e) => { removeEventListener('message', h); r(e.data); }; addEventListener('message', h); setTimeout(() => r({ fail: 'no answer', i: n.i, mode: n.mode }), 200000); });
-    f.src = `/game/index.html?all&debug&quality=${q.get('quality') || 'high'}&mode=${n.mode}&i=${n.i}&tag=${q.get('tag')}#/level/${n.id}`; document.body.append(f);
+    f.src = `/${n.mode === 'basic' ? 'game-basic' : 'game'}/index.html?all&debug&quality=${q.get('quality') || 'high'}&mode=${n.mode}&i=${n.i}&tag=${q.get('tag')}#/level/${n.id}`; document.body.append(f);
     await log({ level: await got }); f.src = 'about:blank'; f.remove(); await new Promise((r) => setTimeout(r, 500));
   }
   await log({ done: true });
