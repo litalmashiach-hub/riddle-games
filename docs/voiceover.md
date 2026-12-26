@@ -186,6 +186,8 @@ The game's round glass buttons show icons only, so each one carries a name of it
   after a tap (`apps/web/src/focusReturn.ts`).
 - The "This level can't be shown" card lies over everything, the rules card too. While it is up it has the
   focus, and what lies under it is `inert`: out of reach for VoiceOver and the keyboard, as it is for a finger.
+  That begins once the card has been on the screen for half a second: until then a touch, and the focus, are
+  still where the player had them (`CARD_SETTLES_MS` in `SceneGuard.tsx`).
 
 ## Voice Control: the name starts with the words on the screen
 
