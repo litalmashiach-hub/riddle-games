@@ -303,6 +303,15 @@ async function main() {
   };
   /** A page that comes back in the middle of a level opens that level again. */
   async function onMapOrBack() {
+    // A level that has just been won shows its card with "All levels".
+    const won = () => js<boolean>(`() => location.hash.startsWith('#/level/') && Array.from(document.querySelectorAll('button')).some((b) => b.textContent.trim() === 'All levels')`);
+    if (await won()) {
+      // On a low screen the card's last row is below its edge, and a player scrolls the card.
+      await js(`() => { Array.from(document.querySelectorAll('button')).find((b) => b.textContent.trim() === 'All levels').scrollIntoView({ block: 'nearest' }); return true; }`);
+      await sleep(900);
+      await press('All levels', `() => !location.hash.startsWith('#/level/')`); await onMap();
+      return;
+    }
     await wait('the map or a level', `() => document.querySelectorAll('button[aria-label^="Level "]').length > 30 || (!!window.__riddle && Array.from(document.querySelectorAll('button')).some((b) => /Let.s go/.test(b.textContent)))`, 180_000);
     const s = await session();
     if (s && (await js<boolean>(`() => location.hash.startsWith('#/level/')`))) { await letsGo(LEVELS.find((l) => l.id === s.id)!.number); await backToMap(); }
@@ -467,7 +476,6 @@ async function main() {
 
   await part('4 level-11', async () => {
     await onMapOrBack();
-    if (await js<boolean>(`() => location.hash.startsWith('#/level/')`)) { await press('All levels', `() => !location.hash.startsWith('#/level/')`); await onMap(); }
     await openCard(11);
     await letsGo(11);
     await shot('4-level-11');
