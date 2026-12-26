@@ -1,37 +1,220 @@
-2026-12-26 02:05:59:792 [Appium] Welcome to Appium v3.9.0 (REV d64253e2b92d756752d1595f5d1994006c7cd1a7)
-2026-12-26 02:05:59:822 [Appium] Non-default server args:
-2026-12-26 02:05:59:825 [Appium] { address: '127.0.0.1',
+2026-12-26 02:07:22:475 [Appium] Welcome to Appium v3.9.0 (REV 3c57bd9682acfd1f3c09abe0507950aabef64e2b)
+2026-12-26 02:07:22:483 [Appium] Non-default server args:
+2026-12-26 02:07:22:483 [Appium] { address: '127.0.0.1',
   loglevel: 'error:info',
   logNoColors: true,
   logTimestamp: true }
-2026-12-26 02:05:59:881 [Appium] Attempting to load driver xcuitest...
-2026-12-26 02:06:03:417 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-26 02:06:03:418 [Appium] Available drivers:
-2026-12-26 02:06:03:418 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-26 02:06:03:418 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-26 02:06:04:315 [HTTP] --> GET /status 
-2026-12-26 02:06:04:330 [HTTP] <-- GET /status 200 18 ms - 199
-2026-12-26 02:06:11:770 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:bundleId":"com.apple.mobilesafari","appium:automationName":"XCUITest","appium:udid":"1E7C4555-D406-4EF6-B3DC-9DD80BA3A520","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
-2026-12-26 02:06:11:774 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-26 02:06:11:774 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-26 02:06:11:774 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
-2026-12-26 02:06:11:784 [AppiumDriver@6e5f] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-26 02:06:11:784 [AppiumDriver@6e5f] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-26 02:06:11:784 [AppiumDriver@6e5f] Appium's BaseDriver version is 10.8.2
-2026-12-26 02:06:11:784 [AppiumDriver@6e5f] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-26 02:06:11:810 [XCUITestDriver@bfde] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-26 02:06:11:810 [91c1a4f4][XCUITestDriver@bfde] Session created with session id: 91c1a4f4-f867-490b-8394-1097c4cc262c
-2026-12-26 02:06:12:835 [91c1a4f4][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-26 02:06:16:315 [91c1a4f4][XCUITestDriver@bfde] Constructing iOS simulator for Xcode version 26.5 with udid '1E7C4555-D406-4EF6-B3DC-9DD80BA3A520'
-2026-12-26 02:06:16:371 [91c1a4f4][XCUITestDriver@bfde] No platformVersion specified. Using device version: '26.5'
-2026-12-26 02:06:16:371 [91c1a4f4][XCUITestDriver@bfde] Determining device to run tests on: udid: '1E7C4555-D406-4EF6-B3DC-9DD80BA3A520', real device: false
-2026-12-26 02:06:16:373 [91c1a4f4][BaseDriver] Subscribing bfde4ed0-8ab9-472d-8afa-1b1447877ba6 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-26 02:06:16:373 [91c1a4f4][BaseDriver] Subscribing bfde4ed0-8ab9-472d-8afa-1b1447877ba6 to topic 'xcuitest:sessionUdidContended'
-2026-12-26 02:06:16:374 [91c1a4f4][BaseDriver] Subscribing bfde4ed0-8ab9-472d-8afa-1b1447877ba6 to topic 'xcuitest:sessionUdidReleased'
-2026-12-26 02:06:16:402 [91c1a4f4][BaseDriver] Unsubscribing bfde4ed0-8ab9-472d-8afa-1b1447877ba6 from topic 'xcuitest:sessionUdidContended'
-2026-12-26 02:06:16:403 [91c1a4f4][BaseDriver] Unsubscribing bfde4ed0-8ab9-472d-8afa-1b1447877ba6 from topic 'xcuitest:sessionUdidReleased'
-2026-12-26 02:06:16:406 [91c1a4f4][XCUITestDriver@bfde] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-26 02:06:16:406 [91c1a4f4][XCUITestDriver@bfde] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-26 02:06:18:666 [91c1a4f4][XCUITestDriver@bfde] Setting up simulator
-2026-12-26 02:06:19:596 [91c1a4f4][XCUITestDriver@bfde] Simulator '1E7C4555-D406-4EF6-B3DC-9DD80BA3A520' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-26 02:06:22:999 [91c1a4f4][XCUITestDriver@bfde] Starting UI client: open -Fn /Applications/Xcode_26.5.app/Contents/Developer/Applications/Simulator.app
+2026-12-26 02:07:22:487 [Appium] Attempting to load driver xcuitest...
+2026-12-26 02:07:23:567 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
+2026-12-26 02:07:23:567 [Appium] Available drivers:
+2026-12-26 02:07:23:567 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
+2026-12-26 02:07:23:567 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
+2026-12-26 02:07:25:185 [HTTP] --> GET /status 
+2026-12-26 02:07:25:191 [HTTP] <-- GET /status 200 5 ms - 199
+2026-12-26 02:07:32:221 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:bundleId":"com.apple.mobilesafari","appium:automationName":"XCUITest","appium:udid":"5E4E64C3-A3B0-4F90-B23C-FD704D1121D9","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
+2026-12-26 02:07:32:224 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
+2026-12-26 02:07:32:225 [Appium] The 'xcuitest' driver was installed and matched caps.
+2026-12-26 02:07:32:225 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver
+2026-12-26 02:07:32:226 [AppiumDriver@6d8b] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
+2026-12-26 02:07:32:226 [AppiumDriver@6d8b] Checking BaseDriver versions for Appium and XCUITestDriver
+2026-12-26 02:07:32:226 [AppiumDriver@6d8b] Appium's BaseDriver version is 10.8.2
+2026-12-26 02:07:32:226 [AppiumDriver@6d8b] XCUITestDriver's BaseDriver version is 10.8.2
+2026-12-26 02:07:32:234 [XCUITestDriver@b029] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+2026-12-26 02:07:32:234 [bc31706b][XCUITestDriver@b029] Session created with session id: bc31706b-a04e-41bb-bb20-b60ef0dcf142
+2026-12-26 02:07:32:572 [bc31706b][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
+2026-12-26 02:07:34:355 [bc31706b][XCUITestDriver@b029] Constructing iOS simulator for Xcode version 26.5 with udid '5E4E64C3-A3B0-4F90-B23C-FD704D1121D9'
+2026-12-26 02:07:34:367 [bc31706b][XCUITestDriver@b029] No platformVersion specified. Using device version: '26.5'
+2026-12-26 02:07:34:367 [bc31706b][XCUITestDriver@b029] Determining device to run tests on: udid: '5E4E64C3-A3B0-4F90-B23C-FD704D1121D9', real device: false
+2026-12-26 02:07:34:368 [bc31706b][BaseDriver] Subscribing b029e671-658c-4843-bbdc-f19210951194 to topic 'xcuitest:sessionUdidClaimed'
+2026-12-26 02:07:34:368 [bc31706b][BaseDriver] Subscribing b029e671-658c-4843-bbdc-f19210951194 to topic 'xcuitest:sessionUdidContended'
+2026-12-26 02:07:34:368 [bc31706b][BaseDriver] Subscribing b029e671-658c-4843-bbdc-f19210951194 to topic 'xcuitest:sessionUdidReleased'
+2026-12-26 02:07:34:382 [bc31706b][BaseDriver] Unsubscribing b029e671-658c-4843-bbdc-f19210951194 from topic 'xcuitest:sessionUdidContended'
+2026-12-26 02:07:34:382 [bc31706b][BaseDriver] Unsubscribing b029e671-658c-4843-bbdc-f19210951194 from topic 'xcuitest:sessionUdidReleased'
+2026-12-26 02:07:34:383 [bc31706b][XCUITestDriver@b029] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
+2026-12-26 02:07:34:383 [bc31706b][XCUITestDriver@b029] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/app/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
+2026-12-26 02:07:35:834 [bc31706b][XCUITestDriver@b029] Setting up simulator
+2026-12-26 02:07:36:301 [bc31706b][XCUITestDriver@b029] Simulator '5E4E64C3-A3B0-4F90-B23C-FD704D1121D9' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
+2026-12-26 02:07:39:582 [bc31706b][XCUITestDriver@b029] Starting UI client: open -Fn /Applications/Xcode_26.5.app/Contents/Developer/Applications/Simulator.app
+2026-12-26 02:08:50:619 [bc31706b][XCUITestDriver@b029] Simulator with UDID 5E4E64C3-A3B0-4F90-B23C-FD704D1121D9 booted in 73.741s
+2026-12-26 02:08:53:682 [bc31706b][XCUITestDriver@b029] Requesting connection for device 5E4E64C3-A3B0-4F90-B23C-FD704D1121D9 on local port 8100
+2026-12-26 02:08:53:682 [bc31706b][XCUITestDriver@b029] Successfully requested the connection for 5E4E64C3-A3B0-4F90-B23C-FD704D1121D9:8100
+2026-12-26 02:08:54:585 [bc31706b][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:08:54:595 [bc31706b][XCUITestDriver@b029] Selected 'simulator' WebDriverAgent startup strategy
+2026-12-26 02:08:54:595 [bc31706b][XCUITestDriver@b029] Launching WebDriverAgent on the device
+2026-12-26 02:08:54:600 [bc31706b][XCUITestDriver@b029] There is no need to perform the project cleanup. A fresh install has been detected
+2026-12-26 02:09:13:319 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:14:327 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:15:349 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:16:374 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:17:377 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:18:381 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:19:395 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:20:419 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:21:999 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:23:584 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:24:841 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:25:888 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:26:921 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:28:016 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:29:021 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:30:060 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:31:099 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:32:197 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:33:225 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:34:415 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:35:419 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:36:517 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:37:557 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:38:773 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:39:782 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:40:811 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:41:851 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:43:080 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:44:193 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:45:695 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:47:300 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:48:492 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:49:687 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:51:326 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:52:605 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:53:913 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:55:104 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:57:476 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:09:58:766 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:00:337 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:03:655 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:04:799 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:07:000 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:10:169 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:11:821 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:13:131 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:14:965 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:17:466 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:18:468 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:20:159 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:21:417 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:22:422 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:23:589 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:24:594 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:25:643 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:27:119 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:28:143 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:29:151 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:30:178 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:31:182 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:32:224 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:33:262 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:34:285 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:35:337 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:36:341 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:37:404 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:38:469 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:39:492 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:40:530 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:41:536 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:42:545 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:43:562 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:44:587 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:45:600 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:46:605 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:47:610 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:49:366 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:50:462 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:51:504 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:52:510 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:53:525 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:54:527 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:55:569 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:56:651 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:57:675 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:58:681 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:10:59:692 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:00:864 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:02:013 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:03:016 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:04:020 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:05:027 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:06:075 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:07:165 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:08:169 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:09:209 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:10:213 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:11:221 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:12:224 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:13:292 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:14:296 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:15:333 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:16:342 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:17:418 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:18:427 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:19:428 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:20:431 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:21:438 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:22:445 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:23:457 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:24:462 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:25:468 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:26:565 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:27:570 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:28:576 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:29:580 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:30:584 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:31:586 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:32:590 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:33:593 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:34:606 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:35:614 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:36:616 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:37:624 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:38:631 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:39:642 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:40:654 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:41:660 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:42:666 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:43:687 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:44:694 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:45:696 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:46:700 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:47:705 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:48:712 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:49:721 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:50:730 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:51:734 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:52:756 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:53:761 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:54:769 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:55:773 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:56:777 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:57:790 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:58:797 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:11:59:803 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:00:807 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:01:810 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:02:812 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:03:814 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:04:819 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:05:821 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:06:827 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:07:828 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:08:840 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:09:850 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:10:852 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:11:856 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:12:861 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:13:873 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:14:880 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:15:884 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:16:886 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:17:889 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:18:914 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:19:918 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:20:920 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:21:934 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:22:936 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:23:941 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:24:947 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:25:958 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:26:967 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:27:974 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:28:980 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
+2026-12-26 02:12:29:989 [bc31706b][XCUITestDriver@b029] connect ECONNREFUSED 127.0.0.1:8100
