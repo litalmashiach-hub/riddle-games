@@ -35,18 +35,16 @@ jobs:
       VITE_SHOOT_HOLD: ${{ matrix.hold }}
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2 # two Macs at a time is what this project gets
       matrix:
         include:
-          - { label: iphone-63-a, sim: "iPhone 17 Pro", plan: "lit:01-river,02-hanoi,03-coins,04-balloon", hold: "45000" }
-          - { label: iphone-63-b, sim: "iPhone 17 Pro", plan: "lit:05-moonbeam", hold: "90000" }
-          - { label: iphone-63-c, sim: "iPhone 17 Pro", plan: "lit:06-pancakes,07-hint,08-hollow", hold: "45000" }
-          - { label: iphone-69-a, sim: "iPhone 17 Pro Max", plan: "lit:01-river,02-hanoi,03-coins,04-balloon", hold: "45000" }
-          - { label: iphone-69-b, sim: "iPhone 17 Pro Max", plan: "lit:05-moonbeam", hold: "90000" }
-          - { label: iphone-69-c, sim: "iPhone 17 Pro Max", plan: "lit:06-pancakes,07-hint,08-hollow", hold: "45000" }
-          - { label: ipad-13-a, sim: "iPad Pro 13-inch (M5)", plan: "lit:01-river,02-hanoi,03-coins,04-balloon", hold: "240000" }
+          # First run, 51922462019: iphone-63-b and -c, iphone-69-b and -c, and ipad-13-c came in. These four are left: three got
+          # no Mac within 15 minutes, and on ipad-13-b the simulator didn't turn in time. The pancakes (06) come along again,
+          # with more frames, for one without a firefly on the stack.
+          - { label: iphone-63-a, sim: "iPhone 17 Pro", plan: "lit:01-river,02-hanoi,03-coins,04-balloon,06-pancakes", hold: "60000" }
+          - { label: iphone-69-a, sim: "iPhone 17 Pro Max", plan: "lit:01-river,02-hanoi,03-coins,04-balloon,06-pancakes", hold: "60000" }
+          - { label: ipad-13-a, sim: "iPad Pro 13-inch (M5)", plan: "lit:01-river,02-hanoi,03-coins,04-balloon,06-pancakes", hold: "240000" }
           - { label: ipad-13-b, sim: "iPad Pro 13-inch (M5)", plan: "lit:05-moonbeam", hold: "600000" }
-          - { label: ipad-13-c, sim: "iPad Pro 13-inch (M5)", plan: "lit:06-pancakes,07-hint,08-hollow", hold: "240000" }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

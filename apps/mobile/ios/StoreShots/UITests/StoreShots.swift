@@ -40,12 +40,13 @@ final class StoreShots: XCTestCase {
       log("light \(name): \(info.exists ? info.label : "none")", dir)
       let sub = dir + "/xc/" + name
       try? FileManager.default.createDirectory(atPath: sub, withIntermediateDirectories: true)
-      let count = isLive ? 20 : 4
+      let pancakes = name.hasSuffix("06-pancakes") // fireflies drift in front: more frames to pick from
+      let count = isLive ? 20 : pancakes ? 14 : 4
       for i in 0..<count {
         let shot = XCUIScreen.main.screenshot()
         try? shot.pngRepresentation.write(to: URL(fileURLWithPath: sub + String(format: "/%02d.png", i)))
         log("xc picture \(name) \(i) \(Int(shot.image.size.width))x\(Int(shot.image.size.height)) scale \(shot.image.scale)", dir)
-        Thread.sleep(forTimeInterval: isLive ? 0.4 : 2.0)
+        Thread.sleep(forTimeInterval: isLive ? 0.4 : pancakes ? 1.2 : 2.0)
       }
       if noHost { app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 3, dy: 3)).tap(); log("tapped \(name)", dir); continue }
       // Now the Mac's own pictures of the same scene.

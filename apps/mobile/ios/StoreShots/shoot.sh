@@ -35,6 +35,9 @@ xcrun simctl io "$UDID" enumerate 2>/dev/null | head -n 40 | tee -a "$OUT/device
 # "lit:a,b;plain:a" becomes "lit-a,lit-b,plain-a", the scene names in the order the director brings them up.
 NAMES="$(python3 -c 'import sys; print(",".join(p.split(":")[0]+"-"+s for p in sys.argv[1].split(";") for s in p.split(":")[1].split(",")))' "$VITE_SHOOT_PLAN")"
 echo "scenes: $NAMES" | tee -a "$OUT/device.txt"
+# Up to three tries: once the simulator didn't turn sideways in time, and the test ended before the first scene.
+for TRY in 1 2 3; do
+rm -rf "$OUT/result.xcresult" "$OUT/xc" "$OUT/test-log.txt"
 TEST_RUNNER_SHOOT_OUT="$OUT" TEST_RUNNER_SHOOT_BUNDLE_ID="$BUNDLE_ID" TEST_RUNNER_SHOOT_ONLY="$NAMES" TEST_RUNNER_SHOOT_NO_HOST="${SHOOT_NO_HOST:-0}" \
 xcodebuild test -project "$ROOT/apps/mobile/ios/StoreShots/StoreShots.xcodeproj" -scheme StoreShots \
   -destination "id=$UDID" -derivedDataPath "$ROOT/build/storeshots" \
@@ -56,6 +59,10 @@ while kill -0 "$XP" 2> /dev/null; do
 done
 wait "$XP"; echo "xcodebuild test exit code: $?"
 cat "$OUT/test-log.txt" 2> /dev/null
+if grep -q "done marker: true" "$OUT/test-log.txt" 2> /dev/null; then break; fi
+echo "Try $TRY didn't reach the end." | tee -a "$OUT/device.txt"
+done
 grep -E "Test Case|Executed|\*\* TEST|error:" "$OUT/xcodebuild.log" | head -n 20
 tail -n 80 "$OUT/xcodebuild.log" > "$OUT/xcodebuild-tail.txt"
 xcrun simctl shutdown "$UDID" || true
+grep -q "done marker: true" "$OUT/test-log.txt" || { echo "Not every scene was taken"; exit 1; }
