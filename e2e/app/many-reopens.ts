@@ -182,9 +182,12 @@ export async function manyReopens(c: Omit<ReopenCtx, 'levels' | 'rounds'>, round
       const end = Date.now() + 30_000;
       while (Date.now() < end) { if (await within(done(), 120_000, `the page after "${name}"`)) { return k; } await sleep(300); }
       const got = await page.evaluate((t) => ((window as any).__appEvents ?? []).filter((x: any) => x.t >= t).map((x: any) => `${x.type}@${x.t - t}:${x.on}(${x.x},${x.y})`).join(' '), since);
+      // What lay under the finger when the page got it: the game's own "can't be shown" card can come up while a slow Mac stands still.
+      const under = await page.evaluate((t) => JSON.stringify({ under: ((window as any).__appUnder ?? []).filter((x: any) => x.t >= t).map((x: any) => ({ type: x.type, on: x.on, x: x.x, y: x.y })), sceneCard: !!document.querySelector('[role=alertdialog]') }), since).catch((x: unknown) => String(x));
+      log(`REOPEN after #${n}: under the finger then: ${under}`);
       const click = / click@|^click@/.test(got);
       log(`REOPEN after #${n}: touch ${k} on "${name}" did nothing in 30 s; the page got: ${got || 'nothing'}`);
-      if (click) fault(n, `LOST TAP: the page got the click on "${name}" and nothing followed`, got);
+      if (click) fault(n, `LOST TAP: the page got the click on "${name}" and nothing followed`, `${got}; under the finger ${under}`);
       else faults.push({ reopen: n, what: `the simulator: the page never got a whole touch on "${name}"`, detail: got });
       await simShot(`after-${n}-${name.replace(/\W+/g, '-')}-nothing-${k}`);
     }
