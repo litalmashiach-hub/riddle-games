@@ -1,0 +1,62 @@
+name: Framed game in Safari, one device (test only, G5L9g)
+
+# TEST ONLY, never for merging. Called by framed-G5L9g.yml. GitHub drops a job that has waited 15 minutes for a Mac; one is then
+# asked for once more.
+
+on:
+  workflow_call:
+    inputs:
+      label: { type: string, required: true }
+      runner: { type: string, required: true }
+      device: { type: string, required: true }
+      ios: { type: string, required: true }
+      only: { type: string, default: '' }
+
+permissions:
+  contents: write
+
+jobs:
+  first:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 240
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env: &env
+      LABEL: ${{ inputs.label }}
+      DEVICE: ${{ inputs.device }}
+      IOS: ${{ inputs.ios }}
+      ONLY: ${{ inputs.only }}
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps: &steps
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+      - name: Play in Mobile Safari
+        timeout-minutes: 225
+        run: e2e/framed/job.sh
+      - name: What happened
+        if: always()
+        run: cut -c1-900 "out/$LABEL/run-log.txt" || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/$LABEL" "$LABEL" "results of run $GITHUB_RUN_ID" final
+  second:
+    needs: [first]
+    if: ${{ always() && needs.first.result != 'success' && needs.first.outputs.ran != 'yes' }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 240
+    env: *env
+    steps: *steps

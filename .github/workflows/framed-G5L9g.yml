@@ -1,0 +1,56 @@
+name: Framed game in Safari (test only, G5L9g)
+
+# TEST ONLY, never for merging. Builds the launch version (3df35a8, this branch's parent), opens all its levels, and plays it in Mobile
+# Safari in Apple's simulators inside a frame of another website, by real touches. Results go to the branch <this branch>-out.
+# No signing, no secrets. Which devices are asked for: e2e/framed/ask.json.
+
+on:
+  push:
+    branches: ['test/framed-safari-3df35a8-G5L9g']
+
+permissions:
+  contents: write
+
+env:
+  NEW: 3df35a8df9d0c6cec81512b676485f7857fa2350
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      ask: ${{ steps.ask.outputs.ask }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: |
+          git worktree add "$RUNNER_TEMP/new" "$NEW"
+          (cd "$RUNNER_TEMP/new" && pnpm install --frozen-lockfile && pnpm build)
+          node e2e/framed/open-all.mjs "$RUNNER_TEMP/new" "$RUNNER_TEMP/new/apps/web/dist" "$RUNNER_TEMP/site"
+          (cd "$RUNNER_TEMP/site" && find . -type f | sort | xargs sha256sum)
+          tar -czf site.tgz -C "$RUNNER_TEMP/site" .
+      - id: ask
+        run: echo "ask=$(tr -d '\n' < e2e/framed/ask.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site.tgz
+  play:
+    needs: [build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.build.outputs.ask) }}
+    uses: ./.github/workflows/framed-one-G5L9g.yml
+    with:
+      label: ${{ matrix.label }}
+      runner: ${{ matrix.runner }}
+      device: ${{ matrix.device }}
+      ios: ${{ matrix.ios }}
+      only: ${{ matrix.only }}
