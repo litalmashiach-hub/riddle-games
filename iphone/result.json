@@ -84,9 +84,39 @@
    "what": "level 26, two fingers together: the outer page stays still",
    "ok": true,
    "saw": "{\"what\":\"level 26, two fingers together\",\"err\":\"\",\"samples\":107,\"moved\":[],\"frameMoved\":[],\"after\":{\"scale\":1,\"left\":0,\"top\":0,\"sx\":0,\"sy\":0,\"rx\":0,\"ry\":0,\"w\":750,\"h\":338,\"frame\":[0,48,750,290]},\"stays\":false,\"frameGot\":[\"touchstart\",\"gesturestart\",\"gestureend\",\"touchend\"]}"
+  },
+  {
+   "what": "the sound engine runs after the first touches, and something reaches its end",
+   "ok": true,
+   "saw": "{\"afterCard\":{\"engines\":1,\"now\":[\"running 4.2\"],\"changes\":[[\"suspended\",7130],[\"running\",23495]],\"starts\":38,\"peak\":0.052},\"inLevel\":{\"engines\":1,\"now\":[\"running 19.3\"],\"changes\":[[\"suspended\",7130],[\"running\",23495]],\"starts\":73,\"peak\":0.068}}"
+  },
+  {
+   "what": "level 26 won by touches, star saved",
+   "ok": true,
+   "saw": "{\"level\":26,\"from\":0,\"byTaps\":9,\"of\":9,\"hints\":9,\"again\":0,\"fault\":null,\"hintSaid\":\"💡 Turn the crystal on row 5, column 3\",\"touches\":9,\"seconds\":71,\"savedStars\":2,\"errors\":[]}"
+  },
+  {
+   "what": "a reload in the middle of a level keeps the moves and the stars",
+   "ok": true,
+   "saw": "{\"was\":[\"timber-tangle\",4,35],\"now\":[\"timber-tangle\",4,35]}"
   }
  ],
- "levels": [],
+ "levels": [
+  {
+   "level": 26,
+   "from": 0,
+   "byTaps": 9,
+   "of": 9,
+   "hints": 9,
+   "again": 0,
+   "fault": null,
+   "hintSaid": "💡 Turn the crystal on row 5, column 3",
+   "touches": 9,
+   "seconds": 71,
+   "savedStars": 2,
+   "errors": []
+  }
+ ],
  "gestures": [
   {
    "what": "map, swipe left at its end",
@@ -659,14 +689,168 @@
  ],
  "sitting": [],
  "loads": [],
- "sound": {},
- "kept": {},
+ "sound": {
+  "new page, before any touch": {
+   "engines": 0,
+   "now": [],
+   "changes": [],
+   "starts": 0,
+   "peak": 0
+  },
+  "after the touch on the card": {
+   "engines": 1,
+   "now": [
+    "running 4.2"
+   ],
+   "changes": [
+    [
+     "suspended",
+     7130
+    ],
+    [
+     "running",
+     23495
+    ]
+   ],
+   "starts": 38,
+   "peak": 0.052
+  },
+  "in level 26, after Let's go": {
+   "engines": 1,
+   "now": [
+    "running 19.3"
+   ],
+   "changes": [
+    [
+     "suspended",
+     7130
+    ],
+    [
+     "running",
+     23495
+    ]
+   ],
+   "starts": 73,
+   "peak": 0.068
+  }
+ },
+ "kept": {
+  "reload": {
+   "was": {
+    "id": "timber-tangle",
+    "moves": 4,
+    "kind": "playing",
+    "busy": false,
+    "hints": 0,
+    "store": {
+     "stars": {
+      "wolf-two-sheep": 1,
+      "wolf-goat-cabbage": 1,
+      "two-jugs": 1,
+      "tower-of-hanoi": 1,
+      "bridge-and-torch": 1,
+      "explorers-guardians": 1,
+      "jealous-couples": 1,
+      "three-jugs": 1,
+      "bridge-five": 1,
+      "four-pillar-tower": 1,
+      "family-crossing": 1,
+      "twelve-coins": 1,
+      "leapfrog-lagoon": 1,
+      "firefly-lanterns": 1,
+      "slippery-pond": 1,
+      "firefly-jars": 1,
+      "moonbeam-mirrors": 1,
+      "log-jam": 1,
+      "picture-tiles": 1,
+      "berry-bridges": 1,
+      "cricket-swap": 1,
+      "pancake-stack": 1,
+      "frog-parade": 1,
+      "frosty-maze": 1,
+      "firefly-rainbow": 1,
+      "moonbeam-maze": 2,
+      "timber-tangle": 1,
+      "family-portrait": 1,
+      "cricket-crossing": 1,
+      "moonlit-tower": 1,
+      "last-acorn": 1,
+      "pumpkin-shuffle": 1,
+      "watchful-owls": 1,
+      "bunny-hop": 1
+     },
+     "level": "timber-tangle",
+     "moves": 4
+    }
+   },
+   "now": {
+    "id": "timber-tangle",
+    "moves": 4,
+    "kind": "playing",
+    "busy": false,
+    "hints": 0,
+    "store": {
+     "stars": {
+      "wolf-two-sheep": 1,
+      "wolf-goat-cabbage": 1,
+      "two-jugs": 1,
+      "tower-of-hanoi": 1,
+      "bridge-and-torch": 1,
+      "explorers-guardians": 1,
+      "jealous-couples": 1,
+      "three-jugs": 1,
+      "bridge-five": 1,
+      "four-pillar-tower": 1,
+      "family-crossing": 1,
+      "twelve-coins": 1,
+      "leapfrog-lagoon": 1,
+      "firefly-lanterns": 1,
+      "slippery-pond": 1,
+      "firefly-jars": 1,
+      "moonbeam-mirrors": 1,
+      "log-jam": 1,
+      "picture-tiles": 1,
+      "berry-bridges": 1,
+      "cricket-swap": 1,
+      "pancake-stack": 1,
+      "frog-parade": 1,
+      "frosty-maze": 1,
+      "firefly-rainbow": 1,
+      "moonbeam-maze": 2,
+      "timber-tangle": 1,
+      "family-portrait": 1,
+      "cricket-crossing": 1,
+      "moonlit-tower": 1,
+      "last-acorn": 1,
+      "pumpkin-shuffle": 1,
+      "watchful-owls": 1,
+      "bunny-hop": 1
+     },
+     "level": "timber-tangle",
+     "moves": 4
+    }
+   },
+   "p": {
+    "level": 27,
+    "from": 0,
+    "byTaps": 4,
+    "of": 4,
+    "hints": 0,
+    "again": 0,
+    "fault": null,
+    "touches": 8,
+    "seconds": 10
+   }
+  }
+ },
  "over": "https://play.outer-page.test:8765",
  "aim": [
+  "screen 874x402, frame 750x290; touched [{\"x\":306,\"y\":201},{\"x\":568,\"y\":273},{\"x\":437,\"y\":169}], the frame saw [{\"x\":244,\"y\":89},{\"x\":506,\"y\":161},{\"x\":375,\"y\":57}]: same, offset -62,-112, error 0.0 pt",
   "screen 874x402, frame 750x290; touched [{\"x\":306,\"y\":201},{\"x\":568,\"y\":273},{\"x\":437,\"y\":169}], the frame saw [{\"x\":244,\"y\":89},{\"x\":506,\"y\":161},{\"x\":375,\"y\":57}]: same, offset -62,-112, error 0.0 pt"
  ],
  "presses": {
-  "first": 2,
+  "first": 16,
   "more": 0
- }
+ },
+ "swipesTo26": 3
 }
