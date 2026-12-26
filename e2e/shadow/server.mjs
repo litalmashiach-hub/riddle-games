@@ -7,7 +7,7 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), q = u.searchParams, body = await new Promise((r) => { const b = []; req.on('data', (d) => b.push(d)); req.on('end', () => r(Buffer.concat(b))); });
   const send = (x, t = 'text/plain') => { res.writeHead(200, { 'content-type': t, 'cache-control': 'no-store' }); res.end(x); }, clean = (k) => (q.get(k) || '').replace(/[^\w.-]/g, '');
   if (u.pathname === '/log') { appendFileSync(join(out, 'log.jsonl'), JSON.stringify({ at: new Date().toISOString().slice(11, 19), ...JSON.parse(body) }) + '\n'); return send('ok'); }
-  if (u.pathname === '/shot') { const d = join(out, clean('tag'), clean('mode')); mkdirSync(d, { recursive: true }); writeFileSync(join(d, `${clean('i').padStart(2, '0')}-${clean('name')}.jpg`), body); return send('ok'); }
+  if (u.pathname === '/shot') { const d = join(out, clean('tag'), clean('mode')); mkdirSync(d, { recursive: true }); writeFileSync(join(d, `${clean('i').padStart(2, '0')}-${clean('name')}.raw`), body); return send('ok'); }
   if (u.pathname === '/next') {
     const t = (tries[q.get('tag')] ??= {});
     const levels = q.get('levels') ? q.get('levels').split(',').map(Number) : ids.map((_, k) => k + 1);

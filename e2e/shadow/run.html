@@ -19,8 +19,21 @@ function probe() {
   }
   return out;
 }
+async function canvas2d() {
+  const out = [];
+  for (const wrf of [false, true]) for (const [w, h] of [[16, 16], [256, 256], [852, 393], [1024, 1024], [2048, 2048]]) {
+    const r = { w, h, wrf }; try {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', wrf ? { willReadFrequently: true } : undefined); g.fillStyle = '#ff0000'; g.fillRect(0, 0, w, h);
+      try { r.pixel = [...g.getImageData(1, 1, 1, 1).data].join(); } catch (e) { r.pixel = String(e); }
+      const d = document.createElement('canvas'); d.width = d.height = 8; const k = d.getContext('2d', { willReadFrequently: true });
+      try { k.drawImage(c, 0, 0, 8, 8); r.drawn = [...k.getImageData(1, 1, 1, 1).data].join(); } catch (e) { r.drawn = String(e); }
+      const b = await new Promise((x) => c.toBlob(x, 'image/png')); r.blob = b && b.size;
+    } catch (e) { r.fail = String(e); } out.push(r);
+  }
+  return out;
+}
 (async () => {
-  if (q.get('probe')) await log({ probe: probe() });
+  if (q.get('probe')) { await log({ probe: probe() }); await log({ canvas2d: await canvas2d() }); }
   for (;;) {
     const n = await (await fetch('/next?' + q)).json(); if (!n.i) break;
     const f = document.createElement('iframe'); f.style = `border:0;width:${W}px;height:${H}px;display:block`;

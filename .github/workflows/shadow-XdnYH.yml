@@ -16,11 +16,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: iphone-2, runner: macos-26, ios: 26-5, device: iPhone 17 Pro, frame: 'w=852&h=393' }
+          - { label: mac-26, runner: macos-26, ios: 26-5, device: iPhone 17 Pro, frame: 'w=852&h=393' }
+          - { label: mac-27, runner: xcode-27, ios: 27-2, device: iPhone 17 Pro, frame: 'w=852&h=393' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 170
     env:
       LABEL: ${{ matrix.label }}
+      MACONLY: 'yes'
       DEVICE: ${{ matrix.device }}
       IOS: ${{ matrix.ios }}
       FRAME: ${{ matrix.frame }}

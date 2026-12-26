@@ -35,16 +35,15 @@
     }
   }
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = P[k]; P[k] = function (...a) { draws++; return f.apply(this, a); }; }
-  const errors = []; addEventListener('error', (e) => errors.push(String(e.message)));
-  const err = console.error; console.error = (...a) => { errors.push(a.map(String).join(' ').slice(0, 400)); err(...a); };
+  const errors = []; addEventListener('error', (e) => errors.push(String(e.message) + ' ' + String(e.error && e.error.stack).slice(0, 500)));
+  const err = console.error; console.error = (...a) => { errors.push(a.map((x) => String(x && x.stack ? x + ' ' + x.stack : x)).join(' ').slice(0, 700)); err(...a); };
   if (!q.has('i')) return;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), frame = () => new Promise((r) => requestAnimationFrame(r));
   const pic = () => [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
   const shot = async (name) => {
-    const c = pic(), o = document.createElement('canvas'); o.width = innerWidth; o.height = innerHeight;
-    await frame(); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height);
-    const b = await new Promise((r) => o.toBlob(r, 'image/jpeg', 0.92));
-    await fetch(`/shot?tag=${q.get('tag')}&mode=${mode}&i=${q.get('i')}&name=${name}`, { method: 'POST', body: await b.arrayBuffer() });
+    await frame(); const c = pic(), gl = c.getContext('webgl2'), w = c.width, h = c.height, px = new Uint8Array(w * h * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING), pack = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, was); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+    await fetch(`/shot?tag=${q.get('tag')}&mode=${mode}&i=${q.get('i')}&name=${name}-${w}x${h}`, { method: 'POST', body: px.buffer });
   };
   (async () => {
     const t0 = Date.now(); let go, r = {};

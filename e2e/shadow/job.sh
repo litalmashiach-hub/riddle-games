@@ -19,8 +19,9 @@ play() { local tag=$1 url=$2 end=$((SECONDS + $3)) last=$SECONDS n=0 m; shift 3;
     [ $((SECONDS - last)) -gt 300 ] && { echo "$tag opened again at $(date -u +%T)" >> "$OUT/device.txt"; last=$SECONDS; lim 120 "$@" "$url"; }
   done; echo "$tag ran out of time" >> "$OUT/device.txt"; }
 B=http://127.0.0.1:8765/run
-play mac-safari "$B?tag=mac-safari&probe=1&$FRAME&modes=plain" 2400 open -a Safari
-screencapture -x "$OUT/mac.png" && sips -s format jpeg -Z 1400 "$OUT/mac.png" --out "$OUT/mac-screen.jpg" > /dev/null; pkill -x Safari
+mkdir -p "$OUT/screens"; (for i in $(seq 1 30); do sleep 12; screencapture -x "$OUT/s.png" && sips -s format jpeg -Z 1300 "$OUT/s.png" --out "$OUT/screens/$i.jpg"; done > /dev/null 2>&1) &
+play mac-safari "$B?tag=mac-safari&probe=1&$FRAME&modes=plain&levels=2,4,12,19,28,31" 1500 open -a Safari
+screencapture -x "$OUT/mac.png" && sips -s format jpeg -Z 1400 "$OUT/mac.png" --out "$OUT/mac-screen.jpg" > /dev/null; pkill -x Safari; find "$OUT/mac-safari" -name '*.raw' -exec gzip -f {} +; [ "${MACONLY:-}" ] && exit 0
 TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print(next(t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']==sys.argv[1]))" "$DEVICE")
 RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; w=sys.argv[1].replace('-','.'); r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; r.sort(key=lambda x:[int(n) for n in x['version'].split('.')]); m=[x for x in r if x['version'].startswith(w)] or [x for x in r if x['version'].split('.')[0]==w.split('.')[0]] or r; print(m[-1]['identifier'])" "$IOS")
 UDID=$(lim 180 xcrun simctl create XdnYH "$TYPE" "$RT") || { echo "no simulator" >> "$OUT/device.txt"; exit 3; }
