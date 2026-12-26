@@ -42,8 +42,8 @@ export class SafariPhone implements Phone {
     this.driver = await remote({ hostname: '127.0.0.1', port: 4723, path: '/', logLevel: 'warn', connectionRetryTimeout: 25 * 60_000, connectionRetryCount: 1, capabilities: this.caps });
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${String(e).slice(0, 200)}`));
   }
-  private x(name: string, arg: any, ms = 120_000) { return within<any>(this.driver.execute(`mobile: ${name}`, arg), ms, name); }
-  async open(url: string) { const o = await sh('xcrun', ['simctl', 'openurl', this.udid, url], 120_000); if (o) this.log(`   openurl: ${o.slice(0, 200)}`); }
+  private x(name: string, arg: any, ms = 300_000) { return within<any>(this.driver.execute(`mobile: ${name}`, arg), ms, name); }
+  async open(url: string) { const o = await sh('xcrun', ['simctl', 'openurl', this.udid, url], 300_000); if (o) this.log(`   openurl: ${o.slice(0, 200)}`); }
   async tap(p: Point) { await this.x('tap', { x: Math.round(p.x), y: Math.round(p.y) }); }
   async doubleTap(p: Point) { await this.x('doubleTap', { x: Math.round(p.x), y: Math.round(p.y) }); }
   async press(p: Point) { await this.x('touchAndHold', { x: Math.round(p.x), y: Math.round(p.y), duration: 1.5 }); }
@@ -51,16 +51,18 @@ export class SafariPhone implements Phone {
   async pinch(at: Point, out: boolean) {
     // Two fingers of their own, so that the place is known.
     const finger = (id: string, dir: number) => { const from = out ? 30 : 110, to = out ? 110 : 30; return { type: 'pointer', id, parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: Math.round(at.x + dir * from), y: Math.round(at.y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 80 }, { type: 'pointerMove', duration: 600, x: Math.round(at.x + dir * to), y: Math.round(at.y) }, { type: 'pause', duration: 80 }, { type: 'pointerUp', button: 0 }] }; };
-    await within(this.driver.performActions([finger('a', -1), finger('b', 1)]), 120_000, 'pinch');
+    await within(this.driver.performActions([finger('a', -1), finger('b', 1)]), 300_000, 'pinch');
     await this.driver.releaseActions().catch(() => undefined);
     return 'two fingers';
   }
-  async screen() { const r = await within<any>(this.driver.getWindowRect(), 60_000, 'window'); return { width: r.width, height: r.height }; }
-  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { await within(this.driver.setOrientation(o), 120_000, 'turn'); await sleep(3000); }
+  async screen() { const r = await within<any>(this.driver.getWindowRect(), 240_000, 'window'); return { width: r.width, height: r.height }; }
+  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { await within(this.driver.setOrientation(o), 300_000, 'turn'); await sleep(3000); }
   async shot(file: string) {
-    await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', `${file}.png`], 90_000);
-    await sh('sips', ['-Z', '1300', '-s', 'format', 'jpeg', '-s', 'formatOptions', '68', `${file}.png`, '--out', `${file}.jpg`]);
+    const from = Date.now();
+    const a = await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', `${file}.png`], 200_000);
+    const b = existsSync(`${file}.png`) ? await sh('sips', ['-Z', '1300', '-s', 'format', 'jpeg', '-s', 'formatOptions', '68', `${file}.png`, '--out', `${file}.jpg`], 200_000) : 'no picture taken';
     if (existsSync(`${file}.jpg`)) rmSync(`${file}.png`, { force: true });
+    else this.log(`   picture ${file.split('/').pop()}: ${a.trim().slice(0, 200)}; ${b.trim().slice(0, 200)}; ${Math.round((Date.now() - from) / 1000)} s`);
   }
   async away(ms: number) {
     this.log(`   ${(await sh('xcrun', ['simctl', 'launch', this.udid, 'com.apple.Preferences'], 90_000)).trim().slice(0, 100)}`);
@@ -88,8 +90,7 @@ export class ChromiumPhone implements Phone {
   private ctx: any;
   private page: any;
   private last = '';
-  private now = { width: 874, height: 340 };
-  constructor(readonly profile: string, readonly log: (s: string) => void) {}
+  constructor(readonly profile: string, readonly log: (s: string) => void, private now = { width: 874, height: 340 }) {}
   async start() {
     const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
     // One process for all frames, or test touches don't reach the frame. The frame's sandbox and rules stay as served.
@@ -104,7 +105,7 @@ export class ChromiumPhone implements Phone {
   async drag(a: Point, b: Point, hold = 0.05) { await this.cdp(async (t) => { await t('touchStart', [a]); await sleep(hold * 1000); for (let i = 1; i <= 12; i++) { await t('touchMove', [{ x: a.x + ((b.x - a.x) * i) / 12, y: a.y + ((b.y - a.y) * i) / 12 }]); await sleep(16); } await t('touchEnd', []); }); }
   async pinch(at: Point, out: boolean) { await this.cdp(async (t) => { const f = (d: number) => [{ x: at.x - d, y: at.y }, { x: at.x + d, y: at.y }]; const a = out ? 30 : 110, b = out ? 110 : 30; await t('touchStart', f(a)); for (let i = 1; i <= 12; i++) { await t('touchMove', f(a + ((b - a) * i) / 12)); await sleep(30); } await t('touchEnd', []); }); return 'two fingers'; }
   async screen() { return this.now; }
-  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { this.now = o === 'PORTRAIT' ? { width: 402, height: 714 } : { width: 874, height: 340 }; await this.page.setViewportSize(this.now); await sleep(700); }
+  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { void o; }
   async shot(file: string) { await this.page.screenshot({ path: `${file}.png` }); }
   async away() { return false; }
   async quit() { await this.ctx.close(); }

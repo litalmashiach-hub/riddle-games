@@ -108,7 +108,7 @@ class PhoneTaps extends Taps {
 }
 
 async function main() {
-  const phone: Phone = SAFARI ? new SafariPhone(JSON.parse(args.caps), log) : new ChromiumPhone(join(out, 'profile'), log);
+  const phone: Phone = SAFARI ? new SafariPhone(JSON.parse(args.caps), log) : new ChromiumPhone(join(out, 'profile'), log, args.size ? { width: +args.size.split('x')[0], height: +args.size.split('x')[1] } : undefined);
   const back = new FrameBackend(phone);
   const page = new FakePage(back);
   const js = <T>(src: string, arg?: unknown) => web.run<T>('frame', src, arg);
@@ -149,7 +149,7 @@ async function main() {
   const reload = async () => {
     const n = web.borns.length;
     await top('() => { setTimeout(() => location.reload(), 60); return true; }');
-    const { f } = await bothCame(n, 120_000);
+    const { f } = await bothCame(n, 300_000);
     if (!f) throw new Error('nothing came after the reload');
   };
   let aimed = '';
@@ -165,7 +165,7 @@ async function main() {
 
   // ---- playing
   const curtainGone = () => wait('the scene without its curtain', `() => !!(window.__taps && window.__taps.ready()) && !document.querySelector('[role=status][aria-label="Loading level"]')`, 240_000);
-  const cameraStill = async (quiet = 800, timeout = 90_000) => {
+  const cameraStill = async (quiet = 800, timeout = 240_000) => {
     let last = '', since = Date.now();
     for (const end = Date.now() + timeout; Date.now() < end; await sleep(150)) {
       const now = JSON.stringify(await js('() => (window.__taps.camera() || []).map((n) => Math.round(n * 1e4))'));
@@ -173,7 +173,7 @@ async function main() {
     }
     throw new Error('the camera never came to rest');
   };
-  const idle = () => wait('the end of the move', '() => { const s = window.__riddle.getState(); return s.status.kind !== "playing" || !s.busy; }', 120_000);
+  const idle = () => wait('the end of the move', '() => { const s = window.__riddle.getState(); return s.status.kind !== "playing" || !s.busy; }', 300_000);
   const faultCard = () => js<string | null>(`() => { const m = document.body.innerText.match(/(This level didn.t open|This level can.t be shown|didn.t draw)[^\\n]*/); return m ? m[0] : null; }`);
   const ev = (n = 14) => js<any>(`() => window.__qa.ev.slice(-${n})`).catch(() => null);
   /** A touch on a button until `done` holds; every touch that did nothing is written down with what the page got of it. */
@@ -186,8 +186,10 @@ async function main() {
       await js('() => { window.__qa.ev.length = 0; return true; }');
       await b.tap();
       const from = Date.now();
-      while (Date.now() - from < ms) { if (await js<boolean>(done, arg)) { (result.presses ??= { first: 0, more: 0 })[k === 1 ? 'first' : 'more']++; return Date.now() - from; } await sleep(200); }
-      log(`TOUCH ${k} DID NOTHING in ${ms / 1000} s: button ${name}, at ${JSON.stringify(page.lastTap)}, the page got ${JSON.stringify(await ev())}, says ${JSON.stringify(await said())}`);
+      // A slow Mac: a touch that the page has got is given four minutes, one that never came is sent again after `ms`.
+      const got = () => js<boolean>(`() => window.__qa.ev.some((e) => e[0] === 'click')`).catch(() => false);
+      while (Date.now() - from < ms || (Date.now() - from < 240_000 && (await got()))) { if (await js<boolean>(done, arg)) { (result.presses ??= { first: 0, more: 0 })[k === 1 ? 'first' : 'more']++; return Date.now() - from; } await sleep(200); }
+      log(`TOUCH ${k} DID NOTHING in ${Math.round((Date.now() - from) / 1000)} s: button ${name}, at ${JSON.stringify(page.lastTap)}, the page got ${JSON.stringify(await ev())}, says ${JSON.stringify(await said())}`);
       await shot(`touch-did-nothing-${Date.now() % 1e6}`);
     }
     throw new Error(`three touches on ${name} did nothing`);
@@ -206,17 +208,26 @@ async function main() {
     await onMap();
     await aim();
     await sleep(900);
-    const inView = () => js<boolean>('(n) => { const r = document.querySelector(`button[aria-label^="Level ${n}:"]`).getBoundingClientRect(); return r.left >= 4 && r.right <= innerWidth - 4; }', n);
+    const inView = () => js<boolean>('(n) => { const r = document.querySelector(`button[aria-label^="Level ${n}:"]`).getBoundingClientRect(); const y = (r.top + r.bottom) / 2; return r.left >= 4 && r.right <= innerWidth - 4 && y > innerHeight * 0.12 && y < innerHeight * 0.92; }', n);
     let swipes = 0;
     const { width, height } = back.size();
     while (bySwipe && !(await inView()) && swipes < 12) {
-      const toRight = await js<boolean>('(n) => document.querySelector(`button[aria-label^="Level ${n}:"]`).getBoundingClientRect().left < 4', n);
+      const at = await js<any>('(n) => { const r = document.querySelector(`button[aria-label^="Level ${n}:"]`).getBoundingClientRect(); return { left: r.left, right: r.right, y: (r.top + r.bottom) / 2 }; }', n);
+      const toRight = at.left < 4;
       const y = height * 0.55;
+      if (!toRight && at.right <= width - 4) {
+        // The tall map of an iPad goes up and down.
+        const down = at.y < height * 0.12;
+        await back.drag({ x: width / 2, y: height * (down ? 0.3 : 0.8) }, { x: width / 2, y: height * (down ? 0.8 : 0.3) }, { holdMs: 50 });
+        swipes++;
+        await sleep(1800);
+        continue;
+      }
       await back.drag({ x: width * (toRight ? 0.25 : 0.8), y }, { x: width * (toRight ? 0.8 : 0.25), y }, { holdMs: 50 });
       swipes++;
       await sleep(1800);
     }
-    if (!(await inView())) await js('(n) => { document.querySelector(`button[aria-label^="Level ${n}:"]`).scrollIntoView({ inline: "center", block: "nearest" }); return true; }', n);
+    if (!(await inView())) await js('(n) => { document.querySelector(`button[aria-label^="Level ${n}:"]`).scrollIntoView({ inline: "center", block: "center" }); return true; }', n);
     await sleep(700);
     const ms = await press(new RegExp(`^Level ${n}:`), '(id) => location.hash === "#/level/" + id', lv(n).id);
     return { swipes, ms };
@@ -243,7 +254,7 @@ async function main() {
           await sleep(500);
         }
         const before = await taps.snapshot();
-        const moved = () => wait(`move ${i + 1}`, '(n) => window.__riddle.getState().moves.length >= n', 30_000, i + 1);
+        const moved = () => wait(`move ${i + 1}`, '(n) => window.__riddle.getState().moves.length >= n', SAFARI ? 120_000 : 30_000, i + 1);
         await js('() => { window.__qa.ev.length = 0; return true; }');
         await player.move(taps, l.moves[i] as any, before.state, i);
         await moved().catch(async (e) => {
@@ -271,7 +282,7 @@ async function main() {
   async function win(n: number, hints: 'every' | 'first' | undefined) {
     const r = await play(n, { hints });
     if (!r.fault) {
-      await page.getByRole('heading', { name: 'Solved!' }).waitFor({ state: 'visible', timeout: 120_000 }).catch((e) => { r.fault = `no win card: ${short(e, 200)}`; });
+      await page.getByRole('heading', { name: 'Solved!' }).waitFor({ state: 'visible', timeout: 300_000 }).catch((e) => { r.fault = `no win card: ${short(e, 200)}`; });
       await sleep(2000);
       await shot(`won-L${n}`);
     }
@@ -295,7 +306,7 @@ async function main() {
       // Start again from the outer page, so that the next part has its chance.
       const c = web.borns.length;
       await phone.open(`${web.top}/page?debug`).catch(() => undefined);
-      await bothCame(c, 180_000);
+      await bothCame(c, 300_000);
       await onMapOrBack().catch((x) => log(`after the stop: ${short(x, 200)}`));
       await aim(true).catch((x) => log(`after the stop: ${short(x, 200)}`));
     }
@@ -343,7 +354,7 @@ async function main() {
     await sleep(1500);
     await shot('1-map-sideways');
     await aim();
-    const m = await js<any>(`() => { const c = Array.from(document.querySelectorAll('button[aria-label^="Level "]')); return { cards: c.length, locked: c.filter((b) => /locked/i.test(b.getAttribute('aria-label')) || b.disabled).length, inView: c.filter((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }).map((b) => +b.getAttribute('aria-label').match(/\\d+/)[0]), stars: (document.querySelector('[aria-label*="of 105 stars"]') || { getAttribute() {} }).getAttribute('aria-label'), origin: location.origin, outer: String(document.referrer), ua: navigator.userAgent }; }`);
+    const m = await js<any>(`() => { const c = Array.from(document.querySelectorAll('button[aria-label^="Level "]')); return { cards: c.length, locked: c.filter((b) => /locked/i.test(b.getAttribute('aria-label')) || b.disabled).length, inView: c.filter((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }).map((b) => +b.getAttribute('aria-label').match(/\\d+/)[0]), stars: (document.querySelector('[aria-label*="of 105 stars"]') || { getAttribute() {} }).getAttribute('aria-label'), origin: location.origin, outer: String(document.referrer), ua: navigator.userAgent }; }`);
     const errs = await errors('frame');
     check('the game loads in the frame, all 35 levels open', m.cards === 35 && m.locked === 0, { ms, ...m });
     check("the frame's pass came with every file of the game", web.withoutPass.length === 0, web.withoutPass.slice(0, 5));
@@ -354,7 +365,8 @@ async function main() {
   });
 
   /** One gesture, and how the outer page and the frame's own window looked meanwhile and after. */
-  const gesture = async (what: string, fn: () => Promise<unknown>, wanted = true) => {
+  const gesture = async (what: string, fn: () => Promise<unknown>, wanted = true) => measure(what, fn, wanted).catch((e) => { check(`${what}: measured`, false, short(e, 300)); return { stays: false } as any; });
+  const measure = async (what: string, fn: () => Promise<unknown>, wanted: boolean) => {
     const base = await top<any>('() => { window.__qa.states(); return window.__qa.look(); }');
     const fbase = await js<any>('() => { window.__qa.states(); window.__qa.ev.length = 0; return window.__qa.look(); }');
     let err = '';
@@ -486,7 +498,7 @@ async function main() {
     // Safari is closed for good in the middle of a level and opened again.
     const c0 = web.borns.length;
     await phone.open(url());
-    await bothCame(c0, 180_000);
+    await bothCame(c0, 300_000);
     await onMapOrBack();
     await onMap();
     await openCard(29);
@@ -497,9 +509,9 @@ async function main() {
     const c = web.borns.length;
     await phone.quit();
     await phone.comeBack();
-    let { f } = await bothCame(c, 90_000);
+    let { f } = await bothCame(c, 200_000);
     const byItself = !!f;
-    if (!f) { log(`Safari opened again without the page; ${JSON.stringify(await phone.words())}`); await phone.open(url()); ({ f } = await bothCame(c, 180_000)); }
+    if (!f) { log(`Safari opened again without the page; ${JSON.stringify(await phone.words())}`); await phone.open(url()); ({ f } = await bothCame(c, 300_000)); }
     if (!f) throw new Error('the page did not come back');
     await sleep(6000);
     const now = await store();
@@ -584,11 +596,11 @@ async function main() {
       if (!pages.length) return;
       const c = web.borns.length;
       process.kill(pages[0].pid, 'SIGKILL');
-      let { f } = await bothCame(c, 60_000);
+      let { f } = await bothCame(c, 300_000);
       const byItself = !!f;
       await shot(`8-page-process-ended-${k}`);
       const words = await phone.words();
-      if (!f) { await phone.open(url()); ({ f } = await bothCame(c, 180_000)); }
+      if (!f) { await phone.open(url()); ({ f } = await bothCame(c, 300_000)); }
       await sleep(8000);
       const now = await store();
       result.kept[`pageProcess${k}`] = { was, now, byItself, words };

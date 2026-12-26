@@ -28,8 +28,8 @@ echo "certificate trusted: $?" | tee -a "$OUT/device.txt"
 echo "127.0.0.1 play.outer-page.test one.inner-files.test" | sudo -n tee -a /etc/hosts > /dev/null
 echo "addresses: $?" | tee -a "$OUT/device.txt"
 sudo -n dscacheutil -flushcache; sudo -n killall -HUP mDNSResponder
-# A new simulator keeps the Mac busy for some minutes; the test waits for that to end, eight minutes at most.
-for i in $(seq 32); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 12 ] && break; sleep 15; done
+# A new simulator keeps the Mac busy for some minutes; the test waits for that to end, twenty minutes at most.
+for i in $(seq 80); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 15; done
 echo "booted, load $(sysctl -n vm.loadavg), $(date -u +%T)" | tee -a "$OUT/device.txt"
 [ -e e2e/framed/node_modules ] || ln -s ../app/node_modules e2e/framed/node_modules
 APPIUM_HOME="$ROOT/e2e/app/.appium" e2e/app/node_modules/.bin/appium --address 127.0.0.1 --port 4723 --log-timestamp --log-no-colors --log "$OUT/appium.txt" --log-level error:info > /dev/null 2>&1 &
