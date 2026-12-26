@@ -38,9 +38,12 @@ export APPIUM_HOME="$E/.appium"
 
 # The device on the wanted iOS (SIM_RUNTIME), made from its type if there is none.
 xcrun simctl list runtimes > "$OUT/runtimes.txt"
-UDID=$(NAME="$NAME" python3 "$E/lost-tap-device.py") || exit 1
+UDID=$(NAME="$NAME" python3 "$E/lost-tap-device.py" 2> "$OUT/device-errors.txt") \
+  || UDID=$(SIM_RUNTIME=27 NAME="$NAME" python3 "$E/lost-tap-device.py" 2>> "$OUT/device-errors.txt") \
+  || { cat "$OUT/device-errors.txt"; exit 1; }
 [ -n "$UDID" ] || { echo "no simulator for $NAME"; exit 1; }
 echo "device $NAME, $UDID, iOS ${SIM_RUNTIME:-27}" | tee "$OUT/device.txt"
+xcrun simctl list devices | grep -B99 "$UDID" | grep -e "^--" -e "$UDID" | tail -n 2 | tee -a "$OUT/device.txt" # the iOS it really has
 T0=$(date +%s); xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
 echo "booted in $(( $(date +%s) - T0 )) s" | tee -a "$OUT/device.txt"
 xcrun simctl install "$UDID" build/as-it-is/App.app || exit 1

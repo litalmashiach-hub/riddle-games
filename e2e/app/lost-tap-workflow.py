@@ -1,7 +1,7 @@
 """TEST ONLY (task FJMjf). Writes the workflow of the lost-tap test: one Mac builds both apps, then two Macs side by side
 play them, one as an iPad mini and one as an iPhone SE. GitHub drops a job that waits 15 minutes for a Mac, so each job has
 four tries, each taken only if the one before never got a Mac.
-    python3 lost-tap-workflow.py <branch> <file to write>"""
+    python3 lost-tap-workflow.py <branch> <file to write> [mini|iphone]      with a device named, only that one plays"""
 import sys
 branch, target = sys.argv[1:3]
 TRIES = 4
@@ -82,7 +82,7 @@ for i, b in enumerate(builds):
             build-info.txt
 """
 built = '(' + ' || '.join(f"needs.{b}.result == 'success'" for b in builds) + ')'
-for kind in ('mini', 'iphone'):
+for kind in sys.argv[3:] or ('mini', 'iphone'):
     tries = [f'{kind}-{i}' for i in range(1, TRIES + 1)]
     for i, name in enumerate(tries):
         cond = f'{retry(tries[i - 1])} && {built}' if i else f'always() && {built}'

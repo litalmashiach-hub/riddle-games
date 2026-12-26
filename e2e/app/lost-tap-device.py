@@ -12,5 +12,14 @@ have = sim('devices', 'available')['devices']
 found = [d['udid'] for r in rts for d in have.get(r['identifier'], []) if d['name'] == name]
 if not found:
     kind = next(t['identifier'] for t in sim('devicetypes')['devicetypes'] if t['name'] == name)
-    found = [subprocess.check_output(['xcrun', 'simctl', 'create', name, kind, rts[0]['identifier']], text=True).strip()]
+    # A hosted Mac can hold a second iOS of the same version made for one new iPhone only: it is tried last, and a refusal isn't the end.
+    fits = lambda r: any(t['identifier'] == kind for t in r.get('supportedDeviceTypes', []))
+    for r in sorted(rts, key=lambda r: not fits(r)):
+        made = subprocess.run(['xcrun', 'simctl', 'create', name, kind, r['identifier']], capture_output=True, text=True)
+        print(f"{name} on {r['identifier']}, listed as fitting: {fits(r)}: exit {made.returncode} {made.stdout.strip()} {made.stderr.strip()}", file=sys.stderr)
+        if made.returncode == 0:
+            found = [made.stdout.strip()]
+            break
+    else:
+        sys.exit(f'no iOS {want} here takes a {name}')
 print(found[0])
