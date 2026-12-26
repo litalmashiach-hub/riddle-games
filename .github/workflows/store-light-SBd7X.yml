@@ -1,0 +1,103 @@
+name: Store pictures with light (test only, SBd7X)
+
+# TEST ONLY, never for merging. Takes three App Store scenes of the launch version (3df35a8) in Apple's simulators, with the
+# game's own shadow comparison worked out in the shader (apps/web/src/shoot/light.ts), and one scene without that, as a
+# control. Nothing is signed, no secret is read, nothing goes to Apple. The pictures are committed to this branch only.
+
+on:
+  push:
+    branches: [test/store-light-3df35a8-SBd7X]
+    paths-ignore: ['shoot-out/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHOOT_NO_HOST: '1'
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+  DERIVED: build/ios
+
+jobs:
+  shoot:
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    # Write access only for this job, whose last step commits its own output to this team branch.
+    permissions:
+      contents: write
+    timeout-minutes: 90
+    env:
+      VITE_SHOOT_PLAN: ${{ matrix.plan }}
+      VITE_SHOOT_HOLD: '240000'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { label: iphone-69, sim: "iPhone 17 Pro Max", plan: "lit:01-river,02-hanoi,08-hollow;plain:08-hollow" }
+          - { label: ipad-13, sim: "iPad Pro 13-inch (M5)", plan: "lit:01-river,04-balloon;plain:04-balloon" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Xcode and simulators on this runner
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iPhone 17|iPad Pro 13" || true
+      - name: Build the UI test (made with XcodeGen)
+        run: |
+          set -o pipefail
+          which xcodegen || brew install xcodegen
+          cd apps/mobile/ios/StoreShots
+          xcodegen generate
+          xcodebuild build-for-testing -project StoreShots.xcodeproj -scheme StoreShots \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/storeshots" 2>&1 | tail -n 20
+      - name: Build the app content and sync Capacitor
+        run: pnpm ios:sync
+      - name: Build the app for the simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build | tail -n 15
+      - name: Take the scenes
+        timeout-minutes: 62
+        run: apps/mobile/ios/StoreShots/shoot.sh "${{ matrix.sim }}" "${{ matrix.label }}"
+      - name: Pixel sizes and previews
+        if: always()
+        run: |
+          cd out/${{ matrix.label }}
+          : > sizes.txt
+          for f in frames/*/*.png xc/*/*.png; do
+            [ -f "$f" ] || continue
+            echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')" >> sizes.txt
+            mkdir -p "previews/$(dirname "$f")"
+            sips -s format jpeg -s formatOptions 70 -Z 900 "$f" --out "previews/${f%.png}.jpg" > /dev/null
+          done
+          head -n 5 sizes.txt; wc -l sizes.txt
+      - name: Commit the previews, full-size frames and logs to this team branch
+        if: always()
+        run: |
+          L=${{ matrix.label }}
+          D="shoot-out/full/$L"
+          mkdir -p "$D"
+          rm -rf "$D/previews" "$D/xc"
+          cp -R "out/$L/previews" "$D/" 2> /dev/null || true
+          cp -R "out/$L/xc" "$D/" 2> /dev/null || true
+          cp out/$L/*.txt "$D/" 2> /dev/null || true
+          (cd "$D" && find xc -name '*.png' -exec shasum -a 256 {} + > sha256.txt 2> /dev/null || true)
+          echo "${{ github.run_id }}" > "$D/run-id"
+          git rev-parse HEAD > "$D/commit"
+          git config user.name "store-shots test"
+          git config user.email "store-shots-test@users.noreply.github.com"
+          git add -A shoot-out/full
+          git commit -m "TEST ONLY: store pictures with light, run ${{ github.run_id }} ($L)" || exit 0
+          for i in 1 2 3 4 5 6 7 8 9 10; do git pull --rebase origin test/store-light-3df35a8-SBd7X && git push origin HEAD:test/store-light-3df35a8-SBd7X && break; sleep $((i * 7)); done
