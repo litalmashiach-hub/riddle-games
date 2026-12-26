@@ -1,0 +1,378 @@
+diff --git a/apps/web/src/components/SceneGuard.tsx b/apps/web/src/components/SceneGuard.tsx
+index e5f88256..fe26f916 100644
+--- a/apps/web/src/components/SceneGuard.tsx
++++ b/apps/web/src/components/SceneGuard.tsx
+@@ -1,6 +1,7 @@
+-import { Component, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
++import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+ import { hasTestFlag } from '../appShell';
+ import { returnFocus } from '../focusReturn';
++import { shownFor } from '../shownFor';
+ import { Button } from './Button';
+ import { HomeIcon, RestartIcon } from './Icons';
+ import { stageLost, whenStageBack } from './sceneStage';
+@@ -19,6 +20,14 @@ export const CONTEXT_LOST_GRACE_MS = 2500;
+ export const SCENE_WAIT_MS = 30000;
+ export const sceneWaitMs = (): number => (hasTestFlag('debug') && (window as any).__sceneWaitMs) || SCENE_WAIT_MS;
+ 
++/**
++ * How long the card must have been on the screen before it takes a touch. It can come up under a finger that was on
++ * its way to something else, "Let's go!" say, or while the page stood still and a touch waited. Then that touch was
++ * the card's: "Let's go!" did nothing, and on a phone held sideways, where "All levels" lies over a part of it, the
++ * level was left and its moves were gone. Until then a touch goes to what lies under the card, as the player meant it.
++ */
++export const CARD_SETTLES_MS = 500;
++
+ interface Props {
+   children: ReactNode;
+   /** Back to the level map. */
+@@ -136,26 +145,41 @@ class SceneBoundary extends Component<{ children: ReactNode; onError(error: unkn
+  * the focus, and what lies beside it in the page is made inert. Otherwise the focus stays in the covered rules
+  * card, which says of itself that it is the only thing on the screen, and VoiceOver never gets to "Try again".
+  * When the card goes, the focus goes back to where it was, or to the rules card or a button of the play screen.
++ * All of that begins once the card has been seen for a moment (CARD_SETTLES_MS).
+  */
+ function SceneMessage({ onRetry, onExit }: { onRetry(): void; onExit(): void }) {
+   const card = useRef<HTMLDivElement>(null);
++  const opener = useRef<Element | null>(null);
++  const [settled, setSettled] = useState(false);
++  useEffect(() => shownFor(CARD_SETTLES_MS, () => setSettled(true)), []);
++  // A layout effect, so that what lies under the card takes touches again in the same step that takes the card away.
++  // An ordinary effect is cleared up later, once the page has a free moment, and it has none while the scene is built
++  // again in a context just handed back. Till then "Let's go!" was in plain sight, and a touch on it did nothing.
++  useLayoutEffect(() => {
++    if (!settled) return;
++    const el = card.current;
++    // The loading sign and the hint's line are words alone, with nothing to press: they stay as they are.
++    const under = [...(el?.parentElement?.children ?? [])].filter((c) => c !== el && !c.hasAttribute('inert') && c.getAttribute('role') !== 'status');
++    opener.current = document.activeElement;
++    for (const c of under) c.setAttribute('inert', '');
++    return () => {
++      for (const c of under) c.removeAttribute('inert');
++    };
++  }, [settled]);
+   useEffect(() => {
++    if (!settled) return;
+     const el = card.current;
+     const root = el?.parentElement;
+     if (!el || !root) return;
+-    const opener = document.activeElement;
+-    // The loading sign and the hint's line are words alone, with nothing to press: they stay as they are.
+-    const under = [...root.children].filter((c) => c !== el && !c.hasAttribute('inert') && c.getAttribute('role') !== 'status');
+-    for (const c of under) c.setAttribute('inert', '');
+     el.focus({ preventScroll: true });
+     return () => {
+-      for (const c of under) c.removeAttribute('inert');
+-      returnFocus({ from: null, opener, root, fallbacks: ['[role="dialog"]', 'button[aria-label="Rules"]', 'button[aria-label="Back to levels"]'] });
++      returnFocus({ from: null, opener: opener.current, root, fallbacks: ['[role="dialog"]', 'button[aria-label="Rules"]', 'button[aria-label="Back to levels"]'] });
+     };
+-  }, []);
++  }, [settled]);
+   return (
+     <div
+       ref={card}
++      style={{ pointerEvents: settled ? undefined : 'none' }}
+       role="alertdialog"
+       aria-modal="true"
+       tabIndex={-1}
+diff --git a/apps/web/src/shownFor.test.ts b/apps/web/src/shownFor.test.ts
+new file mode 100644
+index 00000000..0f38693f
+--- /dev/null
++++ b/apps/web/src/shownFor.test.ts
+@@ -0,0 +1,92 @@
++import { describe, expect, it } from 'vitest';
++import { shownFor, type Frames } from './shownFor';
++
++/** Frames drawn by hand, each at the time given. */
++function byHand() {
++  let time = 0;
++  let next: (() => void) | null = null;
++  const finger = { down: false };
++  const frames: Frames = {
++    now: () => time,
++    request: (fn) => {
++      next = fn;
++      return 1;
++    },
++    cancel: () => {
++      next = null;
++    },
++    touched: () => finger.down,
++  };
++  const draw = (after: number) => {
++    time += after;
++    const fn = next;
++    next = null;
++    fn?.();
++  };
++  return { frames, draw, finger, waiting: () => next != null };
++}
++
++describe('shownFor', () => {
++  it('is over once the page has drawn for that long, and then asks for no more frames', () => {
++    const page = byHand();
++    let over = 0;
++    shownFor(500, () => over++, page.frames);
++    page.draw(16); // the first frame shows the thing: the count begins
++    for (let i = 0; i < 31; i++) page.draw(16);
++    expect(over).toBe(0);
++    page.draw(16);
++    expect(over).toBe(1);
++    expect(page.waiting()).toBe(false);
++  });
++
++  it('does not count a standstill, before the first frame or between two', () => {
++    const page = byHand();
++    let over = 0;
++    shownFor(500, () => over++, page.frames);
++    page.draw(30_000);
++    expect(over).toBe(0);
++    page.draw(30_000);
++    page.draw(30_000);
++    expect(over).toBe(0);
++    for (let i = 0; i < 3; i++) page.draw(100);
++    expect(over).toBe(1);
++  });
++
++  it('is not over while a finger is down, nor before its click has had time to come', () => {
++    const page = byHand();
++    let over = 0;
++    shownFor(500, () => over++, page.frames);
++    page.draw(50);
++    for (let i = 0; i < 9; i++) page.draw(50);
++    page.finger.down = true; // at 450 ms
++    for (let i = 0; i < 6; i++) page.draw(50);
++    page.finger.down = false; // last seen down at 750 ms
++    page.draw(50);
++    expect(over).toBe(0);
++    page.draw(50);
++    expect(over).toBe(1);
++    expect(page.waiting()).toBe(false);
++  });
++
++  it('does not wait past twice its time for a finger that stays down', () => {
++    const page = byHand();
++    let over = 0;
++    page.finger.down = true;
++    shownFor(500, () => over++, page.frames);
++    page.draw(50);
++    for (let i = 0; i < 19; i++) page.draw(50);
++    expect(over).toBe(0);
++    page.draw(50);
++    expect(over).toBe(1);
++  });
++
++  it('stops when told to', () => {
++    const page = byHand();
++    let over = 0;
++    const stop = shownFor(100, () => over++, page.frames);
++    page.draw(16);
++    stop();
++    for (let i = 0; i < 20; i++) page.draw(16);
++    expect(over).toBe(0);
++  });
++});
+diff --git a/apps/web/src/shownFor.ts b/apps/web/src/shownFor.ts
+new file mode 100644
+index 00000000..62f42dc3
+--- /dev/null
++++ b/apps/web/src/shownFor.ts
+@@ -0,0 +1,69 @@
++/**
++ * Calls `done` once the page has been drawing for `ms` after now. Time in which it drew nothing does not count: a gap
++ * between two frames counts as MAX_FRAME_MS at most. So a page that stands still, or is away, for some seconds has
++ * shown nothing in them, and does not come out of them with the wait over.
++ *
++ * It is for what comes up over other things and has buttons of its own (SceneGuard's card). A finger that came down
++ * while the page stood still was aimed at what the screen showed then, and the page only gets that touch afterwards,
++ * when the new thing may lie there already.
++ *
++ * Nor is the wait over in the middle of a touch: one that began under the new thing would end on it. It goes on until
++ * the finger has lifted and its click has had time to come (CLICK_COMES_MS), but never past twice `ms`, for a thumb
++ * may rest on the glass, and a phone does not always tell of a lift (lostPointers.ts).
++ *
++ * Returns a function that stops the wait.
++ */
++export const MAX_FRAME_MS = 100;
++
++/** How long after a finger's lift its click may still be on its way. */
++export const CLICK_COMES_MS = 100;
++
++export interface Frames {
++  now(): number;
++  request(fn: () => void): number;
++  cancel(id: number): void;
++  /** Whether a finger is down, or one came down or lifted since this was last asked. */
++  touched(): boolean;
++}
++
++// Heard from the start, not from the start of a wait: the finger may be down before the new thing comes.
++let down = false;
++let touchedSince = false;
++if (typeof window !== 'undefined') {
++  const hear = (type: string, isDown: boolean) => window.addEventListener(type, (e) => {
++    // The cancel that lostPointers.ts sends for a finger long gone says nothing of the one that is down.
++    if (!e.isTrusted) return;
++    down = isDown;
++    touchedSince = true;
++  }, true);
++  hear('pointerdown', true);
++  hear('pointerup', false);
++  hear('pointercancel', false);
++}
++
++const realFrames: Frames = {
++  now: () => performance.now(),
++  request: (fn) => requestAnimationFrame(fn),
++  cancel: (id) => cancelAnimationFrame(id),
++  touched: () => {
++    const was = down || touchedSince;
++    touchedSince = false;
++    return was;
++  },
++};
++
++export function shownFor(ms: number, done: () => void, frames: Frames = realFrames): () => void {
++  let shown = 0;
++  let clickBy = 0;
++  let last: number | null = null;
++  const frame = () => {
++    const now = frames.now();
++    if (last != null) shown += Math.min(now - last, MAX_FRAME_MS);
++    last = now;
++    if (frames.touched()) clickBy = shown + CLICK_COMES_MS;
++    if (shown >= Math.min(Math.max(ms, clickBy), 2 * ms)) done();
++    else id = frames.request(frame);
++  };
++  let id = frames.request(frame);
++  return () => frames.cancel(id);
++}
+diff --git a/e2e/tests/scene-loading.spec.ts b/e2e/tests/scene-loading.spec.ts
+index e4952efb..a66c2e25 100644
+--- a/e2e/tests/scene-loading.spec.ts
++++ b/e2e/tests/scene-loading.spec.ts
+@@ -338,3 +338,123 @@ test('a 3D context that is lost for a moment and comes back shows no card', asyn
+   dropPlanted(faults);
+   expectClean(faults);
+ });
++
++/**
++ * The card comes up over the rules card too. A touch made before it was seen is not the card's: it does what the
++ * player meant. Here the 3D context is lost and the page then stands still for longer than the game's patience, as
++ * when an app comes back, so that the card is there by the time the page gets the touch.
++ */
++for (const spot of ['the left end', 'the middle', 'the right end'] as const) {
++  test(`a touch on ${spot} of "Let's go!", made just before the card comes up over it, starts the level`, async ({ page, faults }) => {
++    await page.goto(`?debug&quality=low#/level/${one.id}`);
++    await waitForSession(page, one.id);
++    await expect(curtain(page)).toHaveCount(0);
++    const go = page.getByRole('button', { name: "Let's go!" });
++    await go.click({ trial: true });
++    const box = (await go.boundingBox())!;
++    const at = { x: box.x + { 'the left end': 12, 'the middle': box.width / 2, 'the right end': box.width - 12 }[spot], y: box.y + box.height / 3 };
++    await page.evaluate(() => {
++      const w = window as any;
++      w.__cardCame = false;
++      new MutationObserver(() => (w.__cardCame ||= !!document.getElementById('scene-message-title'))).observe(document, { childList: true, subtree: true });
++    });
++    const cdp = await page.context().newCDPSession(page);
++
++    await loseContext(page);
++    await page.evaluate(() => void setTimeout(() => { for (const end = performance.now() + 4000; performance.now() < end; ); }, 50));
++    await new Promise((r) => setTimeout(r, 1000));
++    const down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
++    await new Promise((r) => setTimeout(r, 60));
++    await Promise.all([down, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
++
++    await expect(go, "the touch on \"Let's go!\" closed the rules card").toHaveCount(0);
++    expect(new URL(page.url()).hash, 'still in the level').toBe(`#/level/${one.id}`);
++    // The picture stays away, so the card is there now, and its own buttons work.
++    await expect(message(page)).toBeVisible();
++    expect(await page.evaluate(() => (window as any).__cardCame)).toBe(true);
++    await message(page).getByRole('button', { name: 'Try again' }).tap();
++    await expect(message(page)).toHaveCount(0);
++
++    dropPlanted(faults);
++    expectClean(faults);
++  });
++}
++
++/**
++ * The same for a finger that comes down in the card's first half second and lifts after it: the card does not begin to
++ * take touches in the middle of one. On a phone held sideways "All levels" lies over the right end of "Let's go!".
++ */
++test('a touch on "Let\'s go!" that is under way when the card would begin to take touches still starts the level', async ({ page, faults }) => {
++  await page.goto(`?debug&quality=low#/level/${one.id}`);
++  await waitForSession(page, one.id);
++  await expect(curtain(page)).toHaveCount(0);
++  const go = page.getByRole('button', { name: "Let's go!" });
++  await go.click({ trial: true });
++  const box = (await go.boundingBox())!;
++  const at = { x: box.x + box.width - 12, y: box.y + box.height / 3 };
++  // How long the page has drawn with the card up, counted as the game counts it (shownFor.ts).
++  await page.evaluate(() => {
++    const w = window as any;
++    w.__cardShown = 0;
++    let last = 0;
++    const frame = (now: number) => {
++      if (document.getElementById('scene-message-title')) {
++        if (last) w.__cardShown += Math.min(now - last, 100);
++        last = now;
++      }
++      requestAnimationFrame(frame);
++    };
++    requestAnimationFrame(frame);
++    window.addEventListener('pointerdown', () => (w.__downAt = w.__cardShown), true);
++    window.addEventListener('pointerup', () => (w.__upAt = w.__cardShown), true);
++  });
++  const shownFor = (ms: number) => page.waitForFunction((until) => (window as any).__cardShown >= until, ms, { polling: 'raf' });
++  const cdp = await page.context().newCDPSession(page);
++
++  await loseContext(page);
++  await shownFor(300);
++  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
++  await shownFor(600);
++  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
++
++  await expect(go, "the touch on \"Let's go!\" closed the rules card").toHaveCount(0);
++  expect(new URL(page.url()).hash, 'still in the level').toBe(`#/level/${one.id}`);
++  const touch = await page.evaluate(() => ({ down: (window as any).__downAt, up: (window as any).__upAt }));
++  expect(touch.down, 'the finger came down before the half second was over').toBeLessThan(500);
++  expect(touch.up, 'and lifted after it').toBeGreaterThan(500);
++  // The card takes touches once the finger is gone.
++  await message(page).getByRole('button', { name: 'Try again' }).tap();
++  await expect(message(page)).toHaveCount(0);
++
++  dropPlanted(faults);
++  expectClean(faults);
++});
++
++/**
++ * The other end of the card's stay. It goes by itself when the 3D context is back, and the page is then busy building
++ * the scene again. The rules card is in plain sight by then, so it takes touches from that moment, not a while later.
++ */
++test('when the card goes by itself, "Let\'s go!" takes a touch at once', async ({ page, faults }) => {
++  await page.goto(`?debug&quality=low#/level/${one.id}`);
++  await waitForSession(page, one.id);
++  await expect(curtain(page)).toHaveCount(0);
++  const go = page.getByRole('button', { name: "Let's go!" });
++  // At the very moment the card leaves the page: can the rules card be touched?
++  await page.evaluate(() => {
++    let up = false;
++    new MutationObserver(() => {
++      const now = !!document.getElementById('scene-message-title');
++      if (up && !now) (window as any).__rulesDead = !!document.querySelector('[role="dialog"]')!.closest('[inert]');
++      up = now;
++    }).observe(document, { childList: true, subtree: true });
++  });
++  await loseContext(page, 5000);
++  await expect(message(page)).toBeVisible();
++  await expect(message(page)).toHaveCount(0);
++  expect(await page.evaluate(() => (window as any).__rulesDead), 'the rules card was still out of reach as the card left').toBe(false);
++  await go.tap();
++  await expect(go).toHaveCount(0);
++
++  dropPlanted(faults);
++  expectClean(faults);
++});
