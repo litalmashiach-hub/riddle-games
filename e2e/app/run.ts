@@ -25,6 +25,9 @@ import { cardPlay } from './card-play';
 import { REOPEN_LEVELS, reopenPlay } from './reopen-play';
 import { quickPlay } from './quick-play';
 import { whyNothing } from './why-nothing';
+import { cardTaps } from './card-open';
+import { manyReopens } from './many-reopens';
+import { disk, newCrashes, outside, simShot } from './outside';
 import { levelRules } from '../loss-paths';
 
 void READ_SCENE;
@@ -91,6 +94,7 @@ function memSample(): Promise<Record<string, number> | null> {
     });
   });
 }
+(globalThis as any).__mem = mem;
 function memStart() {
   mem.timer = setInterval(async () => {
     if (mem.busy) return;
@@ -149,12 +153,13 @@ interface LevelResult {
 
 const nn = (n: number) => String(n).padStart(2, '0');
 
-async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>; relaunch(): Promise<void>; launchWith?(argv: string[]): Promise<void>; end(): Promise<void>; calibration: string }> {
+async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>; relaunch(closed?: () => Promise<void>): Promise<void>; launchWith?(argv: string[]): Promise<void>; end(): Promise<void>; calibration: string }> {
   if (args.backend === 'chromium') {
     const [w, h] = (args.size ?? '852x393').split('x').map(Number);
     const srv = await serve(resolve(args.dist ?? join(import.meta.dirname, '..', '..', 'apps', 'web', 'dist-app')));
     const b = new ChromiumBackend(srv.url, { width: w, height: h });
     await b.start();
+    if (process.env.FAKE_APP) ChromiumBackend.fake(b);
     return {
       backend: b,
       reload: async () => {
@@ -188,9 +193,10 @@ async function backendFor(): Promise<{ backend: Backend; reload(): Promise<void>
       await sleep(4000);
       await b.toWebview();
     },
-    relaunch: async () => {
+    relaunch: async (closed?: () => Promise<void>) => {
       await b.terminate(bundleId).catch((e) => log(`terminate: ${e}`));
       await sleep(2000);
+      await closed?.();
       await b.activate(bundleId);
       await sleep(5000);
       await b.toWebview();
@@ -211,6 +217,7 @@ async function main() {
   const levels = LEVEL_ORDER.map((n: number) => LEVELS.find((l) => l.number === n)).filter((l): l is LevelCase => !!l);
   log(`device ${device}; levels ${args.levels ?? '1-35'} (${levels.length}); players missing: ${LEVELS.filter((l) => !PLAYERS[l.id]).map((l) => l.id).join(', ') || 'none'}; broken players: ${BROKEN_PLAYERS.length}`);
   memStart();
+  Object.assign(outside, { udid: args.udid ?? '', bundleId, out, log });
   const run = await backendFor();
   const { backend } = run;
   const page = new FakePage(backend);
@@ -250,6 +257,7 @@ async function main() {
     }
   };
   (globalThis as any).__shot = shot;
+  Object.assign(cardTaps, { out, log, shot });
 
   // Waits for the level map (after a launch or a reload).
   const waitMap = async (timeout = 120_000) => {
@@ -309,17 +317,33 @@ async function main() {
   const cards = cardPlay({ page, backend, log, look, makeTaps: (level) => new AppTaps(page, level), waitIdle, waitCameraStill });
   const FRAMES = '() => { if (!window.__fc) { window.__fc = 1; const f = () => { window.__fc++; requestAnimationFrame(f); }; requestAnimationFrame(f); } return { c: window.__fc, t: performance.now() }; }';
   for (const level of levels) {
-    if (args['relaunch-each'] && level !== levels[0]) {
+    // TEST ONLY (WE986): with "--relaunch-each 2" every second level; the others are opened by "Next level".
+    const every = Number(args['relaunch-each']) || 1;
+    if (args['relaunch-each'] && level !== levels[0] && levels.indexOf(level) % every === 0) {
       // A fresh app for each level, so one level's slowness can't carry into the next.
       try {
-        await run.relaunch();
+        // TEST ONLY (WE986): the stars really won so far, before the app is closed on the win card, on the disk while it is closed, and after.
+        const kept = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}').stars ?? null, PROGRESS_KEY) as Promise<Record<string, number> | null>;
+        const had = await kept();
+        const r0: { onDisk?: any } = {};
+        await run.relaunch(async () => { r0.onDisk = await disk(); });
         await waitMap();
+        const back = await kept();
+        const sorted = (o: any) => JSON.stringify(Object.entries(o ?? {}).sort());
+        const whole = sorted(had) === sorted(back);
+        const count = Object.values(back ?? {}).reduce((a, b) => a + b, 0);
+        log(`REAL STARS after closing on the win card of level ${lastPlayed} and opening: ${whole ? 'all kept' : `LOST OR CHANGED: ${sorted(had)} to ${sorted(back)}`} (${count} stars, ${Object.keys(back ?? {}).length} levels); on the disk while closed: copy ${sorted(r0.onDisk?.copy?.progress) === sorted(had) ? 'the same' : JSON.stringify(r0.onDisk)}, page ${sorted(r0.onDisk?.page?.progress) === sorted(had) ? 'the same' : 'differs'}`);
+        if (!whole) process.exitCode = 1;
+        await simShot(`fresh-before-L${nn(level.number)}`);
         onWinCardOf = 0;
+        // The map as the player finds it: nothing is seeded if the level before was won.
+        onMap = lastPlayed === level.number - 1 && Number(back?.[LEVELS.find((l) => l.number === lastPlayed)?.id ?? '']) > 0;
         log(`L${nn(level.number)}: fresh app`);
       } catch (e) {
         log(`fresh app failed: ${e}`);
       }
     }
+    newCrashes();
     const started = Date.now();
     mem.where = `L${nn(level.number)} opening`;
     let f0: { c: number; t: number } | null = null;
@@ -719,6 +743,10 @@ async function main() {
     await reopenPlay({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId, levels: only, rounds: rounds as ('sample' | 'random')[] });
   }
 
+  if (Number(args['many-reopens']) > 0) {
+    // TEST ONLY (task WE986): closed in the middle of a level and on the map, over and over, counted (many-reopens.ts).
+    await manyReopens({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, Number(args['many-reopens']), Number(args['reopens-from'] ?? 0), Number(args['bare-reopens'] ?? 0));
+  }
   if (args['star-look']) {
     await starLook({ page, backend, out, log, shot, waitIdle, waitCameraStill, makeTaps: (level) => new AppTaps(page, level), seedAndReload, bundleId }, () => run.relaunch(), () => waitMap());
   }
@@ -760,6 +788,10 @@ async function main() {
   await run.end();
   clearInterval(mem.timer);
   const won = results.filter((r) => r.won).length;
+  newCrashes();
+  log(`crash reports of the app or a page: ${outside.crashes.length} ${JSON.stringify(outside.crashes)}`);
+  log(cardTaps.summary());
+  if (cardTaps.all.some((t) => t.gameFault)) process.exitCode = 1;
   log(`done: ${won} of ${results.length} levels won, ${results.filter((r) => r.wonByTaps).length} by taps alone`);
   // TEST ONLY (task PbhDK): the run's exit status says whether every level asked for was won by taps alone.
   if (results.length !== levels.length || results.some((r) => !r.wonByTaps)) process.exitCode = 1;

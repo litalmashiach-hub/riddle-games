@@ -5,6 +5,8 @@
  * XCTest, as a finger's would. Locally it is Chromium, to try the runner before a Mac run.
  */
 
+import { tapCard } from './card-open';
+
 export interface Point {
   x: number;
   y: number;
@@ -104,6 +106,8 @@ export class FakeLocator {
     const { width, height } = this.page.backend.size();
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) throw new Error(`${this.describe()} is at (${Math.round(p.x)}, ${Math.round(p.y)}), outside the ${width} by ${height} screen`);
     this.page.lastTap = { what: this.describe(), at: p };
+    // TEST ONLY (8mggj): a touch on a card of the map is written down whole, and told apart if nothing opens (card-open.ts).
+    if (/^button "\^Level \d+: "$|endless-card/.test(this.describe())) return tapCard(this.page, p, f.name || this.describe());
     await this.page.backend.tap(p.x, p.y);
   }
   click(o: { timeout?: number } = {}) {

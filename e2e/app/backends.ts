@@ -7,6 +7,7 @@ import { readFileSync, existsSync, writeFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { Backend, Point } from './fake-page';
 import { sleep } from './fake-page';
+import { lookFromOutside, NoAnswer, procs, within } from './outside';
 
 const wrap = (src: string) =>
   `var __name = function (f) { return f; }; try { var v = (${src})(arguments[0]); return { ok: true, v: v === undefined ? null : v }; } catch (e) { return { ok: false, e: String(e && e.message ? e.name + ': ' + e.message + ' | ' + e.stack : e) }; }`;
@@ -27,7 +28,10 @@ export class AppiumBackend implements Backend {
     readonly log: (s: string) => void,
   ) {}
 
-  async start() {
+  /** TEST ONLY (WE986): how long one script call may go unanswered before the iPad is looked at from the Mac and a new link is made (0: the caller watches). */
+  execLimitMs = 300_000;
+
+  async start(attach = false) {
     const { remote } = await import('webdriverio');
     this.driver = await remote({
       hostname: '127.0.0.1',
@@ -36,13 +40,13 @@ export class AppiumBackend implements Backend {
       logLevel: 'warn',
       connectionRetryTimeout: 30 * 60_000,
       connectionRetryCount: 1,
-      capabilities: this.caps as any,
+      capabilities: (attach ? { ...this.caps, 'appium:forceAppLaunch': false, 'appium:shouldTerminateApp': false } : this.caps) as any,
     });
     // The game draws all the time: XCTest must not wait for the app to go idle before each touch.
     await this.driver.updateSettings({ waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 30 }).catch((e: unknown) => this.log(`settings: ${e}`));
     try {
       // The first look: on a hosted Mac under load the large iPad's page showed up a minute after 180 s had passed.
-      await this.toWebview(900_000);
+      await this.toWebview(attach ? 240_000 : 900_000);
     } catch (e) {
       const state = await this.driver.execute('mobile: queryAppState', { bundleId: (this.caps as any)['appium:bundleId'] }).catch((x: unknown) => `? ${x}`);
       this.log(`app state: ${state}`);
@@ -95,8 +99,18 @@ export class AppiumBackend implements Backend {
     const t0 = Date.now();
     let r: any;
     try {
-      r = await this.driver.execute(wrap(src), arg === undefined ? null : arg);
+      const call = this.driver.execute(wrap(src), arg === undefined ? null : arg);
+      r = await (this.execLimitMs ? within(call, this.execLimitMs, 'a script in the page') : call);
     } catch (e) {
+      if (e instanceof NoAnswer) {
+        // The test tool can stay tied to a page process that is gone (14 December): look from the Mac, then a new link, the app left as it is.
+        const before = await procs();
+        this.log(`STOPPED in play: ${e.message}`);
+        await lookFromOutside(`play-${Date.now()}`);
+        await within(this.newLink(), 12 * 60_000, 'a new link');
+        this.log(`STOPPED in play: a new link answers; processes then ${JSON.stringify(before)}, now ${JSON.stringify(await procs())}; the page shows ${JSON.stringify(await this.driver.execute(wrap("() => ({ hash: location.hash, map: !!document.querySelector('[aria-label=\"About and settings\"]'), level: !!window.__riddle, stars: localStorage.getItem('riddle-games:progress:v1') })"), null))}`);
+        throw new Error(`the tool's call was not answered in ${this.execLimitMs / 1000} s; a new link was made`);
+      }
       // A reload or a return from the background can cut the web view's link: find it again, once.
       const msg = String(e);
       if (/disconnect|No such context|context|target|page/i.test(msg)) {
@@ -303,6 +317,12 @@ export class AppiumBackend implements Backend {
     await Promise.race([old?.deleteSession().catch((e: unknown) => this.log(`deleteSession: ${String(e).slice(0, 200)}`)), sleep(60_000)]);
     await this.start();
   }
+  /** TEST ONLY (task WE986): a new test session tied to the app as it runs now: the app is neither ended nor started. */
+  async newLink() {
+    const old = this.driver;
+    await Promise.race([old?.deleteSession().catch((e: unknown) => this.log(`deleteSession: ${String(e).slice(0, 200)}`)), sleep(60_000)]);
+    await this.start(true);
+  }
   async end() {
     await this.driver?.deleteSession().catch(() => undefined);
   }
@@ -343,10 +363,36 @@ export class ChromiumBackend implements Backend {
     if (!r.ok) throw new Error(`in the page: ${r.e}`);
     return r.v as T;
   }
+  /**
+   * Local try of the close-and-reopen test (task WE986), with FAKE_APP=1: the calls that the app's backend has, played on the
+   * page. HANG_AT=n: the n-th opening leaves the tool without any answer until a new link is made; HANG_KIND=dead: also after it.
+   */
+  static fake(b: any) {
+    let opens = 0;
+    let hung = false;
+    const exec = b.exec.bind(b);
+    b.exec = (s: string, a: unknown) => (hung ? new Promise(() => {}) : exec(s, a));
+    b.driver = { execute: async () => 1, deleteSession: async () => undefined };
+    b.terminate = async () => { await b.page.goto('about:blank'); };
+    b.activate = async () => { if (++opens === Number(process.env.HANG_AT)) hung = true; await b.page.goto(b.url); };
+    b.toWebview = async () => { await b.exec('() => 1'); };
+    b.newLink = async () => { if (process.env.HANG_KIND === 'dead') throw new Error('no web view found'); hung = false; };
+    b.restartSession = async () => { hung = false; await b.page.goto(b.url); };
+    return b;
+  }
   private taps = 0;
   async tap(x: number, y: number) {
     // Local try of the run itself: DROP_TAP=n leaves out the n-th touch, as if the simulator had lost it.
     if (++this.taps === Number(process.env.DROP_TAP)) return;
+    // CANCEL_TAP=n: the n-th finger is called off by the system; DEAD_TAP=n: its click comes, and the game is kept from hearing it.
+    if (this.taps === Number(process.env.CANCEL_TAP)) {
+      const cdp = await this.page.context().newCDPSession(this.page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await sleep(180);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      return;
+    }
+    if (this.taps === Number(process.env.DEAD_TAP)) await this.page.evaluate(() => document.addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }));
     await this.page.touchscreen.tap(x, y);
   }
   async tapChain(points: Point[], gaps: number[]): Promise<string> {

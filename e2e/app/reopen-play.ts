@@ -170,12 +170,16 @@ export async function reopenPlay(c: ReopenCtx): Promise<boolean> {
         const gb = await go.boundingBox();
         if (gb) lastGo = { x: gb.x + gb.width / 2, y: gb.y + gb.height / 2 };
         for (let k = 1; k <= 3; k++) {
+          const since = await page.evaluate(() => Date.now());
           await go.tap();
           try {
             await go.waitFor({ state: 'hidden', timeout: 30_000 });
             if (k > 1) log(`REOPEN ${tag}: the rules card closed only at touch ${k}`);
             break;
           } catch (e) {
+            // TEST ONLY (8mggj): what the page got of a touch that left the card up.
+            const got = await page.evaluate((t) => ((window as any).__appEvents ?? []).filter((x: any) => x.t >= t).map((x: any) => `${x.type}@${x.t - t}:${x.on}(${x.x},${x.y})#${x.id}`).join(' '), since).catch((x: unknown) => String(x));
+            log(`REOPEN ${tag}: touch ${k} on "Let's go!" left the card up for 30 s; page events: ${got || 'none: the page never got the touch'}`);
             if (k === 3) throw e;
           }
         }

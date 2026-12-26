@@ -1,23 +1,27 @@
-"""TEST ONLY. Writes the workflow of the iOS 27 play (task MGFHu): one job after another, so it asks for one Mac at a time.
-The app is built with Xcode 26.6 on a macos-26 Mac, then played on an xcode-27 Mac, in simulators with iOS 27.
-GitHub drops a job that waits 15 minutes for a Mac, so each job has a second try, taken only if the first never got a Mac:
-six asks at the very most.
-  python3 make-workflow.py <branch> <file to write> [plays, such as large,small] [build run id, to take that run's app]"""
+"""TEST ONLY. Writes the workflow of the iPadOS 27 play (task WE986). The app is built once with Xcode 26.6 on a macos-26
+Mac, then played on xcode-27 Macs, in simulators with iPadOS 27.2. Two chains side by side, so at most two Macs are asked
+for at a time. GitHub drops a job that waits 15 minutes for a Mac, so each job has more tries, each taken only if the one
+before never got a Mac.
+  python3 make-workflow.py <branch> <file to write> [chains, such as mini+pro-low/mini-reopens+pro-high] [build run id, to take that run's app]"""
 import json, sys
 branch, target = sys.argv[1], sys.argv[2]
-want = (sys.argv[3] if len(sys.argv) > 3 else 'large,small').split(',')
+chains = [c.split('+') for c in (sys.argv[3] if len(sys.argv) > 3 else 'mini+pro-low/mini-reopens+pro-high').split('/')]
 from_run = sys.argv[4] if len(sys.argv) > 4 else ''
-TRIES = 2
-FLAGS = 'fps=6 card-play hint-look=false replays reopen-play=sample ipad-extras only-extras=ending+loss extras skip-extras=upright'
+TRIES = 4
+MINI, PRO = 'iPad mini (A17 Pro)', 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)'
+base = 'fps=6 card-play hint-look=false replays relaunch-each=2 '
 PLAYS = {
-    'large': dict(label='ios27-large-1-35', sim='iPhone 18 Pro Max|iPhone 17 Pro Max', levels='1-35', flags=FLAGS),
-    'small': dict(label='ios27-small-1-35', sim='iPhone SE (3rd generation)', levels='1-35', flags=FLAGS),
+    'mini': dict(label='ipados27-mini-1-35', sim=MINI, levels='1-35', flags=base + 'reopen-play=sample ipad-extras only-extras=ending+loss extras'),
+    'mini-reopens': dict(label='ipados27-mini-reopens', sim=MINI, levels='none', flags='fps=6 many-reopens=50 bare-reopens=40'),
+    'pro-low': dict(label='ipados27-pro-13-1-17', sim=PRO, levels='1-17', flags=base + 'reopen-play=sample'),
+    'pro-high': dict(label='ipados27-pro-13-18-35', sim=PRO, levels='18-35', flags=base + 'ipad-extras only-extras=ending+loss extras'),
+    'pro-reopens': dict(label='ipados27-pro-13-reopens', sim=PRO, levels='none', flags='fps=6 many-reopens=25 reopens-from=17 bare-reopens=20'),
 }
-out = f"""name: QA iOS 27 app play (test only, MGFHu)
+out = f"""name: QA iPadOS 27 app play (test only, WE986)
 
 # TEST ONLY, never for merging. The launch version 3df35a8 with the iPhone tools of #206 and test tools on top, built
-# unsigned with Xcode 26.6 for the simulator, then played by real touches on simulated iPhones with iOS 27, one job
-# after another (one Mac at a time). Results go to the branch <this branch>-out. No secrets, no signing.
+# unsigned with Xcode 26.6 for the simulator, then played by real touches on simulated iPads with iPadOS 27, and closed
+# and opened again many times. At most two Macs at a time. Results go to the branch <this branch>-out. No secrets, no signing.
 
 on:
   push:
@@ -66,7 +70,7 @@ for i, b in enumerate(builds):
     steps:
 """ + SETUP + """      - name: The commits, the Mac and Xcode 26.6
         run: |
-          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; xcodebuild -version; } | tee build-info.txt
+          { git log -5 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; xcodebuild -version; } | tee build-info.txt
           grep -qx "Xcode 26.6" build-info.txt
       - name: App content with the read-only test hooks, synced into the iOS project
         run: |
@@ -97,21 +101,23 @@ built = '(' + ' || '.join(f"needs.{b}.result == 'success'" for b in builds) + ')
 source = f"""
           run-id: {from_run}
           github-token: ${{{{ github.token }}}}""" if from_run else ''
-prev = None
-for short in want:
-    p = PLAYS[short]
-    label = p['label']
-    plan = json.dumps({**p, 'orient': '-'})
-    for i in range(1, TRIES + 1):
-        name = f'{short}-{i}'
-        cond = retry(prev) if i > 1 else (f'always() && {built}' if builds else ('always()' if prev else ''))
-        out += head(name, builds + ([f'{q}-{k}' for q in want[:want.index(short)] for k in range(1, TRIES + 1)] if i == 1 else [prev]), cond, 'xcode-27', 355)
-        out += f"""    env:
+for chain in chains:
+    before = []
+    for short in chain:
+        p = PLAYS[short]
+        label = p['label']
+        plan = json.dumps({**p, 'orient': 'LANDSCAPE'})
+        tries = [f'{short}-{i}' for i in range(1, TRIES + 1)]
+        for i, name in enumerate(tries):
+            needs = builds + (before if i == 0 else [tries[i - 1]])
+            cond = retry(tries[i - 1]) if i else (f'always() && {built}' if builds else ('always()' if before else ''))
+            out += head(name, needs, cond, 'xcode-27', 355)
+            out += f"""    env:
       CHECKPOINT_URL: https://x-access-token:${{{{ github.token }}}}@github.com/${{{{ github.repository }}}}.git
       XCODE_VERSION: "27.2"
       PLAN: '{plan}'
     steps:
-{SETUP}      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
+{SETUP}      - name: Xcode 27 for the test tool, and the newest iPadOS 27 that it can run
         run: |
           export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
           e2e/app/xcode27-pick.sh
@@ -136,5 +142,5 @@ for short in want:
           cp xcode.txt build-info.txt out/{label}/ || true
           e2e/app/ipad-job.sh publish
 """
-        prev = name
+        before = tries
 open(target, 'w').write(out)
