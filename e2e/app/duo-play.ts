@@ -35,6 +35,9 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
   const mac = typeof app.terminate === 'function' && process.platform === 'darwin';
   const all: any[] = [];
   let pose: Pose = 'closed';
+  /** Set by "look": does the hinge really turn? If not, levels are played on the screen the phone has, without folds. */
+  let folds = true;
+  let firstTaps = 0, missed = 0;
   const keep = () => writeFileSync(join(c.out, 'duo-play.json'), JSON.stringify(all, null, 1));
   const read = () =>
     page.evaluate(() => {
@@ -100,7 +103,16 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
   const start = async () => {
     const go = page.getByRole('button', { name: "Let's go!" });
     await go.tap();
-    await go.waitFor({ state: 'hidden', timeout: 30_000 });
+    firstTaps++;
+    const shut = await go.waitFor({ state: 'hidden', timeout: 8_000 }).then(() => true, () => false);
+    if (!shut) {
+      missed++;
+      await c.shot(`lets-go-missed-${missed}`);
+      process.exitCode = 1;
+      await go.tap();
+      await go.waitFor({ state: 'hidden', timeout: 30_000 });
+    }
+    log(`DUO "Let's go!" closed at touch ${shut ? 1 : 2} (${pose}); first touches missed so far: ${missed} of ${firstTaps}`);
     await c.waitCameraStill(page);
     await c.waitIdle(page);
   };
@@ -117,6 +129,7 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
     const mark = `${spec}-${Date.now()}`;
     /** One fold with its checks: the page not loaded anew, the run as it was, the scene drawn at the new size. */
     const fold = async (p: Pose, when: string, before: any) => {
+      if (!folds) return;
       await watch();
       const t = Date.now();
       await hinge(ANGLE[p]);
@@ -174,6 +187,10 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
           }
         }
         pose = 'closed';
+        const seen = res.folds.map((f: any) => `${f.view.win} ${f.view.screen}`);
+        const turned = Number(res.folds.find((f: any) => f.name === 'open')?.angle?.angle ?? res.folds.find((f: any) => f.name === 'open')?.angle);
+        folds = !mac || turned > 150 || new Set(seen).size > 1;
+        log(`DUO the hinge ${folds ? 'works' : 'does NOT work: levels are played without folds'} (angle read when open: ${turned})`);
         await settle('look, at the end');
         check('same page through every fold', (await page.evaluate(() => (window as any).__samePage ?? null)) === mark);
       } else if (spec === 'cards') {
@@ -229,6 +246,7 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
         const player = PLAYERS[level.id];
         const N = level.moves.length;
         const one = Math.max(1, Math.floor(N / 3)), two = Math.max(one + 1, Math.floor((2 * N) / 3));
+        if (!folds && (first === 'open' || reopen)) throw new Error('left out: the hinge does not work here');
         if (pose !== first) await to(first, `${spec} made ready`);
         await openLevel(level);
         await setMark();
@@ -277,15 +295,17 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
           }
           if (i + 1 === N && !reopen) {
             res.movingAtFold3 = after.busy;
-            await hinge(ANGLE[other(first)]);
-            pose = other(first);
+            if (folds) {
+              await hinge(ANGLE[other(first)]);
+              pose = other(first);
+            }
           } else if (i + 1 < N) await c.waitIdle(page);
         }
         await page.getByRole('heading', { name: 'Solved!' }).waitFor({ state: 'visible', timeout: 120_000 });
         await settle(`${spec} on the win card`);
         const end = await read();
         const stars = await page.evaluate((x) => JSON.parse(localStorage.getItem('riddle-games:progress:v1') ?? '{}').stars?.[x] ?? null, level.id);
-        check(`won by touches on both screens, ${end.moves.length} moves, stars ${stars}`, end.status === 'won' && end.moves.length === N && Number(stars) === 3, { status: end.status, stars });
+        check(`won by touches ${folds ? 'on both screens' : 'with no fold'}, ${end.moves.length} moves, stars ${stars}`, end.status === 'won' && end.moves.length === N && Number(stars) === 3, { status: end.status, stars });
         await c.shot(`${spec.replace(':', '-')}-won`);
         res.touches = taps.log.length;
       }
@@ -294,6 +314,7 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
       res.state = res.checks.every((x: any) => x.ok) ? 'passed' : 'FAILED';
     } catch (e) {
       res.state = `STOPPED: ${String(e instanceof Error ? e.message : e).slice(0, 700)}`;
+      if (spec === 'look' && /hinge/i.test(res.state)) { folds = false; log('DUO the hinge does NOT work: levels are played without folds'); }
       process.exitCode = 1;
       await c.shot(`${spec.replace(':', '-')}-stopped`);
       await displays(`${spec.replace(':', '-')}-stopped`).catch(() => undefined);

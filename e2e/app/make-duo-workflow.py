@@ -1,12 +1,12 @@
 """TEST ONLY (task GJWSB). Writes the workflow of the iPhone Duo play: one Mac at a time, with up to three asks for it.
-The app is the one that run <from_run> built from 3df35a8 with Xcode 26.6; it is played on an xcode-27 Mac.
-  python3 make-duo-workflow.py <branch> <run whose app is taken> <label> <rounds, joined by +> <file to write>"""
+The app is the one that run <from_run> built from <commit> with Xcode 26.6; it is played on an xcode-27 Mac.
+  python3 make-duo-workflow.py <commit> <branch> <run whose app is taken> <label> <rounds, joined by +> <file to write>"""
 import json, sys
-branch, from_run, label, rounds, target = sys.argv[1:6]
+commit, branch, from_run, label, rounds, target = sys.argv[1:7]
 plan = json.dumps(dict(label=label, sim='iPhone Duo', levels='none', orient='-', flags=f'fps=6 duo-play={rounds}'))
 out = f"""name: QA iPhone Duo play (test only, GJWSB)
 
-# TEST ONLY, never for merging. The launch version 3df35a8, built unsigned with Xcode 26.6 for the simulator by run {from_run},
+# TEST ONLY, never for merging. The launch version {commit}, built unsigned with Xcode 26.6 for the simulator by run {from_run},
 # played by real touches on a simulated iPhone Duo that is folded and opened during play. One Mac at a time.
 # Results go to the branch <this branch>-out. No secrets, no signing.
 

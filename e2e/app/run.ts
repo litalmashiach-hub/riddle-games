@@ -232,7 +232,15 @@ async function main() {
     // TEST ONLY: at most N frames a second (see page-hooks.ts), so the simulator's drawing process on a Mac with no graphics chip can keep up.
     await backend.exec(`(n) => { localStorage.setItem('app-test:fps', String(n)); return true; }`, Number(args.fps));
     await run.reload();
-    log(`frames capped at ${args.fps} a second by the test (page says ${await backend.exec('() => window.__appFpsCap || 0')})`);
+    // SkQME: once, on a busy Mac, the page wasn't loaded again, the limit was never on and the Mac ran out of memory. So start the app anew until the page says the limit.
+    const cap = () => backend.exec<number>('() => window.__appFpsCap || 0');
+    for (let k = 1; k <= 3 && (await cap()) !== Number(args.fps); k++) {
+      log(`the frame limit isn't on yet (page says ${await cap()}): starting the app again, ${k} of 3`);
+      await run.relaunch();
+      await page.waitForFunction(() => !!document.querySelector('[aria-label="About and settings"]'), undefined, { timeout: 120_000 });
+    }
+    log(`frames capped at ${args.fps} a second by the test (page says ${await cap()})`);
+    if ((await cap()) !== Number(args.fps)) throw new Error('the frame limit of the test could not be set');
   }
   const size = backend.size();
   const results: LevelResult[] = [];
