@@ -1,6 +1,7 @@
-import { Component, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { hasTestFlag } from '../appShell';
 import { returnFocus } from '../focusReturn';
+import { shownFor } from '../shownFor';
 import { Button } from './Button';
 import { HomeIcon, RestartIcon } from './Icons';
 import { watchContextLoss, waitOutLoss } from './contextLoss';
@@ -17,6 +18,14 @@ export { CONTEXT_LOST_GRACE_MS } from './contextLoss';
  */
 export const SCENE_WAIT_MS = 30000;
 export const sceneWaitMs = (): number => (hasTestFlag('debug') && (window as any).__sceneWaitMs) || SCENE_WAIT_MS;
+
+/**
+ * How long the card must have been on the screen before it takes a touch. It can come up under a finger that was on
+ * its way to something else, "Let's go!" say, or while the page stood still and a touch waited. Then that touch was
+ * the card's: "Let's go!" did nothing, and on a phone held sideways, where "All levels" lies over a part of it, the
+ * level was left and its moves were gone. Until then a touch goes to what lies under the card, as the player meant it.
+ */
+export const CARD_SETTLES_MS = 500;
 
 interface Props {
   children: ReactNode;
@@ -121,26 +130,41 @@ class SceneBoundary extends Component<{ children: ReactNode; onError(error: unkn
  * the focus, and what lies beside it in the page is made inert. Otherwise the focus stays in the covered rules
  * card, which says of itself that it is the only thing on the screen, and VoiceOver never gets to "Try again".
  * When the card goes, the focus goes back to where it was, or to the rules card or a button of the play screen.
+ * All of that begins once the card has been seen for a moment (CARD_SETTLES_MS).
  */
 function SceneMessage({ onRetry, onExit }: { onRetry(): void; onExit(): void }) {
   const card = useRef<HTMLDivElement>(null);
+  const opener = useRef<Element | null>(null);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => shownFor(CARD_SETTLES_MS, () => setSettled(true)), []);
+  // A layout effect, so that what lies under the card takes touches again in the same step that takes the card away.
+  // An ordinary effect is cleared up later, once the page has a free moment, and it has none while the scene is built
+  // again in a context just handed back. Till then "Let's go!" was in plain sight, and a touch on it did nothing.
+  useLayoutEffect(() => {
+    if (!settled) return;
+    const el = card.current;
+    // The loading sign and the hint's line are words alone, with nothing to press: they stay as they are.
+    const under = [...(el?.parentElement?.children ?? [])].filter((c) => c !== el && !c.hasAttribute('inert') && c.getAttribute('role') !== 'status');
+    opener.current = document.activeElement;
+    for (const c of under) c.setAttribute('inert', '');
+    return () => {
+      for (const c of under) c.removeAttribute('inert');
+    };
+  }, [settled]);
   useEffect(() => {
+    if (!settled) return;
     const el = card.current;
     const root = el?.parentElement;
     if (!el || !root) return;
-    const opener = document.activeElement;
-    // The loading sign and the hint's line are words alone, with nothing to press: they stay as they are.
-    const under = [...root.children].filter((c) => c !== el && !c.hasAttribute('inert') && c.getAttribute('role') !== 'status');
-    for (const c of under) c.setAttribute('inert', '');
     el.focus({ preventScroll: true });
     return () => {
-      for (const c of under) c.removeAttribute('inert');
-      returnFocus({ from: null, opener, root, fallbacks: ['[role="dialog"]', 'button[aria-label="Rules"]', 'button[aria-label="Back to levels"]'] });
+      returnFocus({ from: null, opener: opener.current, root, fallbacks: ['[role="dialog"]', 'button[aria-label="Rules"]', 'button[aria-label="Back to levels"]'] });
     };
-  }, []);
+  }, [settled]);
   return (
     <div
       ref={card}
+      style={{ pointerEvents: settled ? undefined : 'none' }}
       role="alertdialog"
       aria-modal="true"
       tabIndex={-1}

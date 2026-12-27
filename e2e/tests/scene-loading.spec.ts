@@ -338,3 +338,123 @@ test('a 3D context that is lost for a moment and comes back shows no card', asyn
   dropPlanted(faults);
   expectClean(faults);
 });
+
+/**
+ * The card comes up over the rules card too. A touch made before it was seen is not the card's: it does what the
+ * player meant. Here the 3D context is lost and the page then stands still for longer than the game's patience, as
+ * when an app comes back, so that the card is there by the time the page gets the touch.
+ */
+for (const spot of ['the left end', 'the middle', 'the right end'] as const) {
+  test(`a touch on ${spot} of "Let's go!", made just before the card comes up over it, starts the level`, async ({ page, faults }) => {
+    await page.goto(`?debug&quality=low#/level/${one.id}`);
+    await waitForSession(page, one.id);
+    await expect(curtain(page)).toHaveCount(0);
+    const go = page.getByRole('button', { name: "Let's go!" });
+    await go.click({ trial: true });
+    const box = (await go.boundingBox())!;
+    const at = { x: box.x + { 'the left end': 12, 'the middle': box.width / 2, 'the right end': box.width - 12 }[spot], y: box.y + box.height / 3 };
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__cardCame = false;
+      new MutationObserver(() => (w.__cardCame ||= !!document.getElementById('scene-message-title'))).observe(document, { childList: true, subtree: true });
+    });
+    const cdp = await page.context().newCDPSession(page);
+
+    await loseContext(page);
+    await page.evaluate(() => void setTimeout(() => { for (const end = performance.now() + 4000; performance.now() < end; ); }, 50));
+    await new Promise((r) => setTimeout(r, 1000));
+    const down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    await new Promise((r) => setTimeout(r, 60));
+    await Promise.all([down, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+
+    await expect(go, "the touch on \"Let's go!\" closed the rules card").toHaveCount(0);
+    expect(new URL(page.url()).hash, 'still in the level').toBe(`#/level/${one.id}`);
+    // The picture stays away, so the card is there now, and its own buttons work.
+    await expect(message(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__cardCame)).toBe(true);
+    await message(page).getByRole('button', { name: 'Try again' }).tap();
+    await expect(message(page)).toHaveCount(0);
+
+    dropPlanted(faults);
+    expectClean(faults);
+  });
+}
+
+/**
+ * The same for a finger that comes down in the card's first half second and lifts after it: the card does not begin to
+ * take touches in the middle of one. On a phone held sideways "All levels" lies over the right end of "Let's go!".
+ */
+test('a touch on "Let\'s go!" that is under way when the card would begin to take touches still starts the level', async ({ page, faults }) => {
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await expect(curtain(page)).toHaveCount(0);
+  const go = page.getByRole('button', { name: "Let's go!" });
+  await go.click({ trial: true });
+  const box = (await go.boundingBox())!;
+  const at = { x: box.x + box.width - 12, y: box.y + box.height / 3 };
+  // How long the page has drawn with the card up, counted as the game counts it (shownFor.ts).
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__cardShown = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      if (document.getElementById('scene-message-title')) {
+        if (last) w.__cardShown += Math.min(now - last, 100);
+        last = now;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    window.addEventListener('pointerdown', () => (w.__downAt = w.__cardShown), true);
+    window.addEventListener('pointerup', () => (w.__upAt = w.__cardShown), true);
+  });
+  const shownFor = (ms: number) => page.waitForFunction((until) => (window as any).__cardShown >= until, ms, { polling: 'raf' });
+  const cdp = await page.context().newCDPSession(page);
+
+  await loseContext(page);
+  await shownFor(300);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  await shownFor(600);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+  await expect(go, "the touch on \"Let's go!\" closed the rules card").toHaveCount(0);
+  expect(new URL(page.url()).hash, 'still in the level').toBe(`#/level/${one.id}`);
+  const touch = await page.evaluate(() => ({ down: (window as any).__downAt, up: (window as any).__upAt }));
+  expect(touch.down, 'the finger came down before the half second was over').toBeLessThan(500);
+  expect(touch.up, 'and lifted after it').toBeGreaterThan(500);
+  // The card takes touches once the finger is gone.
+  await message(page).getByRole('button', { name: 'Try again' }).tap();
+  await expect(message(page)).toHaveCount(0);
+
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+/**
+ * The other end of the card's stay. It goes by itself when the 3D context is back, and the page is then busy building
+ * the scene again. The rules card is in plain sight by then, so it takes touches from that moment, not a while later.
+ */
+test('when the card goes by itself, "Let\'s go!" takes a touch at once', async ({ page, faults }) => {
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await expect(curtain(page)).toHaveCount(0);
+  const go = page.getByRole('button', { name: "Let's go!" });
+  // At the very moment the card leaves the page: can the rules card be touched?
+  await page.evaluate(() => {
+    let up = false;
+    new MutationObserver(() => {
+      const now = !!document.getElementById('scene-message-title');
+      if (up && !now) (window as any).__rulesDead = !!document.querySelector('[role="dialog"]')!.closest('[inert]');
+      up = now;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await loseContext(page, 5000);
+  await expect(message(page)).toBeVisible();
+  await expect(message(page)).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__rulesDead), 'the rules card was still out of reach as the card left').toBe(false);
+  await go.tap();
+  await expect(go).toHaveCount(0);
+
+  dropPlanted(faults);
+  expectClean(faults);
+});
