@@ -8,6 +8,8 @@
  *   "<n>:open"    the same the other way round
  *   "cards"       level 1: the phone folded and opened on the map, the rules card, a hint and the loss card
  *   "reopen:<n>"  level n: folded in the middle, the app ended and opened again on the other screen, the moves back, then won
+ *   "quick:<n>"   level n's rules card: the phone opened or folded, and "Let's go!" touched at once or 1 s later, four times.
+ *                 A first touch that does nothing is told, not failed: it can fall into the phone's own animation.
  * A failed check sets the exit status to 1.
  */
 import { execFile } from 'node:child_process';
@@ -200,6 +202,36 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
         }
         await settle(`${spec}, at the end`);
         check('same page through every fold', (await page.evaluate(() => (window as any).__samePage ?? null)) === mark);
+      } else if (spec.startsWith('quick:')) {
+        const level = LEVELS.find((l) => l.number === Number(spec.split(':')[1]))!;
+        const maps: Partial<Record<Pose, unknown>> = {};
+        for (const p of ['open', 'closed'] as const) { await to(p, `quick, ${p}`); maps[p] = app.transform; }
+        for (const [k, wait] of [0, 0, 1000, 1000].entries()) {
+          await openLevel(level, false);
+          await setMark();
+          const go = page.getByRole('button', { name: "Let's go!" });
+          const b = (await go.boundingBox())!;
+          const p = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+          await page.evaluate(() => { (window as any).__appTouches.length = 0; return true; });
+          const from = pose, t0 = Date.now();
+          await hinge(ANGLE[other(pose)]);
+          pose = other(pose);
+          if (mac) app.transform = maps[pose];
+          const t1 = Date.now();
+          await sleep(wait);
+          await app.tap(p.x, p.y);
+          const t2 = Date.now();
+          const shut = await go.waitFor({ state: 'hidden', timeout: 6_000 }).then(() => true, () => false);
+          const seen = await page.evaluate(() => (window as any).__appTouches.slice());
+          const r = { trial: k + 1, from, to: pose, hingeMs: t1 - t0, waitMs: wait, touchCallMs: t2 - t1 - wait, closedAtTouch1: shut, sent: p, seen };
+          res.folds.push(r);
+          log(`DUO ${spec} trial ${k + 1}: ${JSON.stringify(r)}`);
+          if (!shut) { await go.tap(); check(`trial ${k + 1}: a second touch on "Let's go!" works`, await go.waitFor({ state: 'hidden', timeout: 20_000 }).then(() => true, () => false)); }
+          await c.waitCameraStill(page);
+          check(`trial ${k + 1}: still in the level, same page`, (await read())?.level === level.id && (await page.evaluate(() => (window as any).__samePage ?? null)) === mark);
+          await settle(`${spec}, after trial ${k + 1}`);
+          keep();
+        }
       } else if (spec === 'cards') {
         const level = LEVELS.find((l) => l.number === 1)!;
         const rules = (await levelRules(level.dir)) as any;

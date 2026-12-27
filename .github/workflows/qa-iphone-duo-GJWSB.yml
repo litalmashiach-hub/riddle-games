@@ -24,7 +24,7 @@ jobs:
     env:
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       XCODE_VERSION: "27.2"
-      PLAN: '{"label": "duo-b", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:open+9:closed+11:open+6:closed+7:open+reopen:16+5:open+12:closed+9:open+11:closed+6:open+7:closed+turn"}'
+      PLAN: '{"label": "duo-c", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+1:closed+2:open+3:closed+4:open+8:closed+10:open+13:closed+14:open+15:closed+17:open+18:closed+19:open+20:closed+quick:3+reopen:11+21:open+22:closed+23:open+24:closed+25:open+26:closed+27:open+28:closed+29:open+30:closed+31:open+32:closed+33:open+34:closed+35:open+16:closed"}'
     steps:
       - id: mac
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -58,12 +58,12 @@ jobs:
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-b/run-log.txt" | cut -c1-700 || true
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-c/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: |
-          mkdir -p out/duo-b
-          cp xcode.txt build-info.txt out/duo-b/ || true
+          mkdir -p out/duo-c
+          cp xcode.txt build-info.txt out/duo-c/ || true
           e2e/app/ipad-job.sh publish
   duo-2:
     needs: [duo-1]
@@ -75,7 +75,7 @@ jobs:
     env:
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       XCODE_VERSION: "27.2"
-      PLAN: '{"label": "duo-b", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:open+9:closed+11:open+6:closed+7:open+reopen:16+5:open+12:closed+9:open+11:closed+6:open+7:closed+turn"}'
+      PLAN: '{"label": "duo-c", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+1:closed+2:open+3:closed+4:open+8:closed+10:open+13:closed+14:open+15:closed+17:open+18:closed+19:open+20:closed+quick:3+reopen:11+21:open+22:closed+23:open+24:closed+25:open+26:closed+27:open+28:closed+29:open+30:closed+31:open+32:closed+33:open+34:closed+35:open+16:closed"}'
     steps:
       - id: mac
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -109,12 +109,12 @@ jobs:
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-b/run-log.txt" | cut -c1-700 || true
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-c/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: |
-          mkdir -p out/duo-b
-          cp xcode.txt build-info.txt out/duo-b/ || true
+          mkdir -p out/duo-c
+          cp xcode.txt build-info.txt out/duo-c/ || true
           e2e/app/ipad-job.sh publish
   duo-3:
     needs: [duo-2]
@@ -126,7 +126,7 @@ jobs:
     env:
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       XCODE_VERSION: "27.2"
-      PLAN: '{"label": "duo-b", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:open+9:closed+11:open+6:closed+7:open+reopen:16+5:open+12:closed+9:open+11:closed+6:open+7:closed+turn"}'
+      PLAN: '{"label": "duo-c", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+1:closed+2:open+3:closed+4:open+8:closed+10:open+13:closed+14:open+15:closed+17:open+18:closed+19:open+20:closed+quick:3+reopen:11+21:open+22:closed+23:open+24:closed+25:open+26:closed+27:open+28:closed+29:open+30:closed+31:open+32:closed+33:open+34:closed+35:open+16:closed"}'
     steps:
       - id: mac
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -160,10 +160,10 @@ jobs:
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-b/run-log.txt" | cut -c1-700 || true
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-c/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: |
-          mkdir -p out/duo-b
-          cp xcode.txt build-info.txt out/duo-b/ || true
+          mkdir -p out/duo-c
+          cp xcode.txt build-info.txt out/duo-c/ || true
           e2e/app/ipad-job.sh publish
