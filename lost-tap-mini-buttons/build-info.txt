@@ -1,0 +1,60 @@
+04c37ddc939eaf082719439a8a0d4cdcf02d7b23 tree 42785d2d4cfc2081a07d75d454ca8ce193c53cde TEST ONLY: a finger on the message's own buttons, and touches in mid-level, on both builds
+2fd8ce37c429e39d066710714f0f5a72764ffad8 tree 199378e4cd311980150f8c787b4e04f2985f337c TEST ONLY: a control on the level map for touches that come while iOS still slides the app in
+8635a161d5ff6ea9edcdaaf0ab96d1905196a05c tree ded7afa410750f8a67b7cce5b43d7b4f36ba3ad1 TEST ONLY: the iPhone SE alone, on an iOS 27 that takes it
+b4b96a13da857783b2a70521da444d50ffaea538 tree 35f6d1d289fe04b2c4e12b87727726bed6ef2129 TEST ONLY: is the first touch on "Let's go!" lost in Apple's simulators, with and without the mend
+e45919714512a83816774b4203feca206c5ac516 tree 9bf4160116d97ef138bf077cecd707cf059662c0 TEST ONLY: play 3df35a8 as the iPad app on iPadOS 27, with counted closes and reopens
+ImageOS=macos26 ImageVersion=20261215.0569.1
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+Xcode 26.6
+Build version 17F113
+the as-it-is build: its message takes touches at once; the log is in /Users/runner/work/riddle-games/riddle-games/apps/web/dist-app/index.html
+the as-it-is build: its message takes touches at once; the log is in build/ios/Build/Products/Release-iphonesimulator/App.app/public/index.html
+{
+ "fixBeforeReact": true,
+ "entry": [
+  "assets/index-BE1QFSGK.js"
+ ],
+ "named": [
+  "assets/index-BE1QFSGK.js"
+ ],
+ "setsAt": [
+  3516
+ ],
+ "reactLooksAt": [
+  26668
+ ],
+ "staticImports": 0,
+ "entrySha": "8b748fd65fcad578c4156889300289c7f46cbb9499f9db28148128908e2b4057",
+ "files": 67,
+ "allSha": "438553dde8d163431fae5768afef7567e9b951a2e2e51a000f9963896ee9ef36"
+}
+the fix:  (m)===1&&f()}}const j0=globalThis;typeof MessageChannel=="function"&&!j0.setImmediate&&(j0.setImmediate=D2());if(typeof Animation=
+React:    :null,q=typeof clearTimeout=="function"?clearTimeout:null,P=typeof setImmediate<"u"?setImmediate:null;fun
+ apps/web/src/components/SceneGuard.tsx |  40 ++++++++---
+ e2e/tests/scene-loading.spec.ts        | 120 +++++++++++++++++++++++++++++++++
+ 2 files changed, 152 insertions(+), 8 deletions(-)
+the mended build: its message lets touches through at first; the log is in /Users/runner/work/riddle-games/riddle-games/apps/web/dist-app/index.html
+the mended build: its message lets touches through at first; the log is in build/ios/Build/Products/Release-iphonesimulator/App.app/public/index.html
+{
+ "fixBeforeReact": true,
+ "entry": [
+  "assets/index-C6dwE5A5.js"
+ ],
+ "named": [
+  "assets/index-C6dwE5A5.js"
+ ],
+ "setsAt": [
+  3516
+ ],
+ "reactLooksAt": [
+  26668
+ ],
+ "staticImports": 0,
+ "entrySha": "b75afca92297a43895f1fed688290401e86cfcded04dd069153433c11537fc77",
+ "files": 67,
+ "allSha": "8609c59c5fc037e4ae5b2bf5479a38dd7b0095be281c89b11cfb980c610fb22b"
+}
+the fix:  (m)===1&&f()}}const j0=globalThis;typeof MessageChannel=="function"&&!j0.setImmediate&&(j0.setImmediate=D2());if(typeof Animation=
+React:    :null,q=typeof clearTimeout=="function"?clearTimeout:null,P=typeof setImmediate<"u"?setImmediate:null;fun
