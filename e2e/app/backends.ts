@@ -133,7 +133,7 @@ export class AppiumBackend implements Backend {
 
   async tap(x: number, y: number) {
     const d = this.device({ x, y });
-    await this.driver.execute('mobile: tap', { x: Math.round(d.x), y: Math.round(d.y) });
+    await this.touchAt({ x: Math.round(d.x), y: Math.round(d.y) });
   }
 
   /**
@@ -238,6 +238,29 @@ export class AppiumBackend implements Backend {
    * worked out from three and tried on the fourth.
    */
   async calibrate(): Promise<string> {
+    let r = await this.calibrateOnce();
+    if (!/FAILED/.test(r)) return r;
+    // Opened, the iPhone Duo shows the game on its second display: some of the tool's ways to touch may not reach it there.
+    const way = this.touchBy;
+    this.touchBy = way === 'tap' ? 'actions' : 'tap';
+    this.log(`calibration by "${way}": ${r}; now by "${this.touchBy}"`);
+    r = await this.calibrateOnce();
+    if (/FAILED/.test(r)) {
+      this.touchBy = way;
+      const src = await this.driver.execute('mobile: source', { format: 'description' }).catch((e: unknown) => String(e));
+      this.log(`calibration failed both ways; what the tool sees: ${String(src).slice(0, 1800)}`);
+    }
+    return `(by ${this.touchBy}) ${r}`;
+  }
+  /** TEST ONLY (GJWSB): how a touch is sent, XCTest's tap or W3C actions. */
+  touchBy: 'tap' | 'actions' = 'tap';
+  private async touchAt(d: Point) {
+    if (this.touchBy === 'tap') return this.driver.execute('mobile: tap', { x: d.x, y: d.y });
+    await this.driver.performActions([{ type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' }, actions: [
+      { type: 'pointerMove', duration: 0, x: Math.round(d.x), y: Math.round(d.y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }]);
+    await this.driver.releaseActions().catch(() => undefined);
+  }
+  private async calibrateOnce(): Promise<string> {
     await this.measure();
     const info = await this.driver.execute('mobile: deviceScreenInfo').catch((e: unknown) => ({ error: String(e).slice(0, 200) }));
     const rect = info?.screenSize ?? { width: this.w, height: this.h, info };
@@ -251,7 +274,7 @@ export class AppiumBackend implements Backend {
     for (const d of cands) {
       if (seen.length >= 4) break;
       await this.exec('() => { window.__appTouches.length = 0; return true; }');
-      await this.driver.execute('mobile: tap', { x: d.x, y: d.y }).catch((e: unknown) => this.log(`calibration touch at ${JSON.stringify(d)}: ${String(e).slice(0, 200)}`));
+      await this.touchAt(d).catch((e: unknown) => this.log(`calibration touch at ${JSON.stringify(d)}: ${String(e).slice(0, 200)}`));
       await sleep(900);
       const t = await this.exec<Point[]>('() => window.__appTouches.map((t) => ({ x: t.x, y: t.y }))');
       if (!t.length) missed.push(d);

@@ -24,7 +24,7 @@ jobs:
     env:
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       XCODE_VERSION: "27.2"
-      PLAN: '{"label": "duo-a", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:closed+9:open+11:closed+6:open+7:closed+reopen:16+12:open+5:open+9:closed+11:open+6:closed+7:open"}'
+      PLAN: '{"label": "duo-b", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:open+9:closed+11:open+6:closed+7:open+reopen:16+5:open+12:closed+9:open+11:closed+6:open+7:closed+turn"}'
     steps:
       - id: mac
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -58,12 +58,12 @@ jobs:
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-a/run-log.txt" | cut -c1-700 || true
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-b/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: |
-          mkdir -p out/duo-a
-          cp xcode.txt build-info.txt out/duo-a/ || true
+          mkdir -p out/duo-b
+          cp xcode.txt build-info.txt out/duo-b/ || true
           e2e/app/ipad-job.sh publish
   duo-2:
     needs: [duo-1]
@@ -75,7 +75,7 @@ jobs:
     env:
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       XCODE_VERSION: "27.2"
-      PLAN: '{"label": "duo-a", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:closed+9:open+11:closed+6:open+7:closed+reopen:16+12:open+5:open+9:closed+11:open+6:closed+7:open"}'
+      PLAN: '{"label": "duo-b", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:open+9:closed+11:open+6:closed+7:open+reopen:16+5:open+12:closed+9:open+11:closed+6:open+7:closed+turn"}'
     steps:
       - id: mac
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -109,12 +109,12 @@ jobs:
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-a/run-log.txt" | cut -c1-700 || true
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-b/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: |
-          mkdir -p out/duo-a
-          cp xcode.txt build-info.txt out/duo-a/ || true
+          mkdir -p out/duo-b
+          cp xcode.txt build-info.txt out/duo-b/ || true
           e2e/app/ipad-job.sh publish
   duo-3:
     needs: [duo-2]
@@ -126,7 +126,7 @@ jobs:
     env:
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       XCODE_VERSION: "27.2"
-      PLAN: '{"label": "duo-a", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:closed+9:open+11:closed+6:open+7:closed+reopen:16+12:open+5:open+9:closed+11:open+6:closed+7:open"}'
+      PLAN: '{"label": "duo-b", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+cards+5:closed+12:open+9:closed+11:open+6:closed+7:open+reopen:16+5:open+12:closed+9:open+11:closed+6:open+7:closed+turn"}'
     steps:
       - id: mac
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -160,10 +160,10 @@ jobs:
         run: e2e/app/ipad-job.sh
       - name: What happened
         if: always()
-        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-a/run-log.txt" | cut -c1-700 || true
+        run: grep -E "DUO|calibration|ERROR|stopped|done:" "out/duo-b/run-log.txt" | cut -c1-700 || true
       - name: Keep the results on the results branch
         if: always()
         run: |
-          mkdir -p out/duo-a
-          cp xcode.txt build-info.txt out/duo-a/ || true
+          mkdir -p out/duo-b
+          cp xcode.txt build-info.txt out/duo-b/ || true
           e2e/app/ipad-job.sh publish

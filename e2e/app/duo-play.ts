@@ -1,7 +1,8 @@
 /**
  * TEST ONLY (task GJWSB). The app on a simulated iPhone Duo, folded and opened while a level is played. The fold is Appium's
  * `mobile: setSimulatedHingeAngle` (0 closed, 180 open), the event that Device Hub's own slider sends. Every move is a real touch.
- *   "look"        both screens, half folded and turned: the size the page gets, its safe borders, pictures of both displays
+ *   "look"        both screens and half folded: the size the page gets, its safe borders, pictures of both displays, a touch on each
+ *   "turn"        both screens, the phone turned upright and back
  *   "<n>:closed"  level n, begun folded: opened at rest after a third of the moves, folded while a later move still plays,
  *                 opened again while the winning move plays. The run must be whole after each, then the level is won.
  *   "<n>:open"    the same the other way round
@@ -61,8 +62,12 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
   };
   /** Sets the hinge and returns at once: the caller says when to look. */
   const hinge = async (angle: number) => {
-    if (mac) await app.driver.execute('mobile: setSimulatedHingeAngle', { angle });
-    else if (app.page) await app.page.setViewportSize(angle > 90 ? { width: 951, height: 669 } : { width: 678, height: 466 });
+    if (mac) {
+      await app.driver.execute('mobile: setSimulatedHingeAngle', { angle });
+      // The tool sends its touches and takes its pictures on the display it is told: 1 outer, 3 inner. Else it stays on the outer one.
+      const display = angle > 90 ? 3 : 1;
+      await app.driver.updateSettings({ currentDisplayId: display }).catch((e: unknown) => log(`DUO display ${display} not taken: ${String(e).slice(0, 300)}`));
+    } else if (app.page) await app.page.setViewportSize(angle > 90 ? { width: 951, height: 669 } : { width: 678, height: 466 });
     if (app.vp && !mac) Object.assign(app.vp, angle > 90 ? { width: 951, height: 669 } : { width: 678, height: 466 });
   };
   /** After a fold: the web view's link, the page's size, and where a touch lands now. */
@@ -155,24 +160,25 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
     };
     const setMark = () => page.evaluate((m) => { (window as any).__samePage = m; return true; }, mark);
     try {
-      if (spec === 'look') {
+      if (spec === 'look' || spec === 'turn') {
         await setMark();
         const at = async (name: string) => {
           const v = { name, view: await look(), info: mac ? await native('deviceScreenInfo') : 0, displays: mac ? await native('listDisplays') : 0, angle: mac ? await native('getSimulatedHingeAngle') : 0, crowd: await c.backend.exec<any>('() => window.__appCrowd()') };
           res.folds.push(v);
           log(`DUO look ${name}: ${JSON.stringify({ ...v, crowd: { overlaps: v.crowd.overlaps, outside: v.crowd.outside } }).slice(0, 3000)}`);
-          await c.shot(`look-${name}`);
-          await displays(`look-${name}`);
+          await c.shot(`${spec}-${name}`);
+          await displays(`${spec}-${name}`);
           keep();
         };
-        await at('as-booted');
-        for (const [name, a] of [['open', 180], ['half', 100], ['closed', 0]] as const) {
+        if (spec === 'look') await at('as-booted');
+        for (const [name, a] of spec === 'look' ? ([['open', 180], ['half', 100], ['closed', 0]] as const) : []) {
           await watch();
           await hinge(a);
           await sleep(4000);
           await at(name);
+          if (name === 'open') await settle('look, open');
         }
-        if (mac) {
+        if (mac && spec === 'turn') {
           for (const p of ['open', 'closed'] as const) {
             await hinge(ANGLE[p]);
             for (const o of ['PORTRAIT', 'LANDSCAPE'] as const) {
@@ -187,11 +193,12 @@ export async function duoPlay(c: Omit<ReopenCtx, 'levels' | 'rounds'>, udid: str
           }
         }
         pose = 'closed';
-        const seen = res.folds.map((f: any) => `${f.view.win} ${f.view.screen}`);
-        const turned = Number(res.folds.find((f: any) => f.name === 'open')?.angle?.angle ?? res.folds.find((f: any) => f.name === 'open')?.angle);
-        folds = !mac || turned > 150 || new Set(seen).size > 1;
-        log(`DUO the hinge ${folds ? 'works' : 'does NOT work: levels are played without folds'} (angle read when open: ${turned})`);
-        await settle('look, at the end');
+        if (spec === 'look') {
+          const turned = Number(res.folds.find((f: any) => f.name === 'open')?.angle);
+          folds = !mac || turned > 150;
+          log(`DUO the hinge ${folds ? 'works' : 'does NOT work: levels are played without folds'} (angle read when open: ${turned})`);
+        }
+        await settle(`${spec}, at the end`);
         check('same page through every fold', (await page.evaluate(() => (window as any).__samePage ?? null)) === mark);
       } else if (spec === 'cards') {
         const level = LEVELS.find((l) => l.number === 1)!;
