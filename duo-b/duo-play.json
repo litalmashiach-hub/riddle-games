@@ -2446,6 +2446,77 @@
       "errorCard": false
      }
     }
+   },
+   {
+    "what": "ended, folded and opened again: every move back",
+    "ok": true,
+    "detail": {
+     "had": [
+      {
+       "from": 0,
+       "to": 4
+      },
+      {
+       "from": 0,
+       "to": 5
+      },
+      {
+       "from": 1,
+       "to": 5
+      },
+      {
+       "from": 1,
+       "to": 4
+      },
+      {
+       "from": 2,
+       "to": 1
+      }
+     ],
+     "has": [
+      {
+       "from": 0,
+       "to": 4
+      },
+      {
+       "from": 0,
+       "to": 5
+      },
+      {
+       "from": 1,
+       "to": 5
+      },
+      {
+       "from": 1,
+       "to": 4
+      },
+      {
+       "from": 2,
+       "to": 1
+      }
+     ]
+    }
+   },
+   {
+    "what": "won by touches on both screens, 16 moves, stars 3",
+    "ok": true,
+    "detail": {
+     "status": "won",
+     "stars": 3
+    }
+   },
+   {
+    "what": "no page or console errors",
+    "ok": true,
+    "detail": {
+     "pageErrors": [],
+     "consoleErrors": [],
+     "consoleWarnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+     ],
+     "outsideRequests": []
+    }
    }
   ],
   "folds": [
@@ -2474,7 +2545,7 @@
     "errorCard": false
    }
   ],
-  "state": "",
+  "state": "passed",
   "start": {
    "view": {
     "win": "667x375",
@@ -2497,6 +2568,240 @@
     "overlaps": [],
     "outside": []
    }
-  }
+  },
+  "touches": 22
+ },
+ {
+  "spec": "5:open",
+  "checks": [
+   {
+    "what": "fold-1-at-rest: same page",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "fold-1-at-rest: the run is whole (1 moves)",
+    "ok": true,
+    "detail": {
+     "had": [
+      {
+       "walkers": [
+        "pip",
+        "juno"
+       ]
+      }
+     ],
+     "has": [
+      {
+       "walkers": [
+        "pip",
+        "juno"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "what": "fold-1-at-rest: scene alive and as large as the page",
+    "ok": true,
+    "detail": {
+     "v": {
+      "win": "667x375",
+      "screen": "375x667",
+      "dpr": 3,
+      "orientation": "landscape-primary",
+      "safe": {
+       "top": 0,
+       "right": 20,
+       "bottom": 20,
+       "left": 20
+      },
+      "scene": "667x375 at 0,0",
+      "buffer": "833x468",
+      "lost": false,
+      "visible": "visible",
+      "resizes": []
+     },
+     "sc": {
+      "frames": 14,
+      "errorCard": false
+     }
+    }
+   },
+   {
+    "what": "fold-2-in-a-move: same page",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "fold-2-in-a-move: the run is whole (3 moves)",
+    "ok": true,
+    "detail": {
+     "had": [
+      {
+       "walkers": [
+        "pip",
+        "juno"
+       ]
+      },
+      {
+       "walkers": [
+        "pip"
+       ]
+      },
+      {
+       "walkers": [
+        "bram",
+        "mo"
+       ]
+      }
+     ],
+     "has": [
+      {
+       "walkers": [
+        "pip",
+        "juno"
+       ]
+      },
+      {
+       "walkers": [
+        "pip"
+       ]
+      },
+      {
+       "walkers": [
+        "bram",
+        "mo"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "what": "fold-2-in-a-move: scene alive and as large as the page",
+    "ok": true,
+    "detail": {
+     "v": {
+      "win": "667x375",
+      "screen": "375x667",
+      "dpr": 3,
+      "orientation": "landscape-primary",
+      "safe": {
+       "top": 0,
+       "right": 20,
+       "bottom": 20,
+       "left": 20
+      },
+      "scene": "667x375 at 0,0",
+      "buffer": "833x468",
+      "lost": false,
+      "visible": "visible",
+      "resizes": []
+     },
+     "sc": {
+      "frames": 18,
+      "errorCard": false
+     }
+    }
+   },
+   {
+    "what": "won by touches on both screens, 5 moves, stars 3",
+    "ok": true,
+    "detail": {
+     "status": "won",
+     "stars": 3
+    }
+   },
+   {
+    "what": "no page or console errors",
+    "ok": true,
+    "detail": {
+     "pageErrors": [],
+     "consoleErrors": [],
+     "consoleWarnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+     ],
+     "outsideRequests": []
+    }
+   }
+  ],
+  "folds": [
+   {
+    "when": "fold-1-at-rest",
+    "to": "closed",
+    "tookMs": 21896,
+    "view": {
+     "win": "667x375",
+     "screen": "375x667",
+     "dpr": 3,
+     "orientation": "landscape-primary",
+     "safe": {
+      "top": 0,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+     },
+     "scene": "667x375 at 0,0",
+     "buffer": "833x468",
+     "lost": false,
+     "visible": "visible",
+     "resizes": []
+    },
+    "frames": 14,
+    "errorCard": false
+   },
+   {
+    "when": "fold-2-in-a-move",
+    "to": "open",
+    "tookMs": 26836,
+    "view": {
+     "win": "667x375",
+     "screen": "375x667",
+     "dpr": 3,
+     "orientation": "landscape-primary",
+     "safe": {
+      "top": 0,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+     },
+     "scene": "667x375 at 0,0",
+     "buffer": "833x468",
+     "lost": false,
+     "visible": "visible",
+     "resizes": []
+    },
+    "frames": 18,
+    "errorCard": false
+   }
+  ],
+  "state": "passed",
+  "start": {
+   "view": {
+    "win": "667x375",
+    "screen": "375x667",
+    "dpr": 3,
+    "orientation": "landscape-primary",
+    "safe": {
+     "top": 0,
+     "right": 20,
+     "bottom": 20,
+     "left": 20
+    },
+    "scene": "667x375 at 0,0",
+    "buffer": "833x468",
+    "lost": false,
+    "visible": "visible",
+    "resizes": []
+   },
+   "crowd": {
+    "overlaps": [],
+    "outside": []
+   }
+  },
+  "movingAtFold2": true,
+  "movingAtFold3": true,
+  "touches": 13
  }
 ]
