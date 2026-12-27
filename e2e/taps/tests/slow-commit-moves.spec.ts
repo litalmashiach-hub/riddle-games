@@ -124,8 +124,8 @@ interface Case {
   figure(taps: Taps, moves: any[], states: any[], index: number): Promise<Target | null>;
   /** Where a person taps the moved piece once it stops, if not the middle of its figure (a name label, say). */
   aim?(taps: Taps, moves: any[], index: number): Promise<Point>;
-  /** Whether the tap at the moment taps came back picked the moved piece. */
-  picked(taps: Taps, moves: any[], states: any[], index: number, after: any[][], aim: Point): Promise<{ ok: boolean; what: string }>;
+  /** Whether the tap at the moment taps came back picked the moved piece, `figure` as it was found at rest before the tap. */
+  picked(taps: Taps, moves: any[], states: any[], index: number, after: any[][], aim: Point, figure: Target): Promise<{ ok: boolean; what: string }>;
 }
 
 // ---- Levels 13 and 23: the frogs ----
@@ -309,11 +309,11 @@ const barge: Case = {
   before: true,
   pick: (moves: BargeMove[]) => moves.findIndex((m, i) => m.riders.length > 0 && i + 1 < moves.length),
   figure: (taps, moves: BargeMove[], states: BargeState[], i) => taps.targetNear(cavernSlot(lastRider(moves, i), states[i + 1].boat), { handler: 'onClick', within: 0.1 }),
-  // A tap on a rider who has just come ashore seats it on the barge again.
-  picked: async (taps, moves: BargeMove[], states: BargeState[], i, _after, aim) => {
-    const t = await taps.targetNear(cavernSlot(lastRider(moves, i), states[i + 1].boat), { handler: 'onClick', within: 0.1 });
+  // A tap on a rider who has just come ashore seats it on the barge again. It hops off its slot at once, so it is
+  // followed from before the tap: looked for at its slot after the tap, it is gone.
+  picked: async (taps, moves: BargeMove[], states: BargeState[], i, _after, aim, figure) => {
     const side = states[i + 1].boat;
-    const ok = !!t && (await seatedAt(taps, t.uuid, bargeSeat(side, side, 0)));
+    const ok = await seatedAt(taps, figure.uuid, bargeSeat(side, side, 0));
     const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
     return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${lastRider(moves, i)} seated (tapped at x ${Math.round(aim.x)})` : `the tap did not seat ${lastRider(moves, i)}` };
   },
@@ -326,11 +326,11 @@ const balloon: Case = {
   before: true,
   pick: (moves: BalloonMove[]) => moves.findIndex((m, i) => m.riders.length > 0 && i + 1 < moves.length),
   figure: (taps, moves: BalloonMove[], states: BalloonState[], i) => taps.targetNear(islandSlot(lastRider(moves, i), states[i + 1].balloon), { handler: 'onClick', within: 0.1 }),
-  // A tap on a bird that has just flown in puts it in the basket again: the Fly button names it.
-  picked: async (taps, moves: BalloonMove[], states: BalloonState[], i) => {
+  // A tap on a bird that has just flown in puts it in the basket again: the Fly button names it. The bird is followed
+  // from before the tap, as in level 6.
+  picked: async (taps, moves: BalloonMove[], states: BalloonState[], i, _after, _aim, figure) => {
     const b = lastRider(moves, i);
-    const t = await taps.targetNear(islandSlot(b, states[i + 1].balloon), { handler: 'onClick', within: 0.1 });
-    const ok = !!t && (await seatedAt(taps, t.uuid, basketSeat(states[i + 1].balloon, 0)));
+    const ok = await seatedAt(taps, figure.uuid, basketSeat(states[i + 1].balloon, 0));
     const moved = (await taps.page.evaluate(() => window.__riddle!.getState().moves.length)) > i + 1;
     const reads = ((await taps.page.getByRole('button', { name: /Fly/ }).textContent({ timeout: 1000 }).catch(() => null)) ?? '').trim();
     return { ok: ok && !moved, what: moved ? 'the tap made a move' : ok ? `${birdName(b)} in the basket: the Fly button reads "${reads}"` : `the tap did not seat ${birdName(b)}: the Fly button reads "${reads}"` };
@@ -547,7 +547,7 @@ for (const c of CASES) {
       }
       await page.waitForFunction(() => !window.__riddle!.getState().busy, undefined, { polling: 5, timeout: 30_000 });
       await page.touchscreen.tap(aim.x, aim.y);
-      const verdict = await c.picked(taps, moves, states, index, after, aim);
+      const verdict = await c.picked(taps, moves, states, index, after, aim, figure!);
       const { touches, held } = await page.evaluate(() => ({ touches: (window as any).__touches as { busy: boolean; at: { uuid: string; world: Vec3 }[] }[], held: (window as any).__held as boolean }));
       expect(touches.length, 'one touch').toBe(1);
       const off = touches[0].at.map((t) => ({ uuid: t.uuid, d: rest.has(t.uuid) ? Math.hypot(t.world[0] - rest.get(t.uuid)![0], t.world[2] - rest.get(t.uuid)![2]) : Infinity }));
