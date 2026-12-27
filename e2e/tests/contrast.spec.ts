@@ -241,7 +241,12 @@ async function onScreen(page: Page) {
   return readings;
 }
 
-/** Puts a picture of the 3D scene in its place, so that nothing behind a card moves between two pictures. */
+/**
+ * Lays a picture of the 3D scene over it, so that nothing behind a card moves between two pictures. The canvas under it
+ * stays shown: hidden, it no longer holds the page's frames back to the speed at which the scene is drawn, and at an
+ * iPad's size, drawn in software, some 300 frames piled up in five seconds. The page then stood still for over 40
+ * seconds once the canvas was shown again, and the wait after the next move ran out.
+ */
 async function stillScene(page: Page) {
   const canvas = page.locator('canvas').first();
   const picture = (await canvas.screenshot()).toString('base64');
@@ -251,14 +256,11 @@ async function stillScene(page: Page) {
     img.src = url;
     img.dataset.stillScene = '';
     img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-    c.parentElement!.insertBefore(img, c);
-    c.style.visibility = 'hidden';
+    // Right after the canvas: over it, and under everything that a level draws over its scene.
+    c.after(img);
   }, `data:image/png;base64,${picture}`);
   await page.waitForTimeout(200);
 }
 async function movingScene(page: Page) {
-  await page.evaluate(() => {
-    document.querySelector('[data-still-scene]')?.remove();
-    document.querySelector('canvas')!.style.visibility = '';
-  });
+  await page.evaluate(() => document.querySelector('[data-still-scene]')?.remove());
 }
