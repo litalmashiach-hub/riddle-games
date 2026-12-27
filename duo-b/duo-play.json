@@ -1,7 +1,23 @@
 [
  {
   "spec": "look",
-  "checks": [],
+  "checks": [
+   {
+    "what": "same page through every fold",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "no page or console errors",
+    "ok": true,
+    "detail": {
+     "pageErrors": [],
+     "consoleErrors": [],
+     "consoleWarnings": [],
+     "outsideRequests": []
+    }
+   }
+  ],
   "folds": [
    {
     "name": "as-booted",
@@ -378,6 +394,222 @@
       "Endless"
      ]
     }
+   }
+  ],
+  "state": "passed"
+ },
+ {
+  "spec": "cards",
+  "checks": [
+   {
+    "what": "rules-card: same page",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "rules-card: scene alive and as large as the page",
+    "ok": true,
+    "detail": {
+     "v": {
+      "win": "667x375",
+      "screen": "375x667",
+      "dpr": 3,
+      "orientation": "landscape-primary",
+      "safe": {
+       "top": 0,
+       "right": 20,
+       "bottom": 20,
+       "left": 20
+      },
+      "scene": "667x375 at 0,0",
+      "buffer": "833x468",
+      "lost": false,
+      "visible": "visible",
+      "resizes": []
+     },
+     "sc": {
+      "frames": 13,
+      "errorCard": false
+     }
+    }
+   },
+   {
+    "what": "rules card: \"Let's go!\" lies on the screen",
+    "ok": true,
+    "detail": {
+     "b": {
+      "x": 400.5,
+      "y": 239.5,
+      "width": 229.5,
+      "height": 52
+     },
+     "s": {
+      "width": 667,
+      "height": 375
+     }
+    }
+   },
+   {
+    "what": "hint: same page",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "hint: the run is whole (0 moves)",
+    "ok": true,
+    "detail": {
+     "had": [],
+     "has": []
+    }
+   },
+   {
+    "what": "hint: scene alive and as large as the page",
+    "ok": true,
+    "detail": {
+     "v": {
+      "win": "667x375",
+      "screen": "375x667",
+      "dpr": 3,
+      "orientation": "landscape-primary",
+      "safe": {
+       "top": 0,
+       "right": 20,
+       "bottom": 20,
+       "left": 20
+      },
+      "scene": "667x375 at 0,0",
+      "buffer": "833x468",
+      "lost": false,
+      "visible": "visible",
+      "resizes": []
+     },
+     "sc": {
+      "frames": 19,
+      "errorCard": false
+     }
+    }
+   },
+   {
+    "what": "loss-card: same page",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "loss-card: the run is whole (1 moves)",
+    "ok": true,
+    "detail": {
+     "had": [
+      {
+       "passenger": "sheepA"
+      }
+     ],
+     "has": [
+      {
+       "passenger": "sheepA"
+      }
+     ]
+    }
+   },
+   {
+    "what": "loss-card: scene alive and as large as the page",
+    "ok": true,
+    "detail": {
+     "v": {
+      "win": "667x375",
+      "screen": "375x667",
+      "dpr": 3,
+      "orientation": "landscape-primary",
+      "safe": {
+       "top": 0,
+       "right": 20,
+       "bottom": 20,
+       "left": 20
+      },
+      "scene": "667x375 at 0,0",
+      "buffer": "833x468",
+      "lost": false,
+      "visible": "visible",
+      "resizes": []
+     },
+     "sc": {
+      "frames": 16,
+      "errorCard": false
+     }
+    }
+   }
+  ],
+  "folds": [
+   {
+    "when": "rules-card",
+    "to": "open",
+    "tookMs": 31326,
+    "view": {
+     "win": "667x375",
+     "screen": "375x667",
+     "dpr": 3,
+     "orientation": "landscape-primary",
+     "safe": {
+      "top": 0,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+     },
+     "scene": "667x375 at 0,0",
+     "buffer": "833x468",
+     "lost": false,
+     "visible": "visible",
+     "resizes": []
+    },
+    "frames": 13,
+    "errorCard": false
+   },
+   {
+    "when": "hint",
+    "to": "closed",
+    "tookMs": 85190,
+    "view": {
+     "win": "667x375",
+     "screen": "375x667",
+     "dpr": 3,
+     "orientation": "landscape-primary",
+     "safe": {
+      "top": 0,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+     },
+     "scene": "667x375 at 0,0",
+     "buffer": "833x468",
+     "lost": false,
+     "visible": "visible",
+     "resizes": []
+    },
+    "frames": 19,
+    "errorCard": false
+   },
+   {
+    "when": "loss-card",
+    "to": "open",
+    "tookMs": 24023,
+    "view": {
+     "win": "667x375",
+     "screen": "375x667",
+     "dpr": 3,
+     "orientation": "landscape-primary",
+     "safe": {
+      "top": 0,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+     },
+     "scene": "667x375 at 0,0",
+     "buffer": "833x468",
+     "lost": false,
+     "visible": "visible",
+     "resizes": []
+    },
+    "frames": 16,
+    "errorCard": false
    }
   ],
   "state": ""
