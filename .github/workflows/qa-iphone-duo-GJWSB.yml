@@ -16,7 +16,16 @@ env:
   OUT_BRANCH: ${{ github.ref_name }}-out
 
 jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          until [ "$(gh api repos/${{ github.repository }}/actions/runs/52068045409 --jq .status)" = "completed" ]; do sleep 60; done
   duo-1:
+    needs: [wait]
     runs-on: xcode-27
     timeout-minutes: 355
     outputs:

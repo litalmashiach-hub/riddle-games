@@ -23,11 +23,25 @@ env:
 
 jobs:
 """
+# With a run's id as the last word, no Mac is asked for until that run of mine has ended (a small Linux job waits for it).
+after = sys.argv[7] if len(sys.argv) > 7 else ''
+if after:
+    out += f"""  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - env:
+          GH_TOKEN: ${{{{ github.token }}}}
+        run: |
+          until [ "$(gh api repos/${{{{ github.repository }}}}/actions/runs/{after} --jq .status)" = "completed" ]; do sleep 60; done
+"""
 for i in (1, 2, 3):
     out += f"  duo-{i}:\n"
     if i > 1:
         p = f'duo-{i-1}'
         out += f"    needs: [{p}]\n    if: ${{{{ always() && needs.{p}.result != 'success' && needs.{p}.result != 'skipped' && needs.{p}.outputs.started != 'true' }}}}\n"
+    elif after:
+        out += "    needs: [wait]\n"
     out += f"""    runs-on: xcode-27
     timeout-minutes: 355
     outputs:
