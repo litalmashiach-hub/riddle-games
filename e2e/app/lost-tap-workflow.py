@@ -1,8 +1,9 @@
 """TEST ONLY (task FJMjf). Writes the workflow of the lost-tap test: one Mac builds both apps, then two Macs side by side
 play them, one as an iPad mini and one as an iPhone SE. GitHub drops a job that waits 15 minutes for a Mac, so each job has
 four tries, each taken only if the one before never got a Mac.
-    python3 lost-tap-workflow.py <branch> <file to write> [mini|iphone [plan]]      with a device named, only that one plays;
-    with a plan, only the launch version plays that"""
+    python3 lost-tap-workflow.py <branch> <file to write> [mini|iphone]      with a device named, only that one plays
+    python3 lost-tap-workflow.py <branch> <file to write> 'iphone=<mended plan>|<launch version's plan>' [mini=...] [label=-more]
+                                                                                    other plans, the mended build first"""
 import sys
 branch, target = sys.argv[1:3]
 TRIES = 4
@@ -83,8 +84,14 @@ for i, b in enumerate(builds):
             build-info.txt
 """
 built = '(' + ' || '.join(f"needs.{b}.result == 'success'" for b in builds) + ')'
-PLAN = f'\n      PLAN_AS: "{sys.argv[4]}"\n      PLAN_MENDED: none' if len(sys.argv) > 4 else ''
-for kind in sys.argv[3:4] or ('mini', 'iphone'):
+more = [a for a in sys.argv[3:] if not a.startswith('label=')]
+suffix = next((a[6:] for a in sys.argv[3:] if a.startswith('label=')), '')
+plans = dict(a.split('=', 1) for a in more if '=' in a)
+for kind in plans or more or ('mini', 'iphone'):
+    PLAN = ''
+    if kind in plans:
+        mended, as_it_is = plans[kind].split('|')
+        PLAN = f'\n      FIRST: mended\n      LABEL_MORE: "{suffix}"\n      PLAN_MENDED: "{mended}"\n      PLAN_AS: "{as_it_is}"'
     tries = [f'{kind}-{i}' for i in range(1, TRIES + 1)]
     for i, name in enumerate(tries):
         cond = f'{retry(tries[i - 1])} && {built}' if i else f'always() && {built}'
@@ -111,8 +118,8 @@ for kind in sys.argv[3:4] or ('mini', 'iphone'):
       - name: The result, and all of it on the results branch
         if: always()
         run: |
-          mkdir -p out/lost-tap-{kind}
-          cp xcode.txt build-info.txt out/lost-tap-{kind}/ || true
+          mkdir -p out/lost-tap-{kind}{suffix}
+          cp xcode.txt build-info.txt out/lost-tap-{kind}{suffix}/ || true
           e2e/app/lost-tap-play.sh {kind} publish
 """
 with open(target, 'w') as f:

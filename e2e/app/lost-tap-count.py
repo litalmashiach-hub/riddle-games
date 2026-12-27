@@ -117,8 +117,8 @@ def report(folders):
     rows = []
     for f in folders:
         for line in open(Path(f) / 'trials.jsonl'):
-            # The control on the level map has no rules card to judge; it is read by hand.
-            if line.strip() and json.loads(line).get('kase') != 'map':
+            # The control on the map, the message's own buttons and touches in mid-level are read by hand.
+            if line.strip() and json.loads(line).get('kase') in KINDS:
                 rows.append({**json.loads(line), 'folder': Path(f).name})
     usual = {}
     for key in {(r['folder'], r.get('how')) for r in rows}:

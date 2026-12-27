@@ -12,7 +12,7 @@ case "$KIND" in
   iphone) NAME='iPhone SE (3rd generation)'; ORIENT=-;; # the app holds itself sideways there
   *) echo "mini or iphone"; exit 1;;
 esac
-LABEL="lost-tap-$KIND"; OUT="$ROOT/out/$LABEL"; mkdir -p "$OUT"
+LABEL="lost-tap-$KIND${LABEL_MORE:-}"; OUT="$ROOT/out/$LABEL"; mkdir -p "$OUT"
 PLAN_AS="${PLAN_AS:-back:15+other:15/away-ended:10/helper:12/page-before:12+page-comes:16+page-gone:14/back:15+other:15/loading:10}"
 PLAN_MENDED="${PLAN_MENDED:-helper:12/page-before:12+page-comes:16+page-gone:14/away-ended:8/loading:6/back:3+other:3}"
 judge() {
@@ -67,15 +67,18 @@ play() { # <build> <plan> <minutes at most> <minutes to let the Mac settle> <fra
   "$E/node_modules/.bin/tsx" "$E/lost-tap.ts" --world simulator --build "$1" --label "$KIND-$1" --out "$OUT/$KIND-$1" --plan "$2" --minutes "$3" --settle-minutes "$4" \
     --fps "$5" --udid "$UDID" --bundle-id "$BUNDLE" --caps "$CAPS" ${more[@]+"${more[@]}"}
 }
-play as-it-is "$PLAN_AS" 185 12 6; A=$?
-judge
-M=0
-if [ "$PLAN_MENDED" != none ]; then
+A=0; M=0; SETTLE=12
+as_it_is() { play as-it-is "$PLAN_AS" 185 $SETTLE 6; A=$?; judge; }
+mended() {
+  [ "$PLAN_MENDED" != none ] || return
   xcrun simctl terminate "$UDID" "$BUNDLE"; sleep 3
   xcrun simctl install "$UDID" build/mended/App.app
-  play mended "$PLAN_MENDED" 95 0 10; M=$?
-  judge
-fi
+  play mended "$PLAN_MENDED" 95 $SETTLE 10; M=$?; judge
+}
+if [ "${FIRST:-}" = mended ]; then
+  mended; SETTLE=0
+  xcrun simctl terminate "$UDID" "$BUNDLE"; sleep 3; xcrun simctl install "$UDID" build/as-it-is/App.app; as_it_is
+else as_it_is; SETTLE=0; mended; fi
 kill $APPIUMPID $LOGPID $USEPID $CKPID 2> /dev/null; pkill -f node_modules/.bin/appium
 mkdir -p "$OUT/crashes"
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/device.txt" \( -name 'App*' -o -name '*WebKit*' -o -name '*WebContent*' \) -exec cp {} "$OUT/crashes/" \; 2> /dev/null

@@ -22,6 +22,11 @@
  *     page-gone    touched around the moment the message goes
  *   CONTROL, nothing forced: is an early touch after a return lost where no rules card and no message exist?
  *     map          the level map in front, another app for 5 to 10 s, back, one touch at once on "About and settings"
+ *   THE MESSAGE'S OWN BUTTONS, pressed by a finger once the message takes touches
+ *     press-again  the graphics process ended, the new one frozen for 3.5 s and ended too; what the system then gives back is
+ *     press-exit   dropped again by the page, so that the message stays; then a finger on "Try again", or on "All levels"
+ *   IN THE MIDDLE OF A LEVEL
+ *     mid-comes    no rules card; the page drops the picture; touched where "All levels" will lie, around the moment it comes
  * If no graphics process is found, "helper" and "away-ended" are played as "page-before" and "away-page", and say so.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -239,6 +244,67 @@ async function trial(kase: string, i: number) {
   return rec;
 }
 
+/** A finger on the message's own buttons, after a real end of the graphics process. Then the game has to go on. */
+async function pressTrial(kase: string, i: number) {
+  const wait = lastKill + 40_000 - Date.now();
+  if (wait > 0) await sleep(wait);
+  const l = IDS[Math.floor(i / 2) % IDS.length];
+  const start = await ready(l);
+  const again = kase === 'press-again', how: 'tap' | 'finger' = i % 2 ? 'finger' : 'tap';
+  const rec: Json = { n: ++n, build: args.build, label: args.label, kase, i, level: l.number, start, how, load: w.load(), movesBefore: (await where()).saved, pageBefore: pageId };
+  const t0 = (rec.t0 = await w.exec<number>('() => Date.now()'));
+  rec.held = await w.exec('() => window.__lt.hold(true)');
+  lastKill = Date.now();
+  rec.helper = await w.helper('end-hold-end', '3500');
+  lastKill = Date.now();
+  if (rec.helper.error) throw new Error(`no process ended: ${rec.helper.error}`);
+  try { rec.before = await until('the message to take touches', (s) => s.msg && s.guard === 'takes touches', 40_000); }
+  catch (e) { rec.neverWoke = String(e).slice(0, 700); rec.log = await w.exec<Json>('(t) => window.__lt.since(t)', t0); rec.picture = await w.picture(`${args.label}-${rec.n}-${kase}-never-woke`); await w.exec('() => window.__lt.hold(false)'); return rec; }
+  await sleep(1000);
+  await w.exec('() => window.__lt.hold(false)');
+  const s = await where();
+  rec.picture = await w.picture(`${args.label}-${rec.n}-${kase}-before`);
+  const b: number[] = again ? s.again : s.all;
+  const at = (rec.at = { x: Math.round(b[0] + b[2] * [0.5, 0.25, 0.75][i % 3]), y: Math.round(b[1] + b[3] / 2) });
+  const good = (x: Json) => (again ? x.card === 'up' && x.drawn && !x.msg && !x.dead && !x.lost && x.hash === `#/level/${l.id}` : x.hash === '#/' && !x.msg);
+  const press = async () => { const sent = Date.now(); await w.touch(at.x, at.y, how, 90); try { const x = await until(kase, good, 45_000); return { sent, worked: true, after: x, ms: Date.now() - sent }; } catch (e) { return { sent, worked: false, why: String(e).slice(0, 700) }; } };
+  rec.sent = Date.now();
+  rec.press = await press();
+  if (!rec.press.worked) { rec.pictureAfter = await w.picture(`${args.label}-${rec.n}-${kase}-after`); rec.second = await press(); }
+  rec.log = await w.exec<Json>('(t) => window.__lt.since(t)', t0);
+  if (again && (rec.press.worked || rec.second?.worked)) {
+    // The level is back with its moves, and its card can be closed.
+    await sleep(1200);
+    const { go } = await where();
+    await w.touch(Math.round(go[0] + go[2] / 2), Math.round(go[1] + go[3] / 2), 'tap', 60);
+    rec.goOn = await until('the card closed', (x) => x.card !== 'up', 15_000).then((x) => ({ worked: true, moves: x.moves, hash: x.hash }), () => ({ worked: false }));
+  }
+  rec.after = await where();
+  return rec;
+}
+
+/** No rules card: the message covers the whole screen, so a touch meant for the level can meet its "All levels". */
+async function midTrial(i: number) {
+  const l = IDS[Math.floor(i / 4) % IDS.length];
+  await ready(l);
+  await w.exec(`() => { for (const b of document.querySelectorAll('button')) if (b.textContent.trim() === "Let's go!") b.click(); return true; }`);
+  await until('the card gone', (x) => x.card === 'none', 30_000);
+  await sleep(1000);
+  const all = places[l.id].all!, how: 'tap' | 'finger' = i % 2 ? 'finger' : 'tap';
+  const at = { x: Math.round(all[0] + all[2] / 2), y: Math.round(all[1] + all[3] / 2) };
+  const rec: Json = { n: ++n, build: args.build, label: args.label, kase: 'mid-comes', i, level: l.number, how, at, load: w.load(), movesBefore: (await where()).saved };
+  rec.t0 = await w.exec<number>('() => Date.now()');
+  const plan = await w.exec<Json>('(p) => window.__lt.force(p)', { in: 400 + lag(how), loseFor: 6000 });
+  await sleep(plan.at + GRACE + [250, 0, 400, 150, 300, 50, 500, 200][i % 8] - lag(how) - Date.now());
+  rec.sent = Date.now();
+  await w.touch(at.x, at.y, how, 60);
+  await until('the message gone', (x) => !x.msg && !x.lost, 60_000);
+  await sleep(1500);
+  rec.log = await w.exec<Json>('(t) => window.__lt.since(t)', rec.t0);
+  rec.after = await where();
+  return rec;
+}
+
 /** The control: the map has no rules card, no scene and no message. The same return and the same early touch, on its settings button. */
 async function mapTrial(i: number) {
   const button = `() => { const b = document.querySelector('[aria-label="About and settings"]'); const r = b && b.getBoundingClientRect(); return r && [r.x, r.y, r.width, r.height]; }`;
@@ -302,6 +368,14 @@ async function main() {
         const why = noHelper && INSTEAD[kase] ? noHelper : '';
         if (why) kase = INSTEAD[kase];
         try {
+          if (kase.startsWith('press-') || kase === 'mid-comes') {
+            const r = kase === 'mid-comes' ? await midTrial(i) : await pressTrial(kase, i);
+            appendFileSync(join(out, 'trials.jsonl'), JSON.stringify(r) + '\n');
+            const e = r.log.ev.find((q: Json) => q.type === 'pointerdown' && q.at >= r.sent - 50);
+            log(`#${r.n} ${kase} level ${r.level}: ${kase === 'mid-comes' ? (r.after.hash === '#/' ? 'THE LEVEL WAS LEFT' : 'the level stayed') : r.neverWoke ? 'THE MESSAGE NEVER TOOK TOUCHES' : r.press.worked ? `worked in ${r.press.ms} ms` : `DID NOTHING; second touch ${r.second.worked ? 'worked' : 'did nothing'}`}; under the finger ${e ? e.top : 'nothing seen'}${r.goOn ? `; then the card ${r.goOn.worked ? 'closed' : 'DID NOT CLOSE'}, moves ${r.goOn.moves}` : ''}; load ${r.load}`);
+            bad = 0;
+            continue;
+          }
           if (kase === 'map') {
             const r = await mapTrial(i);
             appendFileSync(join(out, 'trials.jsonl'), JSON.stringify(r) + '\n');

@@ -94,6 +94,16 @@
     }
     return gl;
   };
+  // Held: a picture that the system gives back is dropped again at once, before the game hears of it, so that the
+  // message stays up. A new canvas ("Try again" makes one) isn't touched.
+  let held = null;
+  w.addEventListener('webglcontextrestored', (e) => {
+    const p = held && held.find((x) => x.canvas === e.target);
+    if (!p) return;
+    e.stopImmediatePropagation();
+    L.pic.push(['given back, dropped again', now(), pics.indexOf(p) + 1]);
+    try { (p.gl.getExtension('WEBGL_lose_context') || p.key).loseContext(); } catch (x) { L.errs.push('hold: ' + x); }
+  }, true);
 
   // The way that needs no process to be ended: the page itself drops the picture, stands still, and asks for the picture back.
   let plan = null;
@@ -108,8 +118,9 @@
   const lt = (w.__lt = {
     /** { in: ms from now, or when: 'hidden'; loseFor: ms, or giveBackAfterShown: ms; standFor: ms } */
     force(p) { const q = { ...p, asked: now() }; L.plans.push(q); cut(L.plans, 50); if (q.when) plan = q; else setTimeout(() => run(q), q.in || 0); return { pictures: pics.filter((x) => x.key && x.canvas.isConnected).length, at: q.asked + (q.in || 0) }; },
+    hold(on) { held = on ? pics.filter((x) => x.canvas.isConnected) : null; return held ? held.length : 0; },
     /** Where things are now, and the last place where the message's buttons were seen. */
-    where() { const b = go(); return { now: now(), id: L.id, build: L.build, hash: location.hash, screen: [innerWidth, innerHeight], go: box(b), card: was.card, msg: !!msg(), dead: !!(b && b.closest('[inert]')), lost: picLost(), drawn: !!(sceneNow && sceneNow.drawn), over: L.over || null, hidden: d.hidden, moves: (() => { try { return w.__riddle.getState().moves.length; } catch { return null; } })(), saved: (() => { try { return JSON.parse(localStorage.getItem('riddle-games:level:v1') || 'null')?.moves?.length ?? 0; } catch { return null; } })(), rules: !!d.querySelector('button[aria-label="Rules"]'), map: !!d.querySelector('[aria-label="About and settings"]') }; },
+    where() { const b = go(); return { now: now(), id: L.id, build: L.build, hash: location.hash, screen: [innerWidth, innerHeight], go: box(b), card: was.card, msg: !!msg(), dead: !!(b && b.closest('[inert]')), lost: picLost(), guard: was.guard, again: box(button(msg(), 'Try again')), all: box(button(msg(), 'All levels')), drawn: !!(sceneNow && sceneNow.drawn), over: L.over || null, hidden: d.hidden, moves: (() => { try { return w.__riddle.getState().moves.length; } catch { return null; } })(), saved: (() => { try { return JSON.parse(localStorage.getItem('riddle-games:level:v1') || 'null')?.moves?.length ?? 0; } catch { return null; } })(), rules: !!d.querySelector('button[aria-label="Rules"]'), map: !!d.querySelector('[aria-label="About and settings"]') }; },
     /** All that was written down since `t`, with the state each thing had just before. */
     since(t) {
       const f = (a, at = 1) => { const i = a.findIndex((x) => x[at] >= t); return i < 0 ? a.slice(-1) : a.slice(Math.max(0, i - 1)); };
