@@ -1,0 +1,60 @@
+b4b96a13da857783b2a70521da444d50ffaea538 tree 35f6d1d289fe04b2c4e12b87727726bed6ef2129 TEST ONLY: is the first touch on "Let's go!" lost in Apple's simulators, with and without the mend
+e45919714512a83816774b4203feca206c5ac516 tree 9bf4160116d97ef138bf077cecd707cf059662c0 TEST ONLY: play 3df35a8 as the iPad app on iPadOS 27, with counted closes and reopens
+4e3e7e0bf1c9ab8f964a0fcc6b8ea5f945cc1400 tree d2f132833d21760c034d27be279d2305f4c70681 TEST ONLY: the star on the level map after a win, on iOS 27
+3702973e23b875ff98fa3c63fb11ff9b4103dd29 tree 11293bec761216c865e2987d09af64ea36b0d5ab TEST ONLY: the launch version sent to the background and brought back on iOS 27
+694e149ba1c48682ef40450c00fe9684c0f4663d tree aa9484c762dfc2fc5651c0f39facdfd459d7e05f TEST ONLY: play 3df35a8 as the iPhone app on iOS 27
+ImageOS=macos26 ImageVersion=20261215.0569.1
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+Xcode 26.6
+Build version 17F113
+the as-it-is build: its message takes touches at once; the log is in /Users/runner/work/riddle-games/riddle-games/apps/web/dist-app/index.html
+the as-it-is build: its message takes touches at once; the log is in build/ios/Build/Products/Release-iphonesimulator/App.app/public/index.html
+{
+ "fixBeforeReact": true,
+ "entry": [
+  "assets/index-BE1QFSGK.js"
+ ],
+ "named": [
+  "assets/index-BE1QFSGK.js"
+ ],
+ "setsAt": [
+  3516
+ ],
+ "reactLooksAt": [
+  26668
+ ],
+ "staticImports": 0,
+ "entrySha": "8b748fd65fcad578c4156889300289c7f46cbb9499f9db28148128908e2b4057",
+ "files": 67,
+ "allSha": "7278482c7d699bcdd18274fb11884a1430e7d50e271ab047cc115b4d6243cd49"
+}
+the fix:  (m)===1&&f()}}const j0=globalThis;typeof MessageChannel=="function"&&!j0.setImmediate&&(j0.setImmediate=D2());if(typeof Animation=
+React:    :null,q=typeof clearTimeout=="function"?clearTimeout:null,P=typeof setImmediate<"u"?setImmediate:null;fun
+ apps/web/src/components/SceneGuard.tsx |  40 ++++++++---
+ e2e/tests/scene-loading.spec.ts        | 120 +++++++++++++++++++++++++++++++++
+ 2 files changed, 152 insertions(+), 8 deletions(-)
+the mended build: its message lets touches through at first; the log is in /Users/runner/work/riddle-games/riddle-games/apps/web/dist-app/index.html
+the mended build: its message lets touches through at first; the log is in build/ios/Build/Products/Release-iphonesimulator/App.app/public/index.html
+{
+ "fixBeforeReact": true,
+ "entry": [
+  "assets/index-C6dwE5A5.js"
+ ],
+ "named": [
+  "assets/index-C6dwE5A5.js"
+ ],
+ "setsAt": [
+  3516
+ ],
+ "reactLooksAt": [
+  26668
+ ],
+ "staticImports": 0,
+ "entrySha": "b75afca92297a43895f1fed688290401e86cfcded04dd069153433c11537fc77",
+ "files": 67,
+ "allSha": "c55bfe366c5d41c6a3958380a527e3934e8fc9676bfa138a3ef3fdcd7916276d"
+}
+the fix:  (m)===1&&f()}}const j0=globalThis;typeof MessageChannel=="function"&&!j0.setImmediate&&(j0.setImmediate=D2());if(typeof Animation=
+React:    :null,q=typeof clearTimeout=="function"?clearTimeout:null,P=typeof setImmediate<"u"?setImmediate:null;fun
