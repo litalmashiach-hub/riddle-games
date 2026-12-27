@@ -773,5 +773,85 @@
    }
   ],
   "state": "passed"
+ },
+ {
+  "spec": "cards",
+  "checks": [
+   {
+    "what": "rules-card: same page",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "what": "rules-card: scene alive and as large as the page",
+    "ok": true,
+    "detail": {
+     "v": {
+      "win": "667x375",
+      "screen": "375x667",
+      "dpr": 3,
+      "orientation": "landscape-secondary",
+      "safe": {
+       "top": 0,
+       "right": 20,
+       "bottom": 20,
+       "left": 20
+      },
+      "scene": "667x375 at 0,0",
+      "buffer": "833x468",
+      "lost": false,
+      "visible": "visible",
+      "resizes": []
+     },
+     "sc": {
+      "frames": 18,
+      "errorCard": false
+     }
+    }
+   },
+   {
+    "what": "rules card: \"Let's go!\" lies on the screen",
+    "ok": true,
+    "detail": {
+     "b": {
+      "x": 400.5,
+      "y": 239.5,
+      "width": 229.5,
+      "height": 52
+     },
+     "s": {
+      "width": 667,
+      "height": 375
+     }
+    }
+   }
+  ],
+  "folds": [
+   {
+    "when": "rules-card",
+    "to": "open",
+    "tookMs": 77486,
+    "view": {
+     "win": "667x375",
+     "screen": "375x667",
+     "dpr": 3,
+     "orientation": "landscape-secondary",
+     "safe": {
+      "top": 0,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+     },
+     "scene": "667x375 at 0,0",
+     "buffer": "833x468",
+     "lost": false,
+     "visible": "visible",
+     "resizes": []
+    },
+    "frames": 18,
+    "errorCard": false
+   }
+  ],
+  "state": "STOPPED: timed out waiting for button \"Let's go!\" to be hidden"
  }
 ]
