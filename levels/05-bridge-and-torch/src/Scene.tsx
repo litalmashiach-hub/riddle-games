@@ -1,8 +1,8 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, easeInOut, sfx, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
-import { Bubble, HintRing, RefusalMark, useRefusal, type Mood } from '@riddle/props';
+import { Burst, Clickable, easeInOut, sfx, TAP_PAD_DEPTH, tapPadRaycast, tapBackdropRaycast, type Vec3 } from '@riddle/fx';
+import { Bubble, HintRing, HUD_PANEL, RefusalMark, TOP_BAR_GAP, topBarReader, useRefusal, type Mood } from '@riddle/props';
 import { Html } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RopeBridge } from './Bridge';
@@ -11,8 +11,8 @@ import { ExplorerBody, torchGrip, type Motion } from './Explorers';
 import { BRIDGE_HALF, bridgehead, deckY, dipAt, groundY, sconce, sign, slot, TORCH_REST_Y } from './layout';
 import { Blackout, DarkEyes } from './LightsOut';
 import { Torch, type Flame } from './Torch';
-import { LABEL_WRAP, LabelStem, useLabelSpread } from './useLabelSpread';
-import { crossingMinutes, EXPLORERS, MINUTES, NAMES, TORCH_MINUTES, type Explorer, type Move, type Side, type State } from './rules';
+import { LABEL_WRAP, LabelStem, useLabelSpread, type LabelObstacle } from './useLabelSpread';
+import { crossingMinutes, EXPLORERS, MINUTES, NAMES, TORCH_MINUTES, torchTimeSpoken, type Explorer, type Move, type Side, type State } from './rules';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
 const walkerPad = tapPadRaycast();
@@ -28,13 +28,44 @@ const walkMs = (minutes: number) => 800 + minutes * 170;
 export const MOVE_MS = PREP_MS + walkMs(10) + STEP_MS;
 
 const FONT = 'Fredoka, system-ui, sans-serif';
+/**
+ * The explorers' words in the dark go once a card is up: left there, they stuck out round the "Oh no!" card's edges
+ * ("Who blew it out?!" half under it). Tied to the card itself, not to a timer, so a slow page can't leave them up
+ * under it or take them away before they were seen. The dark and the frightened eyes stay behind the card.
+ */
+const DARK_WORDS_CSS = 'body:has([role="dialog"]) div:has(> [data-speech] [data-dark-words]){visibility:hidden}';
+/** The name labels' stacking on the page: drei's <Html> gives each a z-index from 0 to this by its distance. */
+const NAME_Z = 4;
+/** The torch clock lies above every name label, so none is ever drawn over its minutes. */
+const CLOCK_Z = NAME_Z + 1;
+/** How far down the torch clock hangs, in pixels, unless the top bar reaches lower. */
+const CLOCK_TOP = 92;
 
 /** Head height of each explorer, for the eyes that glow in the dark. */
 const EYE_HEIGHT: Record<Explorer, number> = { pip: 0.75, juno: 0.86, bram: 0.97, mo: 0.84 };
-/** Bubble heights differ so two walkers side by side don't overlap. */
+/** A figure's touchable body around its eyes, for keeping name labels' touch areas off it: head over the eyes, half a body across. */
+const HEAD_TOP = 0.12;
+const FIGURE_HALF = 0.22;
+/**
+ * Where each speech bubble would sit over its explorer's eyes when the torch dies. The heights differ, but a fixed
+ * height can't keep the words apart at every screen size: the bubbles also step aside for each other on the
+ * screen (`talk` in the Scene), as the name labels do.
+ */
 const BUBBLE_LIFT: Record<Explorer, number> = { pip: 0.45, juno: 0.75, bram: 1.0, mo: 0.55 };
 /** What each explorer squeaks when the torch dies. */
 const DARK_LINES: Record<Explorer, string> = { pip: 'Eek!', juno: 'Who blew it out?!', bram: 'My glasses! Oh wait…', mo: 'Is it bedtime?' };
+/** Clear space kept between two speech bubbles, and between a bubble and the torch clock or the top bar's panels and buttons. */
+const SPEECH_GAP = 6;
+/**
+ * What the speech bubbles keep off besides each other and the torch clock: the top bar's panels, and every button
+ * of the bars, the bottom controls (Undo, Redo, Restart, Hint) with the glass panel they sit on included. A card's
+ * own buttons (the loss card, which comes up later over the dark) are not stepped around.
+ */
+const SPEECH_AVOID = `${HUD_PANEL}, button`;
+/** A card over the scene: what is inside it is not stepped around. */
+const CARD = '[role="dialog"]';
+/** The glass panel a bar's buttons sit on, kept clear as a whole. */
+const BAR_PANEL = '.glass';
 
 /** One crossing being animated. */
 interface Crossing {
@@ -67,6 +98,32 @@ const standY = (x: number, z: number) => (Math.abs(x) < BRIDGE_HALF ? deckY(x) -
 /** The torch bearer (the faster walker) takes the lane nearer the camera, so the flame stays in view. */
 const laneOf = (walkers: Explorer[], e: Explorer) => (walkers.length === 1 ? 0 : walkers.indexOf(e) === 0 ? 1 : -1);
 
+interface ScreenBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Each standing figure's box on the screen: from the feet to just over the head, a body's width across. */
+function figureBoxes(groups: Partial<Record<Explorer, THREE.Group>>, camera: THREE.Camera, c: DOMRect, point: THREE.Vector3) {
+  const toScreen = (g: THREE.Group, x: number, y: number) => {
+    point.set(x, y, 0);
+    g.localToWorld(point).project(camera);
+    return [c.left + ((point.x + 1) / 2) * c.width, c.top + ((1 - point.y) / 2) * c.height];
+  };
+  const out: Partial<Record<Explorer, ScreenBox>> = {};
+  for (const k of EXPLORERS) {
+    const g = groups[k];
+    if (!g || !g.visible) continue;
+    const pts = [toScreen(g, -FIGURE_HALF, 0), toScreen(g, FIGURE_HALF, 0), toScreen(g, -FIGURE_HALF, EYE_HEIGHT[k] + HEAD_TOP), toScreen(g, FIGURE_HALF, EYE_HEIGHT[k] + HEAD_TOP)];
+    const xs = pts.map((q) => q[0]);
+    const ys = pts.map((q) => q[1]);
+    out[k] = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  }
+  return out;
+}
+
 export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   /** Explorers picked for the next crossing (UI only, not a move yet). */
   const [picked, setPicked] = useState<Explorer[]>([]);
@@ -84,12 +141,53 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const onBridge = useRef<number[]>([]);
   const clockText = useRef<HTMLSpanElement>(null);
   const clockBar = useRef<HTMLDivElement>(null);
+  const clockPanel = useRef<HTMLDivElement>(null);
+  // The clock hangs from 92 pixels down, or lower where the top bar has grown lower (the largest text size on an
+  // iPad, where the move counter reached 3 points over it): it keeps TOP_BAR_GAP under the bar.
+  const canvasEl = useThree((st) => st.gl.domElement);
+  const clockPlace = useMemo(() => {
+    const barBottom = topBarReader(canvasEl);
+    return (_el: THREE.Object3D, _cam: THREE.Camera, size: { width: number; height: number }) => [size.width / 2, Math.max(CLOCK_TOP, barBottom() + TOP_BAR_GAP)];
+  }, [canvasEl]);
   const lastCount = useRef(moveCount);
   // The sound that follows the torch's splash when it burns out. An undo, a restart or leaving the level cancels it.
   const fizzle = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(fizzle.current), []);
-  // The name labels step aside for each other when explorers stand close together.
-  const spread = useLabelSpread();
+  // The name labels step aside for each other when explorers stand close together, and stand clear of the other
+  // explorers' figures: a label drawn over a figure would take the touches meant for that explorer. They also keep
+  // off the torch clock: mid-bridge, the walkers' labels would otherwise pass over the minutes the player watches.
+  const getState = useThree((st) => st.get);
+  const figurePoint = useMemo(() => new THREE.Vector3(), []);
+  const spread = useLabelSpread(() => {
+    const { camera, gl } = getState();
+    const boxes = figureBoxes(groups.current, camera, gl.domElement.getBoundingClientRect(), figurePoint);
+    const out: LabelObstacle[] = Object.entries(boxes).map(([id, f]) => ({ id, box: { x: f.left, y: f.top, w: f.right - f.left, h: f.bottom - f.top } }));
+    const clock = clockPanel.current?.getBoundingClientRect();
+    if (clock && clock.width > 0) out.push({ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } });
+    return out;
+  });
+  // When the torch dies every explorer says something. Each bubble sits over its explorer's eyes, but where they
+  // stand close (a pair on the bridge side by side, a group on a bank) the bubbles would lie over each other: on an
+  // iPad the walker's "Pfft… uh-oh!" sat on Grandpa Mo's "Is it bedtime?". They step aside for each other as the
+  // name labels do, and keep off the torch clock and the bars' panels and buttons, which the stepping could otherwise reach.
+  const talk = useLabelSpread(() => {
+    if (!dark || !clockPanel.current) return [];
+    const clock = clockPanel.current.getBoundingClientRect();
+    const out: LabelObstacle[] = [{ box: { x: clock.left, y: clock.top, w: clock.width, h: clock.height } }];
+    const seen = new Set<Element>();
+    for (const found of document.querySelectorAll<HTMLElement>(SPEECH_AVOID)) {
+      if (found.closest(CARD)) continue;
+      const el = (found.tagName === 'BUTTON' && found.parentElement?.closest<HTMLElement>(BAR_PANEL)) || found;
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const r = el.getBoundingClientRect();
+      // Not a screen reader's list, drawn at a pixel's size. The bars are kept clear also while the loss card hides
+      // them: else the bubbles would hop into their place as the card comes.
+      if (r.width < 8 || r.height < 8) continue;
+      out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+    }
+    return out;
+  }, SPEECH_GAP, SPEECH_GAP);
   // drei's <Html> can come up empty if it mounts before the canvas has wired up its events,
   // so the 3D labels wait one frame.
   const [ready, setReady] = useState(false);
@@ -272,7 +370,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
 
     // ---- Torch clock ----
     const shown = Math.min(minutes, TORCH_MINUTES);
-    if (clockText.current) clockText.current.textContent = String(Math.floor(shown + 1e-6));
+    const whole = Math.floor(shown + 1e-6);
+    if (clockText.current) clockText.current.textContent = String(whole);
+    // The panel's spoken name keeps step with the number it shows.
+    const spoken = torchTimeSpoken(whole);
+    if (clockPanel.current && clockPanel.current.getAttribute('aria-label') !== spoken) clockPanel.current.setAttribute('aria-label', spoken);
     if (clockBar.current) {
       const left = 1 - shown / TORCH_MINUTES;
       clockBar.current.style.width = `${left * 100}%`;
@@ -317,6 +419,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   // and from the phone's camera Bram stands behind Juno. Each label takes touches over 44 points high; where two
   // labels' touch areas meet, the label nearest the finger takes the tap, and no touch area covers another label.
   const labelEls = useRef<Partial<Record<Explorer, HTMLElement>>>({});
+  const downAt = useRef<{ e: Explorer; x: number; y: number; t: number } | null>(null);
   const tapLabel = (e: Explorer, x: number, y: number) => {
     let best = e;
     let bestD = Infinity;
@@ -333,12 +436,40 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         best = k;
       }
     }
+    // Off every label's drawing, a touch on an explorer's drawn figure picks that explorer. The touch areas are cut
+    // back off the figures, but a browser may still hand a touch beside a label to that label.
+    if (bestD > 0) best = figureAt(x, y) ?? best;
     toggle(best);
   };
+  /** The explorer whose drawn figure (not its invisible tap padding) is nearest under the screen point, if any. */
+  const getThree = useThree((s) => s.get);
+  const figureRay = useMemo(() => new THREE.Raycaster(), []);
+  const figureAt = (x: number, y: number): Explorer | undefined => {
+    const { camera, gl } = getThree();
+    const c = gl.domElement.getBoundingClientRect();
+    figureRay.setFromCamera(new THREE.Vector2(((x - c.left) / c.width) * 2 - 1, -((y - c.top) / c.height) * 2 + 1), camera);
+    let found: Explorer | undefined;
+    let near = TAP_PAD_DEPTH;
+    for (const k of EXPLORERS) {
+      const g = groups.current[k];
+      if (!g || !g.visible) continue;
+      for (const hit of figureRay.intersectObject(g, true)) {
+        if (hit.distance < near) {
+          near = hit.distance;
+          found = k;
+        }
+      }
+    }
+    return found;
+  };
   // Where labels stand close, a label's touch area is cut back so it never covers another label's drawing:
-  // a touch on a label's own drawing always reaches that label.
+  // a touch on a label's own drawing always reaches that label. Nor does it cover an explorer's figure, its
+  // own included (on a small phone a 44-point pad reaches down over Pip's head): a touch on a figure always
+  // reaches the scene.
   const padEls = useRef<Partial<Record<Explorer, HTMLElement>>>({});
-  useFrame(() => {
+  useFrame(({ camera, gl }) => {
+    const c = gl.domElement.getBoundingClientRect();
+    const figures = Object.values(figureBoxes(groups.current, camera, c, figurePoint));
     for (const e of EXPLORERS) {
       const pad = padEls.current[e];
       const own = labelEls.current[e];
@@ -348,6 +479,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       // How far each side may be cut: never into the label's own drawing.
       const room = { top: Math.max(0, r.top - p.top), bottom: Math.max(0, p.bottom - r.bottom), left: Math.max(0, r.left - p.left), right: Math.max(0, p.right - r.right) };
       const cut = { top: 0, bottom: 0, left: 0, right: 0 };
+      // A figure is often partly behind the label itself: the pad gives up all it can on the figure's side.
+      for (const o of figures) {
+        if (o.right <= p.left || o.left >= p.right || o.bottom <= p.top || o.top >= p.bottom) continue;
+        if (o.top + o.bottom < r.top + r.bottom) cut.top = Math.max(cut.top, Math.min(room.top, o.bottom - p.top + 1));
+        else cut.bottom = Math.max(cut.bottom, Math.min(room.bottom, p.bottom - o.top + 1));
+      }
       for (const k of EXPLORERS) {
         const other = k === e ? undefined : labelEls.current[k];
         if (!other || !other.isConnected) continue;
@@ -385,6 +522,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const hinted = hint?.walkers ?? [];
   const hintMatches = hint != null && hinted.length === picked.length && hinted.every((h) => picked.includes(h));
   const pickedMinutes = picked.length ? Math.max(...picked.map((p) => MINUTES[p])) : 0;
+  // The picked crossing needs more minutes than the torch has left: the Cross button says so before it is pressed,
+  // as level 9's does. It read "Cross, 2 min" with the torch spent, and pressing it lost the game.
+  const tooLong = picked.length > 0 && state.time + pickedMinutes > TORCH_MINUTES;
   const s = sign(state.torch);
 
   return (
@@ -414,7 +554,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 <sphereGeometry args={[0.5, 8, 8]} />
               </mesh>
             </Clickable>
-            {ready && !dark && <Html position={[0, e === 'pip' ? 1.0 : e === 'bram' ? 1.3 : 1.18, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+            {ready && !dark && <Html position={[0, e === 'pip' ? 1.0 : e === 'bram' ? 1.3 : 1.18, 0]} center zIndexRange={[NAME_Z, 0]} style={{ pointerEvents: 'none' }}>
               <div ref={spread.ref(e)} style={LABEL_WRAP}>
               <button
                 type="button"
@@ -422,11 +562,24 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 aria-pressed={picked.includes(e)}
                 disabled={busy || over}
                 // The scene's own tap handling listens on the canvas's parent: a tap here is the label's alone.
-                onPointerDown={(ev) => ev.stopPropagation()}
+                onPointerDown={(ev) => {
+                  ev.stopPropagation();
+                  downAt.current = { e, x: ev.clientX, y: ev.clientY, t: performance.now() };
+                }}
                 onPointerUp={(ev) => ev.stopPropagation()}
                 onClick={(ev) => {
                   ev.stopPropagation();
-                  tapLabel(e, ev.clientX, ev.clientY);
+                  // Where the finger came down, not where the browser moved the tap to: a browser may hand a touch
+                  // beside a label to the label (a touch on a figure next to it included), and the click's point with it.
+                  const d = downAt.current;
+                  downAt.current = null;
+                  // A click with no finger or pointer behind it (Enter or Space on the focused label, or an assistive
+                  // tool that clicks the button itself) carries no real point: it picks this label's own explorer.
+                  if (ev.detail === 0 || !d || d.e !== e || performance.now() - d.t >= 1500) {
+                    toggle(e);
+                    return;
+                  }
+                  tapLabel(e, d.x, d.y);
                 }}
                 style={{
                   position: 'relative',
@@ -468,7 +621,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               </div>
             </Html>}
             <DarkEyes flame={flame} height={EYE_HEIGHT[e]} seed={i} />
-            {dark && <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>{cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}</Bubble>}
+            {dark && (
+              <Bubble position={[0, EYE_HEIGHT[e] + BUBBLE_LIFT[e], 0]} spreadRef={talk.ref(e)} stem={<LabelStem />} tone={cross.current?.walkers[0] === e ? 'gold' : 'white'}>
+                <span data-dark-words="">{cross.current?.walkers[0] === e ? 'Pfft… uh-oh!' : DARK_LINES[e]}</span>
+                <style>{DARK_WORDS_CSS}</style>
+              </Bubble>
+            )}
           </group>
         );
       })}
@@ -493,8 +651,12 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <Html calculatePosition={(_el, _cam, size) => [size.width / 2, size.height - 62 - size.height * 0.13]} zIndexRange={[5, 0]}>
           <button
             onClick={go}
-            // VoiceOver reads this label in place of the text, so it never says "right arrow".
-            aria-label={picked.length ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}` : undefined}
+            // VoiceOver reads this label in place of the text, so it never says "right arrow" or "warning sign".
+            aria-label={
+              picked.length
+                ? `${state.torch === 'L' ? 'Cross' : 'Cross back'}, ${pickedMinutes} ${pickedMinutes === 1 ? 'minute' : 'minutes'}${tooLong ? ', more than the torch has left' : ''}`
+                : undefined
+            }
             style={{
               transform: 'translate(-50%, -50%)',
               fontFamily: FONT,
@@ -514,7 +676,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             {picked.length ? (
               <>
                 {state.torch === 'L' ? 'Cross ➜' : '⬅ Cross back'}
-                <span style={{ opacity: 0.75, fontSize: 13, marginLeft: 6 }}>{pickedMinutes} min</span>
+                <span style={{ opacity: 0.75, fontSize: 13, marginLeft: 6 }}>
+                  {pickedMinutes} min{tooLong ? ' ⚠ too long' : ''}
+                </span>
               </>
             ) : (
               <span style={{ fontSize: 14 }}>Pick 1 or 2 explorers</span>
@@ -523,15 +687,28 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         </Html>
       )}
 
-      {/* Torch clock, pinned under the top bar */}
+      {/* Torch clock, pinned under the top bar, and drawn over the name labels: they keep off it (useLabelSpread's
+          obstacles), and where one finds no room elsewhere it passes under the clock, never over its minutes.
+          To a screen reader it is one picture with a spoken name, in the
+          moves list's own words ("Torch time: 0 of 17 minutes"), like the move counter in the top bar: not the
+          pieces "0", "/", "17", "min" one by one, and no bar without a name (Apple's accessibility audit
+          reported one element with no description in this level). */}
       {ready && (
-      <Html calculatePosition={(_el, _cam, size) => [size.width / 2, 92]} zIndexRange={[3, 0]} style={{ pointerEvents: 'none' }}>
+      <Html calculatePosition={clockPlace} zIndexRange={[CLOCK_Z, CLOCK_Z]} style={{ pointerEvents: 'none' }}>
+        {/* The hint toast keeps clear of the clock where it can (apps/web/src/hintPlace.ts), and the website's
+            turn-your-phone tip steps down below it (data-under-bar, apps/web/src/tipPlace.ts). */}
         <div
+          ref={clockPanel}
+          data-hint-avoid
+          data-under-bar
+          role="img"
+          aria-label={torchTimeSpoken(0)}
+          data-testid="torch-clock"
           style={{
             transform: 'translateX(-50%)',
             fontFamily: FONT,
             color: '#fff',
-            background: 'rgba(30,14,24,.55)',
+            background: 'rgba(30,14,24,.8)',
             border: '1.5px solid rgba(255,210,150,.35)',
             borderRadius: 18,
             padding: '6px 14px 8px',
@@ -541,10 +718,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             boxShadow: '0 8px 24px rgba(0,0,0,.3)',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', opacity: 0.8 }}>🔥 Torch time</div>
+          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase' }}>🔥 Torch time</div>
           <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>
             <span ref={clockText}>0</span>
-            <span style={{ opacity: 0.7, fontSize: 15 }}> / {TORCH_MINUTES} min</span>
+            <span style={{ opacity: 0.85, fontSize: 15 }}> / {TORCH_MINUTES} min</span>
           </div>
           <div style={{ marginTop: 4, height: 7, borderRadius: 9, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
             <div ref={clockBar} style={{ height: '100%', width: '100%', borderRadius: 9 }} />

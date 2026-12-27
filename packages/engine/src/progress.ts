@@ -1,4 +1,6 @@
-/** Saved progress, kept in the browser's localStorage. */
+import { readStored, writeStored } from './backup';
+
+/** Saved progress, kept in the browser's localStorage (and, in the app, a second copy: see backup.ts). */
 export interface Progress {
   /** Best star count per level id. */
   stars: Record<string, number>;
@@ -7,13 +9,21 @@ export interface Progress {
    * Kept in the same entry as the stars: resetting progress brings the guide back.
    */
   guidesSeen?: string[];
+  /**
+   * The app only (apps/web/src/rating.ts), for when to ask for an App Store rating: the day of the first riddle
+   * solved, as YYYY-MM-DD on the device's own calendar. Kept here, beside the stars, so that Reset progress clears
+   * it with them. The website never writes it.
+   */
+  firstWin?: string;
+  /** The app only, with firstWin: the last time the game asked iOS for a rating, and how many riddles were solved then. */
+  ratingAsked?: { day: string; solved: number };
 }
 
 const KEY = 'riddle-games:progress:v1';
 
 export function loadProgress(): Progress {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = readStored(KEY);
     if (raw) return { stars: {}, ...JSON.parse(raw) };
   } catch {
     /* private mode or blocked storage: start fresh */
@@ -22,11 +32,7 @@ export function loadProgress(): Progress {
 }
 
 export function saveProgress(p: Progress): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(p));
-  } catch {
-    /* ignore */
-  }
+  writeStored(KEY, JSON.stringify(p));
 }
 
 export function recordStars(p: Progress, levelId: string, stars: number): Progress {

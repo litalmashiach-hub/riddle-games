@@ -1,8 +1,10 @@
-import { Component, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { hasTestFlag } from '../appShell';
 import { returnFocus } from '../focusReturn';
+import { shownFor } from '../shownFor';
 import { Button } from './Button';
 import { HomeIcon, RestartIcon } from './Icons';
+import { stageLost, whenStageBack } from './sceneStage';
 
 /**
  * How long a lost 3D context may stay lost before the player is told. The browser often hands it
@@ -17,6 +19,14 @@ export const CONTEXT_LOST_GRACE_MS = 2500;
  */
 export const SCENE_WAIT_MS = 30000;
 export const sceneWaitMs = (): number => (hasTestFlag('debug') && (window as any).__sceneWaitMs) || SCENE_WAIT_MS;
+
+/**
+ * How long the card must have been on the screen before it takes a touch. It can come up under a finger that was on
+ * its way to something else, "Let's go!" say, or while the page stood still and a touch waited. Then that touch was
+ * the card's: "Let's go!" did nothing, and on a phone held sideways, where "All levels" lies over a part of it, the
+ * level was left and its moves were gone. Until then a touch goes to what lies under the card, as the player meant it.
+ */
+export const CARD_SETTLES_MS = 500;
 
 interface Props {
   children: ReactNode;
@@ -36,12 +46,21 @@ interface Props {
  * does not come back. Or the scene is simply never drawn: the shell says so with `stuck`. Either way
  * a card says so in plain words, with two ways out: build the scene again, or go back to the map.
  * The play session lives outside, so trying again keeps the moves.
+ *
+ * A scene that throws because its context was taken while it, or the context itself, was made (an iPhone does so
+ * when its graphics process answers too late or goes away, or the app is sent away as a level opens) is not a
+ * broken scene: it is made again by itself when the context is back, as any lost context is waited for, and the
+ * card comes only if it stays away.
  */
 export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) {
-  // A new attempt gets a new key: the boundary and the whole canvas are thrown away and made afresh.
+  // A new attempt gets a new key: the boundary and the level's scene are thrown away and made afresh. The canvas
+  // and its 3D context are the sitting's own (sceneStage.ts): the new scene is drawn in them again, unless the
+  // context is lost, in which case one new canvas with a new context takes their place.
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [lost, setLost] = useState(false);
+  // The scene threw while its context was lost: it is made again when the context is back.
+  const [failedWhileLost, setFailedWhileLost] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   // These two events do not bubble, but they can be caught on the way down to the canvas.
@@ -66,13 +85,28 @@ export function SceneGuard({ children, onExit, onRetry, stuck = false }: Props) 
     };
   }, [attempt]);
 
-  const onError = useCallback(() => setFailed(true), []);
+  const onError = useCallback(() => (stageLost() ? setFailedWhileLost(true) : setFailed(true)), []);
   const retry = () => {
     onRetry?.();
     setFailed(false);
     setLost(false);
+    setFailedWhileLost(false);
     setAttempt((n) => n + 1);
   };
+  const retryNow = useRef(retry);
+  retryNow.current = retry;
+
+  // The canvas has left with the failed scene, so its events no longer pass through the box: the stage tells.
+  // The card comes after the same grace as for any lost context, and goes by itself if the context comes back later.
+  useEffect(() => {
+    if (!failedWhileLost) return;
+    const timer = setTimeout(() => setLost(true), CONTEXT_LOST_GRACE_MS);
+    const stop = whenStageBack(() => retryNow.current());
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [failedWhileLost]);
 
   return (
     <>
@@ -111,26 +145,41 @@ class SceneBoundary extends Component<{ children: ReactNode; onError(error: unkn
  * the focus, and what lies beside it in the page is made inert. Otherwise the focus stays in the covered rules
  * card, which says of itself that it is the only thing on the screen, and VoiceOver never gets to "Try again".
  * When the card goes, the focus goes back to where it was, or to the rules card or a button of the play screen.
+ * All of that begins once the card has been seen for a moment (CARD_SETTLES_MS).
  */
 function SceneMessage({ onRetry, onExit }: { onRetry(): void; onExit(): void }) {
   const card = useRef<HTMLDivElement>(null);
+  const opener = useRef<Element | null>(null);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => shownFor(CARD_SETTLES_MS, () => setSettled(true)), []);
+  // A layout effect, so that what lies under the card takes touches again in the same step that takes the card away.
+  // An ordinary effect is cleared up later, once the page has a free moment, and it has none while the scene is built
+  // again in a context just handed back. Till then "Let's go!" was in plain sight, and a touch on it did nothing.
+  useLayoutEffect(() => {
+    if (!settled) return;
+    const el = card.current;
+    // The loading sign and the hint's line are words alone, with nothing to press: they stay as they are.
+    const under = [...(el?.parentElement?.children ?? [])].filter((c) => c !== el && !c.hasAttribute('inert') && c.getAttribute('role') !== 'status');
+    opener.current = document.activeElement;
+    for (const c of under) c.setAttribute('inert', '');
+    return () => {
+      for (const c of under) c.removeAttribute('inert');
+    };
+  }, [settled]);
   useEffect(() => {
+    if (!settled) return;
     const el = card.current;
     const root = el?.parentElement;
     if (!el || !root) return;
-    const opener = document.activeElement;
-    // The loading sign and the hint's line are words alone, with nothing to press: they stay as they are.
-    const under = [...root.children].filter((c) => c !== el && !c.hasAttribute('inert') && c.getAttribute('role') !== 'status');
-    for (const c of under) c.setAttribute('inert', '');
     el.focus({ preventScroll: true });
     return () => {
-      for (const c of under) c.removeAttribute('inert');
-      returnFocus({ from: null, opener, root, fallbacks: ['[role="dialog"]', 'button[aria-label="Rules"]', 'button[aria-label="Back to levels"]'] });
+      returnFocus({ from: null, opener: opener.current, root, fallbacks: ['[role="dialog"]', 'button[aria-label="Rules"]', 'button[aria-label="Back to levels"]'] });
     };
-  }, []);
+  }, [settled]);
   return (
     <div
       ref={card}
+      style={{ pointerEvents: settled ? undefined : 'none' }}
       role="alertdialog"
       aria-modal="true"
       tabIndex={-1}

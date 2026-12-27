@@ -59,4 +59,23 @@ export const rules: RiddleRules<State, Move> = {
     const dir = s.farmer === 'L' ? 'across' : 'back';
     return m.passenger ? `Row ${NAMES[m.passenger]} ${dir}` : `Row ${dir} alone`;
   },
+
+  // The moves list's button names. Not the hint's "Row … across": the scene has its own "Row across" button,
+  // and two buttons that sound alike would leave a VoiceOver player guessing which one they are on.
+  moveLabel(m, s) {
+    const across = s.farmer === 'L';
+    if (!m.passenger) return across ? 'Cross alone' : 'Cross back alone';
+    return across ? `Take ${NAMES[m.passenger]} across` : `Bring ${NAMES[m.passenger]} back`;
+  },
+
+  // Spoken after every move: who is on each bank. The farmer is always in the boat, so "the boat" says where both are.
+  describeState(s) {
+    const bank = (side: Side) => {
+      const sheep = (s.sheepA === side ? 1 : 0) + (s.sheepB === side ? 1 : 0);
+      const who = [s.farmer === side && 'the boat', s.wolf === side && 'the wolf', sheep === 2 ? 'both sheep' : sheep === 1 ? 'a sheep' : null].filter(Boolean) as string[];
+      if (who.length === 0) return 'nobody';
+      return who.length === 1 ? who[0] : `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`;
+    };
+    return `Near bank: ${bank('L')}. Far bank: ${bank('R')}.`;
+  },
 };

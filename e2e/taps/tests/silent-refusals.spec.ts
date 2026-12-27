@@ -103,6 +103,12 @@ interface Seen {
   /** Points of Hint's marks under the note, on a 2-point grid, and how many marks were shown then. */
   ringPoints: number;
   marksShown: number;
+  /**
+   * Points of the level's own marks of where a move can go (`PLAY_MARK`, such as the rings on the toadstools the
+   * picked cricket can leap to) under the note, on the same grid, and how many such marks were shown then.
+   */
+  playPoints: number;
+  playShown: number;
   /** The words' size, in pixels, and the growth then in force on <html>. */
   fontSize: number;
   growth: number;
@@ -110,6 +116,13 @@ interface Seen {
   wordsWhole: boolean;
   /** Buttons of the scene or the HUD that the note covers, with the square pixels covered. */
   buttonsCovered: { name: string; px: number }[];
+  /** HUD panels that are no button (the score card, the level's name: `data-hud-panel`) that the note meets, with the square pixels. */
+  panelsCovered: { name: string; px: number }[];
+  /**
+   * Whatever of the page is drawn over the note (a HUD panel, a button, the hint's words, a level's label), found
+   * the way the browser stacks it: points of the pill, 4 pixels apart, where another element lies above it.
+   */
+  drawnOver: { name: string; points: number }[];
 }
 
 /** Records every refusal mark as it comes up and goes, in `window.__refusals`. */
@@ -142,12 +155,17 @@ const WATCH_REFUSALS = () => {
               [...el.childNodes].map((c) => (c.nodeType === 3 ? c.textContent : c instanceof Element && c.getAttribute('aria-hidden') !== 'true' ? spokenText(c) : '')).join('');
             let ringPoints = 0;
             let marksShown = 0;
+            let playPoints = 0;
+            let playShown = 0;
             if (w.__taps?.marksAt)
               for (let y = b.top; y <= b.bottom; y += 2)
                 for (let x = b.left; x <= b.right; x += 2) {
                   const m = w.__taps.marksAt(x, y);
                   marksShown = m.shown;
                   if (m.crossed) ringPoints++;
+                  const p = w.__taps.marksAt(x, y, 'play-mark');
+                  playShown = p.shown;
+                  if (p.crossed) playPoints++;
                 }
             const covered: { name: string; px: number }[] = [];
             for (const el of document.querySelectorAll<HTMLElement>('button, [role="button"], a[href], input, select')) {
@@ -157,8 +175,55 @@ const WATCH_REFUSALS = () => {
               const px = Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
               if (px > 0) covered.push({ name: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40), px: Math.round(px) });
             }
+            const panels: { name: string; px: number }[] = [];
+            for (const el of document.querySelectorAll<HTMLElement>('[data-hud-panel]')) {
+              const r = el.getBoundingClientRect();
+              if (r.width < 1 || r.height < 1 || getComputedStyle(el).visibility === 'hidden') continue;
+              const px = Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
+              if (px > 0) panels.push({ name: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40), px: Math.round(px) });
+            }
+            // What is stacked above the pill: every element is made to answer the hit test for a moment (the note
+            // and most labels take no touch), then put back before anything is drawn.
+            const over = new Map<string, number>();
+            const force = document.createElement('style');
+            force.textContent = '*{pointer-events:auto!important}';
+            document.head.appendChild(force);
+            const seen = (el: Element) => {
+              for (let e: Element | null = el; e; e = e.parentElement) if (getComputedStyle(e).opacity === '0') return false;
+              return true;
+            };
+            // Only what paints at that point hides the note: a fill, a picture, an image, or its own words there (the
+            // boxes of its text, not its whole line box). A bare layout box (the HUD's full-width bars) is see-through.
+            const paints = (el: Element, x: number, y: number) => {
+              if (/^(img|svg|canvas|video|path|circle|rect|polygon|line|use)$/i.test(el.tagName)) return true;
+              const cs = getComputedStyle(el);
+              if (cs.backgroundImage !== 'none' || !/rgba\(.*, 0\)$|^transparent$/.test(cs.backgroundColor)) return true;
+              const range = document.createRange();
+              return [...el.childNodes].some((c) => {
+                if (c.nodeType !== 3 || (c.textContent ?? '').trim() === '') return false;
+                range.selectNodeContents(c);
+                return [...range.getClientRects()].some((q) => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom);
+              });
+            };
+            const pb = pill.getBoundingClientRect();
+            for (let y = pb.top + 2; y < pb.bottom - 1; y += 4)
+              for (let x = pb.left + 2; x < pb.right - 1; x += 4) {
+                const stack = document.elementsFromPoint(x, y);
+                const at = stack.findIndex((e) => pill.contains(e));
+                // A point outside the pill's rounded ends hits nothing of it: it is not the note's.
+                if (at < 0) continue;
+                for (const e of stack.slice(0, at)) {
+                  if (holder.contains(e) || !paints(e, x, y) || !seen(e)) continue;
+                  const name = `${e.tagName.toLowerCase()} ${(e.getAttribute('aria-label') || e.getAttribute('data-testid') || e.textContent || '').trim().slice(0, 40)}`;
+                  over.set(name, (over.get(name) ?? 0) + 1);
+                  break;
+                }
+              }
+            force.remove();
             const words = pill.lastElementChild as HTMLElement | null;
             return {
+              panelsCovered: panels,
+              drawnOver: [...over].map(([name, points]) => ({ name, points })),
               fontSize: parseFloat(cs.fontSize),
               growth: Number(document.documentElement.dataset.textGrow ?? 1) || 1,
               wordsWhole: pill.scrollWidth <= pill.clientWidth + 1 && pill.scrollHeight <= pill.clientHeight + 1 && (!words || words.scrollWidth <= words.clientWidth + 1),
@@ -170,6 +235,8 @@ const WATCH_REFUSALS = () => {
               crossHidden: pill.firstElementChild?.getAttribute('aria-hidden') ?? null,
               ringPoints,
               marksShown,
+              playPoints,
+              playShown,
             };
           })(),
           at: performance.now(),
@@ -343,7 +410,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
 
 /**
  * Level 29 (and 21, which shares its scene): with Hint's rings up, an "Out of reach" note never covers
- * a gold ring. Every empty toadstool the picked cricket can't reach is tapped in turn, and the note's box
+ * a gold ring, nor a leap ring of the picked cricket. Every empty toadstool the picked cricket can't reach is tapped in turn, and the note's box
  * is searched on a 2-point grid for any point where a ray meets one of Hint's marks.
  */
 for (const motion of ['no-preference', 'reduce'] as const) {
@@ -392,6 +459,8 @@ for (const motion of ['no-preference', 'reduce'] as const) {
           expect(look.inView, `the note lies in the screen (${JSON.stringify(look.rect)})`).toBe(true);
           expect(look.marksShown, "Hint's rings are up while the note shows").toBeGreaterThan(0);
           expect(look.ringPoints, `points of a Hint ring under the note (cricket ${from}, toadstool ${to}, at ${JSON.stringify(look.rect)})`).toBe(0);
+          // Nor a leap ring of the picked cricket: the note must not hide which toadstool is in reach.
+          expect(look.playPoints, `points of a leap ring under the note (cricket ${from}, toadstool ${to}, at ${JSON.stringify(look.rect)})`).toBe(0);
           tried++;
           await expect(mark).toHaveCount(0, { timeout: 5_000 });
           // Put the cricket down again, so the next pick starts clean.
@@ -408,7 +477,8 @@ for (const motion of ['no-preference', 'reduce'] as const) {
 /**
  * Larger Text (docs/larger-text.md): every refused tap of every case above, at the standard text size and the
  * largest, with Hint's marks up. The note's words grow with the setting (twice at the largest), show whole, and
- * the note covers no point of a Hint mark and no button of the scene or the HUD, on the iPhone sizes and the iPad.
+ * the note covers no point of a Hint mark or of a level's own move mark (the cricket's leap rings), no button of the scene or the HUD and no HUD panel (the score card), and
+ * nothing of the page is drawn over it, on the iPhone sizes and the iPad.
  * The website build follows the setting with `?debug` (textSize.ts), as the app does.
  */
 const NOTE_SIZE = (width: number) => Math.round(Math.max(14, Math.min(18, width / 48)));
@@ -461,10 +531,120 @@ for (const text of [
         expect(look.wordsWhole, `every word shows whole (${JSON.stringify(look.rect)})`).toBe(true);
         expect(look.inView, `the note lies in the screen (${JSON.stringify(look.rect)})`).toBe(true);
         expect(look.ringPoints, `points of a Hint mark under the note (at ${JSON.stringify(look.rect)})`).toBe(0);
+        // Nor the level's own marks of where a move can go (levels 21 and 29: the picked cricket's leap rings).
+        if (c.level === 'cricket-swap' || c.level === 'cricket-crossing') expect(look.playShown, 'the picked cricket\'s leap rings are up while the note shows').toBeGreaterThan(0);
+        expect(look.playPoints, `points of a leap ring or other move mark under the note (at ${JSON.stringify(look.rect)})`).toBe(0);
         expect(look.buttonsCovered, `buttons under the note (at ${JSON.stringify(look.rect)})`).toEqual([]);
+        // No HUD panel either, the score card first: the HUD is drawn over the note, so a panel there hides its words.
+        expect(look.panelsCovered, `HUD panels that meet the note (at ${JSON.stringify(look.rect)})`).toEqual([]);
+        expect(look.drawnOver, `what is drawn over the note (at ${JSON.stringify(look.rect)})`).toEqual([]);
         expect(look.pointer, 'the note takes no touch').toBe('none');
         expect((await snapshot(page)).moves.length, 'the refused tap made no move').toBe(before.moves.length);
         await expect(page.locator('[data-refusal]'), 'the note clears by itself').toHaveCount(0, { timeout: 5_000 });
+      });
+    }
+  });
+}
+
+/**
+ * The hint's words are drawn above the scene, and so above the note. A refused tap while they show must still
+ * be answered in view: the note steps aside from them (`data-refusal-avoid` on the hint toast) as it does from
+ * a button. Here the hint is held up (its 5-second timer never fires), and the note is followed on every drawn
+ * frame of its life: its box never meets the hint's, it stays in the screen, its words show whole, and it covers
+ * no button of the scene or the HUD. At the standard text size and the largest, each case a test of its own.
+ */
+const HOLD_HINT = () => {
+  const w = window as any;
+  const plain = window.setTimeout.bind(window);
+  // Only the hint's own timer is 5 s long (PlayScreen.tsx): it is kept from firing, so the hint stays up.
+  (window as any).setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) => (ms === 5000 ? plain(() => {}, 2 ** 31 - 1) : plain(fn, ms, ...rest))) as typeof setTimeout;
+  w.__underHint = [];
+  new MutationObserver(() => {
+    const pill = document.querySelector<HTMLElement>('[data-refusal]');
+    if (!pill || w.__underHint.some((u: any) => u.el === pill)) return;
+    const box = pill.parentElement!;
+    const life: any = { el: pill, frames: 0, toastFrames: 0, worst: 0, worstAt: null, outOfView: 0 };
+    w.__underHint.push(life);
+    const look = () => {
+      if (!pill.isConnected) return;
+      const b = box.getBoundingClientRect();
+      const toast = document.querySelector<HTMLElement>('[data-testid="hint-toast"]');
+      life.frames++;
+      if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) life.outOfView++;
+      if (toast) {
+        life.toastFrames++;
+        const q = toast.getBoundingClientRect();
+        const px = Math.max(0, Math.min(q.right, b.right) - Math.max(q.left, b.left)) * Math.max(0, Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top));
+        if (px > life.worst) {
+          life.worst = Math.round(px);
+          life.worstAt = { note: [b.left, b.top, b.right, b.bottom].map(Math.round), hint: [q.left, q.top, q.right, q.bottom].map(Math.round) };
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  }).observe(document, { childList: true, subtree: true });
+};
+
+for (const text of [
+  { name: 'the standard text size', body: SYSTEM_BODY.standard, grow: 1 },
+  { name: 'the largest text size', body: SYSTEM_BODY.ax5, grow: 2 },
+] as const) {
+  test.describe(`at ${text.name}, with the hint's words held up`, () => {
+    test.use({ reducedMotion: 'reduce' });
+    for (const c of CASES) {
+      const level = LEVELS.find((l) => l.id === c.level)!;
+      const nn = String(level?.number).padStart(2, '0');
+      test(`level ${nn} ${c.level}: "${c.say}" is never under the hint`, async ({ page }) => {
+        const view = page.viewportSize()!;
+        const taps = new Taps(page, level, view);
+        await setSystemBodySize(page, text.body);
+        await page.addInitScript(READ_SCENE);
+        await page.addInitScript(WATCH_REFUSALS);
+        await page.addInitScript(HOLD_HINT);
+        await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ quality: 'low', sound: false })), SETTINGS_KEY);
+        await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
+        await page.goto(`?debug&quality=low#/level/${level.id}`);
+        await waitForSession(page, level.id);
+        await passRulesCard(page, level.title);
+        await page.waitForFunction(() => window.__taps.ready());
+        await expect(page.locator('html')).toHaveAttribute('data-text-grow', String(text.grow));
+        for (const [i, m] of (c.setup ?? []).entries()) await playMove(page, m, i + 1);
+        await waitCameraStill(page);
+        await waitIdle(page);
+
+        await page.getByRole('button', { name: 'Hint' }).filter({ visible: true }).tap();
+        const toast = page.getByTestId('hint-toast');
+        await expect(toast).toBeVisible();
+        // Let it spring in and take its place (and any lift over a scene button) before the tap.
+        await page.waitForTimeout(800);
+
+        const before = await snapshot(page);
+        await c.tap(taps, before.state);
+        await expect.poll(() => page.evaluate(() => (window as any).__refusals.length), { message: 'the note came up' }).toBe(1);
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: test.info().outputPath(`${nn}-${c.level}-text-${text.grow}-hint-up.png`) });
+        await expect(page.locator('[data-refusal]'), 'the note clears by itself').toHaveCount(0, { timeout: 5_000 });
+        await expect(toast, 'the hint is still up after the note').toBeVisible();
+
+        const look = await page.evaluate(() => {
+          const { node: _node, ...r } = (window as any).__refusals[0];
+          return r as Seen;
+        });
+        const life = await page.evaluate(() => {
+          const { el: _el, ...r } = (window as any).__underHint[0];
+          return r as { frames: number; toastFrames: number; worst: number; worstAt: unknown; outOfView: number };
+        });
+        test.info().annotations.push({ type: 'note', description: JSON.stringify({ rect: look.rect, life }) });
+        expect(look.say).toBe(c.say);
+        expect(look.growth, 'the text size in force').toBe(text.grow);
+        expect(life.frames, 'the note was followed over its life').toBeGreaterThan(1);
+        expect(life.toastFrames, 'the hint showed on every frame of the note').toBe(life.frames);
+        expect(life.worst, `square pixels of the note under the hint, at worst (${JSON.stringify(life.worstAt)})`).toBe(0);
+        expect(life.outOfView, 'frames with the note partly off the screen').toBe(0);
+        expect(look.wordsWhole, `every word shows whole (${JSON.stringify(look.rect)})`).toBe(true);
+        expect(look.buttonsCovered, `buttons under the note (at ${JSON.stringify(look.rect)})`).toEqual([]);
+        expect((await snapshot(page)).moves.length, 'the refused tap made no move').toBe(before.moves.length);
       });
     }
   });
