@@ -1,7 +1,8 @@
 """TEST ONLY (task FJMjf). Writes the workflow of the lost-tap test: one Mac builds both apps, then two Macs side by side
 play them, one as an iPad mini and one as an iPhone SE. GitHub drops a job that waits 15 minutes for a Mac, so each job has
 four tries, each taken only if the one before never got a Mac.
-    python3 lost-tap-workflow.py <branch> <file to write> [mini|iphone]      with a device named, only that one plays"""
+    python3 lost-tap-workflow.py <branch> <file to write> [mini|iphone [plan]]      with a device named, only that one plays;
+    with a plan, only the launch version plays that"""
 import sys
 branch, target = sys.argv[1:3]
 TRIES = 4
@@ -82,14 +83,15 @@ for i, b in enumerate(builds):
             build-info.txt
 """
 built = '(' + ' || '.join(f"needs.{b}.result == 'success'" for b in builds) + ')'
-for kind in sys.argv[3:] or ('mini', 'iphone'):
+PLAN = f'\n      PLAN_AS: "{sys.argv[4]}"\n      PLAN_MENDED: none' if len(sys.argv) > 4 else ''
+for kind in sys.argv[3:4] or ('mini', 'iphone'):
     tries = [f'{kind}-{i}' for i in range(1, TRIES + 1)]
     for i, name in enumerate(tries):
         cond = f'{retry(tries[i - 1])} && {built}' if i else f'always() && {built}'
         out += head(name, builds + tries[i - 1:i] if i else builds, cond, 'xcode-27', 355)
         out += f"""    env:
       CHECKPOINT_URL: https://x-access-token:${{{{ github.token }}}}@github.com/${{{{ github.repository }}}}.git
-      XCODE_VERSION: "27.2"
+      XCODE_VERSION: "27.2"{PLAN}
     steps:
 {SETUP}      - name: Xcode 27 for the test tool, and the newest iOS 27 that it can run
         run: |

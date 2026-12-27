@@ -7,7 +7,7 @@ THE RULES, all here:
   WORKED: the card closed and the level is still there. LOST: anything else; what lay under the finger says why.
   LEFT OUT, and listed: no touch reached the page; the system cancelled it; it landed elsewhere; the page was replaced; no
     card yet; the message had been in plain sight for 0.5 s or more (the mend's own limit; then the finger pressed the message, as it should);
-    "loading" trials whose scene was drawn before the app was left.
+    "loading" trials whose scene was drawn before the app was left; the page hidden for under 2 s (added after the first 30 trials).
   WHY THE MESSAGE CAME: the picture was lost; or no scene after 30 s ON SCREEN (an overloaded Mac, as WE986's three misses);
     or no scene after 30 s of which part was spent AWAY (left while the level was loading).
   An ordinary return is OVERLOADED if, after the page was shown again, it stood still for 2 s or more before it handled the
@@ -20,6 +20,7 @@ from pathlib import Path
 ORDINARY, KINDS = ('back', 'other'), ['back', 'other', 'loading', 'away-ended', 'helper', 'away-page', 'page-before', 'page-comes', 'page-gone']
 WHAT = {'back': 'Home Screen and back', 'other': 'another app and back', 'loading': 'left while the level was loading', 'away-ended': 'graphics process ended while away', 'helper': 'graphics process ended, card up', 'away-page': 'picture dropped by the page while away', 'page-before': 'dropped by the page, touched before the message', 'page-comes': 'dropped by the page, touched as the message comes', 'page-gone': 'dropped by the page, touched as the message goes'}
 NEAR, PLAIN, STAND, LATE = 15, 500, 2000, 2000
+AWAY_LEAST = 2000
 
 
 def judge(r, usual):
@@ -49,6 +50,10 @@ def judge(r, usual):
         shown = next((v[1] for v in vis if v[0] == 'shown' and hid and v[1] >= hid), None)
         if not hid:
             return {**out, 'why_out': 'the page never went away'}
+        out['away_ms'] = shown - hid if shown else None
+        # On a swamped Mac the other app came up so late that the game was called back at once: that was no time away.
+        if shown and shown - hid < AWAY_LEAST:
+            return {**out, 'why_out': f'away for under {AWAY_LEAST / 1000:.0f} s'}
         if kase == 'loading':
             sc = g.get('scene') or {}
             out['drawn_after_leaving'] = sc.get('drawn', 0) - hid if sc.get('drawn') else None
@@ -112,7 +117,8 @@ def report(folders):
     rows = []
     for f in folders:
         for line in open(Path(f) / 'trials.jsonl'):
-            if line.strip():
+            # The control on the level map has no rules card to judge; it is read by hand.
+            if line.strip() and json.loads(line).get('kase') != 'map':
                 rows.append({**json.loads(line), 'folder': Path(f).name})
     usual = {}
     for key in {(r['folder'], r.get('how')) for r in rows}:

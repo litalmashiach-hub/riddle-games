@@ -69,10 +69,13 @@ play() { # <build> <plan> <minutes at most> <minutes to let the Mac settle> <fra
 }
 play as-it-is "$PLAN_AS" 185 12 6; A=$?
 judge
-xcrun simctl terminate "$UDID" "$BUNDLE"; sleep 3
-xcrun simctl install "$UDID" build/mended/App.app
-play mended "$PLAN_MENDED" 95 0 10; M=$?
-judge
+M=0
+if [ "$PLAN_MENDED" != none ]; then
+  xcrun simctl terminate "$UDID" "$BUNDLE"; sleep 3
+  xcrun simctl install "$UDID" build/mended/App.app
+  play mended "$PLAN_MENDED" 95 0 10; M=$?
+  judge
+fi
 kill $APPIUMPID $LOGPID $USEPID $CKPID 2> /dev/null; pkill -f node_modules/.bin/appium
 mkdir -p "$OUT/crashes"
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/device.txt" \( -name 'App*' -o -name '*WebKit*' -o -name '*WebContent*' \) -exec cp {} "$OUT/crashes/" \; 2> /dev/null

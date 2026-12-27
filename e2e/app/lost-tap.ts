@@ -20,6 +20,8 @@
  *     page-before  dropped, the page stands still for 4 s, touched meanwhile: before the message is there
  *     page-comes   touched around the moment the message comes, the page running freely
  *     page-gone    touched around the moment the message goes
+ *   CONTROL, nothing forced: is an early touch after a return lost where no rules card and no message exist?
+ *     map          the level map in front, another app for 5 to 10 s, back, one touch at once on "About and settings"
  * If no graphics process is found, "helper" and "away-ended" are played as "page-before" and "away-page", and say so.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -237,6 +239,36 @@ async function trial(kase: string, i: number) {
   return rec;
 }
 
+/** The control: the map has no rules card, no scene and no message. The same return and the same early touch, on its settings button. */
+async function mapTrial(i: number) {
+  const button = `() => { const b = document.querySelector('[aria-label="About and settings"]'); const r = b && b.getBoundingClientRect(); return r && [r.x, r.y, r.width, r.height]; }`;
+  await w.exec("() => { location.hash = '#/'; return true; }");
+  await until('the map', (s) => s.map && !s.rules && s.hash === '#/', 60_000);
+  await sleep(1500);
+  const go = await w.exec<number[]>(button);
+  const at = { x: Math.round(go[0] + go[2] / 2), y: Math.round(go[1] + go[3] / 2), why: 'the middle of "About and settings"' };
+  const how: 'tap' | 'finger' = i % 2 ? 'finger' : 'tap', seconds = [5, 10][i % 2];
+  const rec: Json = { n: ++n, build: args.build, label: args.label, kase: 'map', i, at, how, hold: how === 'finger' ? 90 : null, load: w.load(), box: { go }, away: { app: APPS[i % APPS.length], seconds } };
+  rec.t0 = await w.exec<number>('() => Date.now()');
+  rec.leaveSent = Date.now();
+  await w.leave(rec.away.app);
+  await sleep(rec.leaveSent + seconds * 1000 - Date.now());
+  rec.backSent = Date.now();
+  await w.back(i % 4 < 2 ? 'activate' : 'launch');
+  rec.sent = Date.now();
+  await w.touch(at.x, at.y, how, 90);
+  await w.find();
+  await sleep(3000);
+  rec.log = await w.exec<Json>('(t) => window.__lt.since(t)', rec.t0);
+  rec.worked = rec.log.hash !== '#/';
+  if (!rec.worked) {
+    await w.touch(at.x, at.y, 'tap', 60);
+    await sleep(3000);
+    rec.second = { worked: (await where()).hash !== '#/' };
+  }
+  return rec;
+}
+
 async function main() {
   log(`${args.label}: build ${args.build}, world ${args.world}, plan ${args.plan}`);
   w = args.world === 'simulator'
@@ -253,7 +285,7 @@ async function main() {
   const calmBy = Date.now() + Number(args['settle-minutes'] ?? 0) * 60_000;
   while (Date.now() < calmBy && w.load() > 40) await sleep(10_000);
   log(`load ${w.load()} as the trials begin`);
-  await measure();
+  if (!/^map:\d+$/.test(args.plan)) await measure();
 
   let bad = 0;
   // "a:3+b:2/c:4": a and b in turn until both are done, then c.
@@ -270,6 +302,13 @@ async function main() {
         const why = noHelper && INSTEAD[kase] ? noHelper : '';
         if (why) kase = INSTEAD[kase];
         try {
+          if (kase === 'map') {
+            const r = await mapTrial(i);
+            appendFileSync(join(out, 'trials.jsonl'), JSON.stringify(r) + '\n');
+            log(`#${r.n} map: ${r.worked ? 'the page opened' : `nothing opened; second touch ${r.second.worked ? 'worked' : 'did nothing'}`}`);
+            bad = 0;
+            continue;
+          }
           const r = await trial(kase, i);
           if (why) r.instead = { of: x.kase, why };
           if (r.helper?.error) { noHelper ||= r.helper.error; log(`NO HELPER PROCESS TO END (${r.helper.error}): from now on the page drops the picture itself`); }
