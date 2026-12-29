@@ -20,14 +20,16 @@ env:
 
 jobs:
   simulator:
-    # Capacitor 8 needs Xcode 26 or newer.
-    runs-on: macos-26
-    timeout-minutes: 45
+    # Capacitor 8 needs Xcode 26 or newer. From April 2027 Apple takes uploads only from Xcode 27 and the iOS 27 SDK,
+    # which GitHub has on its separate xcode-27 image (arm64), not on macos-26. This build matches the upload's.
+    runs-on: xcode-27
+    # An iOS 27 simulator boots more slowly on this image than iOS 26 did on macos-26 (an iPad boot took over 12 min).
+    timeout-minutes: 60
     # Xcode is pinned, not left to the runner image's default, so a change of that default can't change the SDK
-    # the app is built with. 26.6 is on GitHub's macos-26 image (actions/runner-images, macos-26 Readme).
+    # the app is built with. 27.2 is on GitHub's xcode-27 image (Xcode 27.2, build 27B52, iOS 27.2 SDK).
     env:
-      XCODE_VERSION: "26.6"
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      XCODE_VERSION: "27.2"
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -113,12 +115,12 @@ jobs:
           chmod +x "$RUNNER_TEMP/shoot.sh"
 
       - name: Run in an iPhone simulator and take screenshots
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: '"$RUNNER_TEMP/shoot.sh" "iPhone 17" iphone'
 
       - name: Run in an iPad simulator and take screenshots
         if: always()
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: '"$RUNNER_TEMP/shoot.sh" "iPad" ipad'
 
       # The full-size screenshots are in the artifact below. These small copies go into the log as text,
