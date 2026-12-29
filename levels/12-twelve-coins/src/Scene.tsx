@@ -68,6 +68,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const [shake, setShake] = useState(0);
   const [burst, setBurst] = useState(0);
   const [rain, setRain] = useState(0);
+  const low = useThree(({ size }) => lowPage(size.width, size.height));
 
   const anim = useRef<Anim | null>(null);
   const beam = useRef<Beam>({ angle: 0, vel: 0, target: 0, locked: true });
@@ -432,9 +433,10 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {!over && (
         <Overlay>
           <style>{CONTROLS_CSS}</style>
-          <Ledger log={shown.log} />
+          <Ledger log={shown.log} pans={low && canAct ? pansLine(used, left, right) : null} />
           {canAct && (
             <Controls
+              low={low}
               used={used}
               left={left}
               right={right}
@@ -860,15 +862,17 @@ function Chip({ n, tone }: { n: number; tone: 'L' | 'R' }) {
   );
 }
 
-function Ledger({ log }: { log: Weighing[] }) {
+/** `pans`: the line that names the coins on each pan, where it stands here and not over the buttons (lowPage). */
+function Ledger({ log, pans }: { log: Weighing[]; pans: string | null }) {
   // data-under-bar: the website's turn-your-phone tip steps down below the ledger (apps/web/src/tipPlace.ts).
   return (
     <div className="tc-ledger" data-under-bar style={{ ...panel, position: 'absolute', pointerEvents: 'none' }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#ffd27a' }}>Weighing ledger</div>
       {Array.from({ length: MAX_WEIGHINGS }, (_, i) => {
         const w = log[i];
+        const loading = i === log.length ? pans : null;
         return (
-          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w ? 1 : 0.72, fontSize: 13 }}>
+          <div key={i} className="tc-row" style={{ display: 'flex', alignItems: 'center', opacity: w || loading ? 1 : 0.72, fontSize: 13 }}>
             <span style={{ width: 9, height: 9, borderRadius: 99, flexShrink: 0, background: w ? '#4a3a34' : '#ffb84a', boxShadow: w ? 'none' : '0 0 8px #ffae2b' }} />
             {w ? (
               <>
@@ -884,6 +888,10 @@ function Ledger({ log }: { log: Weighing[] }) {
                   ))}
                 </span>
               </>
+            ) : loading ? (
+              <span className="tc-pans" style={{ fontWeight: 700, color: '#fff3d6' }}>
+                {loading}
+              </span>
             ) : (
               <span>Weighing {i + 1}</span>
             )}
@@ -917,6 +925,7 @@ const btn = (tone: 'gold' | 'plain' | 'red' | 'blue', disabled = false): CSSProp
 });
 
 interface ControlsProps {
+  low: boolean;
   used: number;
   left: number[];
   right: number[];
@@ -937,6 +946,8 @@ interface ControlsProps {
  * A phone held sideways is short: both panels lift up under the top bar, and the ledger slims down so that it
  * stays left of the left pan and above the shell's undo buttons. On a small one the controls stay a (narrower)
  * column on the right, which leaves the bottom middle free for the shell's hint sentence and the coins in view.
+ * On the lowest of these (568 by 256, under a browser's bars) the pans line in two rows pushed "Weigh" down under the
+ * shell's Hint button: there "Ready to weigh." is left out, as the lit button says the same.
  *
  * Touch areas: Apple asks for 44 by 44 points, and the buttons are drawn 37 high ("Clues" 32). Each carries an
  * unseen pad (its ::before) that is as wide as the button and 44 high about its middle, so a touch just above
@@ -954,6 +965,7 @@ const CONTROLS_CSS = `
 .tc-buttons button{position:relative}
 .tc-buttons button::before{content:'';position:absolute;left:0;right:0;top:min(0px,50% - 22px);bottom:min(0px,50% - 22px)}
 .tc-short{display:none}
+@media (max-width:340px){.tc-clues{display:none}}
 @media (min-width:760px){
   .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
@@ -976,7 +988,23 @@ const CONTROLS_CSS = `
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
-}`;
+}
+@media (max-height:280px) and (max-width:759px){.tc-ready{display:none}}`;
+
+/**
+ * Is this a low page with the buttons' panel at the bottom, such as a small phone held upright under a browser's bars?
+ * The coins stand in the middle of the page and the panel over the shell's bar, so the lower the page, the closer they
+ * come. There the panel has no line to spare: with the pans line in it, it lay over coins 7 to 12, and the level could
+ * not be won by touch at 375 by 553, 360 by 560 or 759 by 501. So on a low page that line stands in the ledger, in the
+ * row of the weighing that is being loaded, and the key to the clues takes its short form.
+ *
+ * The front coins reach down to 0.11 of the page's width below its middle. The panel ends 92 above the page's lower
+ * edge (CONTROLS_CSS) and is 102 high with the pans line in it, or 150 on a page so narrow that the buttons wrap. A page
+ * is low where that leaves less than 15 between them: a page turned or resized in mid-level keeps its angle of view, and
+ * the coins can then stand up to 14 lower.
+ */
+const lowPage = (width: number, height: number) =>
+  width < 760 && height > 500 && height / 2 - 0.11 * width - 92 - (width < 480 ? 150 : 102) < 15;
 
 /**
  * A status line with a shorter form for the narrow column of a small phone held sideways (667 by 375). There the
@@ -1002,15 +1030,19 @@ const CLUES_KEY = (
   </>
 );
 
-/** The same, for the narrow column of a small phone held sideways. */
+/** The same, for the narrow column of a small phone held sideways and for a low page (lowPage). On the narrowest it takes one line without its first word. */
 const CLUES_SHORT = (
   <>
-    Clues: <span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> only heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded: real.
+    <span className="tc-clues">Clues: </span><span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> only heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded: real.
   </>
 );
 
 /** "1, 2, 5" in the order of the numbers, or "none". */
 const panList = (coins: number[]) => (coins.length ? [...coins].sort((a, b) => a - b).map(coinName).join(', ') : 'none');
+
+/** Which coins lie on each pan, while a weighing is loaded: on the pans they lie flat in a pile, and their numbers can't be read there. */
+const pansLine = (used: number, left: number[], right: number[]) =>
+  used < MAX_WEIGHINGS && left.length + right.length > 0 ? `Left: ${panList(left)} · Right: ${panList(right)}` : null;
 
 /**
  * The empty place on the table of a coin that is on a pan. It answers a tap as the coin does (left pan,
@@ -1037,7 +1069,7 @@ function Controls(p: ControlsProps) {
   const left = MAX_WEIGHINGS - p.used;
   const nL = p.left.length;
   const nR = p.right.length;
-  let pans: string | null = null;
+  const pans = p.low ? null : pansLine(p.used, p.left, p.right);
   let message: ReactNode;
   let buttons: ReactNode;
   if (p.accusing) {
@@ -1060,13 +1092,13 @@ function Controls(p: ControlsProps) {
         : nL + nR === 0
           ? p.clues && p.used > 0
             ? // The marks the weighings leave on the coins, said where "Clues on" is, once there are marks to see.
-              withShort(<>Tap coins to load the pans. {CLUES_KEY}</>, CLUES_SHORT)
+              p.low
+              ? CLUES_SHORT
+              : withShort(<>Tap coins to load the pans. {CLUES_KEY}</>, CLUES_SHORT)
             : 'Tap coins to load the pans.'
           : nL !== nR
             ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
-            : withShort(`${nL} against ${nR}: ready to weigh.`, 'Ready to weigh.');
-    // Which coins lie on each pan: on the pans they lie flat in a pile, and their numbers can't be read there.
-    if (left > 0 && nL + nR > 0) pans = `Left: ${panList(p.left)} · Right: ${panList(p.right)}`;
+            : withShort(`${nL} against ${nR}: ready to weigh.`, <span className="tc-ready">Ready to weigh.</span>);
     buttons = (
       <>
         {nL + nR > 0 && (
