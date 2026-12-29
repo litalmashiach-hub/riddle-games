@@ -1,0 +1,924 @@
+name: QA first update with Xcode 27 (test only, VxbAY)
+
+# TEST ONLY, never for merging. The first update joined with the launch version, the iPhone build tools, the saved
+# repairs and the Xcode 27 build tools (#243), with test tools and invented release details on top: built unsigned with
+# Xcode 27, and a few levels played by real touches in Apple's simulators. No secrets, no signing, nothing goes to Apple.
+# Results go to the branch <this branch>-out. At most two Macs at a time. GitHub drops a job that waits 15 minutes for
+# a Mac, so each job has more tries, each taken only if the one before never got a Mac.
+
+on:
+  push:
+    branches: ['test/xcode27-first-update-VxbAY']
+
+permissions:
+  contents: write
+
+env:
+  OUT_BRANCH: ${{ github.ref_name }}-out
+  XCODE_VERSION: "27.2"
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+
+jobs:
+  build-1:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+      app: ${{ steps.hooks.outcome == 'success' && 'yes' || 'no' }}
+    env:
+      PROJECT: apps/mobile/ios/App/App.xcodeproj
+      ARCHIVE: build/archive/App.xcarchive
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/build
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/build/
+      - id: web
+        name: Build the app content and sync Capacitor (RELEASE=1, invented details)
+        run: |
+          RELEASE=1 pnpm ios:sync
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          node e2e/app/fix-first.mjs apps/mobile/ios/App/App/public
+      - name: Build for the simulator, iPhone and iPad (Debug)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-debug.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-debug.txt | head -n 60; tail -n 60 out/build/build-debug.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-debug.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Debug-iphonesimulator/App.app/Info.plist > out/build/info-debug.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-debug.txt
+      - name: Build for the simulator, iPhone and iPad (Release)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-release.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-release.txt | head -n 60; tail -n 60 out/build/build-release.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-release.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-release.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-release.txt
+      - name: Archive for the App Store, unsigned (Release, iOS 27 SDK)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > out/build/archive.txt 2>&1 || { grep -E "error:|FAILED" out/build/archive.txt | head -n 60; tail -n 60 out/build/archive.txt; exit 1; }
+          grep -E "warning:|ARCHIVE" out/build/archive.txt | sort | uniq -c | sort -rn | head -n 60
+          e2e/app/store-archive-inspect.sh "$ARCHIVE" > out/build/archive-inspect.txt 2>&1 || true
+          grep -E "^FAIL|^ok|FAIL:|hard failures|DTXcode|DTSDKName" out/build/archive-inspect.txt
+      - id: hooks
+        name: The app with the read-only test hooks (Release), for the plays
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build > out/build/build-hooks.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-hooks.txt | head -n 60; tail -n 60 out/build/build-hooks.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-hooks.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-hooks.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-hooks.txt
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.hooks.outcome == 'success' }}
+        with:
+          name: app
+          path: app.tgz
+          overwrite: true
+      - name: Keep the build's logs on the results branch
+        if: always()
+        run: |
+          mkdir -p out/build
+          echo "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > out/build/ATTEMPT.txt
+          e2e/app/publish-out.sh out/build build "build of run $GITHUB_RUN_ID" final
+  build-2:
+    needs: [build-1]
+    if: ${{ always() && needs.build-1.result != 'success' && needs.build-1.result != 'skipped' && needs.build-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+      app: ${{ steps.hooks.outcome == 'success' && 'yes' || 'no' }}
+    env:
+      PROJECT: apps/mobile/ios/App/App.xcodeproj
+      ARCHIVE: build/archive/App.xcarchive
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/build
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/build/
+      - id: web
+        name: Build the app content and sync Capacitor (RELEASE=1, invented details)
+        run: |
+          RELEASE=1 pnpm ios:sync
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          node e2e/app/fix-first.mjs apps/mobile/ios/App/App/public
+      - name: Build for the simulator, iPhone and iPad (Debug)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-debug.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-debug.txt | head -n 60; tail -n 60 out/build/build-debug.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-debug.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Debug-iphonesimulator/App.app/Info.plist > out/build/info-debug.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-debug.txt
+      - name: Build for the simulator, iPhone and iPad (Release)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-release.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-release.txt | head -n 60; tail -n 60 out/build/build-release.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-release.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-release.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-release.txt
+      - name: Archive for the App Store, unsigned (Release, iOS 27 SDK)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > out/build/archive.txt 2>&1 || { grep -E "error:|FAILED" out/build/archive.txt | head -n 60; tail -n 60 out/build/archive.txt; exit 1; }
+          grep -E "warning:|ARCHIVE" out/build/archive.txt | sort | uniq -c | sort -rn | head -n 60
+          e2e/app/store-archive-inspect.sh "$ARCHIVE" > out/build/archive-inspect.txt 2>&1 || true
+          grep -E "^FAIL|^ok|FAIL:|hard failures|DTXcode|DTSDKName" out/build/archive-inspect.txt
+      - id: hooks
+        name: The app with the read-only test hooks (Release), for the plays
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build > out/build/build-hooks.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-hooks.txt | head -n 60; tail -n 60 out/build/build-hooks.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-hooks.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-hooks.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-hooks.txt
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.hooks.outcome == 'success' }}
+        with:
+          name: app
+          path: app.tgz
+          overwrite: true
+      - name: Keep the build's logs on the results branch
+        if: always()
+        run: |
+          mkdir -p out/build
+          echo "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > out/build/ATTEMPT.txt
+          e2e/app/publish-out.sh out/build build "build of run $GITHUB_RUN_ID" final
+  build-3:
+    needs: [build-2]
+    if: ${{ always() && needs.build-2.result != 'success' && needs.build-2.result != 'skipped' && needs.build-2.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+      app: ${{ steps.hooks.outcome == 'success' && 'yes' || 'no' }}
+    env:
+      PROJECT: apps/mobile/ios/App/App.xcodeproj
+      ARCHIVE: build/archive/App.xcarchive
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/build
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/build/
+      - id: web
+        name: Build the app content and sync Capacitor (RELEASE=1, invented details)
+        run: |
+          RELEASE=1 pnpm ios:sync
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          node e2e/app/fix-first.mjs apps/mobile/ios/App/App/public
+      - name: Build for the simulator, iPhone and iPad (Debug)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-debug.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-debug.txt | head -n 60; tail -n 60 out/build/build-debug.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-debug.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Debug-iphonesimulator/App.app/Info.plist > out/build/info-debug.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-debug.txt
+      - name: Build for the simulator, iPhone and iPad (Release)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-release.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-release.txt | head -n 60; tail -n 60 out/build/build-release.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-release.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-release.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-release.txt
+      - name: Archive for the App Store, unsigned (Release, iOS 27 SDK)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > out/build/archive.txt 2>&1 || { grep -E "error:|FAILED" out/build/archive.txt | head -n 60; tail -n 60 out/build/archive.txt; exit 1; }
+          grep -E "warning:|ARCHIVE" out/build/archive.txt | sort | uniq -c | sort -rn | head -n 60
+          e2e/app/store-archive-inspect.sh "$ARCHIVE" > out/build/archive-inspect.txt 2>&1 || true
+          grep -E "^FAIL|^ok|FAIL:|hard failures|DTXcode|DTSDKName" out/build/archive-inspect.txt
+      - id: hooks
+        name: The app with the read-only test hooks (Release), for the plays
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build > out/build/build-hooks.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-hooks.txt | head -n 60; tail -n 60 out/build/build-hooks.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-hooks.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-hooks.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-hooks.txt
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.hooks.outcome == 'success' }}
+        with:
+          name: app
+          path: app.tgz
+          overwrite: true
+      - name: Keep the build's logs on the results branch
+        if: always()
+        run: |
+          mkdir -p out/build
+          echo "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > out/build/ATTEMPT.txt
+          e2e/app/publish-out.sh out/build build "build of run $GITHUB_RUN_ID" final
+  build-4:
+    needs: [build-3]
+    if: ${{ always() && needs.build-3.result != 'success' && needs.build-3.result != 'skipped' && needs.build-3.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+      app: ${{ steps.hooks.outcome == 'success' && 'yes' || 'no' }}
+    env:
+      PROJECT: apps/mobile/ios/App/App.xcodeproj
+      ARCHIVE: build/archive/App.xcarchive
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/build
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/build/
+      - id: web
+        name: Build the app content and sync Capacitor (RELEASE=1, invented details)
+        run: |
+          RELEASE=1 pnpm ios:sync
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          node e2e/app/fix-first.mjs apps/mobile/ios/App/App/public
+      - name: Build for the simulator, iPhone and iPad (Debug)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-debug.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-debug.txt | head -n 60; tail -n 60 out/build/build-debug.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-debug.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Debug-iphonesimulator/App.app/Info.plist > out/build/info-debug.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-debug.txt
+      - name: Build for the simulator, iPhone and iPad (Release)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/plain CODE_SIGNING_ALLOWED=NO build > out/build/build-release.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-release.txt | head -n 60; tail -n 60 out/build/build-release.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-release.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/plain/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-release.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-release.txt
+      - name: Archive for the App Store, unsigned (Release, iOS 27 SDK)
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > out/build/archive.txt 2>&1 || { grep -E "error:|FAILED" out/build/archive.txt | head -n 60; tail -n 60 out/build/archive.txt; exit 1; }
+          grep -E "warning:|ARCHIVE" out/build/archive.txt | sort | uniq -c | sort -rn | head -n 60
+          e2e/app/store-archive-inspect.sh "$ARCHIVE" > out/build/archive-inspect.txt 2>&1 || true
+          grep -E "^FAIL|^ok|FAIL:|hard failures|DTXcode|DTSDKName" out/build/archive-inspect.txt
+      - id: hooks
+        name: The app with the read-only test hooks (Release), for the plays
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          VITE_APP_TEST_HOOKS=1 pnpm build:app
+          npx --yes tsx@4.20.6 e2e/app/prepare-app-build.ts
+          CAP_TEST_INSPECTABLE=1 pnpm --filter @riddle/mobile exec cap sync ios
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build > out/build/build-hooks.txt 2>&1 || { grep -E "error:|FAILED" out/build/build-hooks.txt | head -n 60; tail -n 60 out/build/build-hooks.txt; exit 1; }
+          grep -E "warning:|BUILD" out/build/build-hooks.txt | sort | uniq -c | sort -rn | head -n 60
+          plutil -p build/ios/Build/Products/Release-iphonesimulator/App.app/Info.plist > out/build/info-hooks.txt
+          grep -E "DTSDK|DTXcode|UIRequiresFullScreen|MinimumOS|UIDeviceFamily" -A3 out/build/info-hooks.txt
+          tar -czf app.tgz -C build/ios/Build/Products/Release-iphonesimulator App.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.hooks.outcome == 'success' }}
+        with:
+          name: app
+          path: app.tgz
+          overwrite: true
+      - name: Keep the build's logs on the results branch
+        if: always()
+        run: |
+          mkdir -p out/build
+          echo "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > out/build/ATTEMPT.txt
+          e2e/app/publish-out.sh out/build build "build of run $GITHUB_RUN_ID" final
+  duo-1:
+    needs: [build-1, build-2, build-3, build-4]
+    if: ${{ always() && (needs.build-1.outputs.app == 'yes' || needs.build-2.outputs.app == 'yes' || needs.build-3.outputs.app == 'yes' || needs.build-4.outputs.app == 'yes') }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "duo", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+turn+12:closed+12:open+7:closed+26:open+cards+16:closed+9:open+reopen:11"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/duo
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/duo/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play duo
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/duo/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo
+          e2e/app/ipad-job.sh publish
+  duo-2:
+    needs: [duo-1]
+    if: ${{ always() && needs.duo-1.result != 'success' && needs.duo-1.result != 'skipped' && needs.duo-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "duo", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+turn+12:closed+12:open+7:closed+26:open+cards+16:closed+9:open+reopen:11"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/duo
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/duo/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play duo
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/duo/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo
+          e2e/app/ipad-job.sh publish
+  duo-3:
+    needs: [duo-2]
+    if: ${{ always() && needs.duo-2.result != 'success' && needs.duo-2.result != 'skipped' && needs.duo-2.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "duo", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+turn+12:closed+12:open+7:closed+26:open+cards+16:closed+9:open+reopen:11"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/duo
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/duo/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play duo
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/duo/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo
+          e2e/app/ipad-job.sh publish
+  duo-4:
+    needs: [duo-3]
+    if: ${{ always() && needs.duo-3.result != 'success' && needs.duo-3.result != 'skipped' && needs.duo-3.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "duo", "sim": "iPhone Duo", "levels": "none", "orient": "-", "flags": "fps=6 duo-play=look+turn+12:closed+12:open+7:closed+26:open+cards+16:closed+9:open+reopen:11"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/duo
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/duo/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play duo
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/duo/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/duo
+          e2e/app/ipad-job.sh publish
+  se-1:
+    needs: [build-1, build-2, build-3, build-4]
+    if: ${{ always() && (needs.build-1.outputs.app == 'yes' || needs.build-2.outputs.app == 'yes' || needs.build-3.outputs.app == 'yes' || needs.build-4.outputs.app == 'yes') }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "iphone-small", "sim": "iPhone SE (3rd generation)|iPhone 17e|iPhone 16e", "levels": "5,12,7,8,6,16,26", "orient": "-", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/iphone-small
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/iphone-small/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-small
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/iphone-small/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/iphone-small
+          e2e/app/ipad-job.sh publish
+  se-2:
+    needs: [se-1]
+    if: ${{ always() && needs.se-1.result != 'success' && needs.se-1.result != 'skipped' && needs.se-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "iphone-small", "sim": "iPhone SE (3rd generation)|iPhone 17e|iPhone 16e", "levels": "5,12,7,8,6,16,26", "orient": "-", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/iphone-small
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/iphone-small/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-small
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/iphone-small/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/iphone-small
+          e2e/app/ipad-job.sh publish
+  se-3:
+    needs: [se-2]
+    if: ${{ always() && needs.se-2.result != 'success' && needs.se-2.result != 'skipped' && needs.se-2.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "iphone-small", "sim": "iPhone SE (3rd generation)|iPhone 17e|iPhone 16e", "levels": "5,12,7,8,6,16,26", "orient": "-", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/iphone-small
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/iphone-small/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-small
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/iphone-small/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/iphone-small
+          e2e/app/ipad-job.sh publish
+  se-4:
+    needs: [se-3]
+    if: ${{ always() && needs.se-3.result != 'success' && needs.se-3.result != 'skipped' && needs.se-3.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "iphone-small", "sim": "iPhone SE (3rd generation)|iPhone 17e|iPhone 16e", "levels": "5,12,7,8,6,16,26", "orient": "-", "flags": "fps=6 card-play hint-look=false replays"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/iphone-small
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/iphone-small/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play iphone-small
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/iphone-small/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/iphone-small
+          e2e/app/ipad-job.sh publish
+  ipad-1:
+    needs: [build-1, build-2, build-3, build-4, se-1, se-2, se-3, se-4]
+    if: ${{ always() && (needs.build-1.outputs.app == 'yes' || needs.build-2.outputs.app == 'yes' || needs.build-3.outputs.app == 'yes' || needs.build-4.outputs.app == 'yes') }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "ipad-window", "sim": "iPad Air 11-inch (M4)|iPad Air 11-inch (M3)|iPad Pro 11-inch (M5)|iPad (A16)", "levels": "3,20,12,26", "orient": "-", "flags": "fps=6 hint-look=false windowed resize-looks=700x500 resize-plan=20:820x600,12:420x420,26:420x420 mid-resize=20:560x640"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/ipad-window
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/ipad-window/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play ipad-window
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/ipad-window/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-window
+          e2e/app/ipad-job.sh publish
+  ipad-2:
+    needs: [ipad-1]
+    if: ${{ always() && needs.ipad-1.result != 'success' && needs.ipad-1.result != 'skipped' && needs.ipad-1.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "ipad-window", "sim": "iPad Air 11-inch (M4)|iPad Air 11-inch (M3)|iPad Pro 11-inch (M5)|iPad (A16)", "levels": "3,20,12,26", "orient": "-", "flags": "fps=6 hint-look=false windowed resize-looks=700x500 resize-plan=20:820x600,12:420x420,26:420x420 mid-resize=20:560x640"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/ipad-window
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/ipad-window/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play ipad-window
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/ipad-window/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-window
+          e2e/app/ipad-job.sh publish
+  ipad-3:
+    needs: [ipad-2]
+    if: ${{ always() && needs.ipad-2.result != 'success' && needs.ipad-2.result != 'skipped' && needs.ipad-2.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "ipad-window", "sim": "iPad Air 11-inch (M4)|iPad Air 11-inch (M3)|iPad Pro 11-inch (M5)|iPad (A16)", "levels": "3,20,12,26", "orient": "-", "flags": "fps=6 hint-look=false windowed resize-looks=700x500 resize-plan=20:820x600,12:420x420,26:420x420 mid-resize=20:560x640"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/ipad-window
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/ipad-window/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play ipad-window
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/ipad-window/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-window
+          e2e/app/ipad-job.sh publish
+  ipad-4:
+    needs: [ipad-3]
+    if: ${{ always() && needs.ipad-3.result != 'success' && needs.ipad-3.result != 'skipped' && needs.ipad-3.outputs.started != 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 310
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    env:
+      SIM_RUNTIME: "27.2"
+      PLAN: '{"label": "ipad-window", "sim": "iPad Air 11-inch (M4)|iPad Air 11-inch (M3)|iPad Pro 11-inch (M5)|iPad (A16)", "levels": "3,20,12,26", "orient": "-", "flags": "fps=6 hint-look=false windowed resize-looks=700x500 resize-plan=20:820x600,12:420x420,26:420x420 mid-resize=20:560x640"}'
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: This Mac and its Xcode 27
+        run: |
+          mkdir -p out/ipad-window
+          { git log -4 --format='%H tree %T %s'; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"; sw_vers; uname -m; ls -d /Applications/Xcode*; } | tee xcode.txt
+          e2e/app/xcode27-pick.sh | tee -a xcode.txt
+          [ -d "$DEVELOPER_DIR" ] || { DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p); export DEVELOPER_DIR; }
+          xcodebuild -version | tee -a xcode.txt
+          xcrun simctl list runtimes | tee -a xcode.txt
+          cp xcode.txt out/ipad-window/
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Play ipad-window
+        timeout-minutes: 280
+        run: e2e/app/ipad-job.sh
+      - name: What happened
+        if: always()
+        run: grep -E "DUO|won by|not won|ERROR|fault|resize:|windowed|KEPT|CHANGED|calibration|stopped|done:" "out/ipad-window/run-log.txt" | cut -c1-700 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          mkdir -p out/ipad-window
+          e2e/app/ipad-job.sh publish
