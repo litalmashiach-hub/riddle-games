@@ -117,14 +117,24 @@ function useIceMaterial() {
   return mat;
 }
 
-function IceSheet({ onPick }: { onPick: (e: ThreeEvent<MouseEvent>) => void }) {
+/**
+ * The ice sheet's own pointer handlers (Scene.tsx): a tap on it counts when the finger lifts, and the click only
+ * where no lift was seen.
+ */
+export interface IceTaps {
+  onPointerDown(e: ThreeEvent<PointerEvent>): void;
+  onPointerUp(e: ThreeEvent<PointerEvent>): void;
+  onClick(e: ThreeEvent<MouseEvent>): void;
+}
+
+function IceSheet({ ice }: { ice: IceTaps }) {
   const mat = useIceMaterial();
   const HOLES = usePond().cellsOf('H');
   const side = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8fd3f5', roughness: 0.15, transparent: true, opacity: 0.85, emissive: '#2a6fa0', emissiveIntensity: 0.25 }), []);
   const W = HALF * 2 + 0.3;
   return (
     <group>
-      <mesh material={mat} rotation-x={-Math.PI / 2} receiveShadow onClick={onPick}>
+      <mesh material={mat} rotation-x={-Math.PI / 2} receiveShadow onPointerDown={ice.onPointerDown} onPointerUp={ice.onPointerUp} onClick={ice.onClick}>
         <planeGeometry args={[W, W, 1, 1]} />
       </mesh>
       {/* the slab's thick edge, sitting in the water */}
@@ -690,11 +700,11 @@ function Fireflies() {
 
 // ---------------------------------------------------------------- the whole pond
 
-export function Pond({ onPick, water, drifts, eaten }: { onPick: (e: ThreeEvent<MouseEvent>) => void; water: React.Ref<WaterHandle>; drifts: React.Ref<DriftHandle>; eaten: boolean }) {
+export function Pond({ ice, water, drifts, eaten }: { ice: IceTaps; water: React.Ref<WaterHandle>; drifts: React.Ref<DriftHandle>; eaten: boolean }) {
   return (
     <group>
       <LagoonWater ref={water} />
-      <IceSheet onPick={onPick} />
+      <IceSheet ice={ice} />
       <SnowRim />
       <Rocks />
       <SnowDrifts ref={drifts} />

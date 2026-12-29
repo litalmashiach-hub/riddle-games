@@ -1,6 +1,7 @@
 import { LEVELS } from '../levels';
 import { expect, expectClean, passRulesCard, playMove, test, waitForSession, type PageFaults } from './fixtures';
 import type { Page } from '@playwright/test';
+import { setSystemBodySize, SYSTEM_BODY, textFaults } from '../textFit';
 
 /**
  * A level is never a blank screen: while its scene is made a loading sign shows, and when the
@@ -91,6 +92,64 @@ test('a level shows a loading sign until its scene is drawn', async ({ page }) =
   await expect(curtain(page)).toHaveCount(0);
   await expect(page.getByText('Setting the scene')).toHaveCount(0);
   await playMove(page, one.moves[0], 1);
+});
+
+/**
+ * The rules card's own small loading line, with the words at their largest (Larger Text, docs/larger-text.md).
+ * Apple's accessibility audit showed it in pieces on the card in the iPhone simulator: "THE SCENE" on a small
+ * iPhone, "SCENE" on a large one. While the scene loads, every word of it shows, inside the card; once the
+ * scene is drawn the line is out of the drawing altogether, not only see-through, and keeps its room.
+ */
+test('at the largest text, the rules card says "Setting the scene" whole, and the line is gone once the scene is drawn', async ({ page }) => {
+  await holdShaders(page, 3_600_000);
+  await setSystemBodySize(page, SYSTEM_BODY.ax5);
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await expect(page.locator('html')).toHaveAttribute('data-text-grow', '2');
+  const card = page.getByRole('dialog', { name: `Rules: level ${one.number}, ${one.title}` });
+  const line = card.getByTestId('rules-loading');
+  await expect(line).toBeVisible();
+  await expect(line).toHaveCSS('opacity', '1');
+  // The card springs in; let it land.
+  await page.waitForTimeout(800);
+  expect(await textFaults(page), 'no word of the rules card is cut or covered').toEqual([]);
+  // Each line of the words, as laid out: inside the line's own box (nothing spills from it), the card's side column and the screen.
+  const laid = await line.evaluate((el) => {
+    const words = el.querySelector(':scope > span:last-child')!;
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const box = (r: DOMRect) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+    return {
+      text: words.textContent,
+      lines: [...range.getClientRects()].map(box),
+      own: box(el.getBoundingClientRect()),
+      column: box(el.parentElement!.getBoundingClientRect()),
+      columnScrolls: el.parentElement!.scrollHeight > el.parentElement!.clientHeight + 1,
+      view: { width: innerWidth, height: innerHeight },
+    };
+  });
+  expect(laid.text).toBe('Setting the scene');
+  expect(laid.lines.length, 'the words are laid out').toBeGreaterThan(0);
+  expect(laid.columnScrolls, 'the side column shows all it holds without scrolling').toBe(false);
+  for (const r of laid.lines) {
+    for (const [name, b] of [['its own box', laid.own], ['the side column', laid.column], ['the screen', { left: 0, top: 0, right: laid.view.width, bottom: laid.view.height }]] as const) {
+      expect(r.left, `a line of the words starts inside ${name}`).toBeGreaterThanOrEqual(b.left - 1);
+      expect(r.right, `a line of the words ends inside ${name}`).toBeLessThanOrEqual(b.right + 1);
+      expect(r.top, `a line of the words is under the top of ${name}`).toBeGreaterThanOrEqual(b.top - 1);
+      expect(r.bottom, `a line of the words is above the bottom of ${name}`).toBeLessThanOrEqual(b.bottom + 1);
+    }
+  }
+  await expect(card.getByRole('button', { name: "Let's go!" })).toBeInViewport({ ratio: 1 });
+  await test.info().attach('rules card while the scene loads, largest text', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // The scene is drawn: the line fades, then is taken out of the drawing, and "Let's go!" stays where it was.
+  const before = (await card.getByRole('button', { name: "Let's go!" }).boundingBox())!;
+  await page.evaluate(() => ((window as any).__compiled = true));
+  await expect(curtain(page)).toHaveCount(0);
+  await expect(line).toHaveCSS('visibility', 'hidden');
+  await expect(line).toHaveAttribute('aria-hidden', 'true');
+  const after = (await card.getByRole('button', { name: "Let's go!" }).boundingBox())!;
+  expect(Math.abs(after.y - before.y), 'the button did not move when the line went').toBeLessThanOrEqual(1);
 });
 
 test('a scene that is still not drawn after the wait gets the card, never a bare screen', async ({ page }) => {
@@ -275,6 +334,126 @@ test('a 3D context that is lost for a moment and comes back shows no card', asyn
   await expect(message(page)).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__sawCard), 'a card showed while the context was away').toBe(false);
   await playMove(page, one.moves[0], 1);
+
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+/**
+ * The card comes up over the rules card too. A touch made before it was seen is not the card's: it does what the
+ * player meant. Here the 3D context is lost and the page then stands still for longer than the game's patience, as
+ * when an app comes back, so that the card is there by the time the page gets the touch.
+ */
+for (const spot of ['the left end', 'the middle', 'the right end'] as const) {
+  test(`a touch on ${spot} of "Let's go!", made just before the card comes up over it, starts the level`, async ({ page, faults }) => {
+    await page.goto(`?debug&quality=low#/level/${one.id}`);
+    await waitForSession(page, one.id);
+    await expect(curtain(page)).toHaveCount(0);
+    const go = page.getByRole('button', { name: "Let's go!" });
+    await go.click({ trial: true });
+    const box = (await go.boundingBox())!;
+    const at = { x: box.x + { 'the left end': 12, 'the middle': box.width / 2, 'the right end': box.width - 12 }[spot], y: box.y + box.height / 3 };
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__cardCame = false;
+      new MutationObserver(() => (w.__cardCame ||= !!document.getElementById('scene-message-title'))).observe(document, { childList: true, subtree: true });
+    });
+    const cdp = await page.context().newCDPSession(page);
+
+    await loseContext(page);
+    await page.evaluate(() => void setTimeout(() => { for (const end = performance.now() + 4000; performance.now() < end; ); }, 50));
+    await new Promise((r) => setTimeout(r, 1000));
+    const down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    await new Promise((r) => setTimeout(r, 60));
+    await Promise.all([down, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+
+    await expect(go, "the touch on \"Let's go!\" closed the rules card").toHaveCount(0);
+    expect(new URL(page.url()).hash, 'still in the level').toBe(`#/level/${one.id}`);
+    // The picture stays away, so the card is there now, and its own buttons work.
+    await expect(message(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__cardCame)).toBe(true);
+    await message(page).getByRole('button', { name: 'Try again' }).tap();
+    await expect(message(page)).toHaveCount(0);
+
+    dropPlanted(faults);
+    expectClean(faults);
+  });
+}
+
+/**
+ * The same for a finger that comes down in the card's first half second and lifts after it: the card does not begin to
+ * take touches in the middle of one. On a phone held sideways "All levels" lies over the right end of "Let's go!".
+ */
+test('a touch on "Let\'s go!" that is under way when the card would begin to take touches still starts the level', async ({ page, faults }) => {
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await expect(curtain(page)).toHaveCount(0);
+  const go = page.getByRole('button', { name: "Let's go!" });
+  await go.click({ trial: true });
+  const box = (await go.boundingBox())!;
+  const at = { x: box.x + box.width - 12, y: box.y + box.height / 3 };
+  // How long the page has drawn with the card up, counted as the game counts it (shownFor.ts).
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__cardShown = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      if (document.getElementById('scene-message-title')) {
+        if (last) w.__cardShown += Math.min(now - last, 100);
+        last = now;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    window.addEventListener('pointerdown', () => (w.__downAt = w.__cardShown), true);
+    window.addEventListener('pointerup', () => (w.__upAt = w.__cardShown), true);
+  });
+  const shownFor = (ms: number) => page.waitForFunction((until) => (window as any).__cardShown >= until, ms, { polling: 'raf' });
+  const cdp = await page.context().newCDPSession(page);
+
+  await loseContext(page);
+  await shownFor(300);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  await shownFor(600);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+  await expect(go, "the touch on \"Let's go!\" closed the rules card").toHaveCount(0);
+  expect(new URL(page.url()).hash, 'still in the level').toBe(`#/level/${one.id}`);
+  const touch = await page.evaluate(() => ({ down: (window as any).__downAt, up: (window as any).__upAt }));
+  expect(touch.down, 'the finger came down before the half second was over').toBeLessThan(500);
+  expect(touch.up, 'and lifted after it').toBeGreaterThan(500);
+  // The card takes touches once the finger is gone.
+  await message(page).getByRole('button', { name: 'Try again' }).tap();
+  await expect(message(page)).toHaveCount(0);
+
+  dropPlanted(faults);
+  expectClean(faults);
+});
+
+/**
+ * The other end of the card's stay. It goes by itself when the 3D context is back, and the page is then busy building
+ * the scene again. The rules card is in plain sight by then, so it takes touches from that moment, not a while later.
+ */
+test('when the card goes by itself, "Let\'s go!" takes a touch at once', async ({ page, faults }) => {
+  await page.goto(`?debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await expect(curtain(page)).toHaveCount(0);
+  const go = page.getByRole('button', { name: "Let's go!" });
+  // At the very moment the card leaves the page: can the rules card be touched?
+  await page.evaluate(() => {
+    let up = false;
+    new MutationObserver(() => {
+      const now = !!document.getElementById('scene-message-title');
+      if (up && !now) (window as any).__rulesDead = !!document.querySelector('[role="dialog"]')!.closest('[inert]');
+      up = now;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await loseContext(page, 5000);
+  await expect(message(page)).toBeVisible();
+  await expect(message(page)).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__rulesDead), 'the rules card was still out of reach as the card left').toBe(false);
+  await go.tap();
+  await expect(go).toHaveCount(0);
 
   dropPlanted(faults);
   expectClean(faults);

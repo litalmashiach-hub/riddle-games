@@ -1,16 +1,12 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 
-/** Little synthesized sounds for the pond (sliding, bonks, splashes). */
-let ctx: AudioContext | null = null;
+/**
+ * Little synthesized sounds for the pond (sliding, bonks, splashes). They play on the game's one sound engine
+ * (`gameAudio` in packages/fx/src/sfx.ts), like every level's.
+ */
 function audio() {
   if (typeof window === 'undefined' || !useSettings.getState().sound) return null;
-  if (!ctx) {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-  }
-  if (ctx.state === 'suspended') void ctx.resume();
-  return ctx;
+  return gameAudio();
 }
 
 function tone(a: AudioContext, t: number, f: number, dur: number, gain: number, type: OscillatorType = 'sine', slideTo?: number) {

@@ -141,6 +141,8 @@ interface Found {
   disabled: boolean;
   state?: string;
   rects: { x: number; y: number; w: number; h: number }[];
+  /** A scrolling box, or the screen's edge, cuts some of it off. */
+  cut: boolean;
 }
 
 /** Lists every piece of text and every line icon on the page, with where its lines are drawn. Runs in the page. */
@@ -152,7 +154,7 @@ function findText(): Found[] {
   };
   type Box = { x: number; y: number; w: number; h: number };
   /** The part of a line that its scrolling boxes let through: text scrolled out of a card is not on the screen. */
-  const shown = (e: Element, r: DOMRect): Box | null => {
+  const shown = (e: Element, r: DOMRect): { box: Box | null; cut: boolean } => {
     let [left, top, right, bottom] = [Math.max(r.left, 0), Math.max(r.top, 0), Math.min(r.right, innerWidth), Math.min(r.bottom, innerHeight)];
     for (let up = e.parentElement; up; up = up.parentElement) {
       const cs = getComputedStyle(up);
@@ -160,9 +162,13 @@ function findText(): Found[] {
       const c = up.getBoundingClientRect();
       [left, top, right, bottom] = [Math.max(left, c.left), Math.max(top, c.top), Math.min(right, c.right), Math.min(bottom, c.bottom)];
     }
-    return right - left >= 1 && bottom - top >= 1 ? { x: left, y: top, w: right - left, h: bottom - top } : null;
+    // Half a pixel is rounding, not a cut.
+    const cut = left - r.left > 0.5 || top - r.top > 0.5 || r.right - right > 0.5 || r.bottom - bottom > 0.5;
+    return { box: right - left >= 1 && bottom - top >= 1 ? { x: left, y: top, w: right - left, h: bottom - top } : null, cut };
   };
   const out = new Map<Element, Found>();
+  /** Texts and icons of which some part, a whole line too, is cut off. */
+  const cutOff = new Set<Element>();
   const describe = (e: Element, kind: 'text' | 'icon', text: string): Found => {
     const cs = getComputedStyle(e);
     const card = e.closest('button[aria-label^="Level "]');
@@ -175,6 +181,7 @@ function findText(): Found[] {
       disabled: !!e.closest('[disabled],[aria-disabled="true"]'),
       state: card ? (/, locked$/.test(card.getAttribute('aria-label')!) ? 'locked' : 'open') : undefined,
       rects: [],
+      cut: false,
     };
   };
   for (const e of document.querySelectorAll('*')) {
@@ -188,7 +195,8 @@ function findText(): Found[] {
     const range = document.createRange();
     range.selectNodeContents(node);
     for (const r of range.getClientRects()) {
-      const box = shown(e, r);
+      const { box, cut } = shown(e, r);
+      if (cut) cutOff.add(e);
       if (!box) continue;
       if (!out.has(e)) out.set(e, describe(e, 'text', e.textContent!));
       out.get(e)!.rects.push(box);
@@ -196,17 +204,19 @@ function findText(): Found[] {
   }
   for (const e of document.querySelectorAll('svg[stroke="currentColor"]')) {
     if (e.closest('[aria-hidden="true"]')) continue;
-    const box = shown(e, e.getBoundingClientRect());
+    const { box, cut } = shown(e, e.getBoundingClientRect());
+    if (cut) cutOff.add(e);
     if (!box) continue;
     const owner = e.closest('button,a,[role="img"]');
     const found = describe(e, 'icon', `icon: ${owner?.getAttribute('aria-label') ?? owner?.textContent ?? ''}`);
     found.rects.push(box);
     out.set(e, found);
   }
+  for (const [e, found] of out) found.cut = cutOff.has(e);
   return [...out.values()];
 }
 
-type Keyed = Reading & { id: number };
+type Keyed = Reading & { id: number; cut: boolean };
 
 /** Measures everything that is on the screen now. */
 async function measureNow(page: Page): Promise<Keyed[]> {
@@ -266,6 +276,7 @@ async function measureNow(page: Page): Promise<Keyed[]> {
     const large = f.kind === 'icon' || f.size >= 24 || (f.size >= 18.66 && f.weight >= 700);
     readings.push({
       id: f.id,
+      cut: f.cut,
       text: f.text,
       kind: f.kind,
       size: f.size,
@@ -282,6 +293,19 @@ async function measureNow(page: Page): Promise<Keyed[]> {
     });
   }
   return readings;
+}
+
+/**
+ * Of the stops at which one text was read, those that count: the stops where nine tenths of it showed,
+ * and of those the ones where nothing cut it off. The first rule alone read a heading whose top tenth had
+ * slid under the upper edge of its card, where the card's one-pixel edge light lay across the rest of its
+ * letters. A text that no stop shows uncut (longer than the list's window) counts by the first rule alone.
+ */
+export function stopsThatCount<R extends { pixels: number; cut: boolean }>(seen: R[]): R[] {
+  const most = Math.max(...seen.map((r) => r.pixels)) * 0.9;
+  const whole = seen.filter((r) => r.pixels >= most);
+  const uncut = whole.filter((r) => !r.cut);
+  return uncut.length ? uncut : whole;
 }
 
 /**
@@ -312,8 +336,7 @@ export async function measureContrast(page: Page, scroller?: Locator): Promise<R
   }
   const out: Reading[] = [];
   for (const seen of best.values()) {
-    const whole = Math.max(...seen.map((r) => r.pixels)) * 0.9;
-    const { id: _, ...lowest } = seen.filter((r) => r.pixels >= whole).reduce((a, b) => (b.p5 < a.p5 ? b : a));
+    const { id: _, cut: __, ...lowest } = stopsThatCount(seen).reduce((a, b) => (b.p5 < a.p5 ? b : a));
     out.push(lowest);
   }
   return out;
