@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
-import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
+import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, safeInsets, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import * as THREE from 'three';
@@ -433,6 +433,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   };
   return (
     <Shake trigger={shake}>
+      <ClearOfBorders />
       <Vault high={high} doorOpen={doorOpen} blast={blast} />
       <Balance beam={beam} used={used} high={high} />
       <RefusalMark refusal={nope.refusal} />
@@ -823,6 +824,59 @@ function CoinRain({ trigger, count }: { trigger: number; count: number }) {
   );
 }
 
+// ---------------- The scene and the screen's borders ----------------
+
+/** How often the screen's borders are read again, in milliseconds: they change only with the screen. */
+const BORDERS_MS = 250;
+/** The least room between a side panel and the screen's edge (CONTROLS_CSS). */
+const EDGE = 12;
+/**
+ * How much wider the buttons' panel is than the ledger (or the left column) where a border on one side narrows them, in
+ * pixels: the two are as wide as each other while the words are grown (GROWN_CSS), and on a larger screen the ledger is
+ * the wider one (CONTROLS_CSS).
+ */
+const wider = (grown: boolean, size: { width: number; height: number }) => (grown ? 0 : size.width >= 760 && size.height > 500 ? -30 : 12);
+
+/**
+ * Draws the scene in the middle of the room between the two side panels where the screen has a border (its safe area)
+ * on one side only, as the panel there keeps off it. With the same border on both sides, as on an iPhone with a
+ * Dynamic Island, or with none, the camera is left exactly as the shell sets it.
+ * That is Apple's folding iPhone, once an app built with Xcode 27 fills it: tried with 84 points on one side, the
+ * buttons' panel lay over coins 6 and 12 on its outer screen (678 by 466), and over coin 6 on the inner one (951 by
+ * 669) at the largest text size.
+ * The picture moves sideways (the camera's view offset, as in level 17); its size, its angle and the player's own
+ * turning of the view stay. The panels are narrower there too (`--one-side` in CONTROLS_CSS).
+ */
+function ClearOfBorders() {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const grown = useTextGrowth() > GROWN_FROM;
+  const last = useRef({ at: -Infinity, size, grown, shift: 0 });
+  useFrame(() => {
+    const l = last.current;
+    const now = performance.now();
+    const resized = l.size !== size;
+    // The borders are read by the clock, not only on a new size: a phone turned end for end swaps its sides and keeps its size.
+    if (!resized && l.grown === grown && now - l.at < BORDERS_MS) return;
+    const { left, right } = safeInsets();
+    const shift = left === right ? 0 : (Math.max(EDGE, right) - Math.max(EDGE, left) + wider(grown, size)) / 2;
+    const same = shift === l.shift && (!resized || shift === 0);
+    last.current = { at: now, size, grown, shift };
+    if (same) return;
+    if (shift === 0) camera.clearViewOffset();
+    else camera.setViewOffset(size.width, size.height, shift, 0, size.width, size.height);
+  });
+  // The canvas and its camera stay for the next level: the view is put back as the level leaves.
+  useEffect(
+    () => () => {
+      if (last.current.shift !== 0) camera.clearViewOffset();
+      last.current = { ...last.current, at: -Infinity, shift: 0 };
+    },
+    [camera],
+  );
+  return null;
+}
+
 // ---------------- HTML overlay ----------------
 
 /**
@@ -1024,9 +1078,16 @@ interface ControlsProps {
  * or below the drawing still reaches it. One above the other, the buttons therefore stand 44 points apart
  * from middle to middle or more: a gap of 8 between two of them, and 11 above the smaller "Clues" (the browser
  * rounds each pad to whole points, so one point is spare). Side by side on an upright phone, the rows are 11 apart.
+ *
+ * `--one-side` is how much wider the screen's border is on one side than on the other: 0 on every iPhone but the
+ * folding one, where that much less room is left for the scene (ClearOfBorders). On a screen
+ * as low as a phone's held sideways the ledger then gives up to 36 points of its width, so that it ends left of the left
+ * pan: three coins to a line in place of four, and less space between its title's letters. Tried with 84 points; by its
+ * sums the coins and the panels stay apart up to about 100.
  */
 const CONTROLS_CSS = `
-.tc-ledger{left:12px;top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
+.tc-ledger,.tc-left,.tc-controls{--one-side:max(0px,env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px),env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+.tc-ledger{left:max(12px,env(safe-area-inset-left));top:max(84px,var(--bar-clear,0px));padding:10px 12px;width:min(250px,calc(100vw - 24px))}
 .tc-row{gap:6px;margin-top:7px}
 .tc-chips{display:flex;flex-wrap:wrap;gap:2px;max-width:92px}
 .tc-chip{width:calc(20px * var(--text-grow,1));height:calc(20px * var(--text-grow,1));font-size:calc(11px * var(--text-grow,1))}
@@ -1037,19 +1098,20 @@ const CONTROLS_CSS = `
 .tc-short{display:none}
 .tc-title-short{display:none}
 @media (min-width:760px){
-  .tc-controls{left:auto;right:12px;bottom:auto;top:84px;width:220px;padding:0}
+  .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:84px;width:220px;padding:0}
   .tc-controls>div{width:100%}
   .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
   .tc-buttons .tc-small{margin-top:3px}
 }
 @media (max-height:500px){
-  .tc-ledger{top:max(60px,var(--bar-clear,0px));left:max(12px,env(safe-area-inset-left));padding:8px;width:196px}
+  .tc-ledger{top:max(60px,var(--bar-clear,0px));padding:8px;width:max(160px,196px - var(--one-side))}
+  .tc-ledger>div:first-child{letter-spacing:calc(.14em - min(.05em,var(--one-side)))!important}
   .tc-row{gap:4px;margin-top:5px}
-  .tc-chips{max-width:70px}
+  .tc-chips{max-width:max(52px,70px - var(--one-side))}
   .tc-chip{width:calc(16px * var(--text-grow,1));height:calc(16px * var(--text-grow,1));font-size:calc(10px * var(--text-grow,1))}
 }
 @media (max-height:500px) and (min-width:760px){
-  .tc-controls{top:60px;right:max(12px,env(safe-area-inset-right))}
+  .tc-controls{top:60px}
 }
 @media (max-height:500px) and (max-width:759px){
   .tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:60px;width:172px;padding:0}
@@ -1078,10 +1140,17 @@ const CONTROLS_CSS = `
  *   longest of them, "balance" in "The balance is spent. Name the fake!" (3.6 times the text size) or "heavier," in
  *   the key (3.5), would not fit inside the panel: about 23.5 points at the largest text at 375 by 667, 25 at 390 by
  *   844, in place of 26. Before, the words were cut at the column's edge once the weighings were spent.
+ * On the folding iPhone's outer screen the column is 166 points wide (`--one-side` in CONTROLS_CSS). Everything fits
+ * there but two coins side by side on both pans, so only the coins are made smaller: 26 points at the largest text.
  * Only what is shown changes: each title form and each row's words stay one string, one VoiceOver stop.
  */
 const NARROW_LEDGER_CSS = `
 .tc-left{container-type:inline-size}
+@media (max-height:500px){
+  @container (min-width:160px) and (max-width:180px){
+    .tc-left .tc-chip{--chip:min(calc(16px * var(--text-grow,1)),calc((100cqi - 62px) / 4));width:var(--chip);height:var(--chip);font-size:calc(var(--chip) * .62)}
+  }
+}
 @container (max-width:159px){
   .tc-left .tc-ledger{padding:8px}
   .tc-left .tc-ledger>div:first-child{letter-spacing:.06em!important;font-size:min(calc(11px * var(--text-grow,1)),calc((100cqi - 18px) / 4.4))!important}
@@ -1104,16 +1173,19 @@ const NARROW_LEDGER_CSS = `
  * - The words on what to do and the coins on each pan go to the head of the left column, above the ledger ("Ledger" on
  *   a phone held sideways), in the short forms of a small phone. The column ends above the undo buttons and scrolls
  *   where its words don't fit (on the smallest iPhone, after the first weighing).
- * - Both columns are at most 30 % of the screen's width, so the balance and the coins between them stay in view.
+ * - Both columns are at most 30 % of the screen's width (less `--one-side`), so the balance and the coins between them
+ *   stay in view. On a taller screen with a border on one side they give 14 points more: the folding iPhone's inner
+ *   screen draws the coins larger, and the left column reached 6 points over coin 7.
  */
 const GROWN_CSS = `
-.tc-left{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--undo-clear,170px));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;pointer-events:auto;scrollbar-width:none}
+.tc-left,.tc-controls{--one-side-tall:min(14px,var(--one-side))}
+.tc-left{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(84px,var(--bar-clear,0px));width:min(calc((100vw - var(--one-side)) * .3 - 12px - var(--one-side-tall)),320px);max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--undo-clear,170px));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;pointer-events:auto;scrollbar-width:none}
 .tc-left .tc-ledger,.tc-status{flex-shrink:0;width:auto;box-sizing:border-box}
 .tc-left.tc-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
 ${NARROW_LEDGER_CSS}
 .tc-chips{max-width:calc(70px * var(--text-grow,1))}
 .tc-clues{flex-shrink:0;align-self:flex-start;min-height:44px;white-space:normal!important;background:linear-gradient(180deg,#3a262e,#1e141c)!important;border-color:rgba(255,206,120,.5)!important}
-.tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(84px,var(--bar-clear,0px));width:min(calc(30vw - 12px),320px);padding:0;max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--hint-clear,100px));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
+.tc-controls{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:max(84px,var(--bar-clear,0px));width:min(calc((100vw - var(--one-side)) * .3 - 12px - var(--one-side-tall)),320px);padding:0;max-height:calc(100% - max(84px,var(--bar-clear,0px)) - var(--hint-clear,100px));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
 .tc-controls>div{width:100%;box-sizing:border-box}
 .tc-buttons{flex-direction:column;align-items:stretch;gap:8px}
 .tc-buttons button{white-space:normal!important;padding-top:4px!important;padding-bottom:4px!important}
@@ -1122,6 +1194,7 @@ ${NARROW_LEDGER_CSS}
 .tc-long{display:none}
 .tc-short{display:inline}
 @media (max-height:500px){
+  .tc-left,.tc-controls{--one-side-tall:0px}
   .tc-left{top:max(60px,var(--bar-clear,0px));max-height:calc(100% - max(60px,var(--bar-clear,0px)) - var(--undo-clear,170px))}
   .tc-controls{top:max(60px,var(--bar-clear,0px));max-height:calc(100% - max(60px,var(--bar-clear,0px)) - var(--hint-clear,100px))}
   .tc-title-long{display:none}

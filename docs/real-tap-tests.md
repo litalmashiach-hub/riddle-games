@@ -309,6 +309,19 @@ goes through when an earlier press, lifted under 1.5 s ago and not yet spent by 
 32 points of that control. Of several such presses, the one that lifted first is taken, since a browser sends
 clicks in the order fingers lift. Only with no such press is it judged by the latest press.
 
+## Level 12 on a screen with a border on one side
+
+`e2e/taps/tests/level-12-one-sided-border.spec.ts` (six tests, about two minutes each; it sets its own window,
+so one size is enough). An app built with Xcode 27 fills both screens of Apple's folding iPhone, 678 by 466 and
+951 by 669 points, with 84 kept free on the right alone. The buttons' panel stood 84 points further in there:
+over coins 6 and 12 on the outer screen, where the level could be won only after the view was turned with a
+finger, and over coin 6 on the inner one at the largest text size. Now level 12 draws its scene in the middle of
+the room between its side panels, and the panels are narrower there. The file wins the level by touches at the
+standard and the largest text size, never turning the view. Before each touch it looks for a coin under a panel or
+a button or less than 5 points beside one, for a pan that reaches under one, and for a button under another thing.
+It first checks that the page has the borders in force. Chromium stands in for the phone. The borders are other
+developers' readings, not measured in an app built with Xcode 27.
+
 ## A tap held during a move, then Back to levels
 
 `e2e/taps/tests/left-level-held-tap.spec.ts` (three tests, about a minute a size). A scene tap made while a move
