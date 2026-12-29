@@ -318,10 +318,16 @@ export function comicWordPopReach(w: number, h: number, tilt: number, ink: numbe
 /** Space kept between a word kept off the top bar (`clearOfBar`) and the bar's panels and buttons, in CSS pixels. */
 const BAR_GAP = 6;
 
-/** Whether a word with its middle at `at`, reaching `reach` from it, comes nearer than `gap` to `box`. */
+/**
+ * Whether a word with its middle at `at`, reaching `reach` from it, comes nearer than `gap` to `box`. A hair nearer is
+ * let through: a place worked out to be exactly `gap` away can come out a rounding error nearer, and comicWordClear
+ * then threw away its own best place and left the word under the bar (level 16's "BZZZT!" at 1024 by 768 at the
+ * largest text size).
+ */
 function wordMeets(at: [number, number], reach: { x: number; y: number }, box: CardBox, gap: number) {
   const [x, y] = at;
-  return x + reach.x > box.left - gap && x - reach.x < box.right + gap && y + reach.y > box.top - gap && y - reach.y < box.bottom + gap;
+  const near = gap - 0.001;
+  return x + reach.x > box.left - near && x - reach.x < box.right + near && y + reach.y > box.top - near && y - reach.y < box.bottom + near;
 }
 
 /**

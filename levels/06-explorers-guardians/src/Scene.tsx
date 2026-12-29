@@ -303,6 +303,12 @@ function Actor(p: ActorProps) {
   const mode = rode ? 'ride' : seatIndex >= 0 ? `seat${seatIndex}` : 'home';
   const key = `${p.moveCount}|${p.resetCount}|${mode}|${danger}`;
 
+  /** The mode of the drawing before this one. */
+  const lastMode = useRef(mode);
+  useEffect(() => {
+    lastMode.current = mode;
+  }, [mode]);
+
   const segs = useMemo<PathSegment[]>(() => {
     const home = slot(who, side);
     let out: PathSegment[];
@@ -317,10 +323,11 @@ function Actor(p: ActorProps) {
       out = [{ to: seat(state.boat, state.boat, seatIndex), durationMs: LOAD_MS, height: 0.8 }];
     } else {
       // Only hop if actually going somewhere (no hopping on the spot when others move). A rider of the crossing
-      // just played who is still in the air over the bank lands, with no new leap (`homeLeg`).
+      // just played whose hop was not drawn to its end stands at home in the next frame (`homeLeg`). Told by what they
+      // did last, not by their height: one last drawn aboard is as low as one the player lets off the barge.
       const cur = ref.current?.position;
-      const rodeLast = forward && settled && !!previous && !!lastMove && lastMove.riders.includes(who);
-      const leg = homeLeg(cur ? [cur.x, cur.y, cur.z] : null, home, rodeLast && !!cur && cur.y > home[1] + 0.05);
+      const landing = forward && settled && lastMode.current === 'ride';
+      const leg = homeLeg(cur ? [cur.x, cur.y, cur.z] : null, home, landing);
       out = [leg];
       waited = leg.durationMs;
     }
@@ -407,7 +414,8 @@ function Actor(p: ActorProps) {
       </group>
       {seatIndex >= 0 && <HintRing position={[0, 0.06, 0]} radius={0.42} color="#7ee0b0" />}
       {caught && phase === 'none' && <Bubble position={[0, 1.3, 0]} tone="red">Uh-oh!</Bubble>}
-      {caught && phase === 'flying' && <Bubble position={[0, 1.3, 0]} tone="white">WHOA!</Bubble>}
+      {/* It flies up past the top bar on a phone held sideways: kept whole on the screen, and off the bar where it can be. */}
+      {caught && phase === 'flying' && <Bubble position={[0, 1.3, 0]} tone="white" clearOfBars="always">WHOA!</Bubble>}
       {phase === 'splashed' && <Splash />}
       {phase === 'splashed' && who === p.blubber && <Bubble position={[0, 1.5, 0]} tone="white">Blub blub!</Bubble>}
       {settled && angry && p.shout && <Bubble position={[0, 1.6, 0]} tone="white">Shoo, shoo! BOOP!</Bubble>}

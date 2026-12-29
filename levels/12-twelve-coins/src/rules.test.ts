@@ -22,13 +22,13 @@ describe('The Twelve Coins', () => {
     // A guess with no weighing: the vault shows another answer that fits, and the coin only says it could be.
     const guess = play([accuse(0, true)]);
     expect(revealFake(guess)).toEqual({ coin: 0, heavy: false });
-    expect(fakeLine(guess)).toBe('Hehe! I could just as well be lighter!');
+    expect(fakeLine(guess)).toBe('Hehe! I could be lighter!');
     expect(rules.status(guess)).toMatchObject({ reason: expect.stringContaining('could just as well be coin 1, lighter') });
-    expect(fakeLine(play([accuse(0, false)]))).toBe('Hehe! I could just as well be heavier!');
+    expect(fakeLine(play([accuse(0, false)]))).toBe('Hehe! I could be heavier!');
     // Another coin is shown: it says it could be the one.
     const other = play([weigh([0, 1, 2, 3], [4, 5, 6, 7]), accuse(0, true)]);
     expect(revealFake(other)!.coin).not.toBe(0);
-    expect(fakeLine(other)).toMatch(/^Hehe! It could just as well be me, (heavier|lighter)!$/);
+    expect(fakeLine(other)).toMatch(/^Hehe! It could be me, (heavier|lighter)!$/);
     // Proven by the weighings, then named wrongly: the coin says what it was, as the card does.
     let s = play([weigh([0, 1, 2, 3], [4, 5, 6, 7])]);
     s = play([weigh([0, 1, 2], [8, 9, 10])], s);

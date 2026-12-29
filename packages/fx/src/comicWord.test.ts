@@ -66,6 +66,16 @@ describe('comicWordClear', () => {
     const full = [{ left: 0, top: 0, right: 667, bottom: 375 }];
     expect(comicWordClear([431, 60], reach, full, small)).toEqual([431, 60]);
   });
+
+  it('takes its place just under the bar whatever the numbers: a rounding error does not leave the word there', () => {
+    const box = [{ left: 66, top: 12, right: 455.109375, bottom: 104 }];
+    // Level 16's "BZZZT!" on an iPad at the largest text size, then a sweep of heights.
+    for (const down of [60.08299432958792, ...Array.from({ length: 400 }, (_, i) => 30 + i * 0.137)]) {
+      const [x, y] = comicWordClear([309, 100], { x: 143, y: down }, box, { width: 1024, height: 768 });
+      expect(x, `reach ${down}`).toBe(309);
+      expect(y - down, `reach ${down}`).toBeCloseTo(104 + 6, 5);
+    }
+  });
 });
 
 describe('comicWordPlace', () => {

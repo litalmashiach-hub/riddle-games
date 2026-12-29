@@ -228,7 +228,9 @@ need another layout then. At the standard size every one of them is as before.
     padding and line height shrink a little as they grow, as level 11's Cast off does.
   - **Keeping off the shell's bars:** a word that stands near a corner (level 8's "Pour into…", level 10's GOAL, level
     17's turns badge, level 18's and 19's patience readouts) is moved, grown, the least it takes to keep it off the top
-    bar, the undo buttons and Hint, and inside the screen (`useHudClear`, `packages/props/src/topBar.ts`). Name tags
+    bar, the undo buttons and Hint, and inside the screen (`useHudClear`, `packages/props/src/topBar.ts`). Level 8's
+    does so at the standard size too, where it lay under the pour counter on a phone held sideways
+    (`e2e/taps/tests/level-8-pour-into-whole.spec.ts`). Name tags
     that spread apart (levels 5, 9 and 11) count those bars, and the go button, among what they keep off. In level 5,
     where four grown tags on a bank find no place clear of everything on a small iPhone, a tag keeps off the bars and
     the Cross button before the other explorers' figures, so every button still takes a touch at its middle. Grown,
@@ -255,6 +257,11 @@ need another layout then. At the standard size every one of them is as before.
     number.
   - **Level 5's torch clock:** at the accessibility sizes its heading ("🔥 Torch time") gives way to a flame before the
     minutes, so the clock stays narrow enough to leave the name tags room on a small iPhone.
+  - **Level 7's Fly button** on the narrowest iPhone screen (an SE with Display Zoom, 568 by 320): from the second
+    accessibility size up it needs its second line, and grew up over the birds, three or four of which no finger could
+    reach. There alone it stands low, between the undo buttons and Hint, with the crew under "Fly over"
+    (`levels/07-jealous-couples/src/flyButton.ts`). Hint's words then stand higher, and may lie over a bird across the
+    gap that the hint doesn't name. `e2e/taps/tests/level-7-birds-free-of-fly.spec.ts` checks it.
   - **Level 9's lantern clock:** at the accessibility sizes it leaves the row beside the Cross button and stands just
     under the top bar, in the middle; the row alone was wider than a small iPhone. When the text size changes while
     the level is open, the clock moves between the two places once: the level's blank-label repair waits for the

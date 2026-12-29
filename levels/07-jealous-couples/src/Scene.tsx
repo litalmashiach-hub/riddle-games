@@ -1,13 +1,14 @@
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, sfx, useChangedAt, useFaceYaw, usePath, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
+import { Burst, Clickable, sfx, useChangedAt, useFaceYaw, usePath, useTextGrowth, tapPadRaycast, tapBackdropRaycast, type PathSegment, type Vec3, useSeatTaps, type SceneTap } from '@riddle/fx';
 import { Bubble, HintHalo, HintRing, liftApart, type Mood, GO_BUTTON_MAIN, GO_BUTTON_WORDS, goButtonMore, pinGoButtonBottom } from '@riddle/props';
 import { Html } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Balloon } from './Balloon';
 import { Bird as BirdModel, COUPLE_COLORS, Steam } from './Bird';
 import { FeatherPuff, MusicNotes, StormCloud, SweatDrop } from './Drama';
+import { flyLow, pinFlyLow } from './flyButton';
 import { BIRDS, coupleOf, gent, nameOf, roleOf, trouble, type Bird, type Move, type Side, type State } from './rules';
 import { BALLOON_SCALE, BIRD_SCALE, DOCK_X, HALO_R, hintMark, seat, sign, slot } from './places';
 import { ISLAND_X, SkyIslands } from './SkyIslands';
@@ -98,7 +99,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
     dir.current.forward = false;
     if (state.at[b] !== state.balloon) {
       sfx.denied();
-      setNotice('The balloon is on the other island');
+      setNotice('The balloon is over there!');
       return;
     }
     if (loaded.includes(b)) {
@@ -129,6 +130,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const hinted = hint ? hint.riders.filter((b) => !loaded.includes(b)) : [];
   const hintBalloon = hint && hinted.length === 0 && loaded.length === hint.riders.length;
 
+  const low = flyLow(useThree((s) => s.size), useTextGrowth());
   const label = loaded.length ? loaded.map(nameOf).join(' + ') : 'tap birds to board';
 
   return (
@@ -146,12 +148,17 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             <sphereGeometry args={[0.8, 8, 8]} />
           </mesh>
         </Clickable>
-        {notice && <Bubble position={[0, 5.2, 0]} tone="white">{notice}</Bubble>}
+        {notice && (
+          // Over the balloon's top, which on a phone held sideways is off the screen: kept whole and clear of the bars.
+          <Bubble position={[0, 5.2, 0]} tone="white" clearOfBars="always">
+            {notice}
+          </Bubble>
+        )}
         {hintBalloon && !busy && <HintRing position={[0, 0.05, 0]} radius={0.95} />}
       </group>
 
       {!busy && !over && (
-        <Html calculatePosition={pinGoButtonBottom} zIndexRange={[5, 0]}>
+        <Html calculatePosition={low ? pinFlyLow : pinGoButtonBottom} zIndexRange={[5, 0]}>
           <button
             onClick={fly}
             // VoiceOver reads this label in place of the text, so it never says "right arrow". It is the shown words
@@ -168,7 +175,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
             }}
           >
             <span style={GO_BUTTON_MAIN}>{state.balloon === 'L' ? 'Fly over ➜' : '⬅ Fly back'}</span>
-            <span style={goButtonMore(0.7)}>{label}</span>
+            <span style={low ? { ...goButtonMore(0.7), display: 'block', marginLeft: 0 } : goButtonMore(0.7)}>{label}</span>
           </button>
         </Html>
       )}
