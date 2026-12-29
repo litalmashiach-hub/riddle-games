@@ -21,13 +21,25 @@ import { PLAYERS } from '../players';
  * ledger, or closer than NEAR beside one, no pan may reach under one, level or at its full tilt, and no button may
  * lie under another thing. The page must have the borders in force, or the test would pass on any screen. At the
  * standard text size and the largest.
+ *
+ * The same in small iPad windows, which have no such border, down to the smallest that iPadOS gives an app built with
+ * the iOS 27 SDK, with the window's own controls marked as GameViewController.swift marks them. There the buttons'
+ * panel lay over or right beside coins 6 and 12 at the standard text size (SMALL_WINDOW in Scene.tsx).
  * Run in the `iphone-landscape` project only: the test sets its window.
  */
-const SCREENS = [
+const NO_BORDERS = { top: 0, left: 0, right: 0, bottom: 0 };
+const SCREENS: { name: string; width: number; height: number; borders: typeof NO_BORDERS; windowed?: true }[] = [
   { name: 'the outer screen, its border on the right', width: 678, height: 466, borders: { top: 0, left: 0, right: 84, bottom: 34 } },
   { name: 'the outer screen, turned end for end', width: 678, height: 466, borders: { top: 0, left: 84, right: 0, bottom: 34 } },
   { name: 'the inner screen, its border on the right', width: 951, height: 669, borders: { top: 0, left: 0, right: 84, bottom: 34 } },
+  { name: "an iPad's smallest window", width: 486, height: 375, borders: NO_BORDERS, windowed: true },
+  { name: "an iPad's narrowest window, taller", width: 486, height: 457, borders: NO_BORDERS, windowed: true },
+  { name: "an iPad's narrowest window, taller than wide", width: 486, height: 500, borders: NO_BORDERS, windowed: true },
+  { name: 'a small iPad window', width: 540, height: 400, borders: NO_BORDERS, windowed: true },
+  { name: 'a larger one', width: 600, height: 500, borders: NO_BORDERS, windowed: true },
 ];
+/** Where the window's own controls end, as in e2e/tests/ipad-window-controls.spec.ts. */
+const CONTROLS = { left: 64, top: 44 };
 const level = LEVELS.find((l) => l.id === 'twelve-coins')!;
 
 /** The least room between a coin and a panel beside it, in points: 2 points off, touches near a coin's edge went to the panel. */
@@ -68,7 +80,8 @@ function covered(page: Page): Promise<string[]> {
     const name = (e: Element) => (e.getAttribute('aria-label') ?? e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30) || e.className.toString().slice(0, 30);
     const boxes = [...document.querySelectorAll('.tc-left, .tc-ledger, .tc-status, .tc-controls > div, [data-hud-panel], .glass, button')]
       // The left column, where the words are grown, scrolls: it is one box, and its edge cuts what is in it.
-      .filter((e) => seen(e) && !e.parentElement?.closest('.tc-left'));
+      // The website's turn-your-phone tip lets touches through and goes by itself.
+      .filter((e) => seen(e) && !e.parentElement?.closest('.tc-left') && !e.closest('[data-tip-drop]'));
     const targets = window.__taps.targets().filter((t) => t.handlers.includes('onClick') && t.visible && t.drawn);
     for (const t of targets) {
       const d = t.drawn!;
@@ -89,9 +102,13 @@ function covered(page: Page): Promise<string[]> {
     }
     for (const b of boxes.filter((e) => e.tagName === 'BUTTON')) {
       const r = b.getBoundingClientRect();
+      // The buttons' column scrolls where they don't all fit in it, and its edges cut what is past them.
+      const column = b.closest('.tc-controls')?.getBoundingClientRect();
       // Its middle, and just inside its four sides.
       for (const [x, y] of [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9]]) {
-        const top = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+        const at = r.top + r.height * y;
+        if (column && (at < column.top || at > column.bottom)) continue;
+        const top = document.elementFromPoint(r.left + r.width * x, at);
         // A switched-off button lets a touch through to what holds it, which lies behind it.
         if (!top || !(top === b || b.contains(top) || top.contains(b))) {
           out.push(`button "${name(b)}" lies under "${top ? name(top) || top.tagName : 'nothing'}"`);
@@ -115,6 +132,17 @@ for (const screen of SCREENS)
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: screen.borders });
       await setSystemBodySize(page, text.body);
       await page.addInitScript(READ_SCENE);
+      if (screen.windowed)
+        await page.addInitScript((c) => {
+          const mark = () => {
+            const r = document.documentElement;
+            r.setAttribute('data-windowed', '');
+            r.style.setProperty('--window-controls-left', `${c.left}px`);
+            r.style.setProperty('--window-controls-top', `${c.top}px`);
+          };
+          if (document.documentElement) mark();
+          else document.addEventListener('DOMContentLoaded', mark);
+        }, CONTROLS);
       await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
       await page.goto(`?debug&quality=low#/level/${level.id}`);
       await waitForSession(page, level.id);

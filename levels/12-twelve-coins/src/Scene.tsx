@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
 import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, safeInsets, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -399,9 +399,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const onPan = (i: number) =>
     left.includes(i) || right.includes(i) || (busy && lastMove?.kind === 'weigh' && (lastMove.left.includes(i) || lastMove.right.includes(i)));
 
-  // Grown to the accessibility text sizes, the panels take another layout (GROWN_CSS): the buttons alone in the right
-  // column, the words above the ledger in the left one.
-  const grown = useTextGrowth() > GROWN_FROM;
+  // Grown to the accessibility text sizes, or in a small window, the panels take another layout (GROWN_CSS): the buttons
+  // alone in the right column, the words above the ledger in the left one.
+  const columns = useColumns();
   const controlsProps: ControlsProps = {
     used,
     left,
@@ -494,8 +494,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {!over && (
         <Overlay>
           <style>{CONTROLS_CSS}</style>
-          {grown && <style>{GROWN_CSS}</style>}
-          {grown ? (
+          {columns && <style>{GROWN_CSS}</style>}
+          {columns ? (
             <LeftColumn>
               {canAct && <CluesToggle {...controlsProps} />}
               {canAct && <Status {...controlsProps} />}
@@ -505,7 +505,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           ) : (
             <Ledger log={shown.log} />
           )}
-          {canAct && <Controls {...controlsProps} grown={grown} />}
+          {canAct && <Controls {...controlsProps} grown={columns} />}
         </Overlay>
       )}
     </Shake>
@@ -832,7 +832,7 @@ const BORDERS_MS = 250;
 const EDGE = 12;
 /**
  * How much wider the buttons' panel is than the ledger (or the left column) where a border on one side narrows them, in
- * pixels: the two are as wide as each other while the words are grown (GROWN_CSS), and on a larger screen the ledger is
+ * pixels: the two are as wide as each other in two columns (GROWN_CSS), and on a larger screen the ledger is
  * the wider one (CONTROLS_CSS).
  */
 const wider = (grown: boolean, size: { width: number; height: number }) => (grown ? 0 : size.width >= 760 && size.height > 500 ? -30 : 12);
@@ -850,7 +850,7 @@ const wider = (grown: boolean, size: { width: number; height: number }) => (grow
 function ClearOfBorders() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
-  const grown = useTextGrowth() > GROWN_FROM;
+  const grown = useColumns();
   const last = useRef({ at: -Infinity, size, grown, shift: 0 });
   useFrame(() => {
     const l = last.current;
@@ -892,12 +892,14 @@ function Overlay({ children }: { children: ReactNode }) {
   const gl = useThree((s) => s.gl);
   const holder = useRef<{ el: HTMLDivElement; root: Root; kill?: ReturnType<typeof setTimeout> } | null>(null);
   const barBottom = useMemo(() => topBarReader(gl.domElement), [gl]);
+  const inColumns = useRef(false);
+  inColumns.current = useColumns();
   const clearBar = () => {
     const el = holder.current?.el;
     if (!el) return;
     const v = `${Math.ceil(barBottom() + TOP_BAR_GAP)}px`;
     if (el.style.getPropertyValue('--bar-clear') !== v) el.style.setProperty('--bar-clear', v);
-    if (grownNow()) clearCorners(el);
+    if (inColumns.current) clearCorners(el);
   };
   useFrame(clearBar);
   useLayoutEffect(() => {
@@ -933,7 +935,26 @@ function Overlay({ children }: { children: ReactNode }) {
  * (1.35) the ledger as it stands reached down over the undo buttons on a 667 by 375 iPhone after the third weighing.
  */
 const GROWN_FROM = 1;
-const grownNow = () => textGrowth() > GROWN_FROM;
+
+/**
+ * A small window on an iPad: iPadOS lets the player make one, down to 486 by 375, once the app is built with the iOS 27
+ * SDK. The balance and the coins are drawn there by the window's width, and the two panels as they stand (CONTROLS_CSS)
+ * are not: from about 640 points down they lay over the pans, and from about 570 the buttons' panel lay over coins 6
+ * and 12, so that the level could be won only after turning the view. The columns of GROWN_CSS go by the width and
+ * leave the middle free. A taller window holds the panels above and below the scene, as an upright phone does.
+ *
+ * No iPhone's screen comes under it: upright they are narrower than `from`, and sideways at least 16 by 9, longer than
+ * `ratio` against their height.
+ */
+const SMALL_WINDOW = { from: 480, width: 645, height: 560, ratio: 1.75 };
+/** Do the panels stand in GROWN_CSS's two columns? */
+function useColumns(): boolean {
+  const small = useThree(({ size: { width, height } }) => {
+    const w = SMALL_WINDOW;
+    return width >= w.from && width < w.width && height < w.height && width < height * w.ratio;
+  });
+  return useTextGrowth() > GROWN_FROM || small;
+}
 
 /** How often the corners' buttons are measured again, in milliseconds: they change only with the screen and the text size. */
 const CORNERS_MS = 250;
