@@ -99,11 +99,15 @@ function coins(): TapPlayer<State, Move> {
     },
 
     async move(taps, move) {
+      // TEST ONLY (7pJS7): what the panel and the ledger say and where they lie, read by the app play (e2e/app/run.ts).
+      const look = (moment: string) => (globalThis as any).__look12?.(moment);
       const button = (name: RegExp) => taps.page.getByRole('button', { name });
+      await look(`${move.kind}-before`);
       if (move.kind === 'accuse') {
         await taps.tapButton(button(/Name the fake/), 'the "Name the fake" button');
         await message(taps).filter({ hasText: 'Tap the coin you think is fake' }).waitFor({ state: 'visible', timeout: 10_000 });
         await tapCoin(taps, move.coin, 'on the table', `Coin ${move.coin + 1} is the fake`, false);
+        await look('naming');
         await taps.tapButton(button(move.heavy ? /Heavier/ : /Lighter/), move.heavy ? 'the "Heavier" button' : 'the "Lighter" button');
         return;
       }
@@ -118,6 +122,7 @@ function coins(): TapPlayer<State, Move> {
         left.push(c);
         await tapCoin(taps, c, 'on the table', pansLine(left, right));
       }
+      await look(`loaded-${left.length}-against-${right.length}`);
       await taps.tapButton(button(/Weigh/), 'the "Weigh" button');
     },
   };
