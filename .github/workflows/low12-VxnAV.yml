@@ -1,0 +1,306 @@
+name: Level 12 upright in Safari (test only, VxnAV)
+
+# TEST ONLY, never for merging. Builds today's website (b640272), the launch version (dfe62e1) and its repair (931fbc1), and plays level 12
+# by touch in Mobile Safari on a simulated iPhone SE held upright. One Mac at a time. GitHub drops a job that has waited 15 minutes for a
+# Mac, so there are more tries, each taken only if the ones before never got a Mac. Results go to the branch <this branch>-out.
+# No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/upright-safari-l12-VxnAV']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build the three versions
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sites"
+          for p in live:b640272b58ede8510a34b63d44a8897173284736 v10:dfe62e1dd8197bcf7dec16e79de4110faf35bc97 pr:931fbc1c9c32653fd9bcbd389617fe3ea8eaefe3; do
+            v=${p%%:*}; c=${p##*:}
+            git worktree add --detach "$RUNNER_TEMP/$v" "$c"
+            (cd "$RUNNER_TEMP/$v" && pnpm install --frozen-lockfile && pnpm build)
+            cp -R "$RUNNER_TEMP/$v/apps/web/dist" "$RUNNER_TEMP/sites/$v"
+            echo "$v $c $(cd "$RUNNER_TEMP/sites/$v" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)" | tee -a "$RUNNER_TEMP/sites/HASHES.txt"
+          done
+          tar -czf sites.tgz -C "$RUNNER_TEMP/sites" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites
+          path: sites.tgz
+  play-1:
+    needs: [build]
+    runs-on: xcode-27
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-2:
+    needs: [play-1]
+    if: ${{ always() && needs.play-1.result != 'success' && needs.play-1.result != 'skipped' && needs.play-1.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-3:
+    needs: [play-2]
+    if: ${{ always() && needs.play-2.result != 'success' && needs.play-2.result != 'skipped' && needs.play-2.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-4:
+    needs: [play-3]
+    if: ${{ always() && needs.play-3.result != 'success' && needs.play-3.result != 'skipped' && needs.play-3.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-5:
+    needs: [play-4]
+    if: ${{ always() && needs.play-4.result != 'success' && needs.play-4.result != 'skipped' && needs.play-4.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-6:
+    needs: [play-5]
+    if: ${{ always() && needs.play-5.result != 'success' && needs.play-5.result != 'skipped' && needs.play-5.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-7:
+    needs: [play-6]
+    if: ${{ always() && needs.play-6.result != 'success' && needs.play-6.result != 'skipped' && needs.play-6.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
+  play-8:
+    needs: [play-7]
+    if: ${{ always() && needs.play-7.result != 'success' && needs.play-7.result != 'skipped' && needs.play-7.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 230
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 215
+        run: e2e/low12/job.sh
+      - name: What happened
+        if: always()
+        run: cat out/ios-$IOS/*-run-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/low12/publish-out.sh "out/ios-$IOS" "ios-$IOS" "results of run $GITHUB_RUN_ID" final
