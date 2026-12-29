@@ -1,4 +1,4 @@
-import type { RiddleRules } from '@riddle/engine';
+import { isPickOf, type RiddleRules } from '@riddle/engine';
 
 export type Side = 'L' | 'R';
 export type Explorer = 'e0' | 'e1' | 'e2';
@@ -73,6 +73,9 @@ export const rules: RiddleRules<State, Move> = {
     return groups.map((riders) => ({ riders }));
   },
 
+  // Any explorer and any guardian at the boat, a pair in either order.
+  isLegal: (s, m) => isPickOf(m.riders, EVERYONE.filter((w) => s[w] === s.boat), BOAT_SEATS),
+
   apply(s, m) {
     const next: State = { ...s, boat: other(s.boat) };
     for (const w of m.riders) next[w] = other(s[w]);
@@ -93,5 +96,27 @@ export const rules: RiddleRules<State, Move> = {
   describeMove(m, s) {
     const dir = s.boat === 'L' ? 'across' : 'back';
     return `Sail ${describeGroup(m.riders)} ${dir}`;
+  },
+
+  // The moves list's button names. Not the hint's "Sail … across": the scene has its own "Sail across" button,
+  // and two buttons that sound alike would leave a VoiceOver player guessing which one they are on (as in level 1).
+  moveLabel(m, s) {
+    return s.boat === 'L' ? `Take ${describeGroup(m.riders)} across` : `Bring ${describeGroup(m.riders)} back`;
+  },
+
+  // Spoken after every move: how many of each are on each bank, and where the boat is.
+  describeState(s) {
+    const WORDS = ['', 'one', 'two', 'three'];
+    const bank = (side: Side) => {
+      const { explorers: e, guardians: g } = countOn(s, side);
+      const who = [
+        s.boat === side ? 'the boat' : null,
+        e ? `${WORDS[e]} ${e === 1 ? 'explorer' : 'explorers'}` : null,
+        g ? `${WORDS[g]} ${g === 1 ? 'guardian' : 'guardians'}` : null,
+      ].filter(Boolean) as string[];
+      if (who.length === 0) return 'nobody';
+      return who.length === 1 ? who[0] : `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`;
+    };
+    return `Near bank: ${bank('L')}. Far bank: ${bank('R')}.`;
   },
 };

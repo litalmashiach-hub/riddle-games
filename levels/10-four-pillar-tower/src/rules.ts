@@ -68,6 +68,24 @@ export const rules: RiddleRules<State, Move> = {
     const c = topCog(s, m.from);
     return `Move the ${SIZE_NAMES[c] ?? 'top'} cog from the ${PILLAR_NAMES[m.from]} pillar to the ${PILLAR_NAMES[m.to]}`;
   },
+
+  // The moves list's button names (apps/web/src/movesList.ts). Cogs by number, 1 the smallest, as level 4 names
+  // its discs: a size is what the rules turn on, and the colours mean nothing to a player who can't see them.
+  // No "from …": only a pillar's top cog can move, so the cog says where it comes from.
+  moveLabel(m, s) {
+    return `Move cog ${topCog(s, m.from) + 1} to the ${PILLAR_NAMES[m.to]} pillar`;
+  },
+
+  // Spoken after every move: each pillar's cogs, bottom first, as level 4 says its discs.
+  // "First pillar: 6, 5, 4. Second: 3, 1. Third: 2. Fourth: empty."
+  describeState(s) {
+    return PILLAR_NAMES.map((name, p) => {
+      const cogs: number[] = [];
+      for (let c = COGS - 1; c >= 0; c--) if (s.peg[c] === p) cogs.push(c + 1);
+      const word = p === 0 ? 'First pillar' : name[0].toUpperCase() + name.slice(1);
+      return `${word}: ${cogs.length ? cogs.join(', ') : 'empty'}.`;
+    }).join(' ');
+  },
 };
 
 export const SIZE_NAMES = ['tiny red', 'small orange', 'yellow', 'green', 'blue', 'big purple'];

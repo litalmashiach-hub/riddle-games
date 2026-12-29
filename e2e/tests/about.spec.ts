@@ -52,6 +52,18 @@ async function openAbout(page: Page) {
 
 const settings = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), SETTINGS_KEY);
 
+test('the page title and the spoken loading label carry this build\'s name only', async ({ page }) => {
+  // The page as served, before the game replaces the loading mark: VoiceOver reads this label at launch.
+  const served = await (await page.request.get('')).text();
+  expect(served).toContain(`<title>${nameHere()}</title>`);
+  expect(served).toContain(`aria-label="Loading ${nameHere()}"`);
+  if (appBuild()) expect(served).not.toContain('Riddle Games');
+  else expect(served).not.toContain(APP_ONLY_WORDS.name);
+  await page.goto('');
+  await expect(page.getByRole('heading', { name: nameHere() })).toBeVisible();
+  await expect(page).toHaveTitle(nameHere());
+});
+
 test('the screen opens from the map, shows every section, and leads back', async ({ page }) => {
   await openAbout(page);
   await expect(page).toHaveURL(/#\/about$/);
@@ -73,7 +85,7 @@ test('the screen opens from the map, shows every section, and leads back', async
     }
     await expect(page.getByText('collects nothing about you')).toBeVisible();
     // What the page promises of the game, as the launch policy has it.
-    for (const words of ['The game never connects to the internet.', 'The game never sends this information anywhere.', 'your sound and graphics choices stay', 'we use them only to answer you', 'If you back up your device']) {
+    for (const words of ['The game never connects to the internet.', 'The game never sends this information anywhere.', 'your sound, music and graphics choices stay', 'we use them only to answer you', 'If you back up your device']) {
       await expect(page.getByTestId('about-page')).toContainText(words);
     }
     await expect(page.getByTestId('about-page')).not.toContainText(/while you play|never leaves your device|Settings page of this screen/);
@@ -226,7 +238,7 @@ test('the sound and graphics switches work and are remembered', async ({ page })
   await expect(sound).toHaveAttribute('aria-checked', 'false');
   await hd.tap();
   await expect(hd).toHaveAttribute('aria-checked', String(!hdAtStart));
-  expect(await settings(page)).toEqual({ sound: false, quality: hdAtStart ? 'low' : 'high' });
+  expect(await settings(page)).toEqual({ sound: false, music: true, quality: hdAtStart ? 'low' : 'high' });
 
   // The map's own sound button shows the same choice, and a fresh start keeps both.
   await page.getByRole('button', { name: 'Back to levels' }).tap();

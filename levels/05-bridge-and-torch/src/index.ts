@@ -18,9 +18,10 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap one or two explorers next to the torch to send them to the bridge.', 'Tap the Cross button (or the bridge) to walk over.'],
   rules,
   bestMoves: 5,
+  restartWhenStuck: true,
   moveNoun: 'crossings',
   // Every win takes 5 crossings, so the time is what a player has to watch, not the count.
-  starLine: 'Get everyone over before the torch burns out for three stars.',
+  starLine: 'Get everyone over before the torch burns out, with no hint, for three stars.',
   moveDurationMs: MOVE_MS,
   endDelayMs: 2800,
   camera: { position: [0, 4.6, 9.4], target: [0, -0.1, 0], fov: 46, fitAspect: 2 },
