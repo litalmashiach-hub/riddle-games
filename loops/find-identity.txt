@@ -1,0 +1,64 @@
+== good, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) 6A12C21A91159FEF4EFB6FC2D5AE3490032F9B74 "Apple Distribution: Throwaway Test (THROWAWAY1)"
+     1 identities found
+
+  Valid identities only
+  1) 6A12C21A91159FEF4EFB6FC2D5AE3490032F9B74 "Apple Distribution: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== good, with -v
+  1) 6A12C21A91159FEF4EFB6FC2D5AE3490032F9B74 "Apple Distribution: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== second, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) D0DB3E93A8DF64C27B98E805BAE14ED9EBD234BF "Apple Distribution: Second Throwaway (THROWAWAY1)"
+     1 identities found
+
+  Valid identities only
+  1) D0DB3E93A8DF64C27B98E805BAE14ED9EBD234BF "Apple Distribution: Second Throwaway (THROWAWAY1)"
+     1 valid identities found
+== second, with -v
+  1) D0DB3E93A8DF64C27B98E805BAE14ED9EBD234BF "Apple Distribution: Second Throwaway (THROWAWAY1)"
+     1 valid identities found
+== untrusted, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) 83F579555A12A84B3EBCDC45160E95EA3B509B7F "Apple Distribution: Untrusted Throwaway (THROWAWAY1)" (CSSMERR_TP_NOT_TRUSTED)
+     1 identities found
+
+  Valid identities only
+     0 valid identities found
+== untrusted, with -v
+     0 valid identities found
+== expired, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) 3D8AE308A51685837D9B160CCF0723EA8262A826 "Apple Distribution: Expired Throwaway (THROWAWAY1)" (CSSMERR_TP_CERT_EXPIRED)
+     1 identities found
+
+  Valid identities only
+     0 valid identities found
+== expired, with -v
+     0 valid identities found
+== development, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) DA3BC9405750365307B08CF0D6F14BBAFBFCE384 "Apple Development: Throwaway Test (THROWAWAY1)"
+     1 identities found
+
+  Valid identities only
+  1) DA3BC9405750365307B08CF0D6F14BBAFBFCE384 "Apple Development: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== development, with -v
+  1) DA3BC9405750365307B08CF0D6F14BBAFBFCE384 "Apple Development: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== a keychain that is not there, with -v
+     0 valid identities found
+exit 0

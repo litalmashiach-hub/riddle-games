@@ -1,0 +1,245 @@
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+arm64
+3
+Apple M1 (Virtual)
+ImageOS=macos26 ImageVersion=20261215.0569.1
+bash: /bin/bash 3.2.57(1)-release; all: /bin/bash 
+grep: /usr/bin/grep
+sed: /usr/bin/sed
+base64: /usr/bin/base64
+codesign: /usr/bin/codesign
+security: /usr/bin/security
+openssl: /opt/homebrew/bin/openssl
+python3: /opt/homebrew/bin/python3
+perl: /opt/homebrew/bin/perl
+tr: /usr/bin/tr
+od: /usr/bin/od
+head: /usr/bin/head
+awk: /usr/bin/awk
+grep (BSD grep, GNU compatible) 2.6.0-FreeBSD
+OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)
+LibreSSL 3.3.6
+yes: stdout: Broken pipe
+a tool nobody reads any more ends with: 1 (141 = SIGPIPE works as usual)
+    "/Users/runner/Library/Keychains/login.keychain-db"
+upload-repair.patch: OK
+upload-repair-2.patch: OK
+testflight-old.yml.txt: OK
+fd79708846c320552526649cd8213d241e79c337e39e9a55a38928e0bfb64840  old/.github/workflows/testflight.yml
+73e7628dba000f606b111a640e13eec222bed01178e7aaa5fd052cb41dde001e  old/apps/mobile/scripts/testflight-preflight.sh
+c88f86e8aabaae29f987198f7b9fa5ae5bac2d2af418ac79476b7c5eb42d00a6  old/apps/mobile/scripts/testflight-signing.sh
+d61b13b9737befb6cbc83d4b232229795944f7edcd6ae8c4b8f7e3b3b461f8ab  new/.github/workflows/testflight.yml
+0ef85a5ac8b6d076c2d789f830bbf9686a8318dfc0170fb5478ebbcdc2e87384  new/apps/mobile/scripts/testflight-preflight.sh
+bdb39239b90bcdf34e9b2c79e7111cf199a95ec115e12e6e2bb6ff173ae71e14  new/apps/mobile/scripts/testflight-signing.sh
+d61b13b9737befb6cbc83d4b232229795944f7edcd6ae8c4b8f7e3b3b461f8ab  new2/.github/workflows/testflight.yml
+0ef85a5ac8b6d076c2d789f830bbf9686a8318dfc0170fb5478ebbcdc2e87384  new2/apps/mobile/scripts/testflight-preflight.sh
+9de8b637782b40a4eb92e2ae46df30b17f1a35c662d35ad58fdf97aceb19c85f  new2/apps/mobile/scripts/testflight-signing.sh
+73025418b5242bd3fd20562cf629116a130b55cece37d258bf4480ea72586454  cut/cert-new.sh
+73025418b5242bd3fd20562cf629116a130b55cece37d258bf4480ea72586454  cut/cert-new2.sh
+ab86a46d4bb234ab4c14439e6e0a34a2bc8b55126d9eaff7ed745b3e632753c2  cut/cert-old.sh
+f50d87251b3e14050a346760449181c7f13a8ddbbd8034ab37650cfbf593ae02  cut/signer-new.sh
+f50d87251b3e14050a346760449181c7f13a8ddbbd8034ab37650cfbf593ae02  cut/signer-new2.sh
+7500d449f45047b374787f6c07f900b042f88c2bef4cb0bba13bc94c314f67a4  cut/signer-old.sh
+ed7d217842913bb6127a6cc4851423e35a89ba34f8ab4f4bc66bed48b017bc7d  cut/step-new.sh
+ed7d217842913bb6127a6cc4851423e35a89ba34f8ab4f4bc66bed48b017bc7d  cut/step-new2.sh
+7e515481f427aabfbda80d591d04954e5fb815713d74418bfccd709b9fc0c75e  cut/step-old.sh
+OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)
+5
+trusted at the first ask
+== Apple's own intermediates on this Mac (public certificates), for the real certificate's chain
+subject=C=US, O=Apple Inc., OU=Apple Worldwide Developer Relations, CN=Apple Worldwide Developer Relations Certification Authority notAfter=Feb  7 21:48:47 2023 GMT 
+subject=CN=Apple Worldwide Developer Relations Certification Authority, OU=G3, O=Apple Inc., C=US notAfter=Feb 20 00:00:00 2030 GMT 
+== good, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) 6A12C21A91159FEF4EFB6FC2D5AE3490032F9B74 "Apple Distribution: Throwaway Test (THROWAWAY1)"
+     1 identities found
+
+  Valid identities only
+  1) 6A12C21A91159FEF4EFB6FC2D5AE3490032F9B74 "Apple Distribution: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== good, with -v
+  1) 6A12C21A91159FEF4EFB6FC2D5AE3490032F9B74 "Apple Distribution: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== second, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) D0DB3E93A8DF64C27B98E805BAE14ED9EBD234BF "Apple Distribution: Second Throwaway (THROWAWAY1)"
+     1 identities found
+
+  Valid identities only
+  1) D0DB3E93A8DF64C27B98E805BAE14ED9EBD234BF "Apple Distribution: Second Throwaway (THROWAWAY1)"
+     1 valid identities found
+== second, with -v
+  1) D0DB3E93A8DF64C27B98E805BAE14ED9EBD234BF "Apple Distribution: Second Throwaway (THROWAWAY1)"
+     1 valid identities found
+== untrusted, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) 83F579555A12A84B3EBCDC45160E95EA3B509B7F "Apple Distribution: Untrusted Throwaway (THROWAWAY1)" (CSSMERR_TP_NOT_TRUSTED)
+     1 identities found
+
+  Valid identities only
+     0 valid identities found
+== untrusted, with -v
+     0 valid identities found
+== expired, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) 3D8AE308A51685837D9B160CCF0723EA8262A826 "Apple Distribution: Expired Throwaway (THROWAWAY1)" (CSSMERR_TP_CERT_EXPIRED)
+     1 identities found
+
+  Valid identities only
+     0 valid identities found
+== expired, with -v
+     0 valid identities found
+== development, without -v
+
+Policy: Code Signing
+  Matching identities
+  1) DA3BC9405750365307B08CF0D6F14BBAFBFCE384 "Apple Development: Throwaway Test (THROWAWAY1)"
+     1 identities found
+
+  Valid identities only
+  1) DA3BC9405750365307B08CF0D6F14BBAFBFCE384 "Apple Development: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== development, with -v
+  1) DA3BC9405750365307B08CF0D6F14BBAFBFCE384 "Apple Development: Throwaway Test (THROWAWAY1)"
+     1 valid identities found
+== a keychain that is not there, with -v
+     0 valid identities found
+exit 0
+== good
+Executable=W/apps/good/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x0(none) hashes=3+3 location=embedded
+Signature size=2758
+Authority=Apple Distribution: Throwaway Test (THROWAWAY1)
+Authority=Throwaway Root for the upload test
+Signed Time=Dec 30, 2026 at 8:39:03 AM
+Info.plist entries=6
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=1
+Internal requirements count=1 size=100
+== development
+Executable=W/apps/development/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x0(none) hashes=3+3 location=embedded
+Signature size=2757
+Authority=Apple Development: Throwaway Test (THROWAWAY1)
+Authority=Throwaway Root for the upload test
+Signed Time=Dec 30, 2026 at 8:39:03 AM
+Info.plist entries=6
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=1
+Internal requirements count=1 size=100
+== developerid
+Executable=W/apps/developerid/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x0(none) hashes=3+3 location=embedded
+Signature size=2764
+Authority=Developer ID Application: Throwaway Test (THROWAWAY1)
+Authority=Throwaway Root for the upload test
+Signed Time=Dec 30, 2026 at 8:39:03 AM
+Info.plist entries=6
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=1
+Internal requirements count=1 size=100
+== wordlater
+Executable=W/apps/wordlater/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x0(none) hashes=3+3 location=embedded
+Signature size=2762
+Authority=Not Apple Distribution: Throwaway Test (THROWAWAY1)
+Authority=Throwaway Root for the upload test
+Signed Time=Dec 30, 2026 at 8:39:03 AM
+Info.plist entries=6
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=1
+Internal requirements count=1 size=100
+== adhoc
+Executable=W/apps/adhoc/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x2(adhoc) hashes=3+3 location=embedded
+Signature=adhoc
+Info.plist entries=6
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=1
+Internal requirements count=0 size=12
+== unsigned
+W/apps/unsigned/Products/Applications/App.app: code object is not signed at all
+exit 1
+== signed by Apple: /System/Applications/Calculator.app
+Executable=/System/Applications/Calculator.app/Contents/MacOS/Calculator
+Identifier=com.apple.calculator
+Format=app bundle with Mach-O universal (x86_64 arm64e)
+CodeDirectory v=20400 size=3757 flags=0x0(none) hashes=107+7 location=embedded
+Platform identifier=26
+Signature size=4567
+Authority=macOS Software Signing
+Authority=Apple Code Signing Certification Authority
+Authority=Apple Root CA
+Signed Time=Oct 12, 2026 at 12:41:54 PM
+Info.plist entries=35
+TeamIdentifier=not set
+Sealed Resources version=2 rules=2 files=0
+Internal requirements count=1 size=68
+== signed by another company: /Applications/Google Chrome.app
+Executable=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+Identifier=com.google.Chrome
+Format=app bundle with Mach-O universal (x86_64 arm64)
+CodeDirectory v=20500 size=637 flags=0x12a00(kill,restrict,library-validation,runtime) hashes=9+7 location=embedded
+Signature size=8991
+Authority=Developer ID Application: Google LLC (EQHXZ8M8AV)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA
+Timestamp=Dec 2, 2026 at 5:24:35 AM
+Notarization Ticket=stapled
+Info.plist entries=45
+TeamIdentifier=EQHXZ8M8AV
+Runtime Version=27.0.0
+Sealed Resources version=2 rules=13 files=63
+Internal requirements count=1 size=288
+== How each tool hands over its output
+codesign, throwaway app: 1 pieces, 528 bytes: 528@0.0
+codesign, Apple's app:   1 pieces, 561 bytes: 561@0.0
+security find-identity:  1 pieces, 126 bytes: 126@29.1
+base64, 1 phone:         1 pieces, 9514 bytes: 9514@0.0
+base64, 100 phones:      1 pieces, 13972 bytes: 13972@0.0
+codesign, throwaway app: 1 pieces, 528 bytes: 528@0.0
+codesign, Apple's app:   1 pieces, 561 bytes: 561@0.0
+security find-identity:  1 pieces, 126 bytes: 126@25.4
+base64, 1 phone:         1 pieces, 9514 bytes: 9514@0.0
+base64, 100 phones:      1 pieces, 13972 bytes: 13972@0.0
+codesign, throwaway app: 1 pieces, 528 bytes: 528@0.0
+codesign, Apple's app:   1 pieces, 561 bytes: 561@0.0
+security find-identity:  1 pieces, 126 bytes: 126@48.6
+base64, 1 phone:         1 pieces, 9514 bytes: 9514@0.0
+base64, 100 phones:      1 pieces, 13972 bytes: 13972@0.0
+2 certificate, whole script, good, old                                                 100 x accepted, but its output has a line that GITHUB_ENV can't take: ::warning::The keychain holds 2 signing identities; signing uses the first, <SHA-1>. [53 s]
+2 certificate, whole script, good, new                                                 100 x accepted, but its output has a line that GITHUB_ENV can't take: ::warning::The keychain holds 2 signing identities; signing uses the first, <SHA-1>. [51 s]
+2 certificate, whole script, good, new2                                                100 x accepted [47 s]
+2 certificate, whole script, untrusted, old                                            25 x refused as not valid [11 s]
+2 certificate, whole script, untrusted, new                                            25 x refused as not valid [10 s]
+2 certificate, whole script, untrusted, new2                                           25 x refused as not valid [8 s]
+2 certificate, whole script, expired, old                                              25 x refused as not valid [9 s]
+2 certificate, whole script, expired, new                                              25 x refused as not valid [10 s]
+2 certificate, whole script, expired, new2                                             25 x refused as not valid [10 s]
+2 certificate, whole script, development, old                                          25 x refused as not Apple Distribution [8 s]
+2 certificate, whole script, development, new                                          25 x refused as not Apple Distribution [9 s]
+2 certificate, whole script, development, new2                                         25 x refused as not Apple Distribution [9 s]
+2 certificate, whole script, wrong password, old                                       10 x refused: password [2 s]
+2 certificate, whole script, wrong password, new                                       10 x refused: password [2 s]
+2 certificate, whole script, wrong password, new2                                      10 x refused: password [2 s]
+qa-upload-repair/loops.sh: line 142: syntax error near unexpected token `;;'
