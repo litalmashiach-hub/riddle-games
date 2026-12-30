@@ -7,11 +7,13 @@ import { APP_NAME, WEBSITE_NAME } from './appInfo';
  * - The app build (`pnpm build:app`) shows all four pages and the working name. Apple asks for the privacy
  *   policy and a contact inside the app.
  * - The website build (`pnpm build`, which every merge to main publishes) shows Settings and Credits only,
- *   under the name the website already carries. The policy and the contact line are not public until the
- *   owner has read and published them, so the website neither shows nor holds them.
+ *   under the name the website already carries. The game on the website neither shows nor holds the policy or
+ *   the contact line: they are public only as the website's two plain pages, privacy/ and support/, which the
+ *   build writes beside the game from the same text and publishes only once the owner's values are set
+ *   (src/about/publicPages.ts).
  *
  * Both are written as plain choices on APP_SHELL so that the bundler drops the other side: the website's
- * built files then hold no policy text, no contact line and no working name. The build checks that
+ * game files then hold no policy text, no contact line and no working name. The build checks that
  * (releaseChecks.ts), and shown.test.ts runs this file in both modes.
  */
 export const PAGES = APP_SHELL

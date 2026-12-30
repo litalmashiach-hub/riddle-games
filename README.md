@@ -1,7 +1,10 @@
 # Riddle Games
 
-A 3D browser puzzle game: classic logic riddles in 6 worlds, each harder than the last.
-Built with React Three Fiber (Three.js), TypeScript and Vite.
+A 3D puzzle game: 35 classic logic riddles in six small worlds, from the wolf and the sheep to the Tower of Hanoi. [Play it in your browser](https://litalmashiach-hub.github.io/riddle-games/). It's free, with no ads and no accounts, and your progress stays on your device. An iPhone and iPad app is on its way.
+
+![The level map, with the first six riddles](docs/images/level-map.jpg)
+
+Built with React Three Fiber (Three.js), TypeScript and Vite. The rest of this page is for people who want to look at the code.
 
 ## Run it
 
@@ -30,6 +33,8 @@ Useful URL options:
 Open https://litalmashiach-hub.github.io/riddle-games/ in Safari, tap Share, then **Add to Home Screen**. It opens full screen like an app and works offline after the first visit. Progress is saved on the device.
 
 The offline service worker is generated at build time (`apps/web/vite.config.ts` + `src/pwa/`); app icon art lives in `apps/web/public/icons/icon.svg`.
+
+The app's privacy policy and support page are published beside the game, at `privacy/` and `support/`, from the same text as the app's own pages, plus the support page's quick answers ([docs/about-screen.md](docs/about-screen.md#the-public-privacy-and-support-pages)).
 
 ## Levels
 

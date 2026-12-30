@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_INFO, ASK_FOR_RATING, releaseAsked, releaseBlockers, type AppInfo } from './appInfo';
+import { APP_INFO, ASK_FOR_RATING, isPolicyDate, releaseAsked, releaseBlockers, type AppInfo } from './appInfo';
 import { policyPhrases, privacyPolicy } from './privacyPolicy';
 import { STORED_KEYS } from '@riddle/engine';
 
@@ -19,6 +19,28 @@ describe('release placeholders', () => {
     expect(releaseBlockers({ ...READY, policyEffectiveDate: null })[0]).toMatch(/effective date/);
     expect(releaseBlockers({ ...READY, version: 'one' })[0]).toMatch(/not a version number/);
     expect(releaseBlockers({ ...READY, contactEmail: null, publisherName: null, policyEffectiveDate: null })).toHaveLength(3);
+  });
+
+  it('refuses a value that only stands in for one: placeholder words, example addresses, a blank in brackets', () => {
+    for (const email of ['todo@riddlebrook.app', 'TBD@riddlebrook.app', 'tba@riddlebrook.app', 'example@riddlebrook.app', 'xxx@riddlebrook.app', 'placeholder@riddlebrook.app', 'hello@example.com', 'hello@example.org', 'hello@game.example', '[[CONTACT EMAIL]]', 'TODO', 'TBD']) {
+      expect(releaseBlockers({ ...READY, contactEmail: email }), email).toEqual([expect.stringMatching(/contact email|not a real address/)]);
+    }
+    for (const publisher of ['TODO', 'todo', 'TBD', 'TBA', 'tbc', 'Placeholder', 'Example Studio', 'XXX', 'Your Name', '[[PUBLISHER NAME]]', '<publisher>', '{publisher}', '??', 'TODO: ask the owner', ' ', '']) {
+      expect(releaseBlockers({ ...READY, publisherName: publisher }), JSON.stringify(publisher)).toEqual([expect.stringMatching(/PUBLISHER_NAME|publisher's name/)]);
+    }
+    for (const date of ['TBD', 'TBA', 'TODO', 'placeholder', 'soon', '31 February 2027', '30 February 2028', '29 February 2027', '0 March 2027', '32 January 2027', '1 Smarch 2027', '2026-12-01', '12/01/2026', '1 December 26', '1 December 1999', '[[DATE]]', ' ', '']) {
+      expect(releaseBlockers({ ...READY, policyEffectiveDate: date }), JSON.stringify(date)).toEqual([expect.stringMatching(/POLICY_EFFECTIVE_DATE|effective date/)]);
+    }
+  });
+
+  it('takes real names and real days as they are', () => {
+    for (const publisher of ['A. Publisher', 'Ada Lovelace', 'Ada-Marie Lovelace', 'Riddle Works Ltd', 'Ödön & Co.', 'Tod Oakes', 'Tbilisi Games', 'Examples Apart Ltd']) {
+      expect(releaseBlockers({ ...READY, publisherName: publisher }), publisher).toEqual([]);
+    }
+    for (const date of ['1 December 2026', '29 February 2028', '31 January 2027', '1 january 2027', 'December 1, 2026', 'February 29, 2028', '  15 March 2027  ']) {
+      expect(isPolicyDate(date), date).toBe(true);
+      expect(releaseBlockers({ ...READY, policyEffectiveDate: date }), date).toEqual([]);
+    }
   });
 
   it('is asked for by RELEASE=1, and not by 0, false or nothing', () => {
@@ -119,5 +141,13 @@ describe('the privacy policy text', () => {
     }
     expect(phrases).toContain('The game never connects to the internet.');
     expect(phrases).toContain('your sound, music and graphics choices stay.');
+  });
+
+  it("gives that search the same words whatever the publisher's name holds: a full stop, an apostrophe, the game's name", () => {
+    // The app build looks for each of them in its files and stops when one is missing. The name itself is written
+    // there apart from the sentence around it, so no piece of it may be left in the words to look for.
+    for (const publisher of ['Ada M. Lovelace', "Ada O'Lovelace", 'Riddlebrook Entertainment International Company', 'Lovelace & Sons, Inc.']) {
+      expect(policyPhrases({ ...READY, publisherName: publisher }), publisher).toEqual(policyPhrases(READY));
+    }
   });
 });

@@ -14,7 +14,7 @@ in files of its own, fetched when a level is opened, or a little before:
 Every one of these is a file of the build itself, asked for by a path beside the asking file (`./level-…js`).
 So they load from the app's own bundle in the iPhone and iPad app, with no network, and from whatever folder
 the website is served from. Nothing is fetched from another host, and nothing is fetched that the build does
-not hold. On the website the offline service worker lists every built file, these too (`vite.config.ts`).
+not hold. On the website the offline service worker lists every built file of the game, these too (`vite.config.ts`).
 
 ## Where it is done
 

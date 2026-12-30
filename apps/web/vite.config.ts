@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { freshLevelImports } from './freshImports';
 import { releaseChecks } from './releaseChecks';
 import { nameForMode, withShownName } from './src/about/pageName';
+import { PUBLIC_PAGES, publicPages } from './src/about/publicPages';
 
 /** Lists every built file into dist/sw.js so the installed app works offline. */
 function offlineServiceWorker(): Plugin {
@@ -20,10 +21,12 @@ function offlineServiceWorker(): Plugin {
     closeBundle() {
       const walk = (dir: string): string[] =>
         readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
-      // Launch screens are only read by iOS when the app is added to the home screen.
+      // Launch screens are only read by iOS when the app is added to the home screen. The privacy and support
+      // pages are not part of the game: the worker leaves them to the network (src/pwa/sw-template.js).
+      const pages = new Set<string>(Object.values(PUBLIC_PAGES));
       const files = walk(outDir)
         .map((f) => relative(outDir, f).split('\\').join('/'))
-        .filter((f) => f !== 'sw.js' && !f.startsWith('splash/'))
+        .filter((f) => f !== 'sw.js' && !f.startsWith('splash/') && !pages.has(f))
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
@@ -31,6 +34,21 @@ function offlineServiceWorker(): Plugin {
         .replace('__VERSION__', hash.digest('hex').slice(0, 12))
         .replace('__FILES__', JSON.stringify(['./', ...files.map((f) => `./${f}`)]));
       writeFileSync(join(outDir, 'sw.js'), sw);
+    },
+  };
+}
+
+/**
+ * Website build only: the public privacy policy and support pages, privacy/index.html and support/index.html,
+ * the addresses the App Store listing gives. Written from the same text as the app's Privacy and Contact pages
+ * (src/about/publicPages.ts); releaseChecks.ts checks them.
+ */
+function publicPrivacyAndSupportPages(): Plugin {
+  return {
+    name: 'riddle-public-pages',
+    apply: 'build',
+    generateBundle() {
+      for (const [page, html] of Object.entries(publicPages())) this.emitFile({ type: 'asset', fileName: PUBLIC_PAGES[page as keyof typeof PUBLIC_PAGES], source: html });
     },
   };
 }
@@ -72,7 +90,8 @@ function shownNameInPage(mode: string): Plugin {
 
 /**
  * Two builds from the same source:
- * - `vite build` (default): the website, into dist/, with the offline service worker. Unchanged.
+ * - `vite build` (default): the website, into dist/, with the offline service worker and the public
+ *   privacy and support pages (privacy/ and support/).
  * - `vite build --mode app`: the content of the native app, into dist-app/. No service worker,
  *   no web-app manifest, and `?all` / `?debug` do nothing (see src/appShell.ts and docs/ios-app.md).
  */
@@ -81,7 +100,14 @@ export default defineConfig(({ mode }) => {
   return {
     // Relative base so the build works on GitHub Pages, Vercel or any static host.
     base: './',
-    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks()],
+    plugins: [
+      shownNameInPage(mode),
+      react(),
+      tailwindcss(),
+      freshLevelImports(),
+      ...(appShell ? [stripWebAppParts()] : [offlineServiceWorker(), publicPrivacyAndSupportPages()]),
+      releaseChecks(),
+    ],
     build: {
       outDir: appShell ? 'dist-app' : 'dist',
       chunkSizeWarningLimit: 2000,
