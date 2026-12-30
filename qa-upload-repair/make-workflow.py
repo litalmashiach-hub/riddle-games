@@ -152,8 +152,8 @@ env:
 
 jobs:
 '''
-# The first run's "loops" went on by itself; this second run has only the upload's own steps.
-LOOPS = False
-text = head + ("".join(job("loops", n, loops(), 110) for n in range(1, TRIES + 1)) + out("loops") if LOOPS else "") + "".join(job("full", n, full(), 90) for n in range(1, TRIES + 1)) + out("full")
+# Which jobs this commit runs: a job that has already given its answer is not run again.
+WANTED = {"loops": (loops, 110)}
+text = head + "".join("".join(job(k, n, f(), m) for n in range(1, TRIES + 1)) + out(k) for k, (f, m) in WANTED.items())
 assert "secrets." not in text and "environment:" not in text and "--upload-app --type" not in text and "exportArchive" not in text
 open(here + "/../.github/workflows/test-upload-repair-38EZa.yml", "w").write(text)

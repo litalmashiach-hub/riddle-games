@@ -68,14 +68,21 @@ for a in "/Applications/Google Chrome.app" /Applications/Firefox.app "/Applicati
 sed "s#$W#W#g" "$OUT/codesign.txt"
 APPLE_SIGNER="$(codesign -dvv "$APPLE_APP" 2>&1 | sed -n 's/^Authority=//p' | sed -n 1p)"
 
-echo "== How each tool hands over its output" | tee "$OUT/chunks.txt"
-for i in 1 2 3; do
-  { echo "codesign, throwaway app: $(codesign -dvv "$(app good)" 2>&1 | python3 -I "$kit/chunks.py")"
-    echo "codesign, Apple's app:   $(codesign -dvv "$APPLE_APP" 2>&1 | python3 -I "$kit/chunks.py")"
-    echo "security find-identity:  $(security find-identity -v -p codesigning "$W/good.keychain-db" | python3 -I "$kit/chunks.py")"
-    echo "base64, 1 phone:         $(base64 --decode <"$W/ids/profiles/development-1-phone.b64" | python3 -I "$kit/chunks.py")"
-    echo "base64, 100 phones:      $(base64 --decode <"$W/ids/profiles/development-100-phones.b64" | python3 -I "$kit/chunks.py")"; } | tee -a "$OUT/chunks.txt"
+echo "== How each tool hands over its output (the reader waits before the tool starts)" | tee "$OUT/chunks.txt"
+for i in 1 2 3 4 5; do
+  { python3 -I "$kit/chunks.py" "codesign, throwaway app" codesign -dvv "$(app good)"
+    python3 -I "$kit/chunks.py" "codesign, Apple's app" codesign -dvv "$APPLE_APP"
+    python3 -I "$kit/chunks.py" "security find-identity -v" security find-identity -v -p codesigning "$W/good.keychain-db"
+    for p in development-1-phone development-100-phones development-500-phones; do python3 -I "$kit/chunks.py" "base64, $p" base64 --decode -i "$W/ids/profiles/$p.b64"; done; } | tee -a "$OUT/chunks.txt"
 done
+# Reading only: does this Xcode's upload tool still know the names of the options that the workflow gives it?
+{
+  tool="$(xcrun -f altool)"; echo "$tool"
+  for word in upload-app type file apiKey apiIssuer api-key api-issuer output-format; do
+    echo "$word: $(find -L "$DEVELOPER_DIR/../SharedFrameworks/ContentDelivery.framework/Versions/A" -type f -perm +111 -print0 2>/dev/null | xargs -0 -n 1 strings -a 2>/dev/null | grep -cxE -- "-{0,2}$word" || true)"
+  done
+  find -L "$DEVELOPER_DIR/../SharedFrameworks/ContentDelivery.framework/Versions/A" -type f -perm +111 -print0 2>/dev/null | xargs -0 -n 1 strings -a 2>/dev/null | grep -iE 'api-?key|api-?issuer|--type|deprecat' | sort -u | cut -c1-240 | head -n 80
+} >"$OUT/altool-words.txt" 2>&1 || true
 
 # ── 2. The certificate ───────────────────────────────────────────────────────────────────────────────────────
 cert_line() { # <version> <keychain> <sha1>: the lines alone
@@ -137,9 +144,10 @@ preflight() { # <version> <profile> [wrapped]
   elif grep -q "is a development or ad hoc profile" "$W/e.txt" && [ "$(grep -c '^  - ' "$W/e.txt")" = 1 ]; then echo "refused as development or ad hoc"; else echo "other (exit $rc)"; fi
 }
 profiles() {
-  local v p
+  local v p n
   for v in old new; do for p in store development-1-phone development-100-phones development-500-phones adhoc-3-phones enterprise; do
-    tally "3 profile, whole first check, $1, $p, $v" $(case $p in store|development-1*) echo "$MANY" ;; *) echo "$SOME" ;; esac) preflight $v $p; done
+    n="$SOME"; case "$p" in store | development-1*) n="$MANY" ;; esac
+    tally "3 profile, whole first check, $1, $p, $v" "$n" preflight $v $p; done
     tally "3 profile, whole first check, $1, development-100-phones with line breaks, $v" "$SOME" preflight $v development-100-phones wrapped
   done
 }
@@ -155,6 +163,10 @@ for v in old new new2; do
     REHEARSAL=1 CERT_P12_B64="$(cat "$W/ids/untrusted/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/untrusted/password")" "$s/testflight-signing.sh" import-certificate 2>&1 || rc=$?; echo "exit $rc"
     "$s/testflight-signing.sh" cleanup; out="$("$s/testflight-signing.sh" keychain)"; export KEYCHAIN_PASSWORD="$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
     echo "== import, good certificate: what it prints on stdout, line by line, then stderr"; rc=0
+    CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" "$s/testflight-signing.sh" import-certificate 2>"$W/e.txt" || rc=$?; echo "exit $rc"; cat "$W/e.txt"
+    "$s/testflight-signing.sh" cleanup; out="$("$s/testflight-signing.sh" keychain)"; export KEYCHAIN_PASSWORD="$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+    put_in "$RUNNER_TEMP/testflight.keychain-db" "$KEYCHAIN_PASSWORD" second
+    echo "== import, good certificate beside a second one: stdout, then stderr"; rc=0
     CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" "$s/testflight-signing.sh" import-certificate 2>"$W/e.txt" || rc=$?; echo "exit $rc"; cat "$W/e.txt"
     for p in store development-1-phone enterprise store-other-team store-other-app; do
       echo "== install-profile, $p"; rc=0
