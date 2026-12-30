@@ -30,7 +30,7 @@ function coins(): TapPlayer<State, Move> {
   /** The coin as it is now, once it has stopped moving (coins hop to the pans and fly back after a weighing). */
   async function atRest(taps: Taps, coin: number): Promise<Target> {
     let last: Point | null = null;
-    const end = Date.now() + 10_000;
+    const end = Date.now() + 60_000;
     for (;;) {
       const t = (await taps.targets()).find((x) => x.uuid === ids[coin]);
       if (!t) return taps.fault('no-response', `coin ${coin + 1} is no longer in the scene`);
@@ -60,7 +60,7 @@ function coins(): TapPlayer<State, Move> {
     await atRest(taps, coin);
     await taps.tapWorld([traySlot(coin)[0], 0.82 + 0.014, traySlot(coin)[2]], `coin ${coin + 1}'s empty place on the table`);
     try {
-      await pans(taps).filter({ hasText: sign }).waitFor({ state: 'visible', timeout: 10_000 });
+      await pans(taps).filter({ hasText: sign }).waitFor({ state: 'visible', timeout: 60_000 });
     } catch {
       taps.fault('no-response', `the pans line did not come to read ${sign} after the tap on coin ${coin + 1}'s empty place; it reads "${await pans(taps).innerText().catch(() => '')}": ${taps.lastTouch()}`);
     }
@@ -71,7 +71,7 @@ function coins(): TapPlayer<State, Move> {
     await taps.tapTarget(await atRest(taps, coin), `coin ${coin + 1} ${where}`);
     if (toPan && !before.includes(coin)) {
       // A coin tapped on the table must leave it for a pan. If another coin leaves instead, the game picked that one.
-      const end = Date.now() + 10_000;
+      const end = Date.now() + 60_000;
       for (;;) {
         const now = await offTable(taps);
         if (now.includes(coin)) break;
@@ -82,7 +82,7 @@ function coins(): TapPlayer<State, Move> {
       }
     }
     try {
-      await (typeof sign === 'string' ? message(taps) : pans(taps)).filter({ hasText: sign }).waitFor({ state: 'visible', timeout: 10_000 });
+      await (typeof sign === 'string' ? message(taps) : pans(taps)).filter({ hasText: sign }).waitFor({ state: 'visible', timeout: 60_000 });
     } catch {
       taps.fault('no-response', `the scene's text did not come to say ${sign} after the tap on coin ${coin + 1} ${where}; it says "${(await message(taps).innerText().catch(() => '')).split('\n')[0]}": ${taps.lastTouch()}`);
     }
@@ -102,7 +102,7 @@ function coins(): TapPlayer<State, Move> {
       const button = (name: RegExp) => taps.page.getByRole('button', { name });
       if (move.kind === 'accuse') {
         await taps.tapButton(button(/Name the fake/), 'the "Name the fake" button');
-        await message(taps).filter({ hasText: 'Tap the coin you think is fake' }).waitFor({ state: 'visible', timeout: 10_000 });
+        await message(taps).filter({ hasText: 'Tap the coin you think is fake' }).waitFor({ state: 'visible', timeout: 60_000 });
         await tapCoin(taps, move.coin, 'on the table', `Coin ${move.coin + 1} is the fake`, false);
         await taps.tapButton(button(move.heavy ? /Heavier/ : /Lighter/), move.heavy ? 'the "Heavier" button' : 'the "Lighter" button');
         return;

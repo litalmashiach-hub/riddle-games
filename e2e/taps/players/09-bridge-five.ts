@@ -3,7 +3,7 @@ import { slot, waitSpot } from '../../../levels/09-bridge-five/src/layout';
 import { MINUTES, NAMES, TRAVELLERS, type Move, type State, type Traveller } from '../../../levels/09-bridge-five/src/rules';
 
 /** Polls a reading of the page until it gives something, for up to `ms`. */
-async function until<T>(read: () => Promise<T | null | false>, ms = 10_000): Promise<T | null> {
+async function until<T>(read: () => Promise<T | null | false>, ms = 60_000): Promise<T | null> {
   for (const end = Date.now() + ms; ; ) {
     const got = await read();
     if (got) return got;

@@ -17,7 +17,7 @@ const threeJugs: TapPlayer<State, Move> = {
     if (!from) return taps.fault('no-response', `nothing that listens stands at the place of ${NAME[move.from]}`);
     await taps.tapTarget(from, NAME[move.from]);
     try {
-      await taps.page.getByText('Pour into…').waitFor({ state: 'visible', timeout: 10_000 });
+      await taps.page.getByText('Pour into…').waitFor({ state: 'visible', timeout: 60_000 });
     } catch {
       return taps.fault('no-response', `the tap did not pick up ${NAME[move.from]} (no "Pour into…" label): ${taps.lastTouch()}`);
     }

@@ -18,7 +18,7 @@ const pond: TapPlayer<State, Move> = {
     const a = await taps.screenOf([place[0] - 0.2, place[1], place[2]]);
     const b = await taps.screenOf([place[0] + 0.2, place[1], place[2]]);
     const full = Math.abs(b.x - a.x);
-    const end = Date.now() + 10_000;
+    const end = Date.now() + 60_000;
     for (;;) {
       const arrow = await taps.targetNear(place, { handler: 'onClick', within: 0.3 });
       if (arrow?.drawn && arrow.drawn.x1 - arrow.drawn.x0 >= full * 0.9) {

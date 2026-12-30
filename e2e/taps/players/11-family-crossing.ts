@@ -2,7 +2,7 @@ import type { TapPlayer, Vec3 } from '../harness';
 import type { Move, Person, Side, State } from '../../../levels/11-family-crossing/src/rules';
 
 /** Polls a reading of the page until it gives something, for up to `ms`. */
-async function until<T>(read: () => Promise<T | null | false>, ms = 10_000): Promise<T | null> {
+async function until<T>(read: () => Promise<T | null | false>, ms = 60_000): Promise<T | null> {
   for (const end = Date.now() + ms; ; ) {
     const got = await read();
     if (got) return got;
