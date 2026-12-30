@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { APP_VERSION } from '../about/appInfo';
 import { LICENCE_NAMES, LICENCE_TEXTS, type LicenceId } from '../about/licenceTexts';
 import { LICENCES_IN_USE, NOTICES } from '../about/notices';
-import { PAGES, SHOWN_NAME, type PageId } from '../about/shown';
+import { PAGES, SHOWN_NAME, STORE_LINE, type PageId } from '../about/shown';
 import { APP_SHELL } from '../appShell';
 import { GRAPHICS_SWITCH, graphicsOn, nextQuality } from '../graphicsSwitch';
 import { ContactPage, PageTitle, PrivacyPage } from './AboutStorePages';
@@ -29,7 +29,7 @@ const BACKGROUND = 'radial-gradient(1200px 700px at 20% -10%, #3b82c4 0%, #1b3b5
  * About and settings: the two switches, reset of progress and the open-source notices, and in the app build
  * also the privacy policy and the contact line (src/about/shown.ts decides which build shows what).
  * Everything on it is text inside the game: it reads no file and makes no request, and its one link out
- * is the contact address.
+ * is the contact address in the app, and on the website the app's App Store page, once there is one.
  *
  * Layout: a slim header with the way back, then the page names (a rail on the left where the screen is
  * wide enough, a row on top on an upright phone) beside one card that scrolls inside itself.
@@ -175,6 +175,8 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
         </Button>
       </div>
 
+      {STORE_LINE && <StoreLine {...STORE_LINE} />}
+
       {asking && (
         <ConfirmReset
           stars={stars}
@@ -186,6 +188,18 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Website only, once the app is out: that there is an app, by which name, and that stars stay where they were won. */
+function StoreLine({ name, url }: { name: string; url: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-white/[0.07] px-4 py-3 contrast-more:ring-1 contrast-more:ring-white/40 short:py-2.5" data-testid="store-line">
+      <p className="min-w-0 flex-1 basis-56 text-sm leading-snug text-sky-100/80 contrast-more:text-sky-50">{`This game is also an app for iPhone and iPad, called ${name}. Stars don't move between the two.`}</p>
+      <a href={url} target="_blank" rel="noopener" onClick={() => sfx.click()} className="btn-3d glass inline-flex shrink-0 items-center justify-center rounded-2xl px-4 py-2.5 font-display text-base font-semibold text-white">
+        View on the App Store
+      </a>
     </div>
   );
 }

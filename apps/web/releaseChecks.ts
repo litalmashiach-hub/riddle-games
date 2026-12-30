@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { APP_INFO, APP_ONLY_WORDS, releaseAsked, releaseBlockers } from './src/about/appInfo';
+import { APP_INFO, APP_ONLY_WORDS, APP_STORE_ID, APP_STORE_PAGE, appStoreIdProblem, releaseAsked, releaseBlockers } from './src/about/appInfo';
 import { identityBlockers } from './src/about/identity';
 import { pageNameProblems } from './src/about/pageName';
 import { missingNotices, packageOf } from './src/about/notices';
 import { policyPhrases } from './src/about/privacyPolicy';
 
 /**
- * Four checks on every build, of the website and of the app alike:
+ * Six checks on every build, of the website and of the app alike:
  *
  * 1. Open-source notices. Every npm package whose code or fonts end up in the built files must have a
  *    notice in src/about/notices.ts. A package without one fails the build, by name.
@@ -26,6 +26,8 @@ import { policyPhrases } from './src/about/privacyPolicy';
  * 5. The optional age check. A build without it (the website always; the app while the switch in
  *    apps/mobile/ios/AgeCheck.xcconfig is off) holds none of its code: no src/ageCheck.ts and no call to the
  *    AgeRange plugin. An app build with the switch on must hold both. See src/ageCheckSwitch.ts.
+ * 6. The line about the app. The website holds the app's App Store address, and with it the app's name, exactly
+ *    when APP_STORE_ID in src/about/appInfo.ts is set; the app never holds the address.
  */
 /** The age check's native plugin, as the page names it in a string (AgeRangePlugin.swift, jsName). */
 const AGE_PLUGIN_NAME = 'AgeRange';
@@ -79,6 +81,8 @@ export function releaseChecks(ageCheck = false): Plugin {
       for (const [what, words] of Object.entries(APP_ONLY_WORDS)) {
         const found = built.includes(words);
         if (appBuild && !found) this.error(`The app build has lost its ${what} text ("${words}"). It must keep the Privacy and Contact pages: see apps/web/src/about/shown.ts.`);
+        // The website's line about the app names it, once the app is out (check 6).
+        if (!appBuild && what === 'name' && APP_STORE_ID) continue;
         if (!appBuild && found) this.error(`The website build holds the app's ${what} text ("${words}"). The website must not publish it: see apps/web/src/about/shown.ts.`);
       }
       // Every sentence of the policy, not only the one above: the website build holds no run of words from any.
@@ -92,8 +96,15 @@ export function releaseChecks(ageCheck = false): Plugin {
       const agePlugin = AGE_PLUGIN_CALL.test(built);
       if (!ageCheck && (ageModule || agePlugin)) this.error(`This build was made without the age check, but holds ${ageModule ? 'src/ageCheck.ts' : `the name of its plugin ("${AGE_PLUGIN_NAME}")`}. Off must change nothing: see src/ageCheckSwitch.ts.`);
       if (ageCheck && (!ageModule || !agePlugin)) this.error('This build was made with the age check on, but its code is missing from the bundle: see src/ageCheckSwitch.ts.');
+      // 6. The line about the app: on the website exactly when the app's number is set, in the app never.
+      const idProblem = appStoreIdProblem();
+      if (idProblem) this.error(idProblem);
+      const storeAddress = built.includes(APP_STORE_PAGE);
+      const wantsAddress = !appBuild && APP_STORE_ID !== null;
+      if (storeAddress && !wantsAddress) this.error(`This build holds the app's App Store address ("${APP_STORE_PAGE}"), but ${appBuild ? 'the app must not link to its own store page' : 'APP_STORE_ID is empty'}: see src/about/shown.ts.`);
+      if (!storeAddress && wantsAddress) this.error('APP_STORE_ID is set, but the website build has lost its line about the app: see src/about/shown.ts.');
       this.info(ageCheck ? 'age check: on, in this app build' : 'age check: not in this build');
-      this.info(appBuild ? 'app build: holds the privacy policy, the contact line and the working name' : 'website build: holds no privacy policy, no contact line and no working name');
+      this.info(appBuild ? 'app build: holds the privacy policy, the contact line and the working name' : `website build: holds no privacy policy, no contact line and ${APP_STORE_ID ? 'the line about the app' : 'no working name'}`);
       this.info(`open-source notices cover all ${shipped.size} packages in the bundle`);
     },
     // The page itself, as written to disk (so only once a build has written it): its title and the loading mark's spoken label carry this build's name.

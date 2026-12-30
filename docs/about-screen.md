@@ -7,7 +7,7 @@ the app, and the player's own controls:
 | --- | --- | --- |
 | Settings | Sound, Music and HD graphics switches; Reset progress, with a confirm step | `apps/web/src/screens/AboutScreen.tsx` |
 | Privacy | The privacy policy, as text | `apps/web/src/about/privacyPolicy.ts` |
-| Contact | The contact address (the screen's one link out) | `apps/web/src/about/appInfo.ts` |
+| Contact | The contact address (the app's one link out) | `apps/web/src/about/appInfo.ts` |
 | Credits | Every open-source library and font that ships, and each licence in full | `apps/web/src/about/notices.ts`, `licenceTexts.ts` |
 
 Everything is text inside the bundle. The screen reads no file and makes no network request.
@@ -76,6 +76,23 @@ The haptics plugin's native side is two Swift files of the same package as its J
 
 The licence texts in `licenceTexts.ts` are copied word for word from the licence files of the installed packages.
 
+## The website's line about the app
+
+Someone who plays on the website may not know that there is an app, or that it has another name. Once players can
+download it, one line at the end of the website's Settings page says so, with a link to its App Store page, and
+says that stars don't move between the two. `APP_STORE_ID` in `appInfo.ts` turns it on: it is `null` until then.
+
+- **To turn it on:** when the App Store page opens, set `APP_STORE_ID` to the app's number, digits only (App Store
+  Connect calls it "Apple ID"; it is also the number in the store link). Check that `APP_NAME` is the name in the
+  store: the line reads it from there. Then run `pnpm test:e2e` for `about.spec.ts`, which looks for the line by itself.
+- While it is empty the website shows no line, and its files hold neither the address nor the app's name. A value
+  that is not a number fails the tests and every build.
+- The app never has it: `STORE_LINE` in `shown.ts` is always `null` there, and an app build that holds the address fails.
+
+It is a line and not Apple's Smart App Banner on purpose. Safari draws that banner at the top of the page, and the
+game fills the screen and never scrolls, so on a phone held sideways it would take height from the riddle or lie over
+its top buttons until the player closes it. Apple's documentation doesn't say which, or how high it is.
+
 ## Tests
 
 `e2e/tests/about.spec.ts` (run with `pnpm test:e2e`, which builds both builds) runs against **both**: the
@@ -86,4 +103,4 @@ working name. `apps/web/src/about/shown.test.ts` (in `pnpm test`) loads `shown.t
 
 What the tests cover: the screen opens from the map and leads back; every section of that build
 is there; nothing overflows at three sideways iPhone sizes, an upright phone and an iPad both ways up; reset clears
-the stars after the confirm and not before, and leaves the settings; the switches work; no link out but the contact; the confirm card is solid, and keeping the stars is its gold button.
+the stars after the confirm and not before, and leaves the settings; the switches work; no link out but the contact, and on the website the App Store once `APP_STORE_ID` is set; the confirm card is solid, and keeping the stars is its gold button.
