@@ -1,0 +1,99 @@
+== preflight, nothing set
+NOT READY TO UPLOAD TO TESTFLIGHT. Add these in the repository's Settings on GitHub (secrets: Environments, testflight, Environment secrets; variables: Secrets and variables, Actions, Variables tab):
+  - Variable APP_BUNDLE_ID (Variables tab): the app's bundle identifier, exactly as in the app's record in App Store Connect, such as com.yourname.riddlebrook. The one in the repository is still the placeholder com.example.riddlegames.
+  - Variable APPLE_TEAM_ID (Variables tab, or as a secret): your Apple team ID, 10 letters and digits, shown on developer.apple.com under Account, Membership details.
+  - Secret APP_STORE_CONNECT_KEY_ID: the Key ID of your App Store Connect API key, shown beside the key under Users and Access, Integrations.
+  - Secret APP_STORE_CONNECT_ISSUER_ID: the Issuer ID shown above the list of keys under Users and Access, Integrations.
+  - Secret APP_STORE_CONNECT_KEY: the whole text of the AuthKey_....p8 file you downloaded, from the BEGIN line to the END line.
+  - Secret APPLE_DISTRIBUTION_CERTIFICATE: your Apple Distribution certificate with its key, the whole of the file APPLE_DISTRIBUTION_CERTIFICATE.txt that make-signing-files.sh writes (launch steps, step 8).
+  - Secret APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: the whole of the file APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD.txt, from the same run of make-signing-files.sh.
+  - Secret APPSTORE_PROVISIONING_PROFILE: the app's App Store provisioning profile, the whole of the file APPSTORE_PROVISIONING_PROFILE.txt that make-signing-files.sh writes (launch steps, step 8).
+Then run the workflow again. Nothing was built or sent to Apple.
+::error title=Missing for TestFlight::Variable APP_BUNDLE_ID (Variables tab): the app's bundle identifier, exactly as in the app's record in App Store Connect, such as com.yourname.riddlebrook. The one in the repository is still the placeholder com.example.riddlegames.
+::error title=Missing for TestFlight::Variable APPLE_TEAM_ID (Variables tab, or as a secret): your Apple team ID, 10 letters and digits, shown on developer.apple.com under Account, Membership details.
+::error title=Missing for TestFlight::Secret APP_STORE_CONNECT_KEY_ID: the Key ID of your App Store Connect API key, shown beside the key under Users and Access, Integrations.
+::error title=Missing for TestFlight::Secret APP_STORE_CONNECT_ISSUER_ID: the Issuer ID shown above the list of keys under Users and Access, Integrations.
+::error title=Missing for TestFlight::Secret APP_STORE_CONNECT_KEY: the whole text of the AuthKey_....p8 file you downloaded, from the BEGIN line to the END line.
+::error title=Missing for TestFlight::Secret APPLE_DISTRIBUTION_CERTIFICATE: your Apple Distribution certificate with its key, the whole of the file APPLE_DISTRIBUTION_CERTIFICATE.txt that make-signing-files.sh writes (launch steps, step 8).
+::error title=Missing for TestFlight::Secret APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: the whole of the file APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD.txt, from the same run of make-signing-files.sh.
+::error title=Missing for TestFlight::Secret APPSTORE_PROVISIONING_PROFILE: the app's App Store provisioning profile, the whole of the file APPSTORE_PROVISIONING_PROFILE.txt that make-signing-files.sh writes (launch steps, step 8).
+exit 1
+== signing, no word
+Signing for the TestFlight upload, on a hosted Mac. Used by .github/workflows/testflight.yml; see docs/ios-app.md,
+"Upload to TestFlight".
+
+The app is signed by hand ("manual signing") with the owner's Apple Distribution certificate and App Store
+provisioning profile, which the owner made once and added as secrets. This is GitHub's documented way to sign on
+its Macs ("Installing an Apple certificate on macOS runners for Xcode development"). Nothing is created in the
+owner's Apple account by a run, so every run on a new Mac signs the same way.
+
+  keychain            make a keychain that lives only for this run, and put it first in the search list
+  import-certificate  import the .p12 (CERT_P12_B64, CERT_PASSWORD) into it; prints SIGN_SHA1 and SIGN_IDENTITY
+  install-profile     check the profile (PROFILE_B64) against the team, the bundle identifier and the certificate,
+                      and install it; prints PROFILE_UUID and PROFILE_NAME
+  set-project         set manual signing on the app's own target only, in this runner's copy of the project
+  cleanup             delete the keychain, the profile and the key files
+
+Values it prints are for $GITHUB_ENV: hashes, the identity's kind, the profile's UUID and name. It never prints a
+certificate, a key or a password.
+set -euo pipefail
+exit 2
+== import, rehearsal, untrusted certificate
+Imported signing identity: Apple Distribution, SHA-1 EB315A02442F3D9C3FECC769C95E2781975A7EC2
+SIGN_SHA1=EB315A02442F3D9C3FECC769C95E2781975A7EC2
+SIGN_IDENTITY=Apple Distribution
+exit 0
+== import, good certificate: what it prints on stdout, line by line, then stderr
+::warning::The keychain holds 2 signing identities; signing uses the first, 01496832AAC2715946630AD1A83EE984546FBC0E.
+SIGN_SHA1=01496832AAC2715946630AD1A83EE984546FBC0E
+SIGN_IDENTITY=Apple Distribution
+exit 0
+Imported signing identity: Apple Distribution, SHA-1 01496832AAC2715946630AD1A83EE984546FBC0E
+== import, good certificate beside a second one: stdout, then stderr
+::warning::The keychain holds 4 signing identities; signing uses the first, C794AE7F5BFDD8B16AB464ACDD00A8DD6D6DCB00.
+SIGN_SHA1=C794AE7F5BFDD8B16AB464ACDD00A8DD6D6DCB00
+SIGN_IDENTITY=Apple Distribution
+exit 0
+Imported signing identity: Apple Distribution, SHA-1 C794AE7F5BFDD8B16AB464ACDD00A8DD6D6DCB00
+== install-profile, store
+Installed App Store profile "Throwaway store" (00000000-38EA-4000-8000-000000000005), expires 2027-01-14 09:33:25
+PROFILE_UUID=00000000-38EA-4000-8000-000000000005
+PROFILE_NAME=Throwaway store
+exit 0
+== install-profile, development-1-phone
+::error title=Signing::The profile "Throwaway development-1-phone" is a development, ad hoc or enterprise profile. Make one under Distribution, App Store Connect.
+Stopped: The profile "Throwaway development-1-phone" is a development, ad hoc or enterprise profile. Make one under Distribution, App Store Connect.
+exit 1
+== install-profile, enterprise
+::error title=Signing::The profile "Throwaway enterprise" is a development, ad hoc or enterprise profile. Make one under Distribution, App Store Connect.
+Stopped: The profile "Throwaway enterprise" is a development, ad hoc or enterprise profile. Make one under Distribution, App Store Connect.
+exit 1
+== install-profile, store-other-team
+::error title=Signing::The profile "Throwaway store-other-team" is for another team than APPLE_TEAM_ID.
+Stopped: The profile "Throwaway store-other-team" is for another team than APPLE_TEAM_ID.
+exit 1
+== install-profile, store-other-app
+::error title=Signing::The profile "Throwaway store-other-app" is for the app identifier dev.throwaway.other, not dev.throwaway.uploadtest. Make the profile for dev.throwaway.uploadtest.
+Stopped: The profile "Throwaway store-other-app" is for the app identifier dev.throwaway.other, not dev.throwaway.uploadtest. Make the profile for dev.throwaway.uploadtest.
+exit 1
+== install-profile, made for another certificate
+::error title=Signing::The profile "Throwaway store" was made for another certificate. Edit it on Apple's page, tick the Apple Distribution certificate you made, save, download it, and run make-signing-files.sh finish again.
+Stopped: The profile "Throwaway store" was made for another certificate. Edit it on Apple's page, tick the Apple Distribution certificate you made, save, download it, and run make-signing-files.sh finish again.
+exit 1
+== set-project
+Manual signing set on the app target's Release configuration.
+exit 0
+336c336,339
+< 				CODE_SIGN_STYLE = Automatic;
+---
+> 				CODE_SIGN_STYLE = Manual;
+> 				DEVELOPMENT_TEAM = THROWAWAY1;
+> 				CODE_SIGN_IDENTITY = "Apple Distribution";
+> 				PROVISIONING_PROFILE_SPECIFIER = "00000000-38EA-4000-8000-000000000005";
+== cleanup
+exit 0
+/Users/runner/Library/Developer/Xcode/UserData/Provisioning Profiles:
+
+/Users/runner/Library/MobileDevice/Provisioning Profiles:
+
+/Users/runner/work/_temp/w/rt:

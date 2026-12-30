@@ -1,16 +1,31 @@
-== How each tool hands over its output
-codesign, throwaway app: 1 pieces, 528 bytes: 528@0.0
-codesign, Apple's app:   1 pieces, 561 bytes: 561@0.0
-security find-identity:  1 pieces, 126 bytes: 126@29.1
-base64, 1 phone:         1 pieces, 9514 bytes: 9514@0.0
-base64, 100 phones:      1 pieces, 13972 bytes: 13972@0.0
-codesign, throwaway app: 1 pieces, 528 bytes: 528@0.0
-codesign, Apple's app:   1 pieces, 561 bytes: 561@0.0
-security find-identity:  1 pieces, 126 bytes: 126@25.4
-base64, 1 phone:         1 pieces, 9514 bytes: 9514@0.0
-base64, 100 phones:      1 pieces, 13972 bytes: 13972@0.0
-codesign, throwaway app: 1 pieces, 528 bytes: 528@0.0
-codesign, Apple's app:   1 pieces, 561 bytes: 561@0.0
-security find-identity:  1 pieces, 126 bytes: 126@48.6
-base64, 1 phone:         1 pieces, 9514 bytes: 9514@0.0
-base64, 100 phones:      1 pieces, 13972 bytes: 13972@0.0
+== How each tool hands over its output (the reader waits before the tool starts)
+codesign, throwaway app: 3 pieces, 528 bytes: 257@18.52 103@18.56 168@21.91
+codesign, Apple's app: 2 pieces, 561 bytes: 393@16.13 168@20.41
+security find-identity -v: 1 pieces, 126 bytes: 126@47.34
+base64, development-1-phone: 1 pieces, 9514 bytes: 9514@7.16
+base64, development-100-phones: 1 pieces, 13972 bytes: 13972@4.37
+base64, development-500-phones: 2 pieces, 31972 bytes: 16384@7.43 15588@7.75
+codesign, throwaway app: 2 pieces, 528 bytes: 360@14.37 168@20.21
+codesign, Apple's app: 4 pieces, 561 bytes: 283@19.59 110@19.62 42@25.39 126@25.43
+security find-identity -v: 1 pieces, 126 bytes: 126@74.88
+base64, development-1-phone: 1 pieces, 9514 bytes: 9514@25.48
+base64, development-100-phones: 1 pieces, 13972 bytes: 13972@31.37
+base64, development-500-phones: 2 pieces, 31972 bytes: 16384@7.44 15588@7.87
+codesign, throwaway app: 2 pieces, 528 bytes: 360@21.34 168@25.26
+codesign, Apple's app: 3 pieces, 561 bytes: 263@16.52 130@16.56 168@20.57
+security find-identity -v: 1 pieces, 126 bytes: 126@95.55
+base64, development-1-phone: 1 pieces, 9514 bytes: 9514@5.08
+base64, development-100-phones: 1 pieces, 13972 bytes: 13972@8.48
+base64, development-500-phones: 2 pieces, 31972 bytes: 16384@20.35 15588@20.58
+codesign, throwaway app: 3 pieces, 528 bytes: 360@13.48 41@18.14 127@18.16
+codesign, Apple's app: 4 pieces, 561 bytes: 283@14.78 110@14.83 130@20.06 38@20.09
+security find-identity -v: 1 pieces, 126 bytes: 126@45.64
+base64, development-1-phone: 1 pieces, 9514 bytes: 9514@27.64
+base64, development-100-phones: 1 pieces, 13972 bytes: 13972@7.34
+base64, development-500-phones: 2 pieces, 31972 bytes: 16384@3.98 15588@4.14
+codesign, throwaway app: 3 pieces, 528 bytes: 237@18.5 123@18.54 168@24.7
+codesign, Apple's app: 2 pieces, 561 bytes: 393@23.21 168@27.1
+security find-identity -v: 1 pieces, 126 bytes: 126@67.44
+base64, development-1-phone: 1 pieces, 9514 bytes: 9514@23.65
+base64, development-100-phones: 1 pieces, 13972 bytes: 13972@20.73
+base64, development-500-phones: 2 pieces, 31972 bytes: 16384@3.89 15588@3.96
