@@ -5,7 +5,7 @@ the app, and the player's own controls:
 
 | Page | What is on it | Source |
 | --- | --- | --- |
-| Settings | Sound and HD graphics switches; Reset progress, with a confirm step | `apps/web/src/screens/AboutScreen.tsx` |
+| Settings | Sound, Music and HD graphics switches; Reset progress, with a confirm step | `apps/web/src/screens/AboutScreen.tsx` |
 | Privacy | The privacy policy, as text | `apps/web/src/about/privacyPolicy.ts` |
 | Contact | The contact address (the screen's one link out) | `apps/web/src/about/appInfo.ts` |
 | Credits | Every open-source library and font that ships, and each licence in full | `apps/web/src/about/notices.ts`, `licenceTexts.ts` |

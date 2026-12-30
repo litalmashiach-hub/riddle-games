@@ -1,4 +1,5 @@
 import type { Vec3 } from '@riddle/fx';
+import type { PlaceLabel } from '@riddle/props';
 import { SIZE, STEP, type Dir } from './rules';
 
 /** Width of one ice tile in world units. */
@@ -10,6 +11,18 @@ export const WATER_Y = -0.16;
 
 /** Centre of a tile on the ice. Column x grows to the right, row y grows towards the camera. */
 export const cellPos = (x: number, y: number): Vec3 => [(x - (SIZE - 1) / 2) * CELL, 0, (y - (SIZE - 1) / 2) * CELL];
+
+/**
+ * The row and column numbers on the snowy rim, as the moves list counts them for VoiceOver ("Pip is on row 7,
+ * column 4"): columns 1 to 7 from the left along the back rim, where the hint's words never come, and rows 1 (the
+ * back) to 7 (the front) along the right rim, clear of the lantern and the igloo on the left. Just above the snow.
+ * Drawn by the scene (PlaceLabels).
+ */
+const RIM = HALF + 0.3;
+export const GRID_LABELS: PlaceLabel[] = [
+  ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellPos(c, 0)[0], 0.34, -RIM], word: 'column' })),
+  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [RIM, 0.34, cellPos(0, r)[2]], word: 'row' })),
+];
 
 /** Which tile a point on the ice is over. */
 export const posCell = (wx: number, wz: number) => ({

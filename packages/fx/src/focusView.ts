@@ -64,6 +64,22 @@ export function glideBack(controls: Controls, camera: Cam, k: number): boolean {
   return true;
 }
 
+/**
+ * Restart: the whole-scene view is `view` again, the level's starting view, however the player had turned it.
+ * If a fail scene's zoom is still to be undone, its glide back now ends there; else the camera is put there at once.
+ */
+export function restartView(controls: Controls & { update?(): void }, camera: Cam, view: View) {
+  const home = homes.get(controls);
+  if (home) {
+    home.target.copy(view.target);
+    home.pos.copy(view.pos);
+    return;
+  }
+  controls.target.copy(view.target);
+  camera.position.copy(view.pos);
+  controls.update?.();
+}
+
 type Schedule = (step: (nowMs: number) => void) => unknown;
 
 /**

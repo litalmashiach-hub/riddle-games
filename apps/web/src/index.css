@@ -96,8 +96,9 @@ canvas {
   box-shadow:
     0 10px 30px rgb(0 0 0 / 0.25),
     inset 0 1px 0 rgb(255 255 255 / 0.4);
-  backdrop-filter: blur(14px) saturate(140%);
+  /* Prefixed first: the minifier drops a plain backdrop-filter that comes before the prefixed one. */
   -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
 
 /*
@@ -111,8 +112,9 @@ canvas {
   box-shadow:
     0 10px 30px rgb(0 0 0 / 0.25),
     inset 0 1px 0 rgb(255 255 255 / 0.25);
-  backdrop-filter: blur(14px) saturate(140%);
+  /* Prefixed first: the minifier drops a plain backdrop-filter that comes before the prefixed one. */
   -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
 }
 
@@ -126,6 +128,16 @@ canvas {
 }
 .panel-red {
   background: linear-gradient(180deg, rgb(136 19 55 / 0.96), rgb(76 5 25 / 0.97));
+}
+
+/* A calm way in for the level-loading sign (LevelGate.tsx). With Reduce Motion it is simply there (see below). */
+.fade-in {
+  animation: fade-in 0.3s ease-out both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Three bouncing dots: the game's loading mark. Transform only, so it keeps moving while the scene compiles. */
@@ -301,7 +313,7 @@ html.app-shell svg {
 
 /*
  * Apple asks that a control take touches over at least 44 by 44 points. Some buttons are drawn smaller
- * than that (the play screen's round ones are 46 by 42, its SD/HD switch 40.6 by 38), and the drawing
+ * than that (the play screen's round ones are 46 by 42, and its graphics switch 42 high), and the drawing
  * must stay as it is. So such a button carries an unseen pad of 44 by 44 points about its middle, and a
  * touch on the pad is a touch on the button. The pad draws nothing and takes no room in the layout.
  *

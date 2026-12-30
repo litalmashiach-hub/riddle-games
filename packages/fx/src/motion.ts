@@ -26,6 +26,11 @@ export interface PathSegment {
   offset?: Vec3;
 }
 
+/** When the next leg counts from: the moment this one was due to end (a path kept to the clock), or now. */
+export function legEnd(clocked: boolean, start: number, seg: Pick<PathSegment, 'durationMs' | 'delayMs'>, now = performance.now()): number {
+  return clocked ? Math.min(now, start + (seg.delayMs ?? 0) + Math.max(seg.durationMs, 1)) : now;
+}
+
 /**
  * Plays a sequence of hops/glides on an object whenever `key` changes.
  * On the first render the object is placed at the last segment's end, no animation.
@@ -35,10 +40,23 @@ export function usePath(
   ref: RefObject<THREE.Object3D | null>,
   segments: PathSegment[],
   key: string,
-  opts: { face?: boolean; faceOffset?: number } = {},
+  opts: {
+    face?: boolean;
+    faceOffset?: number;
+    /**
+     * When the change that `key` stands for was made (`performance.now()`, read while rendering). Given, the
+     * path keeps to the clock from that moment: it counts from then, and each leg starts when the one before
+     * was due to end. So a path as long as a move's busy time is over when the busy time is, however late the
+     * first frame after the change was drawn. Left out, the path counts from its first effect and each leg
+     * from the frame the one before ended in, as it always has.
+     */
+    startedAt?: number;
+  } = {},
 ) {
   const { face = true, faceOffset = 0 } = opts;
-  const run = useRef<{ segs: PathSegment[]; start: number; from: THREE.Vector3; index: number; started: boolean } | null>(null);
+  const startedAt = useRef(opts.startedAt);
+  startedAt.current = opts.startedAt;
+  const run = useRef<{ segs: PathSegment[]; start: number; from: THREE.Vector3; index: number; started: boolean; clocked: boolean } | null>(null);
   const segsRef = useRef(segments);
   segsRef.current = segments;
   const first = useRef(true);
@@ -52,7 +70,8 @@ export function usePath(
       obj.position.set(...segs[segs.length - 1].to);
       return;
     }
-    run.current = { segs, start: performance.now(), from: obj.position.clone(), index: 0, started: false };
+    const at = startedAt.current;
+    run.current = { segs, start: at ?? performance.now(), from: obj.position.clone(), index: 0, started: false, clocked: at != null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -74,7 +93,7 @@ export function usePath(
       if (t >= 1) {
         seg.onEnd?.();
         r.from = obj.position.clone();
-        r.start = performance.now();
+        r.start = legEnd(r.clocked, r.start, seg);
         r.index += 1;
         r.started = false;
       }
@@ -95,11 +114,21 @@ export function usePath(
     if (t >= 1) {
       seg.onEnd?.();
       r.from = to.clone();
-      r.start = performance.now();
+      r.start = legEnd(r.clocked, r.start, seg);
       r.index += 1;
       r.started = false;
     }
   });
+}
+
+/**
+ * When `key` last changed, as `performance.now()` read in the drawing that brought the change: what usePath's
+ * `startedAt` wants. The first drawing counts as a change.
+ */
+export function useChangedAt(key: string): number {
+  const at = useRef<{ key: string; t: number } | null>(null);
+  if (at.current?.key !== key) at.current = { key, t: performance.now() };
+  return at.current.t;
 }
 
 /** Single hop to `target` whenever it changes. */

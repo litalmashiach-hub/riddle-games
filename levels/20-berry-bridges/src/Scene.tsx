@@ -2,13 +2,14 @@ import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, DizzyStars, FocusCam, sfx, usePath, usePhases, type PathSegment, type Vec3 } from '@riddle/fx';
 import { HintRing, toon } from '@riddle/props';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { Html } from '@react-three/drei';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Backdrop } from './Backdrop';
 import { Hedgehog, type Mood } from './Hedgehog';
 import { Bridges, Islets } from './Islets';
 import { ISLET_XZ, RAFT, SPANS, TOP, standAt } from './layout';
-import { BRIDGES, ON_RAFT, bridgeBetween, reachable, type Move, type State } from './rules';
+import { BRIDGES, ON_RAFT, badStart, bridgeBetween, reachable, type Move, type State } from './rules';
 
 const STEP_MS = 330;
 const START_HOP_MS = 820;
@@ -89,6 +90,9 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
     }
   };
 
+  // A start from which no walk crosses every bridge says so at once, not nine moves later.
+  const doomed = useMemo(() => badStart(state), [state]);
+
   const mood: Mood = won ? 'happy' : fail ?? 'idle';
   const hintIslet = hint && !busy && !over ? hint.to : -1;
 
@@ -121,7 +125,89 @@ export function Scene({ state, previous, status, play, busy, hint, resetCount, m
       <FocusCam target={[here[0], 0.3, here[2]]} active={!!fail} closer={0.62} />
 
       <Burst trigger={burst} position={[0, 1.4, 0]} />
+      {doomed && !busy && !over && <BadStartNote first={moveCount === 1} />}
     </group>
+  );
+}
+
+/**
+ * The plain note after a start that can't win. Pinned to the screen's bottom middle, clear of the shell's buttons
+ * (NOTE_ROW_CSS) and below the islets. Its words grow with the player's text size setting, as the shell's do, and
+ * the gap it sits in leaves room for the Hint button, which grows too.
+ */
+/** Where drei's full-screen Html layer goes: the middle of the canvas, wherever the camera looks. */
+const screenMiddle = (_el: THREE.Object3D, _camera: THREE.Camera, size: { width: number; height: number }) => [size.width / 2, size.height / 2];
+
+/**
+ * Held sideways on a phone (500 points high or less) the shell's buttons sit in the two bottom corners, so the note
+ * takes the gap between them: clear of the Undo and Restart column on the left and of the Hint button on the right
+ * (wider at larger text). On a taller screen (a phone held upright, an iPad) the buttons are one bar across the
+ * bottom middle, so the note stands just above that bar, where the hint's words go.
+ */
+const NOTE_ROW_CSS = `
+.bb-note-row{bottom:max(10px,env(safe-area-inset-bottom));padding-left:calc(max(12px,env(safe-area-inset-left)) + 66px);padding-right:calc(max(12px,env(safe-area-inset-right)) + 78px + 30px * var(--text-grow,1))}
+@media (min-height:501px){
+  .bb-note-row{bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 2.75rem + 1.5rem * var(--text-grow,1));padding-left:12px;padding-right:12px}
+}`;
+
+/**
+ * True while the shell's hint words are up. At a start that can't win, the hint says what the note says (undo or
+ * restart), and the two stood one over the other, so the note steps out while the hint speaks.
+ */
+function useHintShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const look = () => setShown(!!document.querySelector('[data-testid="hint-toast"]'));
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return shown;
+}
+
+function BadStartNote({ first }: { first: boolean }) {
+  const hidden = useHintShown();
+  return (
+    // Pinned to the screen itself: without calculatePosition the full-screen layer follows where the scene's
+    // origin is drawn, which put the note about 30 points right of the middle.
+    <Html fullscreen calculatePosition={screenMiddle} zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+      <style>{NOTE_ROW_CSS}</style>
+      <div
+        className="bb-note-row"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          display: hidden ? 'none' : 'flex',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+        }}
+      >
+        <div
+          data-testid="bad-start-note"
+          role="status"
+          style={{
+            fontFamily: 'Fredoka, system-ui, sans-serif',
+            fontWeight: 600,
+            // Grows with the player's text size setting, as the shell's words do (--text-grow, 1 at the standard size and on the website).
+            fontSize: 'calc(15px * var(--text-grow, 1))',
+            lineHeight: 1.25,
+            padding: '6px 14px',
+            borderRadius: 14,
+            // Wider as the words grow, so larger text wraps onto more lines only where the screen has no more room.
+            maxWidth: 'calc(360px * var(--text-grow, 1))',
+            textAlign: 'center',
+            color: '#3b1d0a',
+            background: 'linear-gradient(#fde68a,#fbbf24)',
+            border: '1.5px solid #fff7d6',
+            boxShadow: '0 4px 14px rgba(0,0,0,.35)',
+          }}
+        >
+          {first ? 'From this islet Bramble can never cross every bridge. Undo and start on another one!' : 'Bramble started on an islet where he can never cross every bridge. Restart and pick another!'}
+        </div>
+      </div>
+    </Html>
   );
 }
 

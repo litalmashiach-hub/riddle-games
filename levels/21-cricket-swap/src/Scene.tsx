@@ -1,6 +1,6 @@
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, sfx, type Vec3 } from '@riddle/fx';
-import { HintRing, RefusalMark, useRefusal } from '@riddle/props';
+import { HintRing, PLAY_MARK, RefusalMark, useRefusal } from '@riddle/props';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -109,7 +109,7 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
     <group>
       <Backdrop />
       <Patch party={won} />
-      {/* The note steps aside from the Hint rings, so it never hides which cricket the hint means. */}
+      {/* The note steps aside from the Hint rings and the leap rings (PLAY_MARK), so it never hides which cricket the hint means or where it can leap. */}
       <RefusalMark refusal={refusal.refusal} avoid={showHint ? [{ at: ring(showHint.from), radius: 0.62 }, { at: ring(showHint.to), radius: 0.46 }] : undefined} />
 
       {Array.from({ length: CELLS }, (_, cell) => {
@@ -140,7 +140,10 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
   );
 }
 
-/** A soft ring on each toadstool the chosen cricket can leap to. */
+/**
+ * A soft ring on each toadstool the chosen cricket can leap to. It carries the name PLAY_MARK, so a refused tap's
+ * note steps aside from it and never hides which toadstool is in reach.
+ */
 function LandRing({ y }: { y: number }) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
@@ -150,7 +153,7 @@ function LandRing({ y }: { y: number }) {
     m.scale.setScalar(1 + Math.sin(clock.elapsedTime * 5) * 0.06);
   });
   return (
-    <mesh ref={ref} position-y={y} rotation-x={-Math.PI / 2}>
+    <mesh ref={ref} position-y={y} rotation-x={-Math.PI / 2} name={PLAY_MARK}>
       <ringGeometry args={[0.3, 0.44, 30]} />
       <meshBasicMaterial color="#ffffff" transparent opacity={0.6} toneMapped={false} depthWrite={false} />
     </mesh>
