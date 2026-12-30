@@ -1,0 +1,9 @@
+(version 1)
+(allow default)
+(deny network*)
+; and no asking a helper of the system to use the network in its place
+(deny mach-lookup
+  (global-name-regex #"^com\.apple\.nsurlsessiond")
+  (global-name-regex #"^com\.apple\.ak")
+  (global-name-regex #"^com\.apple\.dnssd")
+  (global-name-regex #"^com\.apple\.appstore"))

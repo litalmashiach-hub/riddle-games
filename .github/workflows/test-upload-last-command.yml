@@ -1,0 +1,76 @@
+name: TEST ONLY, the upload's last command (TKUn3)
+
+# TEST ONLY, never for merging. Asks the altool of Xcode 26.6 which options it knows. Nothing goes to Apple: the network
+# is closed for altool, the file doesn't exist and the key name is invented. It names no secret and no protected place.
+# Only the small job that puts text results on the branch <this branch>-out may write.
+# GitHub drops a job that waits 15 minutes for a Mac, so there are three tries, each only if the one before got none.
+
+on:
+  push:
+    branches: ['test/upload-last-command-TKUn3']
+
+permissions:
+  contents: read
+
+env:
+  XCODE_VERSION: "26.6"
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  mac-1:
+    runs-on: macos-26
+    timeout-minutes: 40
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps: &steps
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Ask the tools
+        run: |
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          qa-upload-last-command/run.sh "$PWD/results" 2>&1 | tee run.log
+          cp run.log results/run-log.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: answers
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+
+  mac-2:
+    needs: [mac-1]
+    if: ${{ always() && needs.mac-1.result != 'success' && needs.mac-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps: *steps
+
+  mac-3:
+    needs: [mac-1, mac-2]
+    if: ${{ always() && needs.mac-2.result != 'success' && needs.mac-2.result != 'skipped' && needs.mac-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps: *steps
+
+  results:
+    needs: [mac-1, mac-2, mac-3]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: answers
+          path: /tmp/results
+      - run: qa-upload-last-command/publish.sh /tmp/results answers "$GITHUB_REF_NAME-out"

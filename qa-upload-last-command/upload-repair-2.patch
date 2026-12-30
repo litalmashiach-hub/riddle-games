@@ -1,0 +1,54 @@
+diff --git a/.github/workflows/testflight.yml b/.github/workflows/testflight.yml
+index bb04553..281de9e 100644
+--- a/.github/workflows/testflight.yml
++++ b/.github/workflows/testflight.yml
+@@ -267,7 +267,9 @@ jobs:
+           APP="$ARCHIVE/Products/Applications/App.app"
+           codesign --verify --strict "$APP"
+           codesign -dvv "$APP" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
+-          codesign -dvv "$APP" 2>&1 | grep -q "^Authority=$SIGN_IDENTITY"
++          # Read whole, then searched: "codesign ... | grep -q" can fail on the right signer under pipefail (exit 141).
++          SIGNER="$(codesign -dvv "$APP" 2>&1)"
++          grep -q "^Authority=$SIGN_IDENTITY" <<<"$SIGNER"
+           test -f "$APP/embedded.mobileprovision"
+ 
+       - name: Export the App Store package
+diff --git a/apps/mobile/scripts/testflight-preflight.sh b/apps/mobile/scripts/testflight-preflight.sh
+index a20d6db..b52e50b 100755
+--- a/apps/mobile/scripts/testflight-preflight.sh
++++ b/apps/mobile/scripts/testflight-preflight.sh
+@@ -76,7 +76,8 @@ if [ -z "${PROFILE_B64:-}" ]; then
+   missing+=("Secret APPSTORE_PROVISIONING_PROFILE: the app's App Store provisioning profile, the whole of the file APPSTORE_PROVISIONING_PROFILE.txt that make-signing-files.sh writes (launch steps, step 8).")
+ elif ! starts_der "$PROFILE_B64"; then
+   missing+=("Secret APPSTORE_PROVISIONING_PROFILE is set but is not a provisioning profile in base64 text. $remake")
+-elif decodes "$PROFILE_B64" | LC_ALL=C grep -aq "<key>ProvisionedDevices</key>"; then
++# Counted, so that grep reads to the end: under pipefail, "... | grep -q" can fail on a match and let such a profile pass.
++elif [ "$(decodes "$PROFILE_B64" | LC_ALL=C grep -ac "<key>ProvisionedDevices</key>")" != "0" ]; then
+   missing+=("Secret APPSTORE_PROVISIONING_PROFILE is a development or ad hoc profile. Make the profile under Distribution, App Store Connect, run make-signing-files.sh finish again, and paste the new APPSTORE_PROVISIONING_PROFILE.txt.")
+ fi
+ 
+diff --git a/apps/mobile/scripts/testflight-signing.sh b/apps/mobile/scripts/testflight-signing.sh
+index 3f6359d..68f59c4 100755
+--- a/apps/mobile/scripts/testflight-signing.sh
++++ b/apps/mobile/scripts/testflight-signing.sh
+@@ -56,14 +56,17 @@ case "${1:-}" in
+     sha1="$(sed -E 's/^ *[0-9]+\) ([0-9A-F]{40}) .*/\1/' <<<"$line")"
+     name="$(sed -E 's/^[^"]*"([^"]*)".*/\1/' <<<"$line")"
+     kind="${name%%:*}"
+-    count="$(security find-identity -p codesigning "$keychain" | grep -cE '^ *[0-9]+\) [0-9A-F]{40} ' || true)"
+-    [ "$count" -le 1 ] || echo "::warning::The keychain holds $count signing identities; signing uses the first, $sha1."
++    # The list names a valid identity twice (as matching, then as valid), so each SHA-1 counts once. The warning goes to
++    # stderr: the workflow puts stdout into $GITHUB_ENV, which takes only NAME=value lines and fails the step on any other.
++    count="$(security find-identity -p codesigning "$keychain" | sed -nE 's/^ *[0-9]+\) ([0-9A-F]{40}) .*/\1/p' | sort -u | grep -c . || true)"
++    [ "$count" -le 1 ] || echo "::warning::The keychain holds $count signing identities; signing uses the first, $sha1." >&2
+     if [ "${REHEARSAL:-}" != "1" ]; then
+       case "$kind" in
+         "Apple Distribution"|"iPhone Distribution") ;;
+         *) die "The certificate is \"$kind\", not Apple Distribution. Make an Apple Distribution certificate (make-signing-files.sh, step 8 of the launch steps)." ;;
+       esac
+-      if ! security find-identity -v -p codesigning "$keychain" | grep -q "$sha1"; then
++      # Read whole, then searched: under pipefail, "... | grep -q" can fail on a match.
++      if ! valid="$(security find-identity -v -p codesigning "$keychain")" || ! grep -q "$sha1" <<<"$valid"; then
+         die "The certificate is not valid now: expired, revoked, or not issued by Apple. Make a new one (step 8 of the launch steps)."
+       fi
+     fi
