@@ -11,8 +11,8 @@ import { expect, passRulesCard, playMove, seedProgress, test, waitForSession } f
 const last = LEVELS[LEVELS.length - 1];
 const allBut = Object.fromEntries(LEVELS.slice(0, -1).map((l) => [l.id, 3]));
 const FINALE = `That was the last riddle, and you have solved all ${LEVELS.length}. Well done, riddle master!`;
-/** The gold "up next" ring of the sideways map. */
-const ringed = (page: import('@playwright/test').Page) => page.locator('button.ring-amber-200');
+/** The card with the gold "up next" ring of the sideways map: the ring is on the card's face, inside the button. */
+const ringed = (page: import('@playwright/test').Page) => page.locator('button:has(> .ring-amber-200)');
 /** The last win card's gold button. */
 const ENDLESS_BUTTON = 'Play Endless Jugs';
 /** The map's Endless Jugs card, ringed and wholly in view: what is left to play once every level is solved. */

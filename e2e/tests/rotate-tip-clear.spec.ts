@@ -16,6 +16,13 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * tip must stay whole on the screen and off the bottom buttons, and the panel must not move. At rest the tip keeps
  * below the top bar, which grows with the text size: at the largest, the move counter reached 15 pixels down over
  * the tip's words. Level 1, with nothing pinned there, keeps the tip in its own place at the standard text size.
+ *
+ * With the words grown, level 12 stands its ledger in a left column from under the top bar to above the undo buttons
+ * (at 390 by 844, largest text, 101 to 762), beside a right column of buttons. The tip may step down no further than to
+ * leave its bottom at 60 % of the screen's height, so no step clears the column: stepped as far as it may, it lay over
+ * the column's words (tip 345 to 507) and over Name the fake. There it gives way: it never shows on that level, not even
+ * for a frame, and the next level of the visit shows it instead. The test checks the column does reach past the tip's
+ * reach, so the case is looked at again if the layout changes.
  * Run in the `iphone-landscape` project only: each test sets its window.
  * The app holds an iPhone sideways and never shows the tip (rotate-tip.spec.ts).
  */
@@ -31,14 +38,18 @@ const TEXT = [
 ];
 const PINNED = [
   { level: LEVELS.find((l) => l.id === 'bridge-and-torch')!, selector: '[data-testid="torch-clock"]', what: 'level 5\'s torch clock' },
-  { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-ledger', what: 'level 12\'s weighing ledger' },
+  { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-left, .tc-ledger', what: 'level 12\'s weighing ledger' },
 ];
 const BOTTOM_BUTTONS = ['Undo', 'Redo', 'Restart', 'Hint'];
+/** Where no step within the tip's reach clears the pinned panel, so the tip gives way (above). */
+const NO_ROOM = (level: LevelCase, text: (typeof TEXT)[number]) => level.id === 'twelve-coins' && text.name === 'largest';
+/** The lowest the tip's bottom may go, as a share of the screen's height (apps/web/src/tipPlace.ts, TIP_LOWEST). */
+const TIP_LOWEST = 0.6;
 
-async function open(page: Page, level: LevelCase, size: (typeof SIZES)[number], body: number) {
+async function open(page: Page, level: LevelCase, size: (typeof SIZES)[number], body: number, solvedUpTo = level.number) {
   await page.setViewportSize({ width: size.width, height: size.height });
   await setSystemBodySize(page, body);
-  await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
+  await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < solvedUpTo).map((l) => [l.id, 3])));
   await page.goto(`?debug&quality=low#/level/${level.id}`);
   await waitForSession(page, level.id);
   await passRulesCard(page, level.title);
@@ -98,10 +109,64 @@ async function watchTip(page: Page, selector: string | null) {
   return { seen: [...seen], tops, reads, rest };
 }
 
+/**
+ * From the page's first moment, counts the frames that show the tip (above 5 % of its opacity, its parents' too): read
+ * with `tipFramesShown`.
+ */
+async function countTipFrames(page: Page) {
+  await page.addInitScript((tip) => {
+    const seen = { frames: 0, tipFrames: 0 };
+    (window as any).__tipFrames = seen;
+    const shown = (el: Element) => {
+      let o = 1;
+      for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity) || 0;
+      return o;
+    };
+    const tick = () => {
+      seen.frames++;
+      const pill = [...document.querySelectorAll<HTMLElement>('[data-hud-panel]')].find((e) => e.textContent?.includes(tip));
+      if (pill && shown(pill) > 0.05) seen.tipFrames++;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, ROTATE_TIP);
+}
+const tipFramesShown = (page: Page) => page.evaluate(() => ({ ...(window as any).__tipFrames }) as { frames: number; tipFrames: number });
+
 for (const pin of PINNED) {
   test.describe(`the turn-your-phone tip and ${pin.what}`, () => {
     for (const size of SIZES) {
       for (const text of TEXT) {
+        if (NO_ROOM(pin.level, text)) {
+          test(`the tip gives way to ${pin.what} at ${size.width} by ${size.height} (${size.name}), ${text.name} text: never shown there, shown on the next level`, async ({ page }) => {
+            test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+            await countTipFrames(page);
+            // The next level is open too, to be played after this one in the same visit.
+            await open(page, pin.level, size, text.body, pin.level.number + 1);
+            const top = await page.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().top ?? NaN, pin.selector);
+            // Past the 4.5 seconds the tip would have shown for.
+            await page.waitForTimeout(5500);
+            const seen = await tipFramesShown(page);
+            expect(seen.frames, 'frames were read').toBeGreaterThan(30);
+            expect(seen.tipFrames, 'frames that showed the tip').toBe(0);
+            await expect(page.getByText(ROTATE_TIP), 'the tip is not in the page').toHaveCount(0);
+            // The reason it gives way: the panel reaches lower than the tip's bottom may go, so no step leaves the tip below it.
+            const panel = await page.evaluate((s) => {
+              const b = document.querySelector(s)!.getBoundingClientRect();
+              return { left: b.left, top: b.top, bottom: b.bottom, height: innerHeight };
+            }, pin.selector);
+            expect(panel.left, `${pin.what} stands at the left, under the tip's place`).toBeLessThan(size.width / 2);
+            expect(panel.bottom, `${pin.what} reaches past the tip's reach`).toBeGreaterThan(panel.height * TIP_LOWEST);
+            expect(Math.abs(panel.top - top), `${pin.what} moved`).toBeLessThanOrEqual(1);
+            // It is kept for the next level of the visit, which shows it.
+            const next = LEVELS.find((l) => l.number === pin.level.number + 1)!;
+            await page.goto(`?debug&quality=low#/level/${next.id}`);
+            await waitForSession(page, next.id);
+            await passRulesCard(page, next.title);
+            await expect(page.getByText(ROTATE_TIP), 'the next level shows the tip').toBeVisible({ timeout: 5000 });
+          });
+          continue;
+        }
         test(`the tip keeps off ${pin.what} at ${size.width} by ${size.height} (${size.name}), ${text.name} text`, async ({ page }) => {
           test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
           await open(page, pin.level, size, text.body);

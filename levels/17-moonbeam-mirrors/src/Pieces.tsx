@@ -5,6 +5,7 @@ import { toon, type PlaceLabel } from '@riddle/props';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { COLS, ROWS, type Tilt } from './rules';
+import { useLayout } from './context';
 import { BEAM_Y, PAD_Y, cellPos, snoreOut, type V3 } from './layout';
 
 /** Invisible tap padding (see tapPadRaycast in @riddle/fx): a tap goes to what is drawn first, to padding only where nothing tappable is drawn. */
@@ -27,8 +28,16 @@ function padGeometry(radius: number) {
   return g;
 }
 
+/**
+ * The pad under a moon-flower is a deeper green than the four greens of the other pads, so a closed bud's pale fill
+ * reads at 3 to 1 or more against it also where lit neighbours and the beam's glow brighten it at full graphics (on
+ * the lightest green, level 26's bud at column 3, row 2 read 1.7 to 1 there near the end).
+ */
+const FLOWER_PAD = '#3d8a47';
+
 /** The 5x5 grid of lily pads (one draw call), plus scattered extra pads outside it. */
 export function LilyPads({ extra = [] }: { extra?: { x: number; z: number; s: number; a: number }[] }) {
+  const { flowers } = useLayout();
   const ref = useRef<THREE.InstancedMesh>(null);
   const veins = useRef<THREE.InstancedMesh>(null);
   const geo = useMemo(() => padGeometry(0.6), []);
@@ -51,9 +60,10 @@ export function LilyPads({ extra = [] }: { extra?: { x: number; z: number; s: nu
     const m = ref.current;
     if (!m) return;
     const greens = ['#4fa35a', '#5cb365', '#46994f', '#62b85c'];
-    cells.forEach((p, i) => m.setColorAt(i, new THREE.Color(greens[(p.c * 3 + p.r) % greens.length])));
+    const flowerAt = (c: number, r: number) => flowers.some((f) => f.c === c && f.r === r);
+    cells.forEach((p, i) => m.setColorAt(i, new THREE.Color(flowerAt(p.c, p.r) ? FLOWER_PAD : greens[(p.c * 3 + p.r) % greens.length])));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }, [cells]);
+  }, [cells, flowers]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -119,6 +129,10 @@ export interface CrystalProps {
 }
 
 export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, party }: CrystalProps) {
+  // How much brighter a lit crystal glows. Full graphics' stronger bloom spreads a lit crystal's glow over the pads
+  // round it, where it washed out a closed moon-flower bud beside it, so it glows half as much more there; a lit
+  // crystal still glows well over twice as bright as an unlit one, beside the beam it carries.
+  const litGlow = useSettings((s) => s.quality) === 'high' ? 0.75 : 1.5;
   const root = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
   const glowRing = useRef<THREE.Mesh>(null);
@@ -186,7 +200,7 @@ export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, part
     }
     const on = lit.current?.[index] ?? false;
     a.glow = THREE.MathUtils.damp(a.glow, on ? 1 : 0, 6, dt);
-    glass.emissiveIntensity = 0.45 + a.glow * 1.5 + Math.sin(t * 2 + index) * 0.08 + (hopT < 1 ? (1 - hopT) * 1.5 : 0);
+    glass.emissiveIntensity = 0.45 + a.glow * litGlow + Math.sin(t * 2 + index) * 0.08 + (hopT < 1 ? (1 - hopT) * 1.5 : 0);
     glass.emissive.setRGB(0.43 + a.glow * 0.25, 0.36 + a.glow * 0.35, 0.82 + a.glow * 0.18);
     ringMat.opacity = disabled ? 0.12 : 0.28 + Math.sin(t * 3 + index) * 0.1;
     if (glowRing.current) glowRing.current.rotation.z = t * 0.6;
@@ -247,6 +261,68 @@ export function Crystal({ c, r, tilt, lit, index, onClick, disabled, blown, part
 
 // ---------------------------------------------------------------- moon-flower
 
+/**
+ * The closed (unlit) bud: a pale lilac with a soft glow of its own, ringed by its dark leaf rosette and outlined by a
+ * thin near-black rim (below), so it reads at a glance in colour and in grey wherever it stands, also on a pad that a
+ * lit neighbour and the beam light up. The lit bloom opens from it into bright white with a stronger glow and without
+ * the rim, so lit and unlit still differ in shape, size, outline and light.
+ */
+const BUD = '#e4dcff';
+const BUD_GLOW = 1.35;
+
+/**
+ * Next to a lit flower, the lit bloom and the beam wash light over the closed bud's pad (bloom), so a pale bud alone
+ * can't stay 3 to 1 against it. The closed bud is therefore outlined: a thin near-black violet rim just outside its
+ * silhouette, dark on any pad, so its edge reads as clearly as its fill. The rim fades out as the flower opens:
+ * a lit flower is drawn without it, as before.
+ */
+const RIM = '#0d0a1a';
+/**
+ * How far a lit flower's light reaches (full graphics only): about its own pad, seen from the light 0.76 above it.
+ * It reached 2.6, two cells, and lit up the pads of closed buds beside it.
+ */
+const FLOWER_LIGHT_REACH = 1.0;
+const RIM_WIDTH = 0.04;
+const OUTER = 7;
+const INNER = 5;
+/** How far the outer petals lean out when closed (plus their sway). */
+const CLOSED_LEAN = 0.25 + 0.03;
+
+let budRimGeo: THREE.LatheGeometry | null = null;
+/** A closed shell round the closed bud's outer petals, RIM_WIDTH wider than them at every height: drawn from inside (back faces), it shows only as a rim round the bud. */
+function budRimGeometry() {
+  if (budRimGeo) return budRimGeo;
+  const ico = new THREE.IcosahedronGeometry(1, 1).getAttribute('position');
+  const petal = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  const BINS = 14;
+  const samples: { y: number; r: number }[] = [];
+  for (let i = 0; i < OUTER; i++) {
+    petal
+      .makeRotationY((i / OUTER) * Math.PI * 2)
+      .multiply(new THREE.Matrix4().makeRotationX(CLOSED_LEAN))
+      .multiply(new THREE.Matrix4().compose(new THREE.Vector3(0, 0.2, 0), new THREE.Quaternion(), new THREE.Vector3(0.1, 0.22, 0.035)));
+    for (let k = 0; k < ico.count; k++) {
+      v.fromBufferAttribute(ico, k).applyMatrix4(petal);
+      samples.push({ y: v.y, r: Math.hypot(v.x, v.z) });
+    }
+  }
+  const lo = Math.min(...samples.map((p) => p.y));
+  const hi = Math.max(...samples.map((p) => p.y));
+  const radius = Array.from({ length: BINS + 1 }, () => 0);
+  for (const p of samples) {
+    const b = Math.round(((p.y - lo) / (hi - lo)) * BINS);
+    radius[b] = Math.max(radius[b], p.r);
+  }
+  // Fill any empty bin from its neighbours, then widen by the rim.
+  for (let b = 0; b <= BINS; b++) if (!radius[b]) radius[b] = Math.max(radius[b - 1] ?? 0, radius[b + 1] ?? 0);
+  const profile = [new THREE.Vector2(0, lo - RIM_WIDTH)];
+  radius.forEach((r, b) => profile.push(new THREE.Vector2(r + RIM_WIDTH, lo + ((hi - lo) * b) / BINS)));
+  profile.push(new THREE.Vector2(0, hi + RIM_WIDTH));
+  budRimGeo = new THREE.LatheGeometry(profile, 16);
+  return budRimGeo;
+}
+
 export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: number; index: number; lit: RefObject<boolean[]>; closed: boolean; party: boolean }) {
   const high = useSettings((s) => s.quality) === 'high';
   const root = useRef<THREE.Group>(null);
@@ -255,14 +331,13 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
   const pollen = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
   const open = useRef(0);
-  const petalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a7cc8', emissive: new THREE.Color('#b8a6ff'), emissiveIntensity: 0.15, roughness: 0.6, flatShading: true }), []);
-  const innerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a7cc8', emissive: new THREE.Color('#e9d5ff'), emissiveIntensity: 0.15, roughness: 0.6, flatShading: true }), []);
+  const petalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BUD, emissive: new THREE.Color('#b8a6ff'), emissiveIntensity: BUD_GLOW, roughness: 0.6, flatShading: true }), []);
+  const innerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BUD, emissive: new THREE.Color('#e9d5ff'), emissiveIntensity: BUD_GLOW, roughness: 0.6, flatShading: true }), []);
+  const rimMat = useMemo(() => new THREE.MeshBasicMaterial({ color: RIM, side: THREE.BackSide, transparent: true, toneMapped: false }), []);
+  const rimGeo = useMemo(budRimGeometry, []);
   const heartMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffe8a3', emissive: new THREE.Color('#ffd166'), emissiveIntensity: 0.4, roughness: 0.4, flatShading: true }), []);
-  // The closed bud, a little lighter than its green pad so it stands out in grey too.
-  const dim = useMemo(() => new THREE.Color('#8a7cc8'), []);
+  const dim = useMemo(() => new THREE.Color(BUD), []);
   const bright = useMemo(() => new THREE.Color('#f5f0ff'), []);
-  const OUTER = 7;
-  const INNER = 5;
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
@@ -276,9 +351,12 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
       p.children[0].rotation.x = 0.12 + o * 0.6 + Math.sin(t * 2.4 + i) * 0.03;
     });
     petalMat.color.copy(dim).lerp(bright, o);
-    petalMat.emissiveIntensity = 0.15 + o * 1.6;
+    petalMat.emissiveIntensity = THREE.MathUtils.lerp(BUD_GLOW, 1.75, o);
     innerMat.color.copy(dim).lerp(bright, o);
-    innerMat.emissiveIntensity = 0.15 + o * 2.4;
+    innerMat.emissiveIntensity = THREE.MathUtils.lerp(BUD_GLOW, 2.55, o);
+    // Gone before the petals part (a fifth of the way open), back once they have closed again.
+    rimMat.opacity = THREE.MathUtils.clamp(1 - o * 5, 0, 1);
+    rimMat.visible = rimMat.opacity > 0.01;
     heartMat.emissiveIntensity = 0.4 + o * 3.2;
     if (light.current) light.current.intensity = o * 2.2;
     if (pollen.current) {
@@ -311,6 +389,7 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
           </mesh>
         ))}
         <group position-y={PAD_Y + 0.12}>
+          <mesh geometry={rimGeo} material={rimMat} />
           <group ref={petals}>
             {Array.from({ length: OUTER }, (_, i) => (
               <group key={i} rotation-y={(i / OUTER) * Math.PI * 2}>
@@ -344,7 +423,8 @@ export function MoonFlower({ c, r, index, lit, closed, party }: { c: number; r: 
             ))}
           </group>
         </group>
-        {high && <pointLight ref={light} position={[0, 0.6, 0]} color="#c9b8ff" intensity={0} distance={2.6} decay={2} />}
+        {/* The lit bloom's own light reaches its own pad and no further: on a neighbour's pad it washed out a closed bud (full graphics only). */}
+        {high && <pointLight ref={light} position={[0, 0.6, 0]} color="#c9b8ff" intensity={0} distance={FLOWER_LIGHT_REACH} decay={2} />}
       </group>
     </group>
   );

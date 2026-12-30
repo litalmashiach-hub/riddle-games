@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { HINT_MARK, PLAY_MARK } from './HintRing';
 import { ringBands } from './hintMark';
-import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type Spot } from './refusalPlace';
+import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, shapes, spots, type Box, type Shape, type Spot } from './refusalPlace';
 
 /*
  * The seen twin of the "that won't work" blip (sfx.denied). A tap that the rules refuse plays the blip,
@@ -16,11 +16,13 @@ import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type 
  *   ring the scene names in `avoid`), a button of the scene or the HUD, or a page element marked
  *   `data-refusal-avoid` (the hint's words), it moves to the side, below, or just clear of what it would cover
  *   (refusalPlace.ts), so the gold mark, every button and the hint always stay in view, and the note is never
- *   drawn under the hint.
+ *   drawn under the hint. Where the screen has no free place for it as it is, it takes another shape that has
+ *   one: on one line, or narrower on more lines (`shapes`), its words as large as ever.
  * - Its words grow with the player's text size setting, as the shell's do (`--text-grow`, apps/web/src/textSize.ts,
  *   docs/larger-text.md). Grown, they may take two lines, so the note stays narrow enough to step aside.
  * - Its words are spoken through one live region (role "status", polite) that lasts as long as the scene,
  *   so it is in the page before the tap and VoiceOver reads each new note. The cross is hidden from it.
+ *   Every mark in the canvas shares that region, and the newest note puts away any other still up.
  * - It gives a short shake as it comes up. With Reduce Motion on it does not move at all: it is just there,
  *   and then it is gone.
  * - White words on #c8243f read at 5.6 to 1; the white rim keeps the pill apart from any scene behind it.
@@ -33,6 +35,13 @@ import { CLEAR, EDGE, grow, noteBox, overlap, pick, room, spots, type Box, type 
 
 /** How long the mark stays up, in milliseconds. */
 export const REFUSAL_MS = 1400;
+
+/** The unseen pad a button carries for a finger (an absolute `::before`, as `touch-44` draws), in CSS pixels; 0 by 0 for none. */
+export function touchPad(el: Element): { width: number; height: number } {
+  const pad = getComputedStyle(el, '::before');
+  if (pad.content === 'none' || pad.content === 'normal' || pad.position !== 'absolute') return { width: 0, height: 0 };
+  return { width: parseFloat(pad.width) || 0, height: parseFloat(pad.height) || 0 };
+}
 
 /** The page elements the note steps aside from: every button, and anything marked `data-refusal-avoid`. */
 export const AVOID_SELECTOR = 'button, [role="button"], a[href], input, select, [data-refusal-avoid]';
@@ -94,20 +103,49 @@ export function RefusalMark({ refusal, avoid }: { refusal: Refusal | null; avoid
   useEffect(() => {
     const parent = gl.domElement.parentNode as HTMLElement | null;
     if (!parent) return;
+    const region = spokenRegion(parent);
+    setRegion(region.div);
+    return () => {
+      region.release();
+      setRegion(null);
+    };
+  }, [gl]);
+  if (!refusal || !region) return null;
+  return <RefusalPill key={refusal.n} region={region} at={refusal.at} say={refusal.say} avoid={avoid} />;
+}
+
+/**
+ * The one lasting live region of a canvas, shared by every RefusalMark in it (the scene's own, and HeldTapNote's for
+ * a tap turned away while taps wait), so that VoiceOver hears all the notes through one region, there before any tap.
+ * Made by the first mark, and taken off the page when the last one goes.
+ */
+const regions = new WeakMap<HTMLElement, { div: HTMLDivElement; users: number }>();
+function spokenRegion(parent: HTMLElement) {
+  let shared = regions.get(parent);
+  if (!shared || shared.div.parentNode !== parent) {
     const div = document.createElement('div');
     div.dataset.refusalSpoken = '';
     div.setAttribute('role', 'status');
     div.setAttribute('aria-live', 'polite');
     div.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:6;pointer-events:none;';
     parent.appendChild(div);
-    setRegion(div);
-    return () => {
-      div.remove();
-      setRegion(null);
-    };
-  }, [gl]);
-  if (!refusal || !region) return null;
-  return <RefusalPill key={refusal.n} region={region} at={refusal.at} say={refusal.say} avoid={avoid} />;
+    shared = { div, users: 0 };
+    regions.set(parent, shared);
+  }
+  const held = shared;
+  held.users += 1;
+  let released = false;
+  return {
+    div: held.div,
+    release() {
+      if (released) return;
+      released = true;
+      held.users -= 1;
+      if (held.users > 0) return;
+      held.div.remove();
+      if (regions.get(parent) === held) regions.delete(parent);
+    },
+  };
 }
 
 const KEYFRAMES =
@@ -147,6 +185,11 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
   /**
    * The page's buttons (the scene's own and the HUD's) and what the page marks `data-refusal-avoid` (the hint's
    * words, which are drawn above the note and would hide it), as boxes in the canvas's pixels, grown by the clearance.
+   * A button that carries an unseen pad for a finger (`touch-44`, apps/web/src/index.css: an absolute `::before`)
+   * counts as at least that pad, about its middle: the pad takes the touch and is stacked over the note. The hint's ✕
+   * is smaller than its pad, which lay over the left edge of level 29's "Out of reach" note beside the hint on an 852
+   * by 393 iPhone. A button with no pad (the scene's own small tags, such as level 9's time tags) counts as drawn:
+   * growing those too closed the one free band level 9's note has at the largest text on that iPhone.
    */
   const buttonBoxes = (): Box[] => {
     const origin = region.getBoundingClientRect();
@@ -156,7 +199,12 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
       const r = b.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       if (getComputedStyle(b).visibility === 'hidden') continue;
-      const box = { l: r.left - origin.left, t: r.top - origin.top, r: r.right - origin.left, b: r.bottom - origin.top };
+      const x = (r.left + r.right) / 2 - origin.left;
+      const y = (r.top + r.bottom) / 2 - origin.top;
+      const pad = touchPad(b);
+      const w = Math.max(r.width, pad.width) / 2;
+      const h = Math.max(r.height, pad.height) / 2;
+      const box = { l: x - w, t: y - h, r: x + w, b: y + h };
       if (box.r <= 0 || box.b <= 0 || box.l >= size.width || box.t >= size.height) continue;
       out.push(grow(box, CLEAR));
     }
@@ -237,6 +285,20 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
   };
 
   const chosen = useRef<{ at: Spot; spot: Spot; when: number; w: number; h: number } | null>(null);
+  /** The note's shapes, its own first (`shapes`, refusalPlace.ts), set when it is made. */
+  const forms = useRef<Shape[]>([]);
+
+  /** Draws the pill in `shape`, and gives its size then, or null where a word would not show whole in it. */
+  const reshape = (shape: Shape) => {
+    const box = el.current?.firstElementChild as HTMLElement | null;
+    const pill = box?.firstElementChild as HTMLElement | null;
+    if (!box || !pill) return null;
+    pill.style.whiteSpace = shape.wrap;
+    pill.style.maxWidth = shape.max === null ? 'none' : `${shape.max}px`;
+    const words = pill.lastElementChild as HTMLElement | null;
+    if (pill.scrollWidth > pill.clientWidth + 1 || (words && words.scrollWidth > words.clientWidth + 1)) return null;
+    return { w: box.offsetWidth, h: box.offsetHeight };
+  };
 
   const place = () => {
     const div = el.current;
@@ -244,8 +306,8 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const p = toScreen(at);
     div.style.visibility = p.behind ? 'hidden' : 'visible';
     const pill = (div.firstElementChild as HTMLElement | null) ?? null;
-    const w = pill?.offsetWidth ?? 0;
-    const h = pill?.offsetHeight ?? 0;
+    let w = pill?.offsetWidth ?? 0;
+    let h = pill?.offsetHeight ?? 0;
     const now = performance.now();
     const last = chosen.current;
     // Placed again only when the piece has moved on the screen, the note's size changed, or a moment has
@@ -257,10 +319,28 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const panels = panelBoxes();
     const marks = hintMarks();
     const things = [...rings, ...buttons, ...panels, ...marks.map((m) => m.box)];
-    const list = spots(p, ground.y, w, h, size.width, size.height, things);
-    const cost = (s: Spot) => {
+    const piece = grow({ l: p.x - 12, r: p.x + 12, t: p.y, b: Math.max(p.y, ground.y) }, CLEAR);
+    const costOf = (w: number, h: number, offPiece = false) => (s: Spot) => {
       const box = noteBox(s, w, h);
-      return rings.reduce((sum, ring) => sum + overlap(box, ring), 0) + [...buttons, ...panels].reduce((sum, b) => sum + overlap(box, b), 0) + markCover(box, marks);
+      return (
+        rings.reduce((sum, ring) => sum + overlap(box, ring), 0) +
+        [...buttons, ...panels].reduce((sum, b) => sum + overlap(box, b), 0) +
+        markCover(box, marks) +
+        (offPiece ? overlap(box, piece) : 0)
+      );
+    };
+    const cost = costOf(w, h);
+    /**
+     * The place for a note of this size: the first near place that covers nothing; else the nearest free place
+     * anywhere on the screen, kept off the piece too (its test is by whole boxes, a mark's too, so it covers
+     * nothing for sure; -1 says it came from there); else the near place that covers least. `offPiece`: the near
+     * places too must leave the piece in view (a note in another shape, such as one long line, could lie over it).
+     */
+    const search = (w: number, h: number, offPiece = false) => {
+      const near = pick(spots(p, ground.y, w, h, size.width, size.height, things), costOf(w, h, offPiece));
+      if (near.covered === 0) return near;
+      const free = room(p, piece, w, h, size.width, size.height, things)[0];
+      return free ? { spot: free, index: -1, covered: 0 } : near;
     };
     // Kept where it is while that still covers nothing and the piece has not moved.
     let spot: Spot;
@@ -269,18 +349,31 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
       spot = last.spot;
       index = Number(div.dataset.refusalPlace ?? 0);
     } else {
-      let covered: number;
-      ({ spot, index, covered } = pick(list, cost));
-      // Nothing near the piece is free: the nearest free place anywhere on the screen, kept off the piece too.
-      // Its test is by whole boxes (a mark's too), so it covers nothing for sure; -1 says it came from there.
-      if (covered > 0) {
-        const piece = grow({ l: p.x - 12, r: p.x + 12, t: p.y, b: Math.max(p.y, ground.y) }, CLEAR);
-        const free = room(p, piece, w, h, size.width, size.height, things)[0];
-        if (free) {
-          spot = free;
-          index = -1;
+      // The note's own shape first; where the screen has no free place for it, each other shape in turn, and
+      // the first that finds one is kept. Where none does, the note's own shape stands, where it covers least.
+      const [own, ...others] = forms.current;
+      let form = 0;
+      const first = own ? reshape(own) : null;
+      if (first) ({ w, h } = first);
+      let found = search(w, h);
+      if (found.covered > 0 && own) {
+        for (const [i, shape] of others.entries()) {
+          const s = reshape(shape);
+          if (!s || s.w > size.width - 2 * EDGE || (s.w === w && s.h === h)) continue;
+          const there = search(s.w, s.h, true);
+          if (there.covered > 0) continue;
+          found = there;
+          form = i + 1;
+          ({ w, h } = s);
+          break;
+        }
+        if (form === 0) {
+          const back = reshape(own);
+          if (back) ({ w, h } = back);
         }
       }
+      ({ spot, index } = found);
+      div.dataset.refusalShape = String(form);
     }
     chosen.current = { at: { x: p.x, y: p.y }, spot, when: now, w, h };
     div.style.transform = `translate3d(${spot.x}px,${spot.y}px,0)`;
@@ -297,6 +390,8 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     const pill = document.createElement('div');
     pill.dataset.refusal = say;
     const grown = (Number(document.documentElement.dataset.textGrow ?? 1) || 1) > 1;
+    const widest = Math.round(Math.min(size.width - 2 * EDGE, Math.max(240, size.width * 0.5)));
+    forms.current = shapes(grown, widest);
     Object.assign(pill.style, {
       display: 'flex',
       alignItems: 'center',
@@ -316,7 +411,7 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
       // enough to step aside from a mark or a button.
       whiteSpace: grown ? 'normal' : 'nowrap',
       width: 'max-content',
-      maxWidth: grown ? `${Math.round(Math.min(size.width - 2 * EDGE, Math.max(240, size.width * 0.5)))}px` : 'none',
+      maxWidth: grown ? `${widest}px` : 'none',
       textAlign: 'center',
       borderRadius: grown ? '0.9em' : '999px',
       animation: still ? 'none' : 'riddle-refuse .42s ease-out',
@@ -339,6 +434,9 @@ function RefusalPill({ region, at, say, avoid }: { region: HTMLDivElement; at: V
     }
     lift.append(pill);
     div.append(lift);
+    // One note at a time: a newer note of another mark in the same region (the scene's own, or one for a tap
+    // turned away while taps wait) puts away the one still up, as a mark's own newer note does.
+    for (const older of Array.from(region.children)) (older as HTMLElement).style.display = 'none';
     // Into the lasting live region, so VoiceOver speaks the words as they are added.
     region.appendChild(div);
     el.current = div;

@@ -16,6 +16,13 @@ describe("level 1's first-play guide", () => {
     expect(GUIDE_STEPS.wolf.say).toBe('Tap the wolf');
   });
 
+  it("tells a VoiceOver player the moves list's own button for the first move, not to tap", () => {
+    // The button's name as the moves list makes it (apps/web/src/movesList.ts): moveLabel where the level has one, else the hint's words.
+    const buttonName = (m: Move) => (rules.moveLabel ? rules.moveLabel(m, start) : rules.describeMove(m, start));
+    expect(GUIDE_STEPS.wolf.spoken).toBe(buttonName({ passenger: 'wolf' }));
+    expect(GUIDE_STEPS.wolf.spoken).not.toMatch(/tap/i);
+  });
+
   it('rings the boat once the wolf is in it', () => {
     expect(guide.stepFor(start, 'wolf')).toEqual(GUIDE_STEPS.boat);
     expect(GUIDE_STEPS.boat.say).toBe('Tap the boat');

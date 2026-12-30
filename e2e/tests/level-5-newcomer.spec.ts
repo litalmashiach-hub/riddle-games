@@ -8,13 +8,17 @@ import { closeHint, expect, expectClean, playMove, seedProgress, test, waitForSe
  * Level 5 (Bridge and Torch) as a newcomer meets it (reports of the newcomer play-test):
  *  - a tap on an explorer's name label picks that explorer, on both banks, as a tap on the body does. From the
  *    phone's camera Bram stands behind Juno and the tent, so the label is what a player can aim at;
- *  - the refusal note and the hint cover no label, the hint also at the largest text size after every crossing;
+ *  - the refusal note and the hint cover no label, the hint also at the largest text size after every crossing,
+ *    where it rests a few pixels apart from the labels and the "Pick" button;
  *  - the rules card points at the torch, not the crossings, and the loss card says how long the walk took,
  *    and both fit, at the standard text size and at the largest, at each iPhone size.
  * Every tap here is a touch on the screen, not a click made by script.
  */
 
 const level = LEVELS.find((l) => l.id === 'bridge-and-torch')!;
+
+/** The least room the hint keeps from a scene button above or below it, in CSS pixels (apps/web/src/hintPlace.ts, BUTTON_ROOM). */
+const BUTTON_ROOM = 3;
 const spoken = (e: Explorer) => `${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ? 'minute' : 'minutes'}`;
 const label = (page: Page, e: Explorer) => page.getByRole('button', { name: spoken(e), exact: true });
 
@@ -32,9 +36,10 @@ type Box = { x: number; y: number; width: number; height: number };
 /**
  * Each drawn label (the pill inside the button) on the screen, once every label takes taps and none has moved for
  * a while. Two things are waited on, both read from the page on its own drawn frames (not on a timer):
- *  - every label's button is switched on. The game switches the labels off while someone walks, and back on when
- *    the walk is over; each label is its own little page root, redrawn in its own turn, so on a slow page a label
- *    can sit still, looking ready, while its button still lets a touch through to the scene behind it;
+ *  - every label's button is switched on. Up to the first update after launch the game switched the labels off
+ *    while someone walked, and back on when the walk was over; each label is its own little page root, redrawn in
+ *    its own turn, so on a slow page a label could sit still, looking ready, while its button still let a touch
+ *    through to the scene behind it. Now they stay on while the level is played (level-5-labels-after-crossing.spec.ts);
  *  - no label has moved for 4 drawn frames and 300 ms. Two readings 250 ms apart are not enough: on a page that
  *    draws under 4 frames a second they can be two readings of one frame while someone still walks back.
  * The same wait as level 9 and 11's (level-9-11-newcomer.spec.ts).
@@ -147,7 +152,7 @@ test.describe('level 5: the name labels', () => {
     for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
     await tapLabel(page, 'mo', ['mo'], 'start bank, 9 minutes gone');
     await tapLabel(page, 'pip', ['pip', 'mo'], 'start bank, 9 minutes gone');
-    const cross = page.getByRole('button', { name: 'Cross, 10 minutes, more than the torch has left', exact: true });
+    const cross = page.getByRole('button', { name: 'Cross, 10 minutes, too long: more than the torch has left', exact: true });
     await expect(cross).toBeVisible();
     await expect(cross).toContainText('10 min ⚠ too long');
     await expect(cross).toBeInViewport({ ratio: 1 });
@@ -255,7 +260,7 @@ test.describe('level 5: the name labels', () => {
     expectClean(faults);
   });
 
-  test('at the largest text size, after each crossing, the hint covers no label and no button', async ({ page, faults }) => {
+  test('at the largest text size, after each crossing, the hint covers no label and no button, and rests a little apart from them', async ({ page, faults }) => {
     // On a phone held sideways the grown toast fits nowhere between the labels on both banks and the "Pick" button:
     // its words shrink until it does (hintPlace.ts, fitClear).
     await setSystemBodySize(page, SYSTEM_BODY.ax5);
@@ -269,14 +274,14 @@ test.describe('level 5: the name labels', () => {
       const pills = await settledPills(page);
       // Measured in one look in the page, once it has sprung in and taken its place (a second on). The words stay
       // until closed; if they went before that look all the same, they are asked again, at most three times.
-      type Look = { covered: string[]; size: number; hb: { x: number; y: number; width: number; height: number } };
+      type Look = { covered: string[]; near: string[]; size: number; hb: { x: number; y: number; width: number; height: number } };
       let look: Look | null = null;
       for (let ask = 0; ask < 3 && !look; ask++) {
         if (await toast.count()) await closeHint(page);
         await page.keyboard.press('h');
         await expect(toast).toBeVisible();
         look = await toast.evaluate(
-          (el) =>
+          (el, room) =>
             new Promise<Look | null>((done) =>
               setTimeout(() => {
                 if (!el.isConnected) return done(null);
@@ -289,14 +294,29 @@ test.describe('level 5: the name labels', () => {
                     return q.width > 1 && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top);
                   })
                   .map((b) => b.getAttribute('aria-label') || (b.textContent ?? '').trim());
-                done({ covered, size: parseFloat(getComputedStyle(el).fontSize), hb: { x: r.left, y: r.top, width: r.width, height: r.height } });
+                // The scene's buttons straight above or below it ("Pick", the labels), and how far apart: each must be
+                // at least `room` away. Half a pixel is left for the lift, which is set in whole pixels.
+                const scene = document.querySelector('canvas')?.parentElement?.parentElement;
+                const near = [...(scene?.querySelectorAll('button') ?? [])]
+                  .filter((b) => !el.contains(b))
+                  .flatMap((b) => {
+                    const q = b.getBoundingClientRect();
+                    if (q.width <= 1 || Math.min(q.right, r.right) <= Math.max(q.left, r.left)) return [];
+                    const apart = q.bottom <= r.top ? r.top - q.bottom : q.top >= r.bottom ? q.top - r.bottom : -1;
+                    return apart >= 0 && apart < room - 0.5 ? [`${b.getAttribute('aria-label') || (b.textContent ?? '').trim()}, ${apart.toFixed(2)} px apart`] : [];
+                  });
+                done({ covered, near, size: parseFloat(getComputedStyle(el).fontSize), hb: { x: r.left, y: r.top, width: r.width, height: r.height } });
               }, 1000),
             ),
+          BUTTON_ROOM,
         );
       }
       expect(look, `after crossing ${i + 1}, the hint stays up long enough to be measured`).not.toBeNull();
-      const { covered, size, hb } = look!;
+      const { covered, near, size, hb } = look!;
       expect(covered, `after crossing ${i + 1}, the hint covers no button`).toEqual([]);
+      // Nor does it rest flush against one: after the second crossing it once came to rest with its top on the
+      // "Pick" button's bottom edge, 0 pixels apart.
+      expect(near, `after crossing ${i + 1}, the hint keeps ${BUTTON_ROOM} pixels from the scene's buttons above and below it`).toEqual([]);
       for (const e of EXPLORERS) expect(overlaps(hb, pills[e]), `after crossing ${i + 1}, the hint covers ${NAMES[e]}'s label`).toBe(false);
       // It never shrinks below the standard size.
       expect(size, `after crossing ${i + 1}, the hint's words keep the standard size or more`).toBeGreaterThanOrEqual(16);

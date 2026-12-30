@@ -12,10 +12,15 @@ import { expect, expectClean, passRulesCard, playMove, test, waitForSession, typ
  * before is let go.
  *
  * What the test reads, at both iPhone sizes:
- * - how bright the level is: the mean of 77 points of a fresh frame, before the loss and after each return;
+ * - how bright the level is: the mean of 77 points of a frame, read as the game draws it, before the loss and after
+ *   each return;
  * - how often the reflections are drawn: at the renderer's call that points the drawing at the last of the six
  *   faces of their picture (a cube);
  * - how many textures the renderer holds, before the loss and after each return: the old picture is let go.
+ *
+ * And that they are drawn once per level otherwise: not again at each move (the play screen renders the world
+ * at a move's start and end, and each of those drew them again, about 0.9 s a time in software), but again at
+ * each switch between SD and HD, which makes their picture anew at another size.
  */
 
 const [one] = LEVELS;
@@ -42,14 +47,38 @@ const reflections = (page: Page) => page.evaluate(() => (window as any).__reflec
 const textures = (page: Page) => page.evaluate(() => (window as any).__stage.gl.info.memory.textures as number);
 
 /**
- * Mean brightness (0 to 255) of 77 points of a fresh frame, read right after the scene's own drawing, or -1
- * while no picture is drawn (the context lost, or one flat colour while the scene is made again).
+ * Mean brightness (0 to 255) of 77 points of the next frame the game draws, read right after the scene's own
+ * drawing, or -1 while no picture is drawn (the context lost, one flat colour while the scene is made again, or
+ * no frame drawn at all for 2 s).
+ *
+ * Read as the game draws its frame, not at the next frame of the display. The game draws on demand
+ * (DrawOnChange.tsx): every display frame for 4.5 s after a touch, a move or a return to the app, and 30 times a
+ * second otherwise. A display frame it does not draw holds nothing to read: the canvas's drawing buffer is
+ * cleared once a frame is shown, while the screen keeps showing the last frame drawn. Read at the next display
+ * frame, the second return (about 9 s after the move, so at the slower rate) read such empty frames about half
+ * the time in software at 667 by 375, and its brightness often failed to settle in 30 s.
  */
 const brightness = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number>((done) => {
-        requestAnimationFrame(() => {
+        const w = window as any;
+        const renderer = w.__stage.gl;
+        // Once per page: right after each drawing to the screen, which is the last of a frame (the effects draw
+        // into pictures of their own before it), the stage's renderer hands the frame to the readers waiting.
+        if (!w.__afterScreenDraw) {
+          const waiting: Array<() => void> = (w.__afterScreenDraw = []);
+          const real = renderer.render;
+          renderer.render = function (scene: unknown, camera: unknown) {
+            const toScreen = renderer.getRenderTarget() === null;
+            const drawn = real.call(this, scene, camera);
+            if (toScreen) for (const read of waiting.splice(0)) read();
+            return drawn;
+          };
+        }
+        const waiting: Array<() => void> = w.__afterScreenDraw;
+        const read = () => {
+          clearTimeout(none);
           const canvas = document.querySelector('canvas');
           const gl = canvas?.getContext('webgl2') as WebGL2RenderingContext | null | undefined;
           if (!canvas || !gl || gl.isContextLost()) return done(-1);
@@ -64,7 +93,13 @@ const brightness = (page: Page) =>
             }
           }
           done(colours.size > 8 ? sum / 77 : -1);
-        });
+        };
+        const none = setTimeout(() => {
+          const at = waiting.indexOf(read);
+          if (at >= 0) waiting.splice(at, 1);
+          done(-1);
+        }, 2000);
+        waiting.push(read);
       }),
   );
 
@@ -149,5 +184,34 @@ test('a context lost and handed back during play: the world is drawn with its re
   // The level still plays.
   await playMove(page, one.moves[1], 2);
   dropPlanted(faults);
+  expectClean(faults);
+});
+
+test('the reflections are drawn once per level: not at each move, and again at each switch between SD and HD', async ({ page, faults }) => {
+  await page.goto(`?all&debug&quality=low#/level/${one.id}`);
+  await waitForSession(page, one.id);
+  await passRulesCard(page, one.title);
+  await expect(curtain(page)).toHaveCount(0, { timeout: 120_000 });
+  await countReflections(page);
+
+  // Each move renders the world at its start and at its end.
+  for (const [i, move] of one.moves.slice(0, 3).entries()) await playMove(page, move, i + 1);
+  await page.waitForTimeout(1000);
+  expect(await reflections(page), 'three moves draw the reflections no more').toBe(0);
+
+  const quality = page.getByRole('switch', { name: 'HD graphics' });
+  for (const [press, checked] of [[1, true], [2, false]] as const) {
+    await quality.tap();
+    if (checked) await expect(quality).toBeChecked();
+    else await expect(quality).not.toBeChecked();
+    await expect.poll(() => reflections(page), { message: `switch ${press}: the reflections are drawn again, once`, timeout: 30_000 }).toBe(press);
+    await page.waitForTimeout(1000);
+    expect(await reflections(page), `switch ${press}: and once only`).toBe(press);
+  }
+
+  // A move after the switches draws them no more either.
+  await playMove(page, one.moves[3], 4);
+  await page.waitForTimeout(1000);
+  expect(await reflections(page), 'a move after the switches draws them no more').toBe(2);
   expectClean(faults);
 });

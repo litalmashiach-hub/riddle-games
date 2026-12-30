@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafeAll } from '@riddle/fx';
 import { useEffect } from 'react';
 
 // Level sounds, synthesized with WebAudio (no files). They play on the game's one sound engine (`gameAudio` in
@@ -61,7 +61,7 @@ function noise(dur: number, gain: number, freq: number, delay = 0, type: BiquadF
   src.start(t);
 }
 
-export const moonSfx = {
+export const moonSfx = soundSafeAll({
   /** A crystal turning: a glassy two-note chime. */
   turn: () => {
     tone(1568, 0.5, 'sine', 0.07);
@@ -81,17 +81,22 @@ export const moonSfx = {
     noise(0.9, 0.05, 300, 0, 'lowpass');
   },
   ah: (n = 0) => tone(330 + n * 90, 0.45, 'triangle', 0.08, 0, 420 + n * 110),
+  /**
+   * The toad's sneeze: 3 dB softer than the win fanfare, as a loss should be, and 7 dB louder than the "ah" before it.
+   * High noise that starts at full strength startles, so measure it after a change (docs/music.md).
+   */
   choo: () => {
-    noise(0.55, 0.35, 2600, 0, 'highpass');
+    noise(0.55, 0.05, 2600, 0, 'highpass');
     tone(520, 0.25, 'square', 0.05, 0, 180);
   },
+  /** Two sniffs after it, softer than the sneeze. */
   sniff: () => {
-    noise(0.12, 0.12, 3000, 0, 'highpass');
-    noise(0.12, 0.12, 3200, 0.18, 'highpass');
+    noise(0.12, 0.06, 3000, 0, 'highpass');
+    noise(0.12, 0.06, 3200, 0.18, 'highpass');
   },
   moonset: () => {
     [784, 659, 523, 392].forEach((f, i) => tone(f, 0.55, 'sine', 0.06, i * 0.22));
   },
   yawn: () => tone(260, 1.2, 'triangle', 0.07, 0, 140),
   rumble: () => noise(0.4, 0.2, 140, 0, 'lowpass'),
-};
+});

@@ -11,7 +11,7 @@ const level: RiddleLevel<State, Move> = {
   instructions: [
     'Move the whole jade tower from the left pillar to the right-hand pillar, under the golden sun.',
     'Only the top disc of a pillar can move, one disc at a time.',
-    'Never put a bigger disc on top of a smaller one.',
+    'Never put a bigger disc on top of a smaller one. The discs count by size: disc 1 is the smallest.',
   ],
   controls: ['Tap a pillar to lift its top disc.', 'Tap another pillar to drop it there. Tap the same pillar to put it back.'],
   rules,

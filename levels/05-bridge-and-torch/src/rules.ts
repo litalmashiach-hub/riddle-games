@@ -65,18 +65,12 @@ export const rules: RiddleRules<State, Move> = {
 
   key: (s) => `${s.torch}${EXPLORERS.map((e) => s[e]).join('')}${s.time}`,
 
-  describeMove(m, s) {
-    const min = crossingMinutes(m);
-    const dir = s.torch === 'L' ? 'across' : 'back';
-    if (m.walkers.length === 1) return `${NAMES[m.walkers[0]]} brings the torch ${dir} (${min} min)`;
-    return `Send ${joinNames(m.walkers)} ${dir} (${min} min)`;
-  },
-
-  // The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+  // The hint's words, and the moves list's (apps/web/src/movesList.ts, which falls back to these), for a player who
+  // uses VoiceOver: one name for one move, so the hint's button is found by ear. See docs/voiceover.md.
   // A button says who walks, which way, and how long it takes: "Send Bram and Grandpa Mo across, 10 minutes".
   // Not the scene's own names ("Pip, 1 minute" on a name tag, "Cross, 2 minutes"), and "minutes" in full: VoiceOver
   // may read "min" as "minimum".
-  moveLabel(m, s) {
+  describeMove(m, s) {
     const min = crossingMinutes(m);
     return `Send ${joinNames(m.walkers)} ${s.torch === 'L' ? 'across' : 'back'}, ${min} ${min === 1 ? 'minute' : 'minutes'}`;
   },

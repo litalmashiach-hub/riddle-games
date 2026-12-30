@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { lastResortLossPaths, levelRules, lossCases, type LossCase } from '../loss-paths';
+import { allLossCases, PIECES_GOING_BACK } from '../loss-paths';
 import { expect, musicOff, passRulesCard, playMove, test, waitForSession } from './fixtures';
 
 /**
@@ -23,24 +23,7 @@ import { expect, musicOff, passRulesCard, playMove, test, waitForSession } from 
  * Without step 2 the result would hang on where in a 180 ms gap a tap happens to land.
  */
 
-/** Sounds of an undo itself: pieces going back to where they were. Named by the game's function that plays them. */
-const PIECES_GOING_BACK: Record<string, RegExp> = {
-  'twelve-coins': /^clink\b/,
-  'firefly-jars': /<onLand\b/,
-  'firefly-rainbow': /<onLand\b/,
-  // A tile sliding back: its poof as it starts, its click as it lands.
-  'picture-tiles': /^(poof<current|click<onEnd)\b/,
-  'family-portrait': /^(poof<current|(click|select)<onEnd)\b/,
-};
-const CASES: LossCase[] = await lossCases();
-// A level may have a second kind of loss, with a scene of its own: one that comes only when the moves run out.
-for (const first of [...CASES]) {
-  const rules = await levelRules(first.level.dir);
-  const kindOf = (reason: string) => reason.replace(/\d+/g, 'N');
-  const status = rules.status(first.path.reduce((state, m) => rules.apply(state, m), rules.initialState));
-  const other = lastResortLossPaths(rules).find((l) => status.kind === 'lost' && kindOf(l.reason) !== kindOf(status.reason));
-  if (other) CASES.push({ level: first.level, path: other.path, kind: 'out of moves' });
-}
+const CASES = await allLossCases();
 
 /** What the page keeps about its sounds and timers (see `listen`). */
 interface Heard {

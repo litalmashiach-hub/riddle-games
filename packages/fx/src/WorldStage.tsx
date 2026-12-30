@@ -1,10 +1,10 @@
 import type { WorldId } from '@riddle/engine';
 import { Environment, Lightformer, Sky } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { PostFX } from './PostFX';
 import { useSettings } from './settings';
-import { WORLDS } from './worlds';
+import { WORLDS, type WorldLook } from './worlds';
 
 /**
  * True once the canvas has its event element, which is one commit after it mounts.
@@ -51,6 +51,33 @@ function useContextRestores() {
 }
 
 /**
+ * The world's soft reflections: a few lamps (`Lightformer`s), drawn once into a picture with six faces that shiny
+ * surfaces mirror, and a blurred copy of it that three.js makes for them.
+ *
+ * Drawn once per level, and again only when what they show changes: another world's look, the picture's size
+ * (SD or HD, which makes a new picture), or a new key (a 3D context handed back, see `useContextRestores`). The
+ * play screen renders `WorldStage` at every change of the game, at the start and the end of each move, and
+ * drei's `Environment` draws its picture again whenever it is rendered with lamps made anew, which an inline
+ * list of them always is. That was a second picture and blurred copy at every move: about 0.9 s on a machine
+ * that draws without a graphics chip, and wasted work on a phone. Kept apart and memoised, it is rendered again
+ * only when its look or size changes or its key does, so the moves no longer hand drei new lamps.
+ * `worldStageReflections.test.ts` and `reflections-after-lost-context.spec.ts` count the drawings.
+ *
+ * `memo(...)` is marked pure: the map imports from this package too, and a call at the top of a module that the
+ * bundler must assume has side effects keeps the module, with drei and the whole 3D library, in the game's first
+ * script (docs/level-loading.md; the build fails if it does, apps/web/firstScript.ts).
+ */
+const Reflections = /* @__PURE__ */ memo(function Reflections({ look, resolution }: { look: WorldLook; resolution: number }) {
+  return (
+    <Environment resolution={resolution} frames={1}>
+      <Lightformer intensity={2} color={look.hemiSky} position={[0, 6, -8]} scale={[20, 6, 1]} />
+      <Lightformer intensity={1.2} color={look.sunColor} position={[8, 4, 4]} scale={[6, 6, 1]} />
+      <Lightformer intensity={0.6} color={look.hemiGround} position={[-8, -2, 2]} scale={[10, 4, 1]} rotation-y={Math.PI / 2} />
+    </Environment>
+  );
+});
+
+/**
  * Lighting, sky, fog, reflections and post-processing for a world.
  * The shell wraps every level scene in this, so levels only build their diorama.
  */
@@ -82,11 +109,7 @@ export function WorldStage({ world, children }: { world: WorldId; children: Reac
         shadow-normalBias={0.02}
       />
       {/* Soft studio reflections, generated in-browser (no HDR download), and again after a lost context. */}
-      <Environment key={restores} resolution={high ? 256 : 64} frames={1}>
-        <Lightformer intensity={2} color={look.hemiSky} position={[0, 6, -8]} scale={[20, 6, 1]} />
-        <Lightformer intensity={1.2} color={look.sunColor} position={[8, 4, 4]} scale={[6, 6, 1]} />
-        <Lightformer intensity={0.6} color={look.hemiGround} position={[-8, -2, 2]} scale={[10, 4, 1]} rotation-y={Math.PI / 2} />
-      </Environment>
+      <Reflections key={restores} look={look} resolution={high ? 256 : 64} />
       {ready && children}
       <PostFX />
     </>

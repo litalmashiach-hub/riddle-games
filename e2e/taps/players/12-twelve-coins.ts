@@ -2,10 +2,14 @@ import type { Move, State } from '../../../levels/12-twelve-coins/src/rules';
 import type { Point, TapPlayer, Taps, Target, Vec3 } from '../harness';
 
 /** Where coin i lies on the table. From traySlot() in levels/12-twelve-coins/src/Scene.tsx (TABLE_Y 0.82, TABLE_Z 1.5 in Vault.tsx). */
-const traySlot = (i: number): Vec3 => [((i % 6) - 2.5) * 0.8, 0.82 + 0.13, 1.5 - 0.35 + Math.floor(i / 6) * 0.72];
+export const traySlot = (i: number): Vec3 => [((i % 6) - 2.5) * 0.8, 0.82 + 0.13, 1.5 - 0.35 + Math.floor(i / 6) * 0.72];
 
-/** The scene's own lines of text over its buttons: "Left: 1, 5 · Right: 3", "Tap the coin you think is fake." and so on. */
-const message = (taps: Taps) => taps.page.locator('.tc-controls');
+/**
+ * The scene's line on what to do: "Tap the coin you think is fake.", "Coin 4 is the fake, and it is…" and so on.
+ * Found as that line itself, wherever the layout puts it: over the buttons at the standard text size, and at the
+ * head of the left column (`.tc-status`) where the words are grown (GROWN_CSS in levels/12-twelve-coins/src/Scene.tsx).
+ */
+const message = (taps: Taps) => taps.page.locator('.tc-message');
 
 /** The scene's line that names the coins on each pan, as it reads for these coins (numbered from 0 here, from 1 on the screen). */
 export const pansLine = (left: number[], right: number[]) => {

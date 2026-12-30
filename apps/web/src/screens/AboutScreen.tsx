@@ -1,4 +1,4 @@
-import type { Progress } from '@riddle/engine';
+import { progressOnPageOnly, type Progress } from '@riddle/engine';
 import { sfx, useSettings } from '@riddle/fx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_VERSION } from '../about/appInfo';
@@ -44,20 +44,21 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
   }, [page]);
 
   const version = (
-    <p className="font-display text-xs font-medium tracking-wide text-sky-100/60" data-testid="version">
+    <p className="font-display text-xs font-medium tracking-wide text-sky-100/60 contrast-more:text-sky-50" data-testid="version">
       {`${SHOWN_NAME} · Version ${APP_VERSION}`}
     </p>
   );
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden" style={{ background: BACKGROUND }}>
-      <header className="relative flex shrink-0 items-center gap-3 pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] short:pb-1.5 short:pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Button tone="readout" onClick={onBack} aria-label="Back to levels" className="!rounded-full !px-3.5 !py-2">
+      <header className="relative flex shrink-0 items-center gap-3 pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] short:pb-1.5 windowed:pl-[max(1rem,env(safe-area-inset-left),var(--window-controls-left,0px))] short:pt-[max(0.5rem,env(safe-area-inset-top))]">
+        {/* Named from the word it shows, then where it goes, so a Voice Control player can say "Tap Levels". */}
+        <Button tone="readout" onClick={onBack} aria-label="Levels, back to the map" className="!rounded-full !px-3.5 !py-2">
           <BackIcon />
           <span>Levels</span>
         </Button>
         <h1 className="title-shadow min-w-0 truncate font-display text-2xl font-bold leading-tight sm:text-3xl short:text-2xl">
-          <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">About &amp; settings</span>
+          <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">About &amp; settings</span>
         </h1>
       </header>
 
@@ -103,26 +104,31 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
   );
 }
 
-/** An on/off switch in the game's own look: a gold pill when on. */
+/**
+ * An on/off switch in the game's own look: a gold pill when on. Its name is its label alone, the words a Voice
+ * Control player says ("Tap Music"); the line of help under it is its description, read after the name and state.
+ */
 function Switch({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: () => void }) {
+  const hintId = useId();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      aria-describedby={hintId}
       onClick={() => {
         onChange();
         // After the change, so that turning the sound on is heard and turning it off is not.
         sfx.click();
       }}
-      className="flex w-full items-center justify-between gap-4 rounded-2xl bg-white/[0.07] px-4 py-3 text-left short:py-2.5"
+      className="flex w-full items-center justify-between gap-4 rounded-2xl bg-white/[0.07] px-4 py-3 text-left contrast-more:ring-1 contrast-more:ring-white/40 short:py-2.5"
     >
       <span className="min-w-0">
         <span className="block font-display text-lg font-semibold leading-tight">{label}</span>
-        <span className="mt-0.5 block text-sm leading-snug text-sky-100/80">{hint}</span>
+        <span id={hintId} className="mt-0.5 block text-sm leading-snug text-sky-100/80 contrast-more:text-sky-50">{hint}</span>
       </span>
-      <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70'}`} aria-hidden>
+      <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70 contrast-more:bg-slate-600 contrast-more:ring-1 contrast-more:ring-inset contrast-more:ring-white'}`} aria-hidden>
         <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow-md transition-[left] duration-150 ${on ? 'left-7' : 'left-1'}`} />
       </span>
     </button>
@@ -148,14 +154,14 @@ function SettingsPage({ progress, onReset }: { progress: Progress; onReset: () =
         {/* The same switch as the top bar's, by the same name (graphicsSwitch.ts). */}
         <Switch label={GRAPHICS_SWITCH.label} hint={GRAPHICS_SWITCH.hint} on={graphicsOn(quality)} onChange={() => setQuality(nextQuality(quality))} />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-white/[0.07] px-4 py-3 short:py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-white/[0.07] px-4 py-3 contrast-more:ring-1 contrast-more:ring-white/40 short:py-2.5">
         <div className="min-w-0 flex-1 basis-56">
           <span className="block font-display text-lg font-semibold leading-tight">Progress</span>
-          <span className="mt-0.5 flex items-start gap-1.5 text-sm leading-snug text-sky-100/80" data-testid="progress-line" aria-live="polite">
+          <span className="mt-0.5 flex items-start gap-1.5 text-sm leading-snug text-sky-100/80 contrast-more:text-sky-50" data-testid="progress-line" aria-live="polite">
             {stars > 0 ? (
               <>
                 <span className="mt-0.5 shrink-0"><Stars count={1} size={14} single /></span>
-                <span>{`${stars} ${stars === 1 ? 'star' : 'stars'} on ${solved} ${solved === 1 ? 'riddle' : 'riddles'}, saved on this device.`}</span>
+                <span>{`${stars} ${stars === 1 ? 'star' : 'stars'} on ${solved} ${solved === 1 ? 'riddle' : 'riddles'}${progressOnPageOnly() ? ". New stars last only while this page is open: this browser can't save them." : ', saved on this device.'}`}</span>
               </>
             ) : done ? (
               'Progress reset. Every star is gone.'
@@ -203,7 +209,7 @@ function ConfirmReset({ stars, onKeep, onErase }: { stars: number; onKeep: () =>
     <div className="fixed inset-0 z-20 grid place-items-center bg-black/55 p-[max(1rem,env(safe-area-inset-top))_max(1rem,env(safe-area-inset-right))_max(1rem,env(safe-area-inset-bottom))_max(1rem,env(safe-area-inset-left))]" onClick={onKeep}>
       <div role="alertdialog" aria-modal="true" aria-labelledby={title} aria-describedby={text} className="panel max-h-full w-full max-w-md overflow-y-auto rounded-3xl p-5 text-center short:p-4 grown:max-w-2xl" style={{ background: CONFIRM_BACKGROUND }} onClick={(e) => e.stopPropagation()}>
         <h3 id={title} className="text-outline font-display text-2xl font-bold">Erase your stars?</h3>
-        <p id={text} className="mx-auto mt-2 max-w-sm grown:max-w-xl text-base leading-snug text-rose-50/95">
+        <p id={text} className="mx-auto mt-2 max-w-sm grown:max-w-xl text-base leading-snug text-rose-50/95 contrast-more:text-white">
           {`${stars === 1 ? 'Your star' : `All ${stars} of your stars`} will be gone, and the riddles after the first lock again. Your sound, music and graphics choices stay. This can't be undone.`}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -219,16 +225,16 @@ function CreditsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle>Open-source credits</PageTitle>
-      <p className="mt-3 text-base leading-relaxed text-sky-50/90">{`${SHOWN_NAME} is built with these open-source libraries and fonts. Thank you to the people who made them. Each is used under the licence named beside it; the full licence texts follow the list.`}</p>
+      <p className="mt-3 text-base leading-relaxed text-sky-50/90 contrast-more:text-white">{`${SHOWN_NAME} is built with these open-source libraries and fonts. Thank you to the people who made them. Each is used under the licence named beside it; the full licence texts follow the list.`}</p>
       <ul className="mt-4 space-y-2" data-testid="notices">
         {NOTICES.map((n) => (
-          <li key={n.name} className="rounded-2xl bg-white/[0.07] px-4 py-2.5">
+          <li key={n.name} className="rounded-2xl bg-white/[0.07] px-4 py-2.5 contrast-more:ring-1 contrast-more:ring-white/40">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="font-display text-base font-semibold">{n.name}</span>
-              <span className="font-display text-xs font-semibold uppercase tracking-wider text-amber-200/90">{LICENCE_NAMES[n.licence]}</span>
+              <span className="font-display text-xs font-semibold uppercase tracking-wider text-amber-200/90 contrast-more:text-amber-100">{LICENCE_NAMES[n.licence]}</span>
             </div>
-            <p className="text-sm leading-snug text-sky-100/75">{n.use}</p>
-            <p className="mt-0.5 break-words text-sm leading-snug text-sky-50/90">{n.copyright}</p>
+            <p className="text-sm leading-snug text-sky-100/75 contrast-more:text-sky-50">{n.use}</p>
+            <p className="mt-0.5 break-words text-sm leading-snug text-sky-50/90 contrast-more:text-white">{n.copyright}</p>
           </li>
         ))}
       </ul>
@@ -245,7 +251,7 @@ function LicenceText({ id }: { id: LicenceId }) {
   const [open, setOpen] = useState(false);
   const body = useId();
   return (
-    <div className="rounded-2xl bg-white/[0.07]">
+    <div className="rounded-2xl bg-white/[0.07] contrast-more:ring-1 contrast-more:ring-white/40">
       <button
         type="button"
         aria-expanded={open}
@@ -257,10 +263,10 @@ function LicenceText({ id }: { id: LicenceId }) {
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-display text-base font-semibold"
       >
         <span>{LICENCE_NAMES[id]}</span>
-        <span className="shrink-0 rounded-full bg-white/15 px-3 py-0.5 text-sm">{open ? 'Hide' : 'Read'}</span>
+        <span className="shrink-0 rounded-full bg-white/15 px-3 py-0.5 text-sm contrast-more:ring-1 contrast-more:ring-white/70">{open ? 'Hide' : 'Read'}</span>
       </button>
       {open && (
-        <pre id={body} className="whitespace-pre-wrap break-words px-4 pb-4 font-sans text-xs leading-relaxed text-sky-50/85">
+        <pre id={body} className="whitespace-pre-wrap break-words px-4 pb-4 font-sans text-xs leading-relaxed text-sky-50/85 contrast-more:text-white">
           {LICENCE_TEXTS[id]}
         </pre>
       )}

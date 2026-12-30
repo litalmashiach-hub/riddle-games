@@ -375,6 +375,20 @@ export const READ_SCENE = () => {
       return { crossed, taken, shown: count };
     },
     /**
+     * Where a listening object is now, in the world, and the names of the shown objects that lie beside it, under
+     * the same parent: the marks a level draws on that thing, such as level 19's "held-mark" on a stone whose tap
+     * waits. Null once the object is gone. Read in the page's own frames, it tells what each frame drew.
+     */
+    beside: (uuid: string) => {
+      const st = three();
+      const o = st?.scene.getObjectByProperty('uuid', uuid);
+      if (!o) return null;
+      o.updateWorldMatrix(true, false);
+      const e = o.matrixWorld.elements;
+      const names = (o.parent?.children ?? []).filter((c: any) => c !== o && c.name && shown(c)).map((c: any) => c.name as string);
+      return { world: [e[12], e[13], e[14]] as Vec3, names };
+    },
+    /**
      * For each of Hint's marks, a screen point on it where nothing that listens lies under it and no page
      * element lies over it: a touch there lands on the mark and on nothing else. The point nearest the
      * middle of the mark's box, searched on a grid `step` apart. A mark with no such point is left out.
@@ -481,6 +495,7 @@ declare global {
       targets(): Target[];
       firstHit(x: number, y: number): TapRecord['firstHit'];
       marksAt(x: number, y: number): { crossed: number; taken: number; shown: number };
+      beside(uuid: string): { world: Vec3; names: string[] } | null;
       markPoints(step: number, clear?: number, free?: boolean, swell?: number): Point[];
       clearMiddle(uuid: string, step: number): (Point & { depth: number }) | null;
       visibleMiddle(uuid: string, step: number, pageFree?: boolean): (Point & { depth: number; shown: number }) | null;

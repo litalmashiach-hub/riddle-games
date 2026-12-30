@@ -1,7 +1,8 @@
 import { setMusicScene } from '@riddle/fx';
-import { hasSeenGuide, loadProgress, markGuideSeen, saveProgress, type Progress } from '@riddle/engine';
+import { hasSeenGuide, loadProgress, markGuideSeen, onStoredRestored, progressOnPageOnly, resetSavedProgress, storedRestoreCount, type Progress } from '@riddle/engine';
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { keepPressedPlace, pressedPlace, type KeptPlace, type Place } from './cardLeave';
 import { freeWhenLeft } from './freeLeftScreens';
 import { finaleLine } from './hint';
 import { ENDLESS_TITLE } from './endless/card';
@@ -49,6 +50,18 @@ const firstLevel = () => {
 
 export function App() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
+  // In the app, stars that come back from the app's own copy after the first screen was drawn (a slow read of
+  // the copy, backup.ts) are put on screen: also one that came back between this screen's first draw and now.
+  const restoresSeen = useRef(storedRestoreCount());
+  useEffect(() => {
+    const reload = () => {
+      restoresSeen.current = storedRestoreCount();
+      setProgress(loadProgress());
+    };
+    const stop = onStoredRestored((key) => key === 'riddle-games:progress:v1' && reload());
+    if (storedRestoreCount() !== restoresSeen.current) reload();
+    return stop;
+  }, []);
   const [playing, setPlaying] = useState<string | null>(firstLevel);
   const [about, setAbout] = useState(aboutFromHash);
   const [endless, setEndless] = useState(endlessFromHash);
@@ -59,13 +72,38 @@ export function App() {
   // The win kept at its move, by the level screen's key, for its card to come (onWon, onSolved below).
   const keptWin = useRef<{ key: string; kept: KeptWin } | null>(null);
   shown.current = { playing, about, endless };
+  // The level screen, by its key, whose win card says that the browser can't save the stars; said on one card a visit.
+  const [saysUnsaved, setSaysUnsaved] = useState<string | null>(null);
+  const saidUnsaved = useRef(false);
 
   // Leaving a level, for the map, the About screen or another level, ends its run: its save is cleared, so it
   // opens fresh next time. Opening it again is a new start, as before.
+  //
+  // Only a level that opened has a run to end. One whose code didn't come (its "This level didn't open" card, or
+  // its loading sign's way back) was never played: leaving it keeps the moves saved, and they come back when
+  // the level opens. A level that opens in place of the one saved ends that run (`levelOpened`).
+  /**
+   * The level screen in use, by its key (`${level}:${opened}`), as of this render; the one the last change of
+   * screen left; and the last level screen whose play screen showed while it was the one in use.
+   */
+  const currentKey = useRef<string | null>(null);
+  currentKey.current = playing ? `${playing}:${opened}` : null;
+  const shownKey = useRef<string | null>(null);
+  const openedKey = useRef<string | null>(null);
   useEffect(() => {
+    const left = shownKey.current;
+    shownKey.current = playing ? `${playing}:${opened}` : null;
     const saved = savedLevelId();
-    if (saved && saved !== playing) clearLevelSave();
-  }, [playing]);
+    if (saved && saved !== playing && left !== null && left === openedKey.current) clearLevelSave();
+  }, [playing, opened]);
+  const levelOpened = useCallback((id: string, key: string) => {
+    // A level whose code came only once the player had left it, as its screen fades out, was never shown: it
+    // ends no run.
+    if (key !== currentKey.current) return;
+    openedKey.current = key;
+    const saved = savedLevelId();
+    if (saved && saved !== id) clearLevelSave();
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -116,11 +154,16 @@ export function App() {
    * Clears the stars, on the device and on screen, and with them the note that level 1's first-play guide was
    * seen, so the guide shows again, and, in the app, the two dates kept for the rating request (rating.ts). The sound, music and graphics choices are kept apart and stay.
    */
-  const resetProgress = useCallback(() => {
-    const empty: Progress = { stars: {} };
-    saveProgress(empty);
-    setProgress(empty);
-  }, []);
+  const resetProgress = useCallback(() => setProgress(resetSavedProgress()), []);
+
+  // The screen the player was last on, other than the map: a level's id, 'endless' or 'about'. Back on the map,
+  // VoiceOver goes on from that level's card (or Endless Jugs', or About's button), not from the top (LevelMap).
+  const lastLeft = useRef<string | null>(null);
+  useEffect(() => {
+    if (playing) lastLeft.current = playing;
+    else if (endless) lastLeft.current = 'endless';
+    else if (about) lastLeft.current = 'about';
+  }, [playing, endless, about]);
 
   const entry = LEVELS.find((l) => l.id === playing);
   // The music of the level's world, or the map's (also under About & settings).
@@ -153,7 +196,7 @@ export function App() {
       <AnimatePresence>
         {onMap && (
           <Screen key="map" duration={0.4}>
-            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} />
+            <LevelMap progress={progress} onPlay={open} onAbout={() => openAbout(true)} onEndless={openEndless} backFrom={lastLeft.current} backAt={opened} />
           </Screen>
         )}
       </AnimatePresence>
@@ -162,20 +205,23 @@ export function App() {
           <Screen key={`${level.id}:${opened}`} duration={0.4}>
             <LevelGate
               entry={level}
+              onOpened={() => levelOpened(level.id, `${level.id}:${opened}`)}
               onExit={() => open(null)}
               // The last level has no next level: its win card leads on to Endless Jugs, the one mode with no last
               // riddle, which a player who has just finished the game would otherwise have to find at the far end of the map.
               onNext={nextBuilt ? () => open(nextBuilt.id) : openEndless}
               nextLabel={nextBuilt ? undefined : `Play ${ENDLESS_TITLE}`}
               finale={finale}
+              unsaved={saysUnsaved === `${level.id}:${opened}`}
               onWon={(stars) => {
                 // At the winning move itself: the stars, and in the app the first win's day, are saved now, so a game
-                // closed in the level's end scene, before the card, keeps them (rating.ts, keepWin).
+                // closed in the celebration before the card keeps them (rating.ts, keepWin).
                 const key = `${level.id}:${opened}`;
                 const kept = keepWin(setProgress, progress, level.id, stars);
                 // A second win of the same run (after an Undo of the first) never takes back a rating request due.
                 const before = keptWin.current?.key === key ? keptWin.current : null;
                 keptWin.current = { key, kept: before?.kept.ask ? before.kept : kept };
+                setSaysUnsaved(!saidUnsaved.current && progressOnPageOnly() ? key : null);
                 // "Next level" is the likely tap now: its code is fetched while the win is celebrated.
                 preloadLevel(nextBuilt);
               }}
@@ -185,6 +231,7 @@ export function App() {
                 const key = `${level.id}:${opened}`;
                 const kept = keptWin.current?.key === key ? keptWin.current.kept : keepWin(setProgress, progress, level.id, stars);
                 keptWin.current = null;
+                if (saysUnsaved === key) saidUnsaved.current = true;
                 askOverCard(setProgress, kept);
                 preloadLevel(nextBuilt);
               }}
@@ -223,9 +270,62 @@ function Screen({ children, duration }: { children: ReactNode; duration: number 
       if (screen) freeWhenLeft(screen);
     };
   }, []);
+  const notePress = useKeptLeavingPress(present);
   return (
-    <motion.div ref={self} className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
+    <motion.div ref={self} className="absolute inset-0" inert={!present} aria-hidden={present ? undefined : true} onClickCapture={notePress} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }}>
       {children}
     </motion.div>
   );
+}
+
+/** The screen's own corner: a button's place on the screen is its place in the page, which the screens fill. */
+const PAGE: Place = { left: 0, top: 0, width: 0, height: 0 };
+
+/**
+ * The place of the button that made the screen leave, kept for a double tap's second touch, as a leaving card keeps
+ * its pressed button's place (cardLeave.ts). The screen under it takes touches at once: the map comes in under the
+ * play screen as that fades, and the play screen leaving takes no touch (`inert`). So the second touch of a double
+ * tap on the win card's "All levels" landed on the map and opened the level card that lay there (level 35, on a
+ * small phone held sideways, with every level solved: QA's look at #373, 19 December 2026). The same goes for the
+ * top bar's "Back to levels", a level's card on the map, and About's and Endless Jugs' ways back.
+ *
+ * The leaving card's own guard never saw these: the card leaves with the whole screen, and is never "not present".
+ * So the screen keeps the place itself, by the same rules (`keepPressedPlace`). It counts as out of sight from the
+ * press: the screen under it shows through from the first frame, and its fade is drawn by the screen's compositor,
+ * on time even while the page is busy building the next level. So a touch on the place is kept if it was made within
+ * a double tap's time of the press (`DOUBLE_TAP`, by the touches' own times). Counted from the screen's leaving the
+ * page instead, the place would take deliberate taps for as long as a busy page kept the faded screen in it: "Let's
+ * go!" under the place a map card had, say. Where a touch's time can't be used, the frames count from the screen's
+ * leaving the page, as for a card. A touch anywhere else counts at once. A screen brought back before it had gone (a
+ * quick tap back to the map) keeps nothing more.
+ *
+ * Only the press that makes the screen leave is kept: its click's update is drawn before the next frame, so a press
+ * still noted then has left nothing (a leave by the browser's back keeps no place). Nor does a click from a key or
+ * from VoiceOver (`detail` 0): no finger is there to come down twice.
+ */
+function useKeptLeavingPress(present: boolean) {
+  const pressed = useRef<{ box: Place; at: number } | null>(null);
+  const kept = useRef<KeptPlace | null>(null);
+  const notePress = (e: MouseEvent) => {
+    const button = e.detail > 0 ? (e.target as Element).closest?.('button') : null;
+    const press = button ? { box: pressedPlace(button.getBoundingClientRect(), PAGE), at: e.timeStamp } : null;
+    pressed.current = press;
+    if (press)
+      requestAnimationFrame(() => {
+        if (pressed.current === press) pressed.current = null;
+      });
+  };
+  useLayoutEffect(() => {
+    if (present) {
+      kept.current?.dispose();
+      kept.current = null;
+    } else if (pressed.current) {
+      kept.current = keepPressedPlace(pressed.current.box, pressed.current.at);
+      kept.current.outOfSight();
+    }
+    pressed.current = null;
+  }, [present]);
+  // Out of the page: the frames that show the screen under it are counted from here.
+  useLayoutEffect(() => () => kept.current?.left(), []);
+  return notePress;
 }

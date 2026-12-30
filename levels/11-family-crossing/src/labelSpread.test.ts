@@ -1,6 +1,6 @@
 import { hintLabelReach } from '@riddle/props';
 import { describe, expect, it } from 'vitest';
-import { LABEL_GAP, OBSTACLE_GAP, spreadLabels, withReach, type LabelBox } from './labelSpread';
+import { clearance, fadeNear, LABEL_GAP, OBSTACLE_GAP, spreadLabels, withReach, type LabelBox } from './labelSpread';
 
 const bounds = { left: 6, top: 6, right: 846, bottom: 387 };
 const apart = (a: LabelBox, b: LabelBox) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
@@ -72,5 +72,64 @@ describe("level 11's labels and the figures", () => {
     expect(spreadLabels([dad, kid], bounds, [], { obstacles: [own], obstacleGap: OBSTACLE_GAP })[0]).toEqual({ dx: 0, dy: 0 });
     const other = spreadLabels([dad, kid], bounds, [], { obstacles: [{ ...own, owner: 1 }], obstacleGap: OBSTACLE_GAP })[0];
     expect(apart(withReach(moved(dad, other), { x: OBSTACLE_GAP - 0.01, y: OBSTACLE_GAP - 0.01 }), own.box)).toBe(true);
+  });
+});
+
+describe("level 11's labels and the things in the scene (Mom's parasol, the raft)", () => {
+  const dad: LabelBox = { x: 300, y: 100, w: 30, h: 15 };
+  const kid: LabelBox = { x: 500, y: 60, w: 30, h: 15 };
+  const opts = { obstacleGap: OBSTACLE_GAP };
+
+  it('keeps a label off a thing where a place clears the thing and every person', () => {
+    const parasol = { box: { x: 295, y: 104, w: 40, h: 14 }, owner: 1, soft: true };
+    const out = spreadLabels([dad, kid], bounds, [], { ...opts, obstacles: [parasol] });
+    expect(clearance(moved(dad, out[0]), parasol.box)).toBeGreaterThanOrEqual(OBSTACLE_GAP - 0.01);
+    // Its owner's label may stand over it.
+    expect(spreadLabels([dad, kid], bounds, [], { ...opts, obstacles: [{ ...parasol, owner: 0 }] })[0]).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it('lets a thing be, sooner than a person, where no place clears both', () => {
+    // A person's figure fills the screen above and beside; the only places off it are over the thing below.
+    const person = { box: { x: 6, y: 6, w: 840, h: 112 }, owner: 1 };
+    const raft = { box: { x: 6, y: 118, w: 840, h: 269 }, soft: true };
+    const out = spreadLabels([dad, kid], bounds, [], { ...opts, obstacles: [person, raft] });
+    expect(clearance(moved(dad, out[0]), person.box)).toBeGreaterThanOrEqual(OBSTACLE_GAP - 0.01);
+    // As a person, the same box would have left the label to keep off the other labels alone.
+    const hard = spreadLabels([dad, kid], bounds, [], { ...opts, obstacles: [person, { ...raft, soft: false }] });
+    expect(hard[0]).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it('lets several labels stand over one thing (the riders over the raft)', () => {
+    const raft = { box: { x: 280, y: 50, w: 260, h: 80 }, owner: [0, 1], soft: true };
+    expect(spreadLabels([dad, kid], bounds, [], { ...opts, obstacles: [raft] })).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: 0 },
+    ]);
+    const out = spreadLabels([dad, kid], bounds, [], { ...opts, obstacles: [{ ...raft, owner: [1] }] });
+    expect(clearance(moved(dad, out[0]), raft.box)).toBeGreaterThanOrEqual(OBSTACLE_GAP - 0.01);
+    expect(out[1]).toEqual({ dx: 0, dy: 0 });
+  });
+});
+
+describe('a label whose person is on the move fades near the labels that stand still', () => {
+  const still: LabelBox = { x: 300, y: 100, w: 40, h: 15 };
+  const at = (x: number): LabelBox => ({ x, y: 100, w: 40, h: 15 });
+
+  it('is drawn whole 8 pixels or more clear, and not at all 2 or nearer, so it never touches as drawn', () => {
+    expect(fadeNear(at(348), [still], 8, 2)).toBe(1);
+    expect(fadeNear(at(400), [still], 8, 2)).toBe(1);
+    expect(fadeNear(at(342), [still], 8, 2)).toBe(0);
+    expect(fadeNear(at(320), [still], 8, 2)).toBe(0);
+    expect(fadeNear(at(345), [still], 8, 2)).toBeCloseTo(0.5);
+    expect(fadeNear(at(400), [], 8, 2)).toBe(1);
+  });
+
+  it('fades by small steps as it nears, with no jump', () => {
+    let last = 1;
+    for (let x = 360; x >= 330; x -= 0.5) {
+      const v = fadeNear(at(x), [still], 8, 2);
+      expect(Math.abs(v - last)).toBeLessThanOrEqual(0.5 / 6 + 1e-9);
+      last = v;
+    }
   });
 });

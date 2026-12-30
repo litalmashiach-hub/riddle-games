@@ -78,6 +78,6 @@ describe('Bridge of Five', () => {
   });
 
   it('describes moves for hints', () => {
-    expect(rules.describeMove({ walkers: ['zip', 'mira'] }, rules.initialState)).toBe('Send Zip and Mira across (3 min)');
+    expect(rules.describeMove({ walkers: ['zip', 'mira'] }, rules.initialState)).toBe('Send Zip and Mira across, 3 minutes');
   });
 });

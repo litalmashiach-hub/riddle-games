@@ -135,9 +135,32 @@ for (const size of ['standard', 'largest'] as const) {
     const clock = page.getByRole('img', { name: 'Torch time: 0 of 17 minutes', exact: true });
     await expect(clock).toHaveCount(1);
     await expect(clock).toBeVisible();
-    // A sighted player still reads the same panel.
-    await expect(clock).toContainText('Torch time');
+    // A sighted player reads the minutes at every size. At the standard size the panel is headed "Torch time"; grown
+    // to the accessibility sizes (beyond COMPACT_FROM) it gives up that heading and keeps the flame beside the
+    // minutes (Scene.tsx, compactClock). Its spoken name, above, is the same at both.
     await expect(clock).toContainText('0 / 17 min');
+    if (size === 'standard') await expect(clock).toContainText('Torch time');
+    else {
+      await expect(clock).toHaveText('🔥 0 / 17 min');
+      // The flame and the minutes show whole: each line of the clock's words lies inside the clock and on the screen.
+      const cut = await clock.evaluate((panel) => {
+        const box = panel.getBoundingClientRect();
+        const out: string[] = [];
+        const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent!.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const r of range.getClientRects()) {
+            const inside = r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+            const onScreen = r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1;
+            if (!inside || !onScreen) out.push(`"${n.textContent!.trim()}" at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`);
+          }
+        }
+        return out;
+      });
+      expect(cut, 'words of the clock outside it or off the screen').toEqual([]);
+    }
 
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Accessibility.enable');
@@ -165,7 +188,7 @@ for (const size of ['standard', 'largest'] as const) {
     let nodes = await tree();
     // The clock's pieces are no longer stops of their own, and it is in the tree once.
     const pieces = nodes.filter((n) => n.role === 'StaticText').map((n) => n.name);
-    for (const piece of ['0', '/', '17', 'min', '/ 17 min', '🔥 Torch time']) expect(pieces, `"${piece}" as a stop of its own`).not.toContain(piece);
+    for (const piece of ['0', '/', '17', 'min', '/ 17 min', '🔥 Torch time', '🔥']) expect(pieces, `"${piece}" as a stop of its own`).not.toContain(piece);
     expect(nodes.filter((n) => n.name === 'Torch time: 0 of 17 minutes').map((n) => n.role)).toEqual(['image']);
     // No leaf of the tree is without a name: nothing a screen reader can land on says nothing. The play screen's
     // announcers are left out: empty until they speak, on every level, and Apple's tree names them "application status".

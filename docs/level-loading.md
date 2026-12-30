@@ -67,6 +67,11 @@ It should not happen in the app, where the files are in the bundle. On the websi
 didn't open", with **Try again** and **All levels**. Never a blank screen. A failed fetch is forgotten, so the
 next try is a new one.
 
+**A level that didn't open keeps its moves.** Leaving a level ends its run and clears its saved moves, but only
+a level that opened has a run. Going back from the card's **All levels**, or from the loading sign's way back,
+before the level's code came, keeps a save of that level, and it comes back when the level opens later. A
+different level that opens ends that run, as leaving for another level always has (`apps/web/src/App.tsx`).
+
 **Safari's engine keeps a failure.** WebKit (every browser on iPhone, and the iPhone and iPad app) remembers a
 module script that failed to load for the life of the page: asking again for the same address fails at once,
 without reading the file, even once the file is there again. Chromium asks again, so its tests never showed
@@ -114,6 +119,13 @@ library with it, back into the first script. The same goes for `three`, `@react-
 in a file the map uses. `e2e/tests/level-loading.spec.ts` fails if the first script comes to need a level, the
 play screen or the 3D library, or grows past 650 kB.
 
+A shared package that the map imports from (`@riddle/fx`) holds 3D modules too, such as `WorldStage.tsx`. The
+bundler leaves such a module out of the first script only if it can tell that the module does nothing on import. A
+call at the module's top level, like `const Reflections = memo(...)`, it must assume does something, and then it
+keeps the module, and the whole 3D library with it. Mark such a call `/* @__PURE__ */`. Every build checks this
+(`apps/web/firstScript.ts`): one whose first script needs the 3D library, a level, the play screen or the endless
+mode fails and names what got in, so the repository's checks catch it on the pull request.
+
 ## Tests
 
 - `packages/engine/src/levels.test.ts`, `levelSave.test.ts`, `apps/web/src/movesList.test.ts`: load every
@@ -123,7 +135,8 @@ play screen or the 3D library, or grows past 650 kB.
   with the way back; a level that is here shows none; Reduce Motion; a refused file brings the card, and both
   its buttons work; the website published again under an open page (old tab, new files, new worker) brings the
   new page once and opens the level, and Endless Jugs likewise; with no network nothing reloads; a level left
-  unfinished keeps its moves through every new try; a level file that failed once, with the browser keeping the
+  unfinished keeps its moves through every new try, and when the player goes back to the map from its card or
+  its loading sign, until another level opens; a level file that failed once, with the browser keeping the
   failure as Safari's engine does, opens once it is back, from the map (both builds) and from "Try again" in
   place (the app); the app's "Try again" that fails in place too brings one fresh page, with the moves kept,
   and that page mends a shared file that failed once; a level left unfinished comes back exactly when its code arrives late; both builds hold

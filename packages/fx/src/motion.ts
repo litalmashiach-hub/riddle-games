@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
 export type Vec3 = [number, number, number];
@@ -31,6 +31,68 @@ export function legEnd(clocked: boolean, start: number, seg: Pick<PathSegment, '
   return clocked ? Math.min(now, start + (seg.delayMs ?? 0) + Math.max(seg.durationMs, 1)) : now;
 }
 
+/** A path being played: where usePath keeps its place between frames. */
+export interface PathRun {
+  segs: PathSegment[];
+  /** When the current leg counts from (its delay is waited out from here). */
+  start: number;
+  /** Where the current leg starts. */
+  from: THREE.Vector3;
+  /** The current leg. `segs.length` once the path is over. */
+  index: number;
+  /** Whether the current leg's `onStart` has been called. */
+  started: boolean;
+  /** Kept to the clock (usePath's `startedAt` was given). */
+  clocked: boolean;
+}
+
+/**
+ * One frame of a path, drawn at `now`: moves `obj` along the current leg and closes it once its time is up.
+ * A path kept to the clock closes in this one frame every leg that is already due, in order, each one's
+ * `onStart` and `onEnd` called once, and leaves the object where the clock says it is: so after a few long
+ * frames in a row no leg (like a rider's hop off the boat) is still running when the move's busy time is over.
+ * A path that is not kept to the clock closes at most one leg a frame and starts the next in the frame after,
+ * as it always has. usePath calls this from its frame loop; it is exported for tests.
+ */
+export function advancePath(r: PathRun, obj: THREE.Object3D, now: number, face = true, faceOffset = 0): void {
+  while (r.index < r.segs.length) {
+    const seg = r.segs[r.index];
+    const elapsed = now - r.start - (seg.delayMs ?? 0);
+    if (elapsed < 0) return;
+    if (!r.started) {
+      r.started = true;
+      seg.onStart?.();
+    }
+    const t = Math.min(elapsed / Math.max(seg.durationMs, 1), 1);
+    let to: THREE.Vector3;
+    if (seg.follow?.current) {
+      const [ox, oy, oz] = seg.offset ?? [0, 0, 0];
+      obj.position.copy(seg.follow.current.position).add(new THREE.Vector3(ox, oy, oz));
+      to = obj.position.clone();
+    } else {
+      to = new THREE.Vector3(...seg.to);
+      obj.position.lerpVectors(r.from, to, easeInOut(t));
+      obj.position.y += Math.sin(Math.PI * t) * (seg.height ?? 0);
+      if (face) {
+        const dx = to.x - r.from.x;
+        const dz = to.z - r.from.z;
+        if (Math.abs(dx) + Math.abs(dz) > 0.05) {
+          let d = Math.atan2(dx, dz) + faceOffset - obj.rotation.y;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          obj.rotation.y += d * 0.15;
+        }
+      }
+    }
+    if (t < 1) return;
+    seg.onEnd?.();
+    r.from = to;
+    r.start = legEnd(r.clocked, r.start, seg, now);
+    r.index += 1;
+    r.started = false;
+    if (!r.clocked) return;
+  }
+}
+
 /**
  * Plays a sequence of hops/glides on an object whenever `key` changes.
  * On the first render the object is placed at the last segment's end, no animation.
@@ -56,12 +118,12 @@ export function usePath(
   const { face = true, faceOffset = 0 } = opts;
   const startedAt = useRef(opts.startedAt);
   startedAt.current = opts.startedAt;
-  const run = useRef<{ segs: PathSegment[]; start: number; from: THREE.Vector3; index: number; started: boolean; clocked: boolean } | null>(null);
+  const run = useRef<PathRun | null>(null);
   const segsRef = useRef(segments);
   segsRef.current = segments;
   const first = useRef(true);
 
-  useEffect(() => {
+  const start = () => {
     const obj = ref.current;
     const segs = segsRef.current;
     if (!obj || segs.length === 0) return;
@@ -72,62 +134,63 @@ export function usePath(
     }
     const at = startedAt.current;
     run.current = { segs, start: at ?? performance.now(), from: obj.position.clone(), index: 0, started: false, clocked: at != null };
+  };
+  // A path kept to the clock starts in the commit of the drawing that brought the change (a layout effect), so no frame
+  // is drawn with the change made and the path not yet started. A drawing that is not a touch's own is followed by its
+  // passive effects a task later, and a frame drawn in between showed a stone that the game had already slid, still in
+  // its old place, with taps open again. A path not kept to the clock starts in a passive effect, as it always has.
+  useLayoutEffect(() => {
+    if (startedAt.current != null) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  useEffect(() => {
+    if (startedAt.current == null) start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   useFrame(() => {
     const r = run.current;
     const obj = ref.current;
-    if (!r || !obj || r.index >= r.segs.length) return;
-    const seg = r.segs[r.index];
-    const elapsed = performance.now() - r.start - (seg.delayMs ?? 0);
-    if (elapsed < 0) return;
-    if (!r.started) {
-      r.started = true;
-      seg.onStart?.();
-    }
-    const t = Math.min(elapsed / Math.max(seg.durationMs, 1), 1);
-    if (seg.follow?.current) {
-      const [ox, oy, oz] = seg.offset ?? [0, 0, 0];
-      obj.position.copy(seg.follow.current.position).add(new THREE.Vector3(ox, oy, oz));
-      if (t >= 1) {
-        seg.onEnd?.();
-        r.from = obj.position.clone();
-        r.start = legEnd(r.clocked, r.start, seg);
-        r.index += 1;
-        r.started = false;
-      }
-      return;
-    }
-    const to = new THREE.Vector3(...seg.to);
-    obj.position.lerpVectors(r.from, to, easeInOut(t));
-    obj.position.y += Math.sin(Math.PI * t) * (seg.height ?? 0);
-    if (face) {
-      const dx = to.x - r.from.x;
-      const dz = to.z - r.from.z;
-      if (Math.abs(dx) + Math.abs(dz) > 0.05) {
-        let d = Math.atan2(dx, dz) + faceOffset - obj.rotation.y;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        obj.rotation.y += d * 0.15;
-      }
-    }
-    if (t >= 1) {
-      seg.onEnd?.();
-      r.from = to.clone();
-      r.start = legEnd(r.clocked, r.start, seg);
-      r.index += 1;
-      r.started = false;
-    }
+    if (!r || !obj) return;
+    advancePath(r, obj, performance.now(), face, faceOffset);
   });
 }
 
 /**
- * When `key` last changed, as `performance.now()` read in the drawing that brought the change: what usePath's
- * `startedAt` wants. The first drawing counts as a change.
+ * When a key that has just changed counts from (useChangedAt). `seen` is the session's stamp as it stood when the key
+ * last changed (undefined: never, this is the first drawing), `movedAt` the stamp now (SceneProps.movedAt), `now` the
+ * clock in the drawing that brings the change. If the stamp has moved on since the key last changed, the session has
+ * made a change since, and that change is what changed the key: it counts from when the session made it (never from a
+ * moment still to come). Otherwise (a pick) it counts from now.
+ *
+ * The stamp is compared, not the time of the key's last change: a scene can draw a change of its own (a pick let go as
+ * the move is made) after the session has made the move but before it draws the move, and that drawing is later than
+ * the stamp.
  */
-export function useChangedAt(key: string): number {
-  const at = useRef<{ key: string; t: number } | null>(null);
-  if (at.current?.key !== key) at.current = { key, t: performance.now() };
+export function changedAtFor(seen: number | undefined, movedAt: number | undefined, now: number): number {
+  if (seen == null || movedAt == null || movedAt === seen) return now;
+  return Math.min(movedAt, now);
+}
+
+/**
+ * When `key` last changed: what usePath's `startedAt` wants. The first drawing counts as a change.
+ *
+ * Without `movedAt`, a change counts from the drawing that brought it (`performance.now()` read then). That drawing
+ * comes at once after a touch, but a task later after a move made from a held tap or a timer, and a slow frame or task
+ * in between put the whole animation that much later than the game's lock: a piece was still moving when the game
+ * took taps again.
+ *
+ * With `movedAt` (the scene's SceneProps.movedAt), a change that the session made counts from when the session made
+ * it, as the lock does. Give it only for a key that every move, Undo, Redo and Restart changes (one with the move count
+ * and the restart count in it), or that nothing else changes: a change of the key by anything else (a pick) counts
+ * from its own drawing, as long as the session has made no change since the key last changed.
+ */
+export function useChangedAt(key: string, movedAt?: number): number {
+  const at = useRef<{ key: string; t: number; seen: number | undefined } | null>(null);
+  if (at.current?.key !== key) {
+    const now = performance.now();
+    at.current = { key, t: at.current ? changedAtFor(at.current.seen, movedAt, now) : now, seen: movedAt };
+  }
   return at.current.t;
 }
 

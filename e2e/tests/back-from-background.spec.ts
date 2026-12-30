@@ -512,10 +512,10 @@ for (const level of LEVELS) {
     await page.evaluate(() => window.__phone.comeBack(false));
     await expect(page.getByRole('dialog', { name: 'Solved!' }), 'a win after a return: the card comes').toBeVisible({ timeout: 15_000 });
     // Only the play screen's fanfare counts, and only notes of it that reach a speaker. Levels 16 and 19 (and
-    // 25 and 28, which use their scenes) also play a copy of their own from the scene, on a timer, a while
-    // after the win: after a return that copy is sometimes late and rightly dropped (asked for, not heard),
-    // and sometimes heard as in a normal win. It is left out (asked for from a timer); the play screen asks
-    // for its fanfare from no timer, and only its first fanfare counts (four notes asked at one instant).
+    // 25 and 28, which use their scenes) used to play a copy of their own from the scene, on a timer, a while
+    // after the win; a scene no longer does (win-fanfare-once.spec.ts), but a sound asked for from a timer is
+    // still left out, so that such a copy could not stand in for the held one. The play screen asks for its
+    // fanfare from no timer, and only its first fanfare counts (four notes asked at one instant).
     const fanfare = () =>
       page.evaluate(() => {
         const P = window.__phone;

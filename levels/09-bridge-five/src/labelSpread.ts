@@ -133,3 +133,37 @@ export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offse
   }
   return out;
 }
+
+/**
+ * Where to draw each label on this frame, on its way from where it is drawn now (`now`) to its place (`target`), as
+ * offsets from its own spot like `spreadLabels`' answer. Each moves `step` (0 to 1) of the way, so a label that has to
+ * make room slides there over a few frames instead of jumping. But the places of all labels are kept apart only where
+ * they end up: on the way, a badge sliding past another (two walkers' badges trading places as one comes up beside the
+ * other) could cover it for a frame or two. Where two labels as drawn on the way would come nearer than `gap`, those of
+ * the two that are still on their way are put straight at their places, which keep apart: so no two labels are ever
+ * drawn on each other, and a label only jumps where a slide would have crossed another. (As level 5's.)
+ */
+export function slideLabels(boxes: LabelBox[], now: Offset[], target: Offset[], step: number, gap = 1): Offset[] {
+  const out = boxes.map((_, i) => {
+    let dx = now[i].dx + (target[i].dx - now[i].dx) * step;
+    let dy = now[i].dy + (target[i].dy - now[i].dy) * step;
+    if (Math.abs(target[i].dx - dx) < 0.3) dx = target[i].dx;
+    if (Math.abs(target[i].dy - dy) < 0.3) dy = target[i].dy;
+    return { dx, dy };
+  });
+  const arrived = (i: number) => out[i].dx === target[i].dx && out[i].dy === target[i].dy;
+  const touch = (i: number, j: number) =>
+    overlaps(boxes[i].x + out[i].dx, boxes[i].y + out[i].dy, boxes[i], boxes[j].x + out[j].dx, boxes[j].y + out[j].dy, boxes[j], gap - 0.01);
+  // Each round puts at least one more label at its place, so this ends.
+  for (let round = 0; round < boxes.length; round++) {
+    let changed = false;
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        if ((arrived(i) && arrived(j)) || !touch(i, j)) continue;
+        for (const k of [i, j]) if (!arrived(k)) out[k] = { ...target[k] };
+        changed = true;
+      }
+    if (!changed) break;
+  }
+  return out;
+}

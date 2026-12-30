@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { BOLD_TEXT_RUN, setBoldText } from '../boldText';
 
 export const PROGRESS_KEY = 'riddle-games:progress:v1';
 export const SETTINGS_KEY = 'riddle-games:settings:v1';
@@ -30,6 +31,7 @@ export interface PageFaults {
 
 interface Fixtures {
   faults: PageFaults;
+  boldTextRun: void;
 }
 
 export const test = base.extend<Fixtures>({
@@ -58,6 +60,14 @@ export const test = base.extend<Fixtures>({
       await use(faults);
       // Checked after every test, softly, so that the test's own result still shows.
       expectClean(faults, true);
+    },
+    { auto: true },
+  ],
+  // `E2E_BOLD_TEXT=1`: every test with the iPhone's Bold Text on (e2e/boldText.ts). Off, this does nothing.
+  boldTextRun: [
+    async ({ page }, use) => {
+      if (BOLD_TEXT_RUN) await setBoldText(page);
+      await use();
     },
     { auto: true },
   ],

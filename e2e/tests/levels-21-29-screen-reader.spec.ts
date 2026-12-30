@@ -21,6 +21,8 @@ const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).
 const line = (amber: string[], blue: string[]) => `Striped amber crickets: ${and(amber)}. Spotted blue crickets: ${and(blue)}.`;
 const leap = (team: 'amber' | 'blue', from: string, to: string) =>
   `Leap the ${team === 'amber' ? 'striped amber' : 'spotted blue'} cricket from the ${from} toadstool to the ${to} one`;
+/** Level 29's button, the hint's words, with the toadstools named bare. */
+const leap29 = (team: 'amber' | 'blue', from: string, to: string) => `Leap the ${team === 'amber' ? 'striped amber' : 'spotted blue'} cricket from ${from} to ${to}`;
 
 /** Presses a moves-list button as VoiceOver would: focus on it, then activate it. Waits while the last move plays out. */
 async function press(button: Locator) {
@@ -169,32 +171,32 @@ test('level 29 won from the moves list alone, every line true after every leap',
   await expect(said(page)).toHaveText(line(['back left', 'back middle', 'back right'], ['front left', 'front middle', 'front right']));
   await expect(map(page).getByRole('listitem')).toHaveCount(15);
   await expect(map(page).getByRole('listitem').first()).toHaveText(
-    'The patch has 4 rows of 3 toadstools: the back, second, third and front rows, each with a left, middle and right toadstool.',
+    'The patch has 4 rows of 3 toadstools: the back, mid-back, mid-front and front rows, each with a left, middle and right toadstool.',
   );
   await expect(moves(page).getByRole('button')).toHaveCount(12);
   const plan: [string, string[], string[]][] = [
-    [leap('amber', 'back left', 'second right'), ['back middle', 'back right', 'second right'], ['front left', 'front middle', 'front right']],
-    [leap('amber', 'back right', 'second left'), ['back middle', 'second left', 'second right'], ['front left', 'front middle', 'front right']],
-    [leap('amber', 'second left', 'third right'), ['back middle', 'second right', 'third right'], ['front left', 'front middle', 'front right']],
-    [leap('blue', 'front middle', 'second left'), ['back middle', 'second right', 'third right'], ['second left', 'front left', 'front right']],
-    [leap('blue', 'second left', 'back right'), ['back middle', 'second right', 'third right'], ['back right', 'front left', 'front right']],
-    [leap('amber', 'second right', 'front middle'), ['back middle', 'third right', 'front middle'], ['back right', 'front left', 'front right']],
-    [leap('amber', 'third right', 'second left'), ['back middle', 'second left', 'front middle'], ['back right', 'front left', 'front right']],
-    [leap('blue', 'front left', 'third right'), ['back middle', 'second left', 'front middle'], ['back right', 'third right', 'front right']],
-    [leap('blue', 'front right', 'third left'), ['back middle', 'second left', 'front middle'], ['back right', 'third left', 'third right']],
-    [leap('blue', 'third left', 'second right'), ['back middle', 'second left', 'front middle'], ['back right', 'second right', 'third right']],
-    [leap('amber', 'back middle', 'third left'), ['second left', 'third left', 'front middle'], ['back right', 'second right', 'third right']],
-    [leap('blue', 'second right', 'back left'), ['second left', 'third left', 'front middle'], ['back left', 'back right', 'third right']],
-    [leap('amber', 'third left', 'front right'), ['second left', 'front middle', 'front right'], ['back left', 'back right', 'third right']],
-    [leap('blue', 'third right', 'back middle'), ['second left', 'front middle', 'front right'], ['back left', 'back middle', 'back right']],
-    [leap('amber', 'second left', 'third right'), ['third right', 'front middle', 'front right'], ['back left', 'back middle', 'back right']],
+    [leap29('amber', 'back left', 'mid-back right'), ['back middle', 'back right', 'mid-back right'], ['front left', 'front middle', 'front right']],
+    [leap29('amber', 'back right', 'mid-back left'), ['back middle', 'mid-back left', 'mid-back right'], ['front left', 'front middle', 'front right']],
+    [leap29('amber', 'mid-back left', 'mid-front right'), ['back middle', 'mid-back right', 'mid-front right'], ['front left', 'front middle', 'front right']],
+    [leap29('blue', 'front middle', 'mid-back left'), ['back middle', 'mid-back right', 'mid-front right'], ['mid-back left', 'front left', 'front right']],
+    [leap29('blue', 'mid-back left', 'back right'), ['back middle', 'mid-back right', 'mid-front right'], ['back right', 'front left', 'front right']],
+    [leap29('amber', 'mid-back right', 'front middle'), ['back middle', 'mid-front right', 'front middle'], ['back right', 'front left', 'front right']],
+    [leap29('amber', 'mid-front right', 'mid-back left'), ['back middle', 'mid-back left', 'front middle'], ['back right', 'front left', 'front right']],
+    [leap29('blue', 'front left', 'mid-front right'), ['back middle', 'mid-back left', 'front middle'], ['back right', 'mid-front right', 'front right']],
+    [leap29('blue', 'front right', 'mid-front left'), ['back middle', 'mid-back left', 'front middle'], ['back right', 'mid-front left', 'mid-front right']],
+    [leap29('blue', 'mid-front left', 'mid-back right'), ['back middle', 'mid-back left', 'front middle'], ['back right', 'mid-back right', 'mid-front right']],
+    [leap29('amber', 'back middle', 'mid-front left'), ['mid-back left', 'mid-front left', 'front middle'], ['back right', 'mid-back right', 'mid-front right']],
+    [leap29('blue', 'mid-back right', 'back left'), ['mid-back left', 'mid-front left', 'front middle'], ['back left', 'back right', 'mid-front right']],
+    [leap29('amber', 'mid-front left', 'front right'), ['mid-back left', 'front middle', 'front right'], ['back left', 'back right', 'mid-front right']],
+    [leap29('blue', 'mid-front right', 'back middle'), ['mid-back left', 'front middle', 'front right'], ['back left', 'back middle', 'back right']],
+    [leap29('amber', 'mid-back left', 'mid-front right'), ['mid-front right', 'front middle', 'front right'], ['back left', 'back middle', 'back right']],
   ];
   for (const [i, [name, amber, blue]] of plan.entries()) {
     await press(moves(page).getByRole('button', { name, exact: true }));
     await expect(said(page), `after leap ${i + 1}, ${name}`).toHaveText(line(amber, blue));
     await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} leaps?, best 16$`) }), 'the move counter').toHaveCount(1);
   }
-  await press(moves(page).getByRole('button', { name: leap('amber', 'third right', 'front left'), exact: true }));
+  await press(moves(page).getByRole('button', { name: leap29('amber', 'mid-front right', 'front left'), exact: true }));
   await expect(said(page)).toHaveText('Solved in 16 leaps!');
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible({ timeout: 30_000 });
   expect((await savedStars(page))[level.id]).toBe(3);

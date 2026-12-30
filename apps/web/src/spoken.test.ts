@@ -198,9 +198,9 @@ describe('the play screen says what it shows', () => {
     expect(attr(region[0], 'role'), 'the wrapper is a live region').toBe('status');
     expect(attr(region[0], 'aria-live')).toBe('polite');
     expect(hiddenAttr(region[0])).toBe(false);
-    // The hint's words are inside it, and it is not itself inside something that comes and goes with the hint.
+    // The hint's words are inside it (drawn in parts, a hyphenated word kept whole: hyphenParts.ts), and it is not itself inside something that comes and goes with the hint.
     const node = region[0].parent as ts.JsxElement;
-    expect(node.getText(), 'the hint text is inside the live region').toMatch(/\{hintText\}/);
+    expect(node.getText(), 'the hint text is inside the live region').toMatch(/\{hintText\}|\{hyphenParts\(hintText\)/);
     for (let p: ts.Node = node.parent; p; p = p.parent) {
       expect(ts.isConditionalExpression(p) || (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken), 'the live region is always rendered').toBe(false);
     }

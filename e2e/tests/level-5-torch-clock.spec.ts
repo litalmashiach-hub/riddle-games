@@ -14,6 +14,19 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  */
 
 const level = LEVELS.find((l) => l.id === 'bridge-and-torch')!;
+/**
+ * How often, at the least, the test must have looked while the game was busy with crossings: once every 680 ms of
+ * lock. Up to the first update after launch every crossing locked the game for 3.4 s, and the test asked for more
+ * than 25 looks over the five (17 s, one per 680 ms). Now a short crossing gives the game back as soon as its walkers
+ * are off the bridge (moveMsFor in the level's index.ts), and the floor follows the locks the game really had.
+ */
+const LOOK_EVERY_MS = 680;
+/**
+ * Looks the test must have taken during each crossing, the shortest (Pip's, 1.87 s) included: one, so that no crossing
+ * goes unseen. Two was too many for Pip's walk with three browsers side by side (2 of 48 runs got only one); the
+ * floor above still asks for many looks over all the crossings.
+ */
+const LOOKS_PER_CROSSING = 1;
 const spoken = EXPLORERS.map((e) => `${NAMES[e]}, ${MINUTES[e]} ${MINUTES[e] === 1 ? 'minute' : 'minutes'}`);
 
 interface Look {
@@ -35,8 +48,18 @@ for (const size of [null, { width: 956, height: 440 }]) {
 
     let looks = 0;
     let touching = 0;
+    /** How long the game was locked for all the crossings together, as the level sets it for each. */
+    let lockedMs = 0;
     for (const [i, move] of level.moves.entries()) {
-      await page.evaluate((m) => window.__riddle!.getState().play(m), move);
+      lockedMs += await page.evaluate((m) => {
+        const session = window.__riddle! as any;
+        const before = session.getState().history.at(-1);
+        session.getState().play(m);
+        const { level: l, history } = session.getState();
+        const own = l.moveMsFor?.(m, before, history.at(-1));
+        return own == null ? l.moveDurationMs : Math.min(l.moveDurationMs, own);
+      }, move);
+      let busyLooks = 0;
       // Every 120 ms until the walkers have arrived.
       for (;;) {
         const look: Look = await page.evaluate((names) => {
@@ -67,12 +90,14 @@ for (const size of [null, { width: 956, height: 440 }]) {
         expect(look.over, `crossing ${i + 1} at ${view.width} by ${view.height}: no name label is drawn over the torch clock`).toEqual([]);
         const busy = await page.evaluate(() => window.__riddle!.getState().busy);
         if (!busy) break;
+        busyLooks++;
         await page.waitForTimeout(120);
       }
+      expect(busyLooks, `crossing ${i + 1}: looks taken while it played`).toBeGreaterThanOrEqual(LOOKS_PER_CROSSING);
     }
     expect(await page.evaluate(() => window.__riddle!.getState().status.kind)).toBe('won');
-    expect(looks).toBeGreaterThan(level.moves.length * 5);
+    expect(looks, `looks over ${lockedMs} ms of crossings`).toBeGreaterThan(lockedMs / LOOK_EVERY_MS);
     // Where they can, the labels step off the clock altogether.
-    console.log(`level 5 at ${view.width} by ${view.height}: ${touching} of ${looks} looks had a label touching the clock`);
+    console.log(`level 5 at ${view.width} by ${view.height}: ${touching} of ${looks} looks had a label touching the clock, over ${lockedMs} ms of crossings`);
   });
 }

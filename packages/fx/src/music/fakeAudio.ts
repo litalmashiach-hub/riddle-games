@@ -1,6 +1,6 @@
 /**
- * A stand-in for a Web Audio context, for the music's unit tests: it keeps the graph and the times that the
- * code asks for, and plays nothing. Only what the music uses is here.
+ * A stand-in for a Web Audio context, for the unit tests of the music and of the game's loudness: it keeps
+ * the graph and the times that the code asks for, and plays nothing. Only what those tests use is here.
  */
 type Event = { kind: string; value: number; at: number; tc?: number };
 
@@ -16,6 +16,10 @@ export class FakeParam {
   }
   linearRampToValueAtTime(value: number, at: number) {
     this.events.push({ kind: 'ramp', value, at });
+    return this;
+  }
+  exponentialRampToValueAtTime(value: number, at: number) {
+    this.events.push({ kind: 'exponential', value, at });
     return this;
   }
   setTargetAtTime(value: number, at: number, tc: number) {
@@ -44,9 +48,13 @@ export class FakeParam {
       target = null;
     };
     for (const e of [...this.events].sort((a, b) => a.at - b.at)) {
-      if (e.kind === 'ramp') {
+      if (e.kind === 'ramp' || e.kind === 'exponential') {
         settle(from);
-        if (t < e.at) return from === -Infinity ? v : v + ((e.value - v) * (t - from)) / (e.at - from);
+        if (t < e.at) {
+          if (from === -Infinity) return v;
+          const part = (t - from) / (e.at - from);
+          return e.kind === 'ramp' ? v + (e.value - v) * part : v * (e.value / v) ** part;
+        }
         v = e.value;
       } else {
         if (t < e.at) break;

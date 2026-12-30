@@ -19,6 +19,7 @@
 		A1D1E0012F00000100C0FFEE /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1E0002F00000100C0FFEE /* GameViewController.swift */; };
 		A1D1E0042F00000100C0FFEE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D1E0032F00000100C0FFEE /* PrivacyInfo.xcprivacy */; };
 		A1D1E0062F00000100C0FFEE /* RatingPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1E0052F00000100C0FFEE /* RatingPlugin.swift */; };
+		A1D1E0082F00000100C0FFEE /* AgeRangePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1E0072F00000100C0FFEE /* AgeRangePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,9 @@
 		A1D1E0022F00000100C0FFEE /* AppIdentity.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = AppIdentity.xcconfig; path = ../AppIdentity.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1D1E0032F00000100C0FFEE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1D1E0052F00000100C0FFEE /* RatingPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingPlugin.swift; sourceTree = "<group>"; };
+		A1D1E0072F00000100C0FFEE /* AgeRangePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeRangePlugin.swift; sourceTree = "<group>"; };
+		A1D1E0092F00000100C0FFEE /* AgeCheck.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = AgeCheck.xcconfig; path = ../AgeCheck.xcconfig; sourceTree = SOURCE_ROOT; };
+		A1D1E00A2F00000100C0FFEE /* AgeCheck.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AgeCheck.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -55,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				A1D1E0022F00000100C0FFEE /* AppIdentity.xcconfig */,
+				A1D1E0092F00000100C0FFEE /* AgeCheck.xcconfig */,
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
@@ -75,6 +80,8 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A1D1E0002F00000100C0FFEE /* GameViewController.swift */,
 				A1D1E0052F00000100C0FFEE /* RatingPlugin.swift */,
+				A1D1E0072F00000100C0FFEE /* AgeRangePlugin.swift */,
+				A1D1E00A2F00000100C0FFEE /* AgeCheck.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -174,6 +181,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A1D1E0012F00000100C0FFEE /* GameViewController.swift in Sources */,
 				A1D1E0062F00000100C0FFEE /* RatingPlugin.swift in Sources */,
+				A1D1E0082F00000100C0FFEE /* AgeRangePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -326,7 +334,7 @@
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(AGE_CHECK_SWIFT_CONDITION)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -348,7 +356,7 @@
 				MARKETING_VERSION = "$(APP_VERSION)";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(AGE_CHECK_SWIFT_CONDITION)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

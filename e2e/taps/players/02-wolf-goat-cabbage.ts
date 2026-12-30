@@ -2,7 +2,7 @@ import type { Move, State, Item } from '../../../levels/02-wolf-goat-cabbage/src
 import type { TapPlayer } from '../harness';
 
 /** Where each passenger stands on the right bank (mirrored on the left). From levels/02-wolf-goat-cabbage/src/Scene.tsx (SLOTS). */
-const SLOTS: Record<Item, { x: number; z: number }> = {
+export const SLOTS: Record<Item, { x: number; z: number }> = {
   wolf: { x: 4.3, z: -0.7 },
   goat: { x: 3.8, z: 1.4 },
   cabbage: { x: 4.85, z: 0.45 },

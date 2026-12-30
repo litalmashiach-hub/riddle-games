@@ -14,7 +14,8 @@ const level: RiddleLevel<State, Move> = {
     'Choose well where Bramble starts: from most islets he can never cross every bridge. Count each islet\'s bridges first!',
     'If he ends up on an islet with no bridge left while berries remain, he is stranded.',
   ],
-  controls: ['Tap an islet to start there. Then tap a ringed islet next door to cross the bridge to it.'],
+  // The start counts as a move, so the counter's best is one more than the berries: the card says so.
+  controls: ['Tap an islet to start there: that is move 1. Then tap a ringed islet next door to cross the bridge to it.'],
   rules,
   bestMoves: BRIDGES.length + 1,
   // Every win takes the same 13 moves (a start, then each bridge once), so "Solve it in 13 moves" could not be missed.

@@ -8,17 +8,20 @@ import { PLAYERS } from '../players';
 /**
  * Level 12 on a low page with the buttons' panel at the bottom: a small phone held upright under a browser's bars,
  * or a window a little over 500 high. The line that names the coins on each pan had made the panel higher there, and it
- * lay over coins 7 to 12 once coins were on the pans: at 375 by 547 and 553 (an iPhone SE in Safari), 360 by 560, 700 by 510 and
- * 759 by 501 the first weighing could not be loaded by touch (lowPage in levels/12-twelve-coins/src/Scene.tsx).
+ * lay over coins 7 to 12 once coins were on the pans: in Chromium with a page of 375 by 547 or 553, 360 by 560, 700 by
+ * 510 or 759 by 501, the level could not be won by touch (lowPage in levels/12-twelve-coins/src/Scene.tsx). That was
+ * seen in test browsers at those page sizes, not on a phone.
  *
  * The level is won by touches at each size, and before each touch on the scene, also with coins on both pans, no coin may
  * lie under the panel. On a page with room the line keeps its place over the buttons.
+ * At the largest text size the buttons stand in a column beside the coins (GROWN_CSS). That layout never had the fault;
+ * its case holds that it keeps the line in its own left column.
  * Sideways, on the lowest page there is (568 by 256), the same line pushed "Weigh" down under the Hint button.
  * Run in the `iphone-landscape` project only: the test sets its page.
  */
 const level = LEVELS.find((l) => l.id === 'twelve-coins')!;
 const LOW: { name: string; width: number; height: number; body?: number; sideways?: true }[] = [
-  { name: 'an iPhone SE upright in Safari', width: 375, height: 547 },
+  { name: 'a small page held upright', width: 375, height: 547 },
   { name: 'another height of the same, at the largest text size', width: 375, height: 553, body: SYSTEM_BODY.ax5 },
   { name: 'a small phone upright in Chrome', width: 360, height: 560 },
   { name: 'the narrowest phone', width: 320, height: 560 },
@@ -28,18 +31,19 @@ const LOW: { name: string; width: number; height: number; body?: number; sideway
   { name: 'the narrowest phone turned sideways in a browser', width: 568, height: 256, sideways: true },
 ];
 
-/** How far the front coins' lowest edge stands above the panel, in points: below 0, the panel lies over them. */
-const roomOverPanel = (page: Page) =>
+/** The least room between a coin and the buttons' panel, below it or beside it, in points: below 0, the panel lies over a coin. */
+const roomAtPanel = (page: Page) =>
   page.evaluate(() => {
+    const panel = document.querySelector('.tc-controls > div')!.getBoundingClientRect();
     const coins = window.__taps.targets().filter((t) => t.handlers.includes('onClick') && t.visible && t.drawn);
-    return document.querySelector('.tc-controls > div')!.getBoundingClientRect().top - Math.max(...coins.map((t) => t.drawn!.y1));
+    return Math.min(...coins.map(({ drawn: d }) => Math.max(panel.top - d!.y1, panel.left - d!.x1)));
   });
 
-/** Taps on the scene that also read the room over the panel before each one, so with every number of coins on the pans. */
+/** Taps on the scene that also read the room at the panel before each one, so with every number of coins on the pans. */
 class WatchedTaps extends Taps {
   least = Infinity;
   override async tapAt(...at: Parameters<Taps['tapAt']>) {
-    this.least = Math.min(this.least, await roomOverPanel(this.page));
+    this.least = Math.min(this.least, await roomAtPanel(this.page));
     return super.tapAt(...at);
   }
 }

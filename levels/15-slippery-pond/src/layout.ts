@@ -19,9 +19,14 @@ export const cellPos = (x: number, y: number): Vec3 => [(x - (SIZE - 1) / 2) * C
  * Drawn by the scene (PlaceLabels).
  */
 const RIM = HALF + 0.3;
+/**
+ * The row numbers stand higher than the column numbers: at 0.34, the snowbank in front of row 2's number hid the
+ * bottom of its disc, right up to the foot of the "2", which then met the pale snow at 2.4 to 1.
+ */
+const ROW_LABEL_Y = 0.5;
 export const GRID_LABELS: PlaceLabel[] = [
   ...Array.from({ length: SIZE }, (_, c): PlaceLabel => ({ text: String(c + 1), position: [cellPos(c, 0)[0], 0.34, -RIM], word: 'column' })),
-  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [RIM, 0.34, cellPos(0, r)[2]], word: 'row' })),
+  ...Array.from({ length: SIZE }, (_, r): PlaceLabel => ({ text: String(r + 1), position: [RIM, ROW_LABEL_Y, cellPos(0, r)[2]], word: 'row' })),
 ];
 
 /** Which tile a point on the ice is over. */

@@ -20,7 +20,9 @@ type Stored = Pick<Settings, 'quality' | 'sound' | 'music'>;
 /** Remembered choices, so a player's HD/SD, sound and music picks survive closing the app. */
 const saved = (): Partial<Stored> => {
   try {
-    return JSON.parse(readStored(KEY) ?? '{}');
+    const v: unknown = JSON.parse(readStored(KEY) ?? '{}');
+    // A damaged entry that is JSON but no object (a null there left a blank screen at every start) counts as none.
+    return v && typeof v === 'object' ? (v as Partial<Stored>) : {};
   } catch {
     return {};
   }

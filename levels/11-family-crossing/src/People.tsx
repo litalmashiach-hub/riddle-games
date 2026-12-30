@@ -6,6 +6,11 @@ import * as THREE from 'three';
 import { brass, iron } from './Gear';
 import { roleOf, type Person, type Role } from './rules';
 
+/** The name of the group that holds Mom's parasol. */
+export const PARASOL = 'parasol';
+/** The name of the group that a person's idle motion moves (breathing, bouncing, shaking): what lies under it stands still. */
+export const POSED = 'posed';
+
 /** Standing height of each role, used to place name tags and bubbles. */
 export const HEIGHT: Record<Role, number> = { father: 1.38, mother: 1.22, son: 0.82, daughter: 0.82, guard: 1.38, thief: 1.08 };
 
@@ -134,7 +139,7 @@ function Humanoid({ mood, seed, skin = '#f1c19a', top, bottom, shoes = '#3b2f2b'
   const armLen = kid ? 0.2 : 0.26;
 
   return (
-    <group ref={root}>
+    <group ref={root} name={POSED}>
       {/* legs or a skirt */}
       {skirt ? (
         <>
@@ -330,8 +335,8 @@ function Mother({ mood, seed, flushed }: { mood: Mood; seed: number; flushed: bo
           <mesh position={[0, 0.27, 0.12]} material={toon('#f6e7f8')}>
             <boxGeometry args={[0.12, 0.08, 0.03]} />
           </mesh>
-          {/* parasol over the shoulder */}
-          <group position={[-0.29, 0.06, 0.14]} rotation={[-0.25, 0, 0.18]}>
+          {/* parasol over the shoulder (by name: the name labels keep off it, see Scene.tsx) */}
+          <group name={PARASOL} position={[-0.29, 0.06, 0.14]} rotation={[-0.25, 0, 0.18]}>
             <mesh position-y={0.42} material={toon('#5a3a22')}>
               <cylinderGeometry args={[0.012, 0.012, 0.9, 5]} />
             </mesh>

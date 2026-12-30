@@ -27,7 +27,7 @@ export function GraphicsSwitch() {
       <span
         aria-hidden
         data-graphics-track
-        className={`relative shrink-0 rounded-full transition-colors duration-150 ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/80 ring-1 ring-inset ring-white/50'}`}
+        className={`relative shrink-0 rounded-full transition-colors duration-150 ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/80 ring-1 ring-inset ring-white/50 contrast-more:bg-slate-600 contrast-more:ring-white'}`}
         style={{ width: S.track.width, height: S.track.height }}
       >
         <span

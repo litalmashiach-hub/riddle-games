@@ -1,4 +1,4 @@
-import { gameAudio, useSettings } from '@riddle/fx';
+import { gameAudio, useSettings, soundSafe } from '@riddle/fx';
 
 /**
  * Each disc rings its own note when it lands (bigger disc, lower note), plus a soft stone knock. The sounds play
@@ -9,7 +9,7 @@ const NOTES = [0, 880, 698.5, 587.3, 440, 349.2];
 
 const ctx = () => gameAudio();
 
-export function chime(size: number) {
+export const chime = soundSafe(function chime(size: number) {
   if (!useSettings.getState().sound) return;
   const a = ctx();
   if (!a) return;
@@ -45,10 +45,10 @@ export function chime(size: number) {
   g.gain.value = 0.25;
   src.connect(f).connect(g).connect(a.destination);
   src.start(t);
-}
+});
 
 /** Cartoon spring "boing": a wobbly pitch bend. */
-export function boing() {
+export const boing = soundSafe(function boing() {
   if (!useSettings.getState().sound) return;
   const a = ctx();
   if (!a) return;
@@ -73,10 +73,10 @@ export function boing() {
   lfo.start(t);
   o.stop(t + 0.65);
   lfo.stop(t + 0.65);
-}
+});
 
 /** A cheeky little monkey giggle: quick bouncing chirps. */
-export function giggle() {
+export const giggle = soundSafe(function giggle() {
   if (!useSettings.getState().sound) return;
   const a = ctx();
   if (!a) return;
@@ -97,4 +97,4 @@ export function giggle() {
     o.start(t);
     o.stop(t + 0.1);
   }
-}
+});

@@ -30,21 +30,21 @@ const SLOTS: Record<Person, { x: number; z: number }> = {
   daughterA: { x: 3.3, z: 1.9 },
   daughterB: { x: 4.3, z: 1.95 },
 };
-const slot = (p: Person, side: Side): Vec3 => [sign(side) * SLOTS[p].x, QUAY_Y, SLOTS[p].z];
+export const slot = (p: Person, side: Side): Vec3 => [sign(side) * SLOTS[p].x, QUAY_Y, SLOTS[p].z];
 /** The two places on the raft: 0 is nearest the bank it is docked at. */
-const seat = (side: Side, i: number): Vec3 => [sign(side) * RAFT_X + sign(side) * (i === 0 ? 0.5 : -0.38), DECK_Y, 0.12];
+export const seat = (side: Side, i: number): Vec3 => [sign(side) * RAFT_X + sign(side) * (i === 0 ? 0.5 : -0.38), DECK_Y, 0.12];
 /** The spoken names of the name labels, from SPOKEN in Scene.tsx. */
-const SPOKEN: Record<Person, string> = {
+export const SPOKEN: Record<Person, string> = {
   father: 'Dad',
   mother: 'Mom',
-  sonA: 'First son',
-  sonB: 'Second son',
-  daughterA: 'First daughter',
-  daughterB: 'Second daughter',
+  sonA: 'Son, the first',
+  sonB: 'Son, the second',
+  daughterA: 'Daughter, the first',
+  daughterB: 'Daughter, the second',
   guard: 'Guard',
   thief: 'Thief',
 };
-const LABEL: Record<Person, string> = { father: 'Dad', mother: 'Mom', sonA: 'Son', sonB: 'Son', daughterA: 'Daughter', daughterB: 'Daughter', guard: 'Guard', thief: 'Thief' };
+export const LABEL: Record<Person, string> = { father: 'Dad', mother: 'Mom', sonA: 'Son', sonB: 'Son', daughterA: 'Daughter', daughterB: 'Daughter', guard: 'Guard', thief: 'Thief' };
 
 /**
  * Level 11: tap each rider (it hops onto the raft and the Cast off button names it), then the scene's

@@ -314,9 +314,9 @@ describe('the moves list (level 12)', () => {
     expect(r.status(state).kind).toBe('won');
   });
 
-  it("the hint's words say which coins go on which pan", () => {
-    expect(r.describeMove({ kind: 'weigh', left: [0, 1, 2, 3], right: [4, 5, 6, 7] }, r.initialState)).toBe('Put coins 1, 2, 3, 4 on the left pan, coins 5, 6, 7, 8 on the right, and Weigh');
-    expect(r.describeMove({ kind: 'weigh', left: [8], right: [9] }, r.initialState)).toBe('Put coin 9 on the left pan, coin 10 on the right, and Weigh');
-    expect(r.describeMove({ kind: 'accuse', coin: 6, heavy: false }, r.initialState)).toBe('Coin 7 is the fake, and it is lighter');
+  it("the hint's words are its button's: the coins for the left pan, then those for the right", () => {
+    expect(r.describeMove({ kind: 'weigh', left: [0, 1, 2, 3], right: [4, 5, 6, 7] }, r.initialState)).toBe('Coins 1 to 4 against 5 to 8');
+    expect(r.describeMove({ kind: 'weigh', left: [8], right: [9] }, r.initialState)).toBe('Coin 9 against 10');
+    expect(r.describeMove({ kind: 'accuse', coin: 6, heavy: false }, r.initialState)).toBe('Coin 7 is the fake, lighter');
   });
 });
