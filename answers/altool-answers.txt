@@ -1,0 +1,208 @@
+=== file: --file
+$ altool --upload-app --type ios --file <T>/no-such-game.ipa
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== file: -f
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== file: invented --filx
+$ altool --upload-app --type ios --filx <T>/no-such-game.ipa
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== file: none
+$ altool --upload-app --type ios
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== command: --upload-appx
+$ altool --upload-appx --type ios -f <T>/no-such-game.ipa
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== key: --file
+$ altool --upload-app --type ios --file <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== key: -f
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== key: invented --filx
+$ altool --upload-app --type ios --filx <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== key: no file option
+$ altool --upload-app --type ios --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== type: none
+$ altool --upload-app -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== type: -t
+$ altool --upload-app -t ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== type: invented --typx
+$ altool --upload-app --typx ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== type: --type with an invented value
+$ altool --upload-app --type nonsense -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== names: --api-key --api-issuer
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --api-key THROWAWAY1 --api-issuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== names: invented --apiKex
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKex THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== names: invented --apiIssuex
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuex 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== names: no issuer
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== output: none
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== output: json
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format json
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== output: invented value
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format nonsense
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== output: invented --output-formax
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-formax normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== extra: --no-such-option
+$ altool --upload-app --type ios -f <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal --no-such-option
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== other command: --upload-package
+$ altool --upload-package <T>/no-such-game.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+
+=== step: as written (--file)
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+[would the run say Uploaded?] no
+
+=== step: with -f
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+[would the run say Uploaded?] no
+
+=== step: with the invented --filx
+exit 1
+[stdout]
+[stderr]
+Error: The file doesn’t exist.
+ 'The file “Defaults.properties” couldn’t be opened because there is no such file.'.
+[would the run say Uploaded?] no
+
