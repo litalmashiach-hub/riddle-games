@@ -1,306 +1,400 @@
-2026-12-30 16:18:36:641 [Appium] Welcome to Appium v3.9.0 (REV 908da1d9206a0ef4f6731ad56b80f4374a545161)
-2026-12-30 16:18:36:643 [Appium] Non-default server args:
-2026-12-30 16:18:36:643 [Appium] { address: '127.0.0.1',
-  loglevel: 'error:info',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-30 16:18:36:648 [Appium] Attempting to load driver xcuitest...
-2026-12-30 16:18:37:385 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-30 16:18:37:385 [Appium] Available drivers:
-2026-12-30 16:18:37:385 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-30 16:18:37:385 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-30 16:18:37:726 [HTTP] --> GET /status 
-2026-12-30 16:18:37:730 [HTTP] <-- GET /status 200 3 ms - 199
-2026-12-30 16:28:19:496 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:bundleId":"com.apple.mobilesafari","appium:automationName":"XCUITest","appium:udid":"2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
-2026-12-30 16:28:19:506 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-30 16:28:19:506 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-30 16:28:19:506 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver
-2026-12-30 16:28:19:517 [AppiumDriver@c6e8] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-30 16:28:19:517 [AppiumDriver@c6e8] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-30 16:28:19:517 [AppiumDriver@c6e8] Appium's BaseDriver version is 10.8.2
-2026-12-30 16:28:19:517 [AppiumDriver@c6e8] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-30 16:28:19:528 [XCUITestDriver@46bf] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-30 16:28:19:528 [8bf18f9c][XCUITestDriver@46bf] Session created with session id: 8bf18f9c-730c-4adc-aa55-5bdcbc312af6
-2026-12-30 16:28:21:240 [8bf18f9c][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-30 16:28:24:415 [8bf18f9c][XCUITestDriver@46bf] Constructing iOS simulator for Xcode version 26.6 with udid '2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE'
-2026-12-30 16:28:24:442 [8bf18f9c][XCUITestDriver@46bf] No platformVersion specified. Using device version: '26.5'
-2026-12-30 16:28:24:442 [8bf18f9c][XCUITestDriver@46bf] Determining device to run tests on: udid: '2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE', real device: false
-2026-12-30 16:28:24:443 [8bf18f9c][BaseDriver] Subscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-30 16:28:24:444 [8bf18f9c][BaseDriver] Subscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 to topic 'xcuitest:sessionUdidContended'
-2026-12-30 16:28:24:444 [8bf18f9c][BaseDriver] Subscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 to topic 'xcuitest:sessionUdidReleased'
-2026-12-30 16:28:24:459 [8bf18f9c][BaseDriver] Unsubscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 from topic 'xcuitest:sessionUdidContended'
-2026-12-30 16:28:24:459 [8bf18f9c][BaseDriver] Unsubscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 from topic 'xcuitest:sessionUdidReleased'
-2026-12-30 16:28:24:462 [8bf18f9c][XCUITestDriver@46bf] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-30 16:28:24:462 [8bf18f9c][XCUITestDriver@46bf] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-30 16:28:25:992 [8bf18f9c][XCUITestDriver@46bf] Setting up simulator
-2026-12-30 16:28:26:538 [8bf18f9c][XCUITestDriver@46bf] Simulator '2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-30 16:28:29:842 [8bf18f9c][XCUITestDriver@46bf] Starting UI client: open -Fn /Applications/Xcode_26.6.app/Contents/Developer/Applications/Simulator.app
-2026-12-30 16:30:06:441 [8bf18f9c][XCUITestDriver@46bf] Simulator with UDID 2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE booted in 100.217s
-2026-12-30 16:30:13:525 [8bf18f9c][XCUITestDriver@46bf] Requesting connection for device 2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE on local port 8100
-2026-12-30 16:30:13:603 [8bf18f9c][XCUITestDriver@46bf] Successfully requested the connection for 2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE:8100
-2026-12-30 16:30:15:774 [8bf18f9c][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:30:15:828 [8bf18f9c][XCUITestDriver@46bf] Selected 'simulator' WebDriverAgent startup strategy
-2026-12-30 16:30:15:828 [8bf18f9c][XCUITestDriver@46bf] Launching WebDriverAgent on the device
-2026-12-30 16:30:15:836 [8bf18f9c][XCUITestDriver@46bf] There is no need to perform the project cleanup. A fresh install has been detected
-2026-12-30 16:31:17:238 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:18:418 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:19:682 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:20:759 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:21:764 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:22:829 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:24:208 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:25:246 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:26:457 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:27:535 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:28:588 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:29:608 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:30:613 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:31:638 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:32:786 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:33:802 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:34:874 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:35:890 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:36:901 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:37:908 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:38:943 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:40:045 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:41:054 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:42:061 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:43:064 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:44:165 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:45:176 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:46:270 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:47:407 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:48:416 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:49:510 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:50:563 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:51:723 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:52:824 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:53:859 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:54:877 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:55:886 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:56:891 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:57:896 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:58:907 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:31:59:910 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:00:913 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:02:168 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:03:513 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:04:535 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:05:600 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:06:616 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:07:788 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:08:811 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:09:814 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:10:819 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:11:823 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:12:831 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:13:845 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:14:854 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:15:857 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:16:872 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:18:088 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:19:640 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:21:033 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:22:486 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:23:497 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:24:517 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:25:521 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:26:526 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:27:531 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:28:533 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:29:537 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:30:543 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:31:545 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:32:550 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:33:553 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:34:560 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:35:563 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:36:566 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:37:570 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:38:573 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:39:594 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:40:600 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:41:603 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:42:607 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:43:612 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:44:614 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:45:620 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:46:629 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:47:631 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:48:635 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:49:636 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:50:638 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:51:643 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:52:645 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:53:649 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:54:653 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:55:654 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:56:657 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:57:665 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:58:673 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:32:59:674 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:00:677 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:01:680 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:02:684 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:03:689 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:04:694 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:05:696 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:06:698 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:07:701 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:08:707 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:09:712 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:10:720 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:11:723 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:12:727 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:13:730 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:14:733 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:15:738 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:16:746 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:17:788 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:18:820 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:19:826 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:20:833 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:21:836 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:22:839 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:23:850 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:24:854 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:25:855 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:26:861 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:27:874 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:28:879 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:29:918 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:30:931 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:31:940 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:32:961 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:33:965 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:34:971 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:35:988 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:36:993 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:37:996 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:39:001 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:40:005 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:41:012 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:42:017 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:43:042 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:44:047 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:45:091 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:46:095 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:47:106 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:48:109 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:49:115 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:50:126 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:51:130 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:52:134 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:53:141 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:54:143 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:33:55:146 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:00:041 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:01:594 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:02:606 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:03:613 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:04:617 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:05:621 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:06:625 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:07:629 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:08:632 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:09:634 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:10:640 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:11:645 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:12:647 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:13:217 [8bf18f9c][Xcode] 2026-12-30 16:34:13.186 xcodebuild[25921:75790] [MT] IDETesting: Result bundle saving failed with error: Error Domain=IDEFoundationErrorDomain Code=12 "The result bundle could not be saved due to an error: Could not write the 2_Test action log because the log hasn't finished recording after waiting 30 seconds." UserInfo={NSLocalizedDescription=The result bundle could not be saved due to an error: Could not write the 2_Test action log because the log hasn't finished recording after waiting 30 seconds., NSUnderlyingError=0x9834b8d50 {Error Domain=IDEFoundationErrorDomain Code=10 "Could not write the 2_Test action log because the log hasn't finished recording after waiting 30 seconds." UserInfo={NSLocalizedDescription=Could not write the 2_Test action log because the log hasn't finished recording after waiting 30 seconds.}}}.
-2026-12-30 16:34:13:769 [8bf18f9c][XCUITestDriver@46bf] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 16:34:14:230 [8bf18f9c][Xcode] Test Suite 'All tests' started at 2026-12-30 16:34:13.491.
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] Test Suite 'WebDriverAgentRunner.xctest' started at 2026-12-30 16:34:13.492.
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] Test Suite 'UITestingUITests' started at 2026-12-30 16:34:13.492.
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode]     t =      nans Suite Set Up
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] Test Case '-[UITestingUITests testRunner]' started.
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode]     t =     0.00s Start Test at 2026-12-30 16:34:14.104
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode]     t =     0.01s Set Up
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] 2026-12-30 16:34:14.109924+0000 WebDriverAgentRunner-Runner[33389:93175] Built at Dec 30 2026 16:33:27
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] 2026-12-30 16:34:14.181198+0000 WebDriverAgentRunner-Runner[33389:93497] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] 2026-12-30 16:34:14.182212+0000 WebDriverAgentRunner-Runner[33389:93175] ServerURLHere->http://192.168.64.9:8100<-ServerURLHere
-2026-12-30 16:34:14:231 [8bf18f9c][Xcode] 2026-12-30 16:34:14.182993+0000 WebDriverAgentRunner-Runner[33389:93498] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
-2026-12-30 16:34:15:144 [8bf18f9c][Xcode] 2026-12-30 16:34:15.046363+0000 WebDriverAgentRunner-Runner[33389:93496] Using singleton test manager
-2026-12-30 16:34:15:835 [8bf18f9c][Xcode]     t =     1.62s Open com.apple.mobilesafari
-2026-12-30 16:34:15:835 [8bf18f9c][Xcode]     t =     1.62s     Launch com.apple.mobilesafari
-2026-12-30 16:34:17:416 [8bf18f9c][Xcode]     t =     3.25s         Setting up automation session
-2026-12-30 16:34:17:753 [8bf18f9c][Xcode] 2026-12-30 16:34:17.467162+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:34:19:758 [8bf18f9c][XCUITestDriver@46bf] Determined the downstream protocol as 'W3C'
-2026-12-30 16:34:19:759 [8bf18f9c][XCUITestDriver@46bf] WDA session startup took 4624ms
-2026-12-30 16:34:20:027 [8bf18f9c][XCUITestDriver@46bf] WebDriverAgent version: '16.17.7'
-2026-12-30 16:34:20:346 [8bf18f9c][XCUITestDriver@46bf] Requesting connection for device 2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE on local port 9100, device port 9100
-2026-12-30 16:34:20:469 [8bf18f9c][XCUITestDriver@46bf] Successfully requested the connection for 2B0180BC-67B0-4F70-9A0A-77E2B6DB35CE:9100
-2026-12-30 16:34:21:081 [8bf18f9c][BaseDriver] Unsubscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 from topic 'xcuitest:sessionUdidClaimed'
-2026-12-30 16:34:21:097 [8bf18f9c][BaseDriver] Subscribing 46bf9453-038e-436d-83e6-ed64ed128fb6 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-30 16:34:21:107 [8bf18f9c][AppiumDriver@c6e8] New XCUITestDriver session created successfully, session 8bf18f9c-730c-4adc-aa55-5bdcbc312af6 added to master session list
-2026-12-30 16:34:22:744 [HTTP] <-- POST /session 200 363114 ms - 585
-2026-12-30 16:34:23:408 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/appium/settings {"settings":{"waitForIdleTimeout":0,"animationCoolOffTimeout":0,"snapshotMaxDepth":30}}
-2026-12-30 16:34:23:608 [HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/appium/settings 200 200 ms - 14
-2026-12-30 16:34:23:720 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/orientation {"orientation":"PORTRAIT"}
-2026-12-30 16:34:23:722 [8bf18f9c][XCUITestDriver@46bf] The POST /session/:sessionId/orientation endpoint has been deprecated and will be removed in a future version of Appium or your driver/plugin. Please use a different endpoint or contact the driver/plugin author to add explicit support for the endpoint before it is removed
-2026-12-30 16:34:23:724 [8bf18f9c][XCUITestDriver@46bf] Driver proxy active, passing request on via HTTP proxy
-2026-12-30 16:34:23:817 [8bf18f9c][XCUITestDriver@46bf] Replacing sessionId 5720244B-6A83-4120-9B01-66B7C13803E4 with 8bf18f9c-730c-4adc-aa55-5bdcbc312af6
-2026-12-30 16:34:23:819 [HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/orientation 200 98 ms - 14
-2026-12-30 16:34:23:819 [8bf18f9c][Xcode] 2026-12-30 16:34:23.767951+0000 WebDriverAgentRunner-Runner[33389:93175] Getting the most recent active application (out of 1 total items)
-2026-12-30 16:34:23:819 [8bf18f9c][Xcode]     t =     9.67s Setting device orientation to Portrait
-2026-12-30 16:34:23:855 [8bf18f9c][Xcode]     t =     9.68s     Device orientation changed to Portrait
-2026-12-30 16:34:23:855 [8bf18f9c][Xcode] 2026-12-30 16:34:23.795252+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:35:15:592 [8bf18f9c][HTTP] --> GET /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/window/rect 
-2026-12-30 16:35:16:738 [8bf18f9c][Xcode]     t =    61.99s Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:16:741 [8bf18f9c][Xcode]     t =    62.01s     Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:17:014 [8bf18f9c][HTTP] <-- GET /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/window/rect 200 1427 ms - 48
-2026-12-30 16:35:17:206 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":113,"y":267}]}
-2026-12-30 16:35:17:412 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
-2026-12-30 16:35:17:709 [8bf18f9c][Xcode]     t =    63.47s Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:17:745 [8bf18f9c][Xcode]     t =    63.48s     Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:18:038 [8bf18f9c][Xcode]     t =    63.70s Tap Application 'com.apple.mobilesafari'[0.30, 0.40]
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode] 2026-12-30 16:35:17.804658+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.71s     Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.71s         Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.78s Application is configured to skip UI interruption handling
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.79s     Synthesize event
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.79s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.79s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:18:039 [8bf18f9c][Xcode]     t =    63.83s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:18:040 [8bf18f9c][Xcode]     t =    63.83s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:18:139 [8bf18f9c][Xcode]     t =    63.94s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:18:139 [8bf18f9c][Xcode]     t =    63.94s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:19:208 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1696 ms - 14
-2026-12-30 16:35:19:272 [8bf18f9c][Xcode] 2026-12-30 16:35:18.538567+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:35:19:524 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":263,"y":414}]}
-2026-12-30 16:35:19:526 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
-2026-12-30 16:35:19:839 [8bf18f9c][Xcode]     t =    65.44s Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:19:839 [8bf18f9c][Xcode]     t =    65.45s     Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:19:839 [8bf18f9c][Xcode]     t =    65.62s Tap Application 'com.apple.mobilesafari'[0.70, 0.62]
-2026-12-30 16:35:19:839 [8bf18f9c][Xcode] 2026-12-30 16:35:19.722434+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:35:19:839 [8bf18f9c][Xcode]     t =    65.62s     Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.63s         Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.67s Application is configured to skip UI interruption handling
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.68s     Synthesize event
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.69s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.69s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.73s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:19:864 [8bf18f9c][Xcode]     t =    65.73s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:20:008 [8bf18f9c][Xcode]     t =    65.79s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:20:008 [8bf18f9c][Xcode]     t =    65.79s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:20:441 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 867 ms - 14
-2026-12-30 16:35:20:473 [8bf18f9c][Xcode] 2026-12-30 16:35:20.245135+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:35:22:250 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":477.5}]}
-2026-12-30 16:35:22:251 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
-2026-12-30 16:35:22:420 [8bf18f9c][Xcode]     t =    68.17s Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:22:424 [8bf18f9c][Xcode]     t =    68.19s     Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:22:830 [8bf18f9c][Xcode]     t =    68.38s Tap Application 'com.apple.mobilesafari'[0.50, 0.72]
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode] 2026-12-30 16:35:22.483545+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode]     t =    68.38s     Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode]     t =    68.39s         Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode]     t =    68.45s Application is configured to skip UI interruption handling
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode]     t =    68.46s     Synthesize event
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode]     t =    68.47s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:22:831 [8bf18f9c][Xcode]     t =    68.47s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:23:473 [8bf18f9c][Xcode]     t =    68.54s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:23:473 [8bf18f9c][Xcode]     t =    68.56s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:23:622 [8bf18f9c][Xcode]     t =    68.68s         Find the Application 'com.apple.mobilesafari'
-2026-12-30 16:35:24:702 [8bf18f9c][Xcode]     t =    68.68s             Requesting snapshot of accessibility hierarchy for app with pid 34098
-2026-12-30 16:35:24:763 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 2512 ms - 14
-2026-12-30 16:35:24:788 [8bf18f9c][Xcode] 2026-12-30 16:35:23.196777+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:48:535 [8bf18f9c][Xcode]     t =   214.38s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:48:552 [8bf18f9c][Xcode]     t =   214.44s Application is configured to skip UI interruption handling
+2026-12-30 16:37:48:568 [8bf18f9c][Xcode]     t =   214.45s     Synthesize event
+2026-12-30 16:37:48:569 [8bf18f9c][Xcode]     t =   214.45s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:48:569 [8bf18f9c][Xcode]     t =   214.45s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:48:725 [8bf18f9c][Xcode]     t =   214.51s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:48:725 [8bf18f9c][Xcode]     t =   214.52s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:48:742 [8bf18f9c][Xcode]     t =   214.62s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:48:743 [8bf18f9c][Xcode]     t =   214.62s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:49:091 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 882 ms - 14
+2026-12-30 16:37:49:092 [8bf18f9c][Xcode] 2026-12-30 16:37:49.075844+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:53:658 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":111.5,"y":301}]}
+2026-12-30 16:37:53:663 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:37:53:811 [8bf18f9c][Xcode]     t =   219.57s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:53:835 [8bf18f9c][Xcode]     t =   219.58s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:53:983 [8bf18f9c][Xcode]     t =   219.86s Tap Application 'com.apple.mobilesafari'[0.30, 0.45]
+2026-12-30 16:37:53:983 [8bf18f9c][Xcode] 2026-12-30 16:37:53.963005+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:53:983 [8bf18f9c][Xcode]     t =   219.86s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:53:983 [8bf18f9c][Xcode]     t =   219.87s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:54:073 [8bf18f9c][Xcode]     t =   219.93s Application is configured to skip UI interruption handling
+2026-12-30 16:37:54:073 [8bf18f9c][Xcode]     t =   219.93s     Synthesize event
+2026-12-30 16:37:54:073 [8bf18f9c][Xcode]     t =   219.94s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:54:073 [8bf18f9c][Xcode]     t =   219.94s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:54:128 [8bf18f9c][Xcode]     t =   219.98s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:54:130 [8bf18f9c][Xcode]     t =   219.99s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:54:223 [8bf18f9c][Xcode]     t =   220.06s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:54:223 [8bf18f9c][Xcode]     t =   220.07s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:54:580 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 918 ms - 14
+2026-12-30 16:37:54:583 [8bf18f9c][Xcode] 2026-12-30 16:37:54.523513+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:56:116 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":70.5,"y":292.5}]}
+2026-12-30 16:37:56:117 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:37:56:297 [8bf18f9c][Xcode]     t =   222.02s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:56:297 [8bf18f9c][Xcode]     t =   222.02s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:56:440 [8bf18f9c][Xcode]     t =   222.30s Tap Application 'com.apple.mobilesafari'[0.19, 0.44]
+2026-12-30 16:37:56:440 [8bf18f9c][Xcode] 2026-12-30 16:37:56.401550+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:56:440 [8bf18f9c][Xcode]     t =   222.30s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:56:440 [8bf18f9c][Xcode]     t =   222.31s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:56:484 [8bf18f9c][Xcode]     t =   222.36s Application is configured to skip UI interruption handling
+2026-12-30 16:37:56:484 [8bf18f9c][Xcode]     t =   222.37s     Synthesize event
+2026-12-30 16:37:56:484 [8bf18f9c][Xcode]     t =   222.37s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:56:486 [8bf18f9c][Xcode]     t =   222.37s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:56:573 [8bf18f9c][Xcode]     t =   222.44s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:56:576 [8bf18f9c][Xcode]     t =   222.44s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:56:629 [8bf18f9c][Xcode]     t =   222.51s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:56:632 [8bf18f9c][Xcode]     t =   222.51s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:57:038 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 920 ms - 14
+2026-12-30 16:37:57:050 [8bf18f9c][Xcode] 2026-12-30 16:37:56.975501+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:58:064 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":107.5,"y":435.5}]}
+2026-12-30 16:37:58:066 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:37:58:079 [8bf18f9c][Xcode]     t =   223.98s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:58:086 [8bf18f9c][Xcode]     t =   223.98s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:58:410 [8bf18f9c][Xcode]     t =   224.20s Tap Application 'com.apple.mobilesafari'[0.29, 0.65]
+2026-12-30 16:37:58:410 [8bf18f9c][Xcode] 2026-12-30 16:37:58.305377+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:37:58:410 [8bf18f9c][Xcode]     t =   224.21s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:58:410 [8bf18f9c][Xcode]     t =   224.21s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:58:412 [8bf18f9c][Xcode]     t =   224.28s Application is configured to skip UI interruption handling
+2026-12-30 16:37:58:412 [8bf18f9c][Xcode]     t =   224.28s     Synthesize event
+2026-12-30 16:37:58:412 [8bf18f9c][Xcode]     t =   224.29s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:58:412 [8bf18f9c][Xcode]     t =   224.29s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:58:449 [8bf18f9c][Xcode]     t =   224.33s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:58:449 [8bf18f9c][Xcode]     t =   224.34s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:58:724 [8bf18f9c][Xcode]     t =   224.41s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:37:58:724 [8bf18f9c][Xcode]     t =   224.41s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:37:58:995 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 930 ms - 14
+2026-12-30 16:37:59:250 [8bf18f9c][Xcode] 2026-12-30 16:37:58.926199+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:03:617 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":264,"y":302.5}]}
+2026-12-30 16:38:03:623 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:03:838 [8bf18f9c][Xcode]     t =   229.56s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:03:838 [8bf18f9c][Xcode]     t =   229.57s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:04:040 [8bf18f9c][Xcode]     t =   229.83s Tap Application 'com.apple.mobilesafari'[0.70, 0.45]
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode] 2026-12-30 16:38:03.927164+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode]     t =   229.83s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode]     t =   229.83s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode]     t =   229.90s Application is configured to skip UI interruption handling
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode]     t =   229.90s     Synthesize event
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode]     t =   229.91s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:04:046 [8bf18f9c][Xcode]     t =   229.91s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:04:145 [8bf18f9c][Xcode]     t =   230.00s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:04:146 [8bf18f9c][Xcode]     t =   230.00s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:04:195 [8bf18f9c][Xcode]     t =   230.08s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:04:196 [8bf18f9c][Xcode]     t =   230.08s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:04:665 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 947 ms - 14
+2026-12-30 16:38:04:665 [8bf18f9c][Xcode] 2026-12-30 16:38:04.550025+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:05:540 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":267.5,"y":435.5}]}
+2026-12-30 16:38:05:541 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:05:547 [8bf18f9c][Xcode]     t =   231.45s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:05:551 [8bf18f9c][Xcode]     t =   231.45s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:05:719 [8bf18f9c][Xcode]     t =   231.61s Tap Application 'com.apple.mobilesafari'[0.71, 0.65]
+2026-12-30 16:38:05:720 [8bf18f9c][Xcode] 2026-12-30 16:38:05.706490+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:05:720 [8bf18f9c][Xcode]     t =   231.61s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:05:720 [8bf18f9c][Xcode]     t =   231.61s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:05:759 [8bf18f9c][Xcode]     t =   231.66s Application is configured to skip UI interruption handling
+2026-12-30 16:38:05:762 [8bf18f9c][Xcode]     t =   231.66s     Synthesize event
+2026-12-30 16:38:05:769 [8bf18f9c][Xcode]     t =   231.67s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:05:771 [8bf18f9c][Xcode]     t =   231.67s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:05:821 [8bf18f9c][Xcode]     t =   231.72s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:05:823 [8bf18f9c][Xcode]     t =   231.72s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:05:923 [8bf18f9c][Xcode]     t =   231.82s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:05:925 [8bf18f9c][Xcode]     t =   231.82s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:06:342 [8bf18f9c][Xcode] 2026-12-30 16:38:06.339874+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:06:455 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 811 ms - 14
+2026-12-30 16:38:10:925 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":76,"y":283}]}
+2026-12-30 16:38:10:932 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:10:969 [8bf18f9c][Xcode]     t =   236.86s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:11:002 [8bf18f9c][Xcode]     t =   236.87s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:11:229 [8bf18f9c][Xcode]     t =   237.12s Tap Application 'com.apple.mobilesafari'[0.20, 0.42]
+2026-12-30 16:38:11:232 [8bf18f9c][Xcode] 2026-12-30 16:38:11.225973+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:11:232 [8bf18f9c][Xcode]     t =   237.13s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:11:232 [8bf18f9c][Xcode]     t =   237.13s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:11:298 [8bf18f9c][Xcode]     t =   237.17s Application is configured to skip UI interruption handling
+2026-12-30 16:38:11:299 [8bf18f9c][Xcode]     t =   237.19s     Synthesize event
+2026-12-30 16:38:11:299 [8bf18f9c][Xcode]     t =   237.19s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:11:299 [8bf18f9c][Xcode]     t =   237.19s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:11:383 [8bf18f9c][Xcode]     t =   237.27s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:11:463 [8bf18f9c][Xcode]     t =   237.27s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:11:501 [8bf18f9c][Xcode]     t =   237.38s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:11:501 [8bf18f9c][Xcode]     t =   237.39s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:12:050 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1091 ms - 14
+2026-12-30 16:38:12:050 [8bf18f9c][Xcode] 2026-12-30 16:38:11.863715+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:13:521 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":105,"y":279}]}
+2026-12-30 16:38:13:522 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:13:527 [8bf18f9c][Xcode]     t =   239.43s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:13:528 [8bf18f9c][Xcode]     t =   239.43s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:13:673 [8bf18f9c][Xcode]     t =   239.57s Tap Application 'com.apple.mobilesafari'[0.28, 0.42]
+2026-12-30 16:38:13:673 [8bf18f9c][Xcode] 2026-12-30 16:38:13.672384+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:13:674 [8bf18f9c][Xcode]     t =   239.57s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:13:677 [8bf18f9c][Xcode]     t =   239.58s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:13:736 [8bf18f9c][Xcode]     t =   239.63s Application is configured to skip UI interruption handling
+2026-12-30 16:38:13:736 [8bf18f9c][Xcode]     t =   239.63s     Synthesize event
+2026-12-30 16:38:13:740 [8bf18f9c][Xcode]     t =   239.64s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:13:742 [8bf18f9c][Xcode]     t =   239.64s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:13:799 [8bf18f9c][Xcode]     t =   239.69s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:13:801 [8bf18f9c][Xcode]     t =   239.69s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:13:877 [8bf18f9c][Xcode]     t =   239.77s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:13:878 [8bf18f9c][Xcode]     t =   239.77s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:14:292 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 726 ms - 14
+2026-12-30 16:38:14:294 [8bf18f9c][Xcode] 2026-12-30 16:38:14.221807+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:15:256 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":107.5,"y":435.5}]}
+2026-12-30 16:38:15:263 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:15:315 [8bf18f9c][Xcode]     t =   241.17s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:15:315 [8bf18f9c][Xcode]     t =   241.17s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:15:613 [8bf18f9c][Xcode]     t =   241.42s Tap Application 'com.apple.mobilesafari'[0.29, 0.65]
+2026-12-30 16:38:15:617 [8bf18f9c][Xcode] 2026-12-30 16:38:15.518952+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:15:617 [8bf18f9c][Xcode]     t =   241.42s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:15:617 [8bf18f9c][Xcode]     t =   241.42s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:15:623 [8bf18f9c][Xcode]     t =   241.50s Application is configured to skip UI interruption handling
+2026-12-30 16:38:15:623 [8bf18f9c][Xcode]     t =   241.50s     Synthesize event
+2026-12-30 16:38:15:623 [8bf18f9c][Xcode]     t =   241.51s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:15:623 [8bf18f9c][Xcode]     t =   241.51s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:15:659 [8bf18f9c][Xcode]     t =   241.56s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:15:663 [8bf18f9c][Xcode]     t =   241.56s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:15:773 [8bf18f9c][Xcode]     t =   241.67s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:15:776 [8bf18f9c][Xcode]     t =   241.67s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:16:333 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1078 ms - 14
+2026-12-30 16:38:16:395 [8bf18f9c][Xcode] 2026-12-30 16:38:16.202520+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:21:035 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":288,"y":303}]}
+2026-12-30 16:38:21:037 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:21:068 [8bf18f9c][Xcode]     t =   246.94s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:21:156 [8bf18f9c][Xcode]     t =   246.95s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:21:315 [8bf18f9c][Xcode]     t =   247.17s Tap Application 'com.apple.mobilesafari'[0.77, 0.45]
+2026-12-30 16:38:21:315 [8bf18f9c][Xcode] 2026-12-30 16:38:21.275662+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:21:315 [8bf18f9c][Xcode]     t =   247.18s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:21:315 [8bf18f9c][Xcode]     t =   247.18s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:21:334 [8bf18f9c][Xcode]     t =   247.23s Application is configured to skip UI interruption handling
+2026-12-30 16:38:21:342 [8bf18f9c][Xcode]     t =   247.24s     Synthesize event
+2026-12-30 16:38:21:344 [8bf18f9c][Xcode]     t =   247.24s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:21:348 [8bf18f9c][Xcode]     t =   247.24s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:21:481 [8bf18f9c][Xcode]     t =   247.30s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:21:483 [8bf18f9c][Xcode]     t =   247.30s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:21:499 [8bf18f9c][Xcode]     t =   247.39s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:21:499 [8bf18f9c][Xcode]     t =   247.39s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:21:969 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 934 ms - 14
+2026-12-30 16:38:21:970 [8bf18f9c][Xcode] 2026-12-30 16:38:21.855396+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:22:871 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":267.5,"y":435.5}]}
+2026-12-30 16:38:22:872 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:22:878 [8bf18f9c][Xcode]     t =   248.78s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:22:881 [8bf18f9c][Xcode]     t =   248.78s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:23:084 [8bf18f9c][Xcode]     t =   248.97s Tap Application 'com.apple.mobilesafari'[0.71, 0.65]
+2026-12-30 16:38:23:085 [8bf18f9c][Xcode] 2026-12-30 16:38:23.067857+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:23:089 [8bf18f9c][Xcode]     t =   248.97s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:23:089 [8bf18f9c][Xcode]     t =   248.97s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:23:149 [8bf18f9c][Xcode]     t =   249.03s Application is configured to skip UI interruption handling
+2026-12-30 16:38:23:152 [8bf18f9c][Xcode]     t =   249.04s     Synthesize event
+2026-12-30 16:38:23:152 [8bf18f9c][Xcode]     t =   249.04s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:23:152 [8bf18f9c][Xcode]     t =   249.04s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:23:214 [8bf18f9c][Xcode]     t =   249.11s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:23:216 [8bf18f9c][Xcode]     t =   249.11s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:23:272 [8bf18f9c][Xcode]     t =   249.17s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:23:273 [8bf18f9c][Xcode]     t =   249.17s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:23:649 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 777 ms - 14
+2026-12-30 16:38:23:649 [8bf18f9c][Xcode] 2026-12-30 16:38:23.611397+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:28:073 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":111.5,"y":305}]}
+2026-12-30 16:38:28:076 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:28:087 [8bf18f9c][Xcode]     t =   253.98s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:28:216 [8bf18f9c][Xcode]     t =   253.99s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:28:277 [8bf18f9c][Xcode]     t =   254.18s Tap Application 'com.apple.mobilesafari'[0.30, 0.46]
+2026-12-30 16:38:28:278 [8bf18f9c][Xcode] 2026-12-30 16:38:28.275827+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:28:279 [8bf18f9c][Xcode]     t =   254.18s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:28:279 [8bf18f9c][Xcode]     t =   254.18s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:28:355 [8bf18f9c][Xcode]     t =   254.22s Application is configured to skip UI interruption handling
+2026-12-30 16:38:28:355 [8bf18f9c][Xcode]     t =   254.23s     Synthesize event
+2026-12-30 16:38:28:356 [8bf18f9c][Xcode]     t =   254.24s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:28:356 [8bf18f9c][Xcode]     t =   254.24s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:28:388 [8bf18f9c][Xcode]     t =   254.29s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:28:389 [8bf18f9c][Xcode]     t =   254.29s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:28:471 [8bf18f9c][Xcode]     t =   254.36s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:28:471 [8bf18f9c][Xcode]     t =   254.36s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:28:887 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 813 ms - 14
+2026-12-30 16:38:28:887 [8bf18f9c][Xcode] 2026-12-30 16:38:28.836175+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:30:373 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":89,"y":312.5}]}
+2026-12-30 16:38:30:375 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:30:451 [8bf18f9c][Xcode]     t =   256.29s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:30:451 [8bf18f9c][Xcode]     t =   256.29s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:30:618 [8bf18f9c][Xcode]     t =   256.47s Tap Application 'com.apple.mobilesafari'[0.24, 0.47]
+2026-12-30 16:38:30:618 [8bf18f9c][Xcode] 2026-12-30 16:38:30.575119+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:30:618 [8bf18f9c][Xcode]     t =   256.48s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:30:620 [8bf18f9c][Xcode]     t =   256.48s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:30:643 [8bf18f9c][Xcode]     t =   256.54s Application is configured to skip UI interruption handling
+2026-12-30 16:38:30:650 [8bf18f9c][Xcode]     t =   256.55s     Synthesize event
+2026-12-30 16:38:30:654 [8bf18f9c][Xcode]     t =   256.55s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:30:655 [8bf18f9c][Xcode]     t =   256.56s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:30:795 [8bf18f9c][Xcode]     t =   256.62s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:30:795 [8bf18f9c][Xcode]     t =   256.63s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:30:822 [8bf18f9c][Xcode]     t =   256.72s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:30:828 [8bf18f9c][Xcode]     t =   256.73s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:31:225 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 851 ms - 14
+2026-12-30 16:38:31:247 [8bf18f9c][Xcode] 2026-12-30 16:38:31.205361+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:32:721 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":107.5,"y":435.5}]}
+2026-12-30 16:38:32:727 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:32:764 [8bf18f9c][Xcode]     t =   258.66s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:32:775 [8bf18f9c][Xcode]     t =   258.67s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:33:041 [8bf18f9c][Xcode]     t =   258.91s Tap Application 'com.apple.mobilesafari'[0.29, 0.65]
+2026-12-30 16:38:33:041 [8bf18f9c][Xcode] 2026-12-30 16:38:33.008290+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:33:041 [8bf18f9c][Xcode]     t =   258.91s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:33:041 [8bf18f9c][Xcode]     t =   258.91s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:33:054 [8bf18f9c][Xcode]     t =   258.95s Application is configured to skip UI interruption handling
+2026-12-30 16:38:33:057 [8bf18f9c][Xcode]     t =   258.96s     Synthesize event
+2026-12-30 16:38:33:065 [8bf18f9c][Xcode]     t =   258.96s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:33:070 [8bf18f9c][Xcode]     t =   258.97s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:33:131 [8bf18f9c][Xcode]     t =   259.03s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:33:133 [8bf18f9c][Xcode]     t =   259.03s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:33:214 [8bf18f9c][Xcode]     t =   259.11s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:33:219 [8bf18f9c][Xcode]     t =   259.12s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:33:603 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 882 ms - 14
+2026-12-30 16:38:33:675 [8bf18f9c][Xcode] 2026-12-30 16:38:33.594023+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:46:468 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/orientation {"orientation":"PORTRAIT"}
+2026-12-30 16:38:46:471 [8bf18f9c][XCUITestDriver@46bf] Driver proxy active, passing request on via HTTP proxy
+2026-12-30 16:38:46:530 [8bf18f9c][Xcode] 2026-12-30 16:38:46.514519+0000 WebDriverAgentRunner-Runner[33389:93175] Getting the most recent active application (out of 1 total items)
+2026-12-30 16:38:46:537 [8bf18f9c][Xcode]     t =   272.41s Setting device orientation to Portrait
+2026-12-30 16:38:46:537 [8bf18f9c][Xcode] 2026-12-30 16:38:46.535193+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:46:539 [8bf18f9c][XCUITestDriver@46bf] Replacing sessionId 5720244B-6A83-4120-9B01-66B7C13803E4 with 8bf18f9c-730c-4adc-aa55-5bdcbc312af6
+2026-12-30 16:38:46:540 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/orientation 200 73 ms - 14
+2026-12-30 16:38:57:120 [8bf18f9c][HTTP] --> GET /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/window/rect 
+2026-12-30 16:38:57:192 [8bf18f9c][Xcode]     t =   283.08s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:57:208 [8bf18f9c][Xcode]     t =   283.09s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:57:512 [8bf18f9c][HTTP] <-- GET /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/window/rect 200 401 ms - 48
+2026-12-30 16:38:57:678 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":113,"y":267}]}
+2026-12-30 16:38:57:680 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:57:887 [8bf18f9c][Xcode]     t =   283.60s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:57:919 [8bf18f9c][Xcode]     t =   283.61s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:57:974 [8bf18f9c][Xcode]     t =   283.86s Tap Application 'com.apple.mobilesafari'[0.30, 0.40]
+2026-12-30 16:38:57:974 [8bf18f9c][Xcode] 2026-12-30 16:38:57.957360+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:57:974 [8bf18f9c][Xcode]     t =   283.86s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:57:974 [8bf18f9c][Xcode]     t =   283.86s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:58:090 [8bf18f9c][Xcode]     t =   283.91s Application is configured to skip UI interruption handling
+2026-12-30 16:38:58:090 [8bf18f9c][Xcode]     t =   283.93s     Synthesize event
+2026-12-30 16:38:58:090 [8bf18f9c][Xcode]     t =   283.94s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:58:093 [8bf18f9c][Xcode]     t =   283.94s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:58:108 [8bf18f9c][Xcode]     t =   283.99s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:58:108 [8bf18f9c][Xcode]     t =   283.99s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:58:321 [8bf18f9c][Xcode]     t =   284.07s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:58:555 [8bf18f9c][Xcode]     t =   284.07s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:58:558 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 879 ms - 14
+2026-12-30 16:38:58:576 [8bf18f9c][Xcode] 2026-12-30 16:38:58.553206+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:58:885 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":263,"y":414}]}
+2026-12-30 16:38:58:919 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:38:58:925 [8bf18f9c][Xcode]     t =   284.82s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:58:926 [8bf18f9c][Xcode]     t =   284.83s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:59:094 [8bf18f9c][Xcode]     t =   284.99s Tap Application 'com.apple.mobilesafari'[0.70, 0.62]
+2026-12-30 16:38:59:096 [8bf18f9c][Xcode] 2026-12-30 16:38:59.091997+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:38:59:102 [8bf18f9c][Xcode]     t =   284.99s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:59:105 [8bf18f9c][Xcode]     t =   284.99s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:59:156 [8bf18f9c][Xcode]     t =   285.04s Application is configured to skip UI interruption handling
+2026-12-30 16:38:59:175 [8bf18f9c][Xcode]     t =   285.05s     Synthesize event
+2026-12-30 16:38:59:175 [8bf18f9c][Xcode]     t =   285.06s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:59:175 [8bf18f9c][Xcode]     t =   285.07s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:59:551 [8bf18f9c][Xcode]     t =   285.19s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:59:552 [8bf18f9c][Xcode]     t =   285.19s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:38:59:569 [8bf18f9c][Xcode]     t =   285.38s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:38:59:569 [8bf18f9c][Xcode]     t =   285.39s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:00:034 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1115 ms - 14
+2026-12-30 16:39:00:055 [8bf18f9c][Xcode] 2026-12-30 16:38:59.967609+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:01:391 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":479.5}]}
+2026-12-30 16:39:01:392 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:39:01:508 [8bf18f9c][Xcode]     t =   287.30s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:01:540 [8bf18f9c][Xcode]     t =   287.30s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:01:609 [8bf18f9c][Xcode]     t =   287.47s Tap Application 'com.apple.mobilesafari'[0.50, 0.72]
+2026-12-30 16:39:01:609 [8bf18f9c][Xcode] 2026-12-30 16:39:01.569750+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:01:609 [8bf18f9c][Xcode]     t =   287.47s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:01:609 [8bf18f9c][Xcode]     t =   287.47s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:01:663 [8bf18f9c][Xcode]     t =   287.51s Application is configured to skip UI interruption handling
+2026-12-30 16:39:01:743 [8bf18f9c][Xcode]     t =   287.51s     Synthesize event
+2026-12-30 16:39:01:822 [8bf18f9c][Xcode]     t =   287.52s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:01:837 [8bf18f9c][Xcode]     t =   287.53s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:01:837 [8bf18f9c][Xcode]     t =   287.63s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:01:837 [8bf18f9c][Xcode]     t =   287.64s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:01:857 [8bf18f9c][Xcode]     t =   287.75s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:02:009 [8bf18f9c][Xcode]     t =   287.75s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:02:257 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 866 ms - 14
+2026-12-30 16:39:02:417 [8bf18f9c][Xcode] 2026-12-30 16:39:02.251769+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:15:857 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":338.5}]}
+2026-12-30 16:39:15:861 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:39:16:554 [8bf18f9c][Xcode]     t =   301.80s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:16:554 [8bf18f9c][Xcode]     t =   301.81s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:16:835 [8bf18f9c][Xcode]     t =   302.19s Tap Application 'com.apple.mobilesafari'[0.50, 0.51]
+2026-12-30 16:39:16:835 [8bf18f9c][Xcode] 2026-12-30 16:39:16.292980+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:16:835 [8bf18f9c][Xcode]     t =   302.19s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:16:924 [8bf18f9c][Xcode]     t =   302.20s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:16:924 [8bf18f9c][Xcode]     t =   302.28s Application is configured to skip UI interruption handling
+2026-12-30 16:39:16:924 [8bf18f9c][Xcode]     t =   302.30s     Synthesize event
+2026-12-30 16:39:16:924 [8bf18f9c][Xcode]     t =   302.33s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:16:924 [8bf18f9c][Xcode]     t =   302.33s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:17:503 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1566 ms - 14
+2026-12-30 16:39:17:504 [8bf18f9c][Xcode]     t =   302.47s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:17:504 [8bf18f9c][Xcode]     t =   302.47s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:17:504 [8bf18f9c][Xcode]     t =   302.61s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:17:504 [8bf18f9c][Xcode]     t =   302.61s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:17:504 [8bf18f9c][Xcode] 2026-12-30 16:39:17.157862+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:19:516 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":279}]}
+2026-12-30 16:39:19:516 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:39:19:522 [8bf18f9c][Xcode]     t =   305.42s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:19:540 [8bf18f9c][Xcode]     t =   305.42s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:19:903 [8bf18f9c][Xcode]     t =   305.68s Tap Application 'com.apple.mobilesafari'[0.50, 0.42]
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode] 2026-12-30 16:39:19.782662+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode]     t =   305.68s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode]     t =   305.69s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode]     t =   305.76s Application is configured to skip UI interruption handling
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode]     t =   305.76s     Synthesize event
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode]     t =   305.76s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:19:904 [8bf18f9c][Xcode]     t =   305.77s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:20:783 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1267 ms - 14
+2026-12-30 16:39:20:972 [8bf18f9c][Xcode]     t =   305.82s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:20:973 [8bf18f9c][Xcode]     t =   305.82s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:20:973 [8bf18f9c][Xcode]     t =   305.97s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:20:973 [8bf18f9c][Xcode]     t =   305.98s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:20:973 [8bf18f9c][Xcode] 2026-12-30 16:39:20.579579+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:23:195 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":123,"y":307.5}]}
+2026-12-30 16:39:23:283 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:39:24:096 [8bf18f9c][Xcode]     t =   309.22s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:24:096 [8bf18f9c][Xcode]     t =   309.22s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:24:171 [8bf18f9c][Xcode]     t =   309.57s Tap Application 'com.apple.mobilesafari'[0.33, 0.46]
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode] 2026-12-30 16:39:23.672972+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.57s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.58s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.72s Application is configured to skip UI interruption handling
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.74s     Synthesize event
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.75s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.76s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.83s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.84s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:24:173 [8bf18f9c][Xcode]     t =   309.94s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:24:256 [8bf18f9c][Xcode]     t =   309.94s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:24:591 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 1396 ms - 14
+2026-12-30 16:39:24:593 [8bf18f9c][Xcode] 2026-12-30 16:39:24.541050+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:27:568 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":247.5,"y":253}]}
+2026-12-30 16:39:27:882 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:39:29:782 [8bf18f9c][Xcode]     t =   313.97s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:29:783 [8bf18f9c][Xcode]     t =   313.98s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:29:783 [8bf18f9c][Xcode]     t =   314.30s Tap Application 'com.apple.mobilesafari'[0.66, 0.38]
+2026-12-30 16:39:29:783 [8bf18f9c][Xcode] 2026-12-30 16:39:28.405466+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:29:783 [8bf18f9c][Xcode]     t =   314.31s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:29:783 [8bf18f9c][Xcode]     t =   314.31s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.37s Application is configured to skip UI interruption handling
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.38s     Synthesize event
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.39s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.39s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.57s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.57s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.73s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode]     t =   314.73s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:29:784 [8bf18f9c][Xcode] 2026-12-30 16:39:29.267272+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:30:198 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 2630 ms - 14
+2026-12-30 16:39:32:825 [8bf18f9c][HTTP] --> POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync {"script":"mobile: tap","args":[{"x":218.5,"y":279.5}]}
+2026-12-30 16:39:32:832 [8bf18f9c][XCUITestDriver@46bf] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 16:39:33:259 [8bf18f9c][Xcode]     t =   318.76s Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:33:259 [8bf18f9c][Xcode]     t =   318.77s     Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:33:355 [8bf18f9c][Xcode]     t =   319.08s Tap Application 'com.apple.mobilesafari'[0.58, 0.42]
+2026-12-30 16:39:33:355 [8bf18f9c][Xcode] 2026-12-30 16:39:33.179134+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
+2026-12-30 16:39:33:356 [8bf18f9c][Xcode]     t =   319.09s     Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:33:356 [8bf18f9c][Xcode]     t =   319.10s         Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:33:356 [8bf18f9c][Xcode]     t =   319.16s Application is configured to skip UI interruption handling
+2026-12-30 16:39:33:683 [8bf18f9c][Xcode]     t =   319.17s     Synthesize event
+2026-12-30 16:39:34:304 [8bf18f9c][Xcode]     t =   319.28s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:34:305 [8bf18f9c][Xcode]     t =   319.29s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:34:305 [8bf18f9c][Xcode]     t =   319.38s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:34:305 [8bf18f9c][Xcode]     t =   319.41s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:34:305 [8bf18f9c][Xcode]     t =   319.56s         Find the Application 'com.apple.mobilesafari'
+2026-12-30 16:39:34:305 [8bf18f9c][Xcode]     t =   319.57s             Requesting snapshot of accessibility hierarchy for app with pid 34098
+2026-12-30 16:39:35:558 [8bf18f9c][HTTP] <-- POST /session/8bf18f9c-730c-4adc-aa55-5bdcbc312af6/execute/sync 200 2341 ms - 14
+2026-12-30 16:39:35:558 [8bf18f9c][Xcode] 2026-12-30 16:39:34.330443+0000 WebDriverAgentRunner-Runner[33389:93175] Quiescence checks are disabled for com.apple.mobilesafari application. Making it to believe it is idling
