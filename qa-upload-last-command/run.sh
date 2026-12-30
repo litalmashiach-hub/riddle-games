@@ -4,14 +4,22 @@ set -uo pipefail
 kit="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$1"; OUT="$(cd "$1" && pwd)"; T="$RUNNER_TEMP/w"; mkdir -p "$T"
 unset API_PRIVATE_KEYS_DIR
 limit() { perl -e 'my $s = shift; alarm $s; exec @ARGV or exit 127' "$@"; }
-closed() { limit 90 sandbox-exec -f "$kit/closed.sb" "$@"; }
+closed() { limit 45 sandbox-exec -f "$kit/closed.sb" "$@"; }
+
+# "altool" is a small starter: it reads a file of Apple's from the web and then starts one of these two programs. With the
+# network closed it stops there, so each program is started here directly, with the options that the starter would hand on.
+NEW="$DEVELOPER_DIR/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altool"
+OLD="$DEVELOPER_DIR/../SharedFrameworks/ContentDeliveryServices.framework/Versions/A/Frameworks/AppStoreService.framework/Versions/A/Support/altool"
 
 echo "== 1. This Mac"
 { sw_vers; uname -m; echo "ImageOS=${ImageOS:-} ImageVersion=${ImageVersion:-}"; xcode-select -p; xcodebuild -version; } 2>&1 | tee "$OUT/mac.txt"
 
 echo "== 2. The tools' own help"
 mkdir -p "$OUT/help"
-closed xcrun altool --help >"$OUT/help/altool.txt" 2>&1
+closed "$NEW" --help >"$OUT/help/altool-new.txt" 2>&1
+closed "$OLD" --help >"$OUT/help/altool-old.txt" 2>&1
+strings -a "$NEW/../altoolShim" | grep -iE 'default|altool|http|running|path' | sort -u >"$OUT/starter-texts.txt"
+for f in "$NEW" "$OLD"; do echo "### $f"; strings -a "$f" | grep -iE 'option|argument|unknown|unrecogni|deprecat|exist|no file|specif' | sort -u; done >"$OUT/altool-messages.txt"
 xcodebuild -help >"$OUT/help/xcodebuild.txt" 2>&1
 man xcodebuild 2>/dev/null | col -b >"$OUT/help/man-xcodebuild.txt"
 man altool 2>/dev/null | col -b >"$OUT/help/man-altool.txt"
@@ -51,7 +59,8 @@ if [ "$(grep -c OPEN "$T/open.txt")" -ne 5 ] || [ "$(grep -c ': closed' "$T/clos
 fi
 
 echo "== 5. altool's answers"
-P="$T/no-such-game.ipa"; [ ! -e "$P" ] || exit 1
+F=/tmp/tk; mkdir -p "$F"; n=0   # every ask names a file of its own, and none exists
+sudo -n fs_usage -w -f pathname >"$T/looked.txt" 2>"$T/looked.err" & sleep 3
 K=THROWAWAY1; I=00000000-0000-0000-0000-000000000000
 A="$OUT/altool-answers.txt"; : >"$A"
 start="$(date '+%Y-%m-%d %H:%M:%S')"
@@ -59,52 +68,67 @@ row() { # <label> <exit code>: one line of the table, from the answer in $T/o an
   printf '%s | exit %s | %s\n' "$1" "$2" "$(cat "$T/o" "$T/e" | sed -E -e "s#$T#<T>#g" -e 's/^[0-9-]+ [0-9:.]+ //' | grep -vE '^Running altool|^ *$|Copyright' | head -n 6 | cut -c1-220 | tr '\n' '~')" | tee -a "$OUT/altool-table.txt"
 }
 ask() { # <label> <altool's options...>
-  local label="$1" rc; shift
-  closed xcrun altool "$@" >"$T/o" 2>"$T/e" </dev/null; rc=$?
+  local label="$V $1" rc a=() x; shift; n=$((n + 1)); label="$n $label"
+  for x in "$@"; do [ "$x" != @ ] || x="$F/none-$n.ipa"; a=("${a[@]:-}" "$x"); done
+  set -- "${a[@]:1}"
+  closed "$ALTOOL" "$@" >"$T/o" 2>"$T/e" </dev/null; rc=$?
   { echo "=== $label"; echo "\$ altool $*"; echo "exit $rc"; echo "[stdout]"; cat "$T/o"; echo "[stderr]"; cat "$T/e"; echo; } | sed -e "s#$T#<T>#g" >>"$A"
   row "$label" "$rc"
 }
 : >"$OUT/altool-table.txt"
-echo "-- no key and no issuer"
-ask "file: --file" --upload-app --type ios --file "$P"
-ask "file: -f" --upload-app --type ios -f "$P"
-ask "file: invented --filx" --upload-app --type ios --filx "$P"
-ask "file: none" --upload-app --type ios
-ask "command: --upload-appx" --upload-appx --type ios -f "$P"
-echo "-- with an invented key name, for which no key file exists"
 au="--apiKey $K --apiIssuer $I --output-format normal"
-ask "key: --file" --upload-app --type ios --file "$P" $au
-ask "key: -f" --upload-app --type ios -f "$P" $au
-ask "key: invented --filx" --upload-app --type ios --filx "$P" $au
+questions() {
+echo "-- no key and no issuer"
+ask "file: --file" --upload-app --type ios --file @
+ask "file: -f" --upload-app --type ios -f @
+ask "file: invented --filx" --upload-app --type ios --filx @
+ask "file: none" --upload-app --type ios
+ask "command: --upload-appx" --upload-appx --type ios -f @
+echo "-- with an invented key name, for which no key file exists"
+ask "key: --file" --upload-app --type ios --file @ $au
+ask "key: -f" --upload-app --type ios -f @ $au
+ask "key: invented --filx" --upload-app --type ios --filx @ $au
 ask "key: no file option" --upload-app --type ios $au
-ask "type: none" --upload-app -f "$P" $au
-ask "type: -t" --upload-app -t ios -f "$P" $au
-ask "type: invented --typx" --upload-app --typx ios -f "$P" $au
-ask "type: --type with an invented value" --upload-app --type nonsense -f "$P" $au
-ask "names: --api-key --api-issuer" --upload-app --type ios -f "$P" --api-key $K --api-issuer $I --output-format normal
-ask "names: invented --apiKex" --upload-app --type ios -f "$P" --apiKex $K --apiIssuer $I --output-format normal
-ask "names: invented --apiIssuex" --upload-app --type ios -f "$P" --apiKey $K --apiIssuex $I --output-format normal
-ask "names: no issuer" --upload-app --type ios -f "$P" --apiKey $K --output-format normal
-ask "output: none" --upload-app --type ios -f "$P" --apiKey $K --apiIssuer $I
-ask "output: json" --upload-app --type ios -f "$P" --apiKey $K --apiIssuer $I --output-format json
-ask "output: invented value" --upload-app --type ios -f "$P" --apiKey $K --apiIssuer $I --output-format nonsense
-ask "output: invented --output-formax" --upload-app --type ios -f "$P" --apiKey $K --apiIssuer $I --output-formax normal
-ask "extra: --no-such-option" --upload-app --type ios -f "$P" $au --no-such-option
-ask "other command: --upload-package" --upload-package "$P" $au
+ask "type: none" --upload-app -f @ $au
+ask "type: -t" --upload-app -t ios -f @ $au
+ask "type: invented --typx" --upload-app --typx ios -f @ $au
+ask "type: --type with an invented value" --upload-app --type nonsense -f @ $au
+ask "names: --api-key --api-issuer" --upload-app --type ios -f @ --api-key $K --api-issuer $I --output-format normal
+ask "names: invented --apiKex" --upload-app --type ios -f @ --apiKex $K --apiIssuer $I --output-format normal
+ask "names: invented --apiIssuex" --upload-app --type ios -f @ --apiKey $K --apiIssuex $I --output-format normal
+ask "names: no issuer" --upload-app --type ios -f @ --apiKey $K --output-format normal
+ask "output: none" --upload-app --type ios -f @ --apiKey $K --apiIssuer $I
+ask "output: json" --upload-app --type ios -f @ --apiKey $K --apiIssuer $I --output-format json
+ask "output: invented value" --upload-app --type ios -f @ --apiKey $K --apiIssuer $I --output-format nonsense
+ask "output: invented --output-formax" --upload-app --type ios -f @ --apiKey $K --apiIssuer $I --output-formax normal
+ask "extra: --no-such-option" --upload-app --type ios -f @ $au --no-such-option
+ask "other command: --upload-package" --upload-package @ $au
+}
+V=starter ALTOOL="$NEW/../altoolShim"; ask "file: --file" --upload-app --type ios --file @
+V=new; ALTOOL="$NEW"; echo "-- the program in use now"; questions
+V=old; ALTOOL="$OLD"; echo "-- the older one, which Apple can switch back to"; questions
 
 echo "-- the workflow's own step, word for word; the key file holds a sentence and no key"
 own() { # <label> <step>
-  local rc
+  local rc; n=$((n + 1)); set -- "$n $V $1" "$2"
   rm -f "$T/summary"
-  ( export IPA="$P" ASC_KEY_ID=$K ASC_ISSUER_ID=$I ASC_KEY_P8="This is a sentence and not a key." GITHUB_STEP_SUMMARY="$T/summary" APP_VERSION=1.0 BUILD_NUMBER=1 BUNDLE_ID=dev.throwaway.uploadtest
-    closed bash -e "$2" >"$T/o" 2>"$T/e" </dev/null ); rc=$?
+  ( export IPA="$F/none-$n.ipa" ASC_KEY_ID=$K ASC_ISSUER_ID=$I ASC_KEY_P8="This is a sentence and not a key." GITHUB_STEP_SUMMARY="$T/summary" APP_VERSION=1.0 BUILD_NUMBER=1 BUNDLE_ID=dev.throwaway.uploadtest
+    export ALTOOL PATH="$T/bin:$PATH"; closed bash -e "$2" >"$T/o" 2>"$T/e" </dev/null ); rc=$?
   { echo "=== $1"; echo "exit $rc"; echo "[stdout]"; cat "$T/o"; echo "[stderr]"; cat "$T/e"; echo "[would the run say Uploaded?] $([ -s "$T/summary" ] && echo YES || echo no)"; echo; } | sed "s#$T#<T>#g" >>"$A"
   row "$1" "$rc"
   rm -rf "$HOME/.appstoreconnect/private_keys"
 }
-own "step: as written (--file)" "$kit/steps/upload.sh"
-sed 's/ --file / -f /' "$kit/steps/upload.sh" >"$T/step-f.sh"; own "step: with -f" "$T/step-f.sh"
-sed 's/ --file / --filx /' "$kit/steps/upload.sh" >"$T/step-x.sh"; own "step: with the invented --filx" "$T/step-x.sh"
+# In the step, "xcrun altool" goes straight to the program too.
+mkdir -p "$T/bin"; printf '%s\n' '#!/bin/bash' '[ "$1" = altool ] || exit 99' 'shift; exec "$ALTOOL" "$@"' >"$T/bin/xcrun"; chmod +x "$T/bin/xcrun"
+sed 's/ --file / -f /' "$kit/steps/upload.sh" >"$T/step-f.sh"; sed 's/ --file / --filx /' "$kit/steps/upload.sh" >"$T/step-x.sh"
+for V in new old; do
+  [ $V = new ] && ALTOOL="$NEW" || ALTOOL="$OLD"
+  own "step: as written (--file)" "$kit/steps/upload.sh"; own "step: with -f" "$T/step-f.sh"; own "step: with the invented --filx" "$T/step-x.sh"
+done
+sudo -n pkill -INT fs_usage; sleep 2
+echo "-- which asks made the program look for the file named (the number is the ask's)"
+for i in $(seq 1 $n); do echo "$i $(grep -cE "none-$i\.ipa" "$T/looked.txt")"; done | tee "$OUT/looked-for-the-file.txt" | tr '\n' ';'; echo
+wc -l "$T/looked.txt"; cat "$T/looked.err"; grep -E 'none-[0-9]+\.ipa' "$T/looked.txt" | head -n 40 >>"$OUT/looked-for-the-file.txt"
 sleep 3
 log show --start "$start" --style compact --predicate 'eventMessage CONTAINS "deny" AND eventMessage CONTAINS "altool"' 2>/dev/null | sed "s#$T#<T>#g" | tail -n 60 >"$OUT/refused-by-the-sandbox.txt"
 wc -l "$OUT/refused-by-the-sandbox.txt"
