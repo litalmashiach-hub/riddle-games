@@ -1,6 +1,6 @@
 #!/bin/bash
-# TEST ONLY (WCafr). One simulated iPhone after the other, Appium for the touches, and run.ts in Mobile Safari with no debugger linked.
-# Needs IOS (such as 27-2 or 26-5), LANE, LEVELS and sites.tgz, and an installed workspace. Phones are at the end.
+# TEST ONLY (NCWWf, from WCafr's job.sh). One simulated iPhone after the other, Appium for the touches, and newcomer.ts in Mobile Safari with no debugger linked.
+# Needs IOS (such as 27-2 or 26-5), LANE, PLAN, LEVELS, MINUTES and sites.tgz, and an installed workspace. Phones are at the end.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -25,11 +25,11 @@ APPIUM_HOME="$A/.appium" "$A/node_modules/.bin/appium" --address 127.0.0.1 --por
 AP=$!
 for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
 
-# phone <short name> <device> <first port> <site> <levels> <minutes>
+# phone <short name> <device> <first port> <minutes> <more for newcomer.ts...>
 phone() {
   local TYPE UDID L CAPS ST
   TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print(next(t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']==sys.argv[1]))" "$2")
-  UDID=$(lim 180 xcrun simctl create "WCafr-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
+  UDID=$(lim 180 xcrun simctl create "NCWWf-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
   echo "$2 iOS $IOS $UDID $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 180 xcrun simctl boot "$UDID"
   lim 900 xcrun simctl bootstatus "$UDID" -b > /dev/null
@@ -42,17 +42,20 @@ phone() {
 import json,sys
 print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari','appium:automationName':'XCUITest','appium:udid':sys.argv[1],
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1200000,'appium:wdaConnectionTimeout':1200000,'appium:simulatorStartupTimeout':600000,'appium:waitForIdleTimeout':0}))" "$UDID")
-  "$A/node_modules/.bin/tsx" e2e/upall/run.ts --browser safari --sites sites --out "$OUT" --prefix "$1" --port "$3" --site "$4" --levels "$5" --minutes "$6" --key tls/key.pem --cert tls/cert.pem --caps "$CAPS"
+  # What WebKit itself says of each tap: a tap that it doesn't turn into a click may leave its reason here.
+  xcrun simctl spawn "$UDID" log stream --style compact --level debug --predicate 'subsystem == "com.apple.WebKit" AND (category == "ViewGestures" OR category == "ContentObservation" OR category == "PointerEvents")' > "$OUT/webkit-$1.log" 2>&1 &
+  local LOG=$! N=$1 PORT=$3 MIN=$4; shift 4
+  "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --out "$OUT" --prefix "$N" --port "$PORT" --minutes "$MIN" --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" "$@"
   ST=$?
-  echo "$1: exit $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"
+  kill $LOG 2> /dev/null
+  echo "$N: exit $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 120 xcrun simctl shutdown "$UDID"
   return $ST
 }
-phone se 'iPhone SE (3rd generation)' 8765 new "$LEVELS" 170
+phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan "$PLAN" --levels "$LEVELS" --trials-first 12 --trials 30
 ST=$?
-# The levels that came closest to trouble, once more on a larger phone.
-NEAR=$(cat "$OUT/se-closest.txt" 2> /dev/null)
-[ -n "$NEAR" ] && { phone i17 'iPhone 17' 8965 new "$NEAR" 30 || true; }
+# The phone on which a touch on level 1's card did nothing on 29 December, held sideways as the app is; here it is Safari's page.
+[ "$LANE" = b ] && { phone max 'iPhone 17 Pro Max' 8965 25 --plan newcomer --sideways yes --trials 40 || true; }
 kill $AP $CKPID 2> /dev/null
 sleep 20
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/RUN.txt" \( -name 'MobileSafari*' -o -name '*WebKit*' -o -name '*WebContent*' -o -name 'JetsamEvent*' \) -size -2000k -exec cp {} "$OUT/crashes/" \; 2> /dev/null

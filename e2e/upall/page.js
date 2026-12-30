@@ -4,7 +4,7 @@
   if (window.__qa) return;
   window.__name = function (f) { return f; };
   // At most __FPS__ pictures a second: a hosted Mac has no graphics chip. The game's code is not changed.
-  var fps = __FPS__, T0 = Date.now();
+  var fps = /[?&]nofps/.test(location.search) ? 0 : __FPS__, T0 = Date.now();
   if (fps > 0) {
     var raf = requestAnimationFrame.bind(window), caf = cancelAnimationFrame.bind(window), gap = 1000 / fps, nextAt = 0, pending = new Map(), ids = 0;
     window.requestAnimationFrame = function (cb) {
@@ -78,7 +78,7 @@
     var m = document.elementFromPoint(mid.x, mid.y);
     return { mid: mid, name: Q.name(el), top: Q.name(m), own: !!m && el.contains(m), off: !!el.disabled, part: pts.length ? Math.round((100 * ok.length) / pts.length) : 0, box: [r.x, r.y, r.width, r.height].map(Math.round), free: free };
   };
-  ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click', 'webglcontextlost'].forEach(function (type) {
+  ['touchstart', 'touchend', 'touchcancel', 'pointerover', 'pointerdown', 'pointerup', 'pointercancel', 'mouseover', 'mousemove', 'mousedown', 'mouseup', 'click', 'webglcontextlost'].forEach(function (type) {
     window.addEventListener(type, function (e) {
       var p = (e.changedTouches && e.changedTouches[0]) || e;
       Q.ev.push({ type: type, t: Date.now() - T0, x: Math.round((p.clientX || 0) * 10) / 10, y: Math.round((p.clientY || 0) * 10) / 10, on: Q.name(e.target) });
