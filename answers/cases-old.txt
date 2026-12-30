@@ -1,0 +1,39 @@
+--    6x green              step ends 0      0.1s  failure, ends 0
+--    6x red                step ends 1      0.1s  failure, ends 1  [summary says []]
+--    6x red                step ends 255    0.1s  failure, ends 255  [summary says []]
+--    6x green              step ends 0      0.1s  failure, one line, no banner, ends 0
+--    6x green              step ends 0      0.1s  no output, ends 0
+--    6x red                step ends 1      0.1s  no output, ends 1  [summary says []]
+--    6x red                step ends 139    0.1s  crash (segfault) before any word  [summary says []]
+--    6x red                step ends 134    0.1s  crash (abort) before any word  [summary says []]
+--    6x red                step ends 137    0.1s  killed (9) half way  [summary says []]
+--    6x red                step ends 143    0.1s  ended (15) half way  [summary says []]
+--    6x green              step ends 0      0.1s  only a check passed: VERIFY SUCCEEDED
+--    6x green              step ends 0      0.1s  small letters: upload succeeded
+--    6x green              step ends 0      0.1s  both banners
+--    6x green              step ends 0      0.2s  both banners, FAILED first
+ok    6x green              step ends 0      0.1s  good
+ok    6x green              step ends 0      0.1s  good, on stderr
+ok    6x green              step ends 0      0.2s  good, ERROR line before
+ok    6x green              step ends 0      0.1s  good, ERROR line after
+ok    6x green              step ends 0      0.1s  good, printed through the program's buffer
+ok    6x green              step ends 0      0.1s  good, 3 warnings
+ok    6x green              step ends 0      0.1s  good, Windows line ends
+ok    6x green              step ends 0      0.1s  good, colour codes round the words
+ok    6x green              step ends 0      0.0s  good, no last line end
+ok    6x green              step ends 0      0.1s  good, after broken letters and zero bytes
+ok    6x green              step ends 0      0.1s  good, broken letters in the same line
+ok    3x green              step ends 0      0.2s  good, after 100 MB of log
+ok    6x green              step ends 0      0.1s  good, at the end of one 10 MB line
+ok    3x green              step ends 0      0.3s  good, then 100 MB more
+--    6x red                step ends 1      0.1s  good, ends 1  [summary says []]
+--    6x red                step ends 134    0.1s  good, then abort (words already out)  [summary says []]
+--    6x red                step ends 139    0.1s  good, then segfault  [summary says []]
+--    6x red                step ends 133    0.1s  good, then trap  [summary says []]
+ok    3x green              step ends 0      3.2s  good, a silent child keeps the output open 3 s
+--    6x red FALSE ALARM    step ends 134    0.1s  good, then abort, words still in the buffer  [summary says []]
+--    6x green              step ends 0      0.1s  good, older words: No errors uploading
+--    6x green              step ends 0      0.1s  good, words cut in two by the other stream
+--    6x green              step ends 0      0.1s  good, but the log file can't be written
+--    6x green              step ends 0      0.1s  failure ends 0, a good log from before lies there
+{'not as wanted': 138, 'as wanted': 81} | shell /bin/bash | rows not as wanted: 23

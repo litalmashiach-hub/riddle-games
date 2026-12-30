@@ -1,0 +1,39 @@
+ok   30x red                step ends 1      0.1s  failure, ends 0
+ok   30x red                step ends 1      0.2s  failure, ends 1
+ok   30x red                step ends 1      0.1s  failure, ends 255
+ok   30x red                step ends 1      0.1s  failure, one line, no banner, ends 0
+ok   30x red                step ends 1      0.2s  no output, ends 0
+ok   30x red                step ends 1      0.2s  no output, ends 1
+ok   30x red                step ends 1      0.2s  crash (segfault) before any word
+ok   30x red                step ends 1      0.2s  crash (abort) before any word
+ok   30x red                step ends 1      0.2s  killed (9) half way
+ok   30x red                step ends 1      0.1s  ended (15) half way
+ok   30x red                step ends 1      0.1s  only a check passed: VERIFY SUCCEEDED
+ok   30x red                step ends 1      0.1s  small letters: upload succeeded
+ok   30x red                step ends 1      0.1s  both banners
+ok   30x red                step ends 1      0.2s  both banners, FAILED first
+ok   30x green              step ends 0      0.1s  good
+ok   30x green              step ends 0      0.1s  good, on stderr
+ok   30x green              step ends 0      0.2s  good, ERROR line before
+ok   30x green              step ends 0      0.2s  good, ERROR line after
+ok   30x green              step ends 0      0.1s  good, printed through the program's buffer
+ok   30x green              step ends 0      0.1s  good, 3 warnings
+ok   30x green              step ends 0      0.1s  good, Windows line ends
+ok   30x green              step ends 0      0.2s  good, colour codes round the words
+ok   30x green              step ends 0      0.1s  good, no last line end
+ok   30x green              step ends 0      0.1s  good, after broken letters and zero bytes
+ok   30x green              step ends 0      0.1s  good, broken letters in the same line
+ok    3x green              step ends 0      1.5s  good, after 100 MB of log
+ok   30x green              step ends 0      0.2s  good, at the end of one 10 MB line
+ok    3x green              step ends 0      1.0s  good, then 100 MB more
+ok   30x green+warning      step ends 0      0.1s  good, ends 1
+ok   30x green+warning      step ends 0      0.1s  good, then abort (words already out)
+ok   30x green+warning      step ends 0      0.2s  good, then segfault
+ok   30x green+warning      step ends 0      0.5s  good, then trap
+ok    3x green              step ends 0      3.2s  good, a silent child keeps the output open 3 s
+ok   30x red FALSE ALARM    step ends 1      0.1s  good, then abort, words still in the buffer
+ok   30x red FALSE ALARM    step ends 1      0.2s  good, older words: No errors uploading
+ok   30x red FALSE ALARM    step ends 1      0.2s  good, words cut in two by the other stream
+ok   30x red FALSE ALARM    step ends 1      0.1s  good, but the log file can't be written
+ok   30x red                step ends 1      0.1s  failure ends 0, a good log from before lies there
+{'as wanted': 1059} | shell /bin/bash | rows not as wanted: 0
