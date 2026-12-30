@@ -42,6 +42,8 @@ function expectSearchable(level: object | undefined, limit = SOLVER_LIMIT) {
 
 const FOLDERS = Object.keys(import.meta.glob('../../../levels/*/package.json'));
 const BUILT = LEVELS.filter((entry) => entry.level);
+// A level's code comes when it is asked for (apps/web/src/levels.ts): all of it is asked for here, before the tests are listed.
+const LOADED = new Map(await Promise.all(BUILT.map(async (entry) => [entry.id, await entry.level!.load()] as const)));
 
 describe('every level', () => {
   it('is found: the game lists as many levels as there are level folders', () => {
@@ -50,12 +52,73 @@ describe('every level', () => {
     expect(new Set(BUILT.map((entry) => entry.id)).size).toBe(BUILT.length);
   });
 
+  // The map and the music go by the game's list alone, before a level's code is here: the two must agree.
+  it.each(BUILT.map((entry) => [entry.number, entry.id, entry] as const))('%i %s: the list says of it what the level says of itself', (_n, _id, entry) => {
+    // Not the tagline: only the list's is ever shown.
+    const { id, number, title, world } = LOADED.get(entry.id)!;
+    expect({ id, number, title, world }).toEqual({ id: entry.id, number: entry.number, title: entry.title, world: entry.world });
+  });
+
   for (const entry of BUILT) {
     it(`${entry.number} ${entry.id}: the solver can search it to the end, so "no hint" means "no win left"`, () => {
-      expectSearchable(entry.level);
+      expectSearchable(LOADED.get(entry.id));
+    }, 60_000);
+  }
+
+  // A loss that one Undo can't save must not lead with Undo: the player takes the gold button, has no win left,
+  // and loses again at the next move (seen in level 14 by a first-time player: 8 of 9 lanterns lit, 1 tap left).
+  for (const entry of BUILT) {
+    it(`${entry.number} ${entry.id}: if a loss can come where no win is left, its loss card may lead with Restart`, () => {
+      const level = LOADED.get(entry.id)!;
+      const stuck = stuckLoss(level.rules as RiddleRules<unknown, unknown>);
+      if (stuck) expect(level.restartWhenStuck, `a loss that one Undo can't save: ${stuck}`).toBe(true);
     }, 60_000);
   }
 });
+
+/**
+ * A way to a loss from a position with no win left, in words, or null if the level has none. Two searches:
+ * every position the level has, by its own key; and, for a level whose key leaves out a count of moves (a level
+ * lost by running out of taps or slides), a long walk that never wins and takes a losing move once there is one.
+ */
+function stuckLoss(rules: RiddleRules<unknown, unknown>): string | null {
+  const { initialState, legalMoves, apply, status, key } = rules;
+  const index = new Map<string, number>();
+  const states: unknown[] = [];
+  const next: number[][] = [];
+  const add = (s: unknown) => {
+    const k = key(s);
+    if (!index.has(k)) (index.set(k, states.length), states.push(s), next.push([]));
+    return index.get(k)!;
+  };
+  add(initialState);
+  for (let i = 0; i < states.length; i++) {
+    if (status(states[i]).kind === 'playing') for (const m of legalMoves(states[i])) next[i].push(add(apply(states[i], m)));
+  }
+  const kind = states.map((s) => status(s).kind);
+  const wins = kind.map((k) => k === 'won');
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let i = 0; i < states.length; i++) {
+      if (!wins[i] && kind[i] === 'playing' && next[i].some((j) => wins[j])) changed = wins[i] = true;
+    }
+  }
+  for (let i = 0; i < states.length; i++) {
+    if (kind[i] === 'playing' && !wins[i] && next[i].some((j) => kind[j] === 'lost')) return `position ${key(states[i])} has no win, and a move from it loses`;
+  }
+  let state = initialState;
+  let seed = 7;
+  for (let i = 0; i < 400; i++) {
+    const moves = legalMoves(state).map((m) => apply(state, m));
+    const losing = moves.find((after) => status(after).kind === 'lost');
+    if (losing) return solve(rules, state) ? null : `after ${i} moves of a walk, no win is left, and a move loses`;
+    const going = moves.filter((after) => status(after).kind === 'playing');
+    if (!going.length) return null;
+    seed = (seed * 1103515245 + 12345) % 2 ** 31;
+    state = going[seed % going.length];
+  }
+  return null;
+}
 
 describe('the guard itself', () => {
   /** A counter from 0 that wins at `goal`: goal + 1 positions. */
@@ -78,11 +141,11 @@ describe('the guard itself', () => {
     expectSearchable({ rules: counter(99) }, 100);
     expect(() => expectSearchable({ rules: counter(99) }, 99)).toThrow(/expected 100 to be less than or equal to 99/);
     // A real level too: level 1 has more than ten positions.
-    expect(() => expectSearchable(BUILT[0].level, 10)).toThrow(/expected 11 to be less than or equal to 10/);
+    expect(() => expectSearchable(LOADED.get(BUILT[0].id), 10)).toThrow(/expected 11 to be less than or equal to 10/);
   });
 
   it('fails a registered level that has no rules it can count', () => {
-    const { rules, ...noRules } = BUILT[0].level!;
+    const { rules, ...noRules } = LOADED.get(BUILT[0].id)!;
     expect(() => expectSearchable(noRules)).toThrow(/no rules that can be counted/);
     expect(() => expectSearchable({ rules: { ...rules, legalMoves: undefined } })).toThrow(/no rules that can be counted/);
     expect(() => expectSearchable(undefined)).toThrow(/no rules that can be counted/);

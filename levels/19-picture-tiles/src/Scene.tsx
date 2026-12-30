@@ -359,7 +359,9 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
   const color = frac > 0.4 ? '#6ee7b7' : frac > 0.17 ? '#fcd34d' : '#fb7185';
   return (
     <Html position={position} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+      {/* The hint toast keeps clear of the meter where it can (apps/web/src/hintPlace.ts). */}
       <div
+        data-hint-avoid
         style={{
           fontFamily: 'Fredoka, system-ui, sans-serif',
           fontWeight: 700,

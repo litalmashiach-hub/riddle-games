@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { finaleLine, winLine } from './hint';
-import { finishesGame, upNext } from './journey';
+import { finishesGame, lockedLine, upNext } from './journey';
 
 /** Four built levels and one "coming soon" card, opened as the map opens them: each after the ones before. */
 const levels = [
@@ -40,5 +40,22 @@ describe('the last win', () => {
   it('says in the game voice that every riddle is solved', () => {
     expect(finaleLine(30)).toBe('That was the last riddle, and you have solved all 30. Well done, riddle master!');
     expect(winLine(31, 31, 0)).toBe('Perfect, that is the shortest solution!');
+  });
+});
+
+describe('the note on a locked level', () => {
+  const next = (stars: Record<string, number>) => upNext(levels, { stars }, open(stars));
+  it('names the level that opens it, when that is the one the player is up to', () => {
+    expect(lockedLine(levels, levels[1], next({}))).toBe('Solve level 1 to open level 2.');
+    expect(lockedLine(levels, levels[3], next({ a: 3, b: 1 }))).toBe('Solve level 3 to open level 4.');
+  });
+
+  it('says the levels open one by one, and where the player is up to, for a level further on', () => {
+    expect(lockedLine(levels, levels[3], next({}))).toBe("Level 4 is locked. Levels open one by one: you're up to level 1.");
+    expect(lockedLine(levels, levels[2], next({ a: 2 }))).toBe('Solve level 2 to open level 3.');
+  });
+
+  it('still reads, with no level to be up to', () => {
+    expect(lockedLine(levels, levels[3], undefined)).toBe('Level 4 is locked. Levels open one by one.');
   });
 });

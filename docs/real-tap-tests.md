@@ -1,6 +1,6 @@
 # Real-tap tests
 
-The play-through tests (`docs/play-through-tests.md`) win 29 of the 30 levels through the `?debug`
+The play-through tests (`docs/play-through-tests.md`) win 34 of the 35 levels through the `?debug`
 hook: they prove that the game works, not that a finger can play it. This second run wins every level
 by touches on the 3D scene itself, and names each level and step where a touch does not do what a
 player means.
@@ -72,7 +72,9 @@ to another host.
 To learn where things are, the run reads the 3D scene of the untouched build: it puts a
 devtools-style hook on the page before the game starts, to which React hands the 3D root
 (`READ_SCENE` in `e2e/taps/harness.ts`). Nothing in the game was changed for this run, and nothing
-was added to the `?debug` hook.
+was added to the `?debug` hook. Every level of a sitting has a root of its own on the one kept canvas
+(`docs/one-3d-context.md`), so the hook reads the newest root that is still active: the open level's,
+also in a run that plays several levels in one page (`one-3d-context.spec.ts` checks this).
 
 ## When a touch fails
 
@@ -183,3 +185,22 @@ pulse (`HINT_SWELL` in `packages/props/src/hintMark.ts`), and the touch lands ab
 point is picked, at another moment of the pulse. So the point is picked where the band lies at both ends
 of the swell, not only at the size the mark has when it is picked. A point picked at the mark's size of the
 moment alone once missed level 6's ring at its rim, when the ring had swelled between the aim and the touch.
+
+## A click that comes late
+
+`e2e/taps/tests/late-click.spec.ts` runs with the commands above (about six minutes at one size; run it
+with one worker, `E2E_WORKERS=1`, as it is timed by the clock). A tap on the scene counts when the finger
+lifts, and the click that the browser sends afterwards for the same touch is held off
+(`packages/fx/src/pressOnLift.ts`). On an iPad the click of a level's first tap once came 2964 ms after
+the lift, stamped that late, got through, and undid the tap. The file checks that one touch is one tap
+however late its click comes, on level 1's wolf, level 5's Pip, a lily pad of level 14 (where taps can be
+counted as moves) and an arrow of level 15, and that nothing else is held off by mistake: two quick taps
+are two, a mouse click is one, a key on a button and a click that no pointer made get through long after
+a press, and a touch that was cancelled, or slid off, owes nothing.
+
+Chromium keeps the lift's time stamp on its own click even when the page was busy for seconds in
+between, so it cannot show the iPad's case by itself. The file takes the browser's real click off the
+page before the game sees it and gives it back later as a click of the same pointer at the same place,
+stamped with the late time, as iOS does. Each test's name says how its touches and clicks were made.
+For each click it gives back, the file notes whether the game stopped it, and a late-click test fails
+where one was let through, also where the figure has moved away and the click would do nothing to see.

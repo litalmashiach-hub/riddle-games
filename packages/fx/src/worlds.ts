@@ -95,4 +95,20 @@ export const WORLDS: Record<WorldId, WorldLook> = {
     uiGradient: 'linear-gradient(160deg,#a7f3d0 0%,#6d5bd0 50%,#1e1b4b 100%)',
     accent: '#bef264',
   },
+  hollow: {
+    name: 'Harvest Hollow',
+    // A low, warm sun on an autumn afternoon: long shadows, and a haze the colour of straw.
+    sun: [-9, 7.5, 6],
+    sunColor: '#ffe0ad',
+    sunIntensity: 2.4,
+    sky: { turbidity: 8, rayleigh: 2.2, mieCoefficient: 0.006, mieDirectionalG: 0.88 },
+    fog: '#e9cfa6',
+    fogNear: 24,
+    fogFar: 66,
+    hemiSky: '#ffe9c4',
+    hemiGround: '#7a5a2e',
+    hemiIntensity: 0.85,
+    uiGradient: 'linear-gradient(160deg,#fbbf77 0%,#d9534f 50%,#4a1d3a 100%)',
+    accent: '#fdba74',
+  },
 };

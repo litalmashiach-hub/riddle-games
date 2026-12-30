@@ -23,8 +23,9 @@ export interface LabelTaps<K extends string> {
   /** A press on the label of `id` with no finger (VoiceOver, a switch, a key): picks `id`. */
   press(id: K): void;
   /**
-   * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger; off every label's
-   * drawing, the figure drawn under the finger, or else the owner of the label nearest the finger.
+   * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger, also of one drawn but
+   * still switched off; off every label's drawing, the figure drawn under the finger, or else the owner of the label
+   * nearest the finger.
    */
   tap(id: K, x: number, y: number): void;
 }
@@ -114,6 +115,17 @@ export function useLabelTaps<K extends string>(
           }
           if (d === 0) onDrawing = true;
         }
+        // After a move the labels come back on one at a time, a frame or more apart (each is drawn by its own
+        // root), and the browser moves a touch on a label still off to the nearest one that is on ("touch
+        // adjustment"). The player aimed at the label under the finger, so its owner is picked: the game itself
+        // refuses while a move plays or the level is over, as it does for a label that is on.
+        if (!onDrawing) {
+          const off = offLabelAt(labels.current, ids, x, y);
+          if (off) {
+            best = off;
+            onDrawing = true;
+          }
+        }
         if (!onDrawing) {
           const { camera, gl } = getThree();
           best = figureAt(gl.domElement, camera, figures.current, x, y) ?? best;
@@ -155,6 +167,56 @@ function figureAt<K extends string>(canvas: HTMLElement, camera: THREE.Camera, f
     });
   }
   return best;
+}
+
+/**
+ * The owner of a label that is drawn under (x, y) but switched off, or null. A hidden label (`data-off` on its
+ * wrapper, or hidden by style) is not drawn, and is no aim. Where two such labels overlap under the finger, the one
+ * drawn on top is the one the player sees.
+ */
+function offLabelAt<K extends string>(labels: Partial<Record<K, HTMLElement>>, ids: readonly K[], x: number, y: number): K | null {
+  const under: K[] = [];
+  for (const k of ids) {
+    const el = labels[k];
+    if (!el || !el.isConnected || takesTaps(el) || el.closest('[data-off]')) continue;
+    const b = el.closest('button');
+    if (!b || getComputedStyle(b).visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) under.push(k);
+  }
+  // The page's own hit test (elementsFromPoint) can't rank these: it skips every element that takes no pointer, and
+  // a switched-off label takes none. So the order they are painted in decides.
+  return under.reduce<K | null>((top, k) => (top === null || paintsAbove(labels[k]!, labels[top]!) ? k : top), null);
+}
+
+/**
+ * Whether `a` is painted above `b`. Each label is drawn in its own wrapper (drei's <Html>), all side by side in one
+ * parent, and drei gives each wrapper a z-index by its distance from the camera. So the two are told apart where
+ * their lines of parents part: the higher z-index there is on top, and with equal ones the later in the page. That
+ * is how the browser paints them, as long as no wrapper further in sets a z-index of its own, which none does here.
+ */
+function paintsAbove(a: Element, b: Element): boolean {
+  if (a === b) return false;
+  if (b.contains(a)) return true;
+  if (a.contains(b)) return false;
+  const up = (e: Element) => {
+    const line: Element[] = [];
+    for (let p: Element | null = e; p; p = p.parentElement) line.unshift(p);
+    return line;
+  };
+  const la = up(a);
+  const lb = up(b);
+  let i = 0;
+  while (la[i] && la[i] === lb[i]) i++;
+  const [ca, cb] = [la[i], lb[i]];
+  if (!ca || !cb) return false;
+  const z = (e: Element) => {
+    const s = getComputedStyle(e);
+    const n = Number.parseInt(s.zIndex, 10);
+    return s.position !== 'static' && Number.isFinite(n) ? n : 0;
+  };
+  if (z(ca) !== z(cb)) return z(ca) > z(cb);
+  return !!(cb.compareDocumentPosition(ca) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
 /** A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. */
@@ -203,7 +265,7 @@ export function LabelButton<K extends string>({
   return (
     <button
       type="button"
-      // The spoken name comes from Scene.tsx, in plain words (no arrow or emoji), so the drawn label's ⏱ is not read.
+      // The spoken name comes from Scene.tsx, in plain words (no arrow or emoji): the same name and minutes as the drawn label.
       aria-label={`${name}`}
       aria-pressed={pressed}
       disabled={!live}

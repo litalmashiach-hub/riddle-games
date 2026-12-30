@@ -80,6 +80,10 @@ export function useHintPulse(ref: React.RefObject<THREE.Mesh | null>) {
  * A glowing pulsing ring on the ground, to point at something (hints, selection).
  * It has a dark edge, so it shows on ground of its own colour too, and it takes no taps.
  * Where the ground at a figure's feet can be hidden by other figures, add a `HintHalo` round the figure.
+ *
+ * The hint's words keep clear of Hint's own rings and of what stands in them (apps/web/src/hintNamed.ts). The ring
+ * says which it is in its `userData`: `hintOwn`, true for a gold ring and false for one in another colour, which
+ * marks a pick; and `stands`, as it lies on the ground at the feet of what it marks.
  */
 export function HintRing({
   position,
@@ -87,6 +91,7 @@ export function HintRing({
   color = HINT_GOLD,
   visible = true,
   renderOrder = 0,
+  hint,
 }: {
   position: [number, number, number];
   radius?: number;
@@ -94,6 +99,8 @@ export function HintRing({
   visible?: boolean;
   /** Raise it where a glow is drawn over the ground late (a sprite with a `renderOrder` of its own), so the glow doesn't wash the ring out. */
   renderOrder?: number;
+  /** Whether this is Hint's own mark. By default a gold ring is, and a ring in another colour (a pick) is not: say so where Hint's ring wears another colour (level 12). */
+  hint?: boolean;
 }) {
   const ref = useRef<THREE.Mesh>(null);
   useHintPulse(ref);
@@ -103,7 +110,7 @@ export function HintRing({
   }, [radius, color]);
   if (!visible) return null;
   return (
-    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} geometry={geometry} renderOrder={renderOrder} raycast={noHit} name={HINT_MARK}>
+    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} geometry={geometry} renderOrder={renderOrder} raycast={noHit} name={HINT_MARK} userData={{ hintOwn: hint ?? color === HINT_GOLD, stands: true }}>
       {/* No fog: a world's haze would fade the mark towards the colour of the ground it lies on. */}
       <meshBasicMaterial vertexColors transparent toneMapped={false} depthWrite={false} fog={false} />
     </mesh>

@@ -9,8 +9,10 @@
  * A sound that was still to be played when the engine stopped is played when it starts again. And the game's
  * sound code wakes an engine only from "suspended", so one left "interrupted" stays silent.
  *
- * The game has a dozen sound engines (packages/fx/src/sfx.ts and one in most level folders), each private
- * to its file. So this works on the browser's own functions, and holds for every engine, also a new level's:
+ * The game has one sound engine (`gameAudio` in packages/fx/src/sfx.ts): its effects, its music and every
+ * level's own sounds play on it. Each level builds its sounds itself, though, in its own folder. So this works
+ * on the browser's own functions, and holds for every sound, also a new level's (and for every engine, should
+ * a second one ever be made):
  *
  * - Hidden: what is sounding or still to sound is cut off, the engines are suspended, and from then on
  *   a sound that is asked for is not heard.
@@ -22,7 +24,8 @@
  *   which iOS may ask for before it lets an engine start again.
  * - While an engine is "interrupted" with the page still shown (a call comes in), what it was playing is cut
  *   off and sounds asked of it are not heard: they would all wait for the engine's stopped clock and burst
- *   out together at the end of the call.
+ *   out together at the end of the call. Whoever plans sounds ahead (the music) is told of each cut at once,
+ *   through onSoundCut.
  *
  * Only real devices can show how iOS itself behaves here: see docs/play-through-tests.md and
  * e2e/tests/back-from-background.spec.ts, which plays this through with a stand-in for the system.
@@ -61,7 +64,9 @@ function unheard(c: BaseAudioContext) {
   return stateOf(c) === 'interrupted' && !((wakingUntil.get(c) ?? 0) > performance.now());
 }
 
-/** Cuts off what is sounding or still to sound: on every engine, or on one. */
+const cutListeners = new Set<(only?: BaseAudioContext) => void>();
+
+/** Cuts off what is sounding or still to sound: on every engine, or on one. Whoever asked to hear of it is told. */
 function cutOff(only?: BaseAudioContext) {
   for (const node of sounding) {
     if (only && node.context !== only) continue;
@@ -70,6 +75,13 @@ function cutOff(only?: BaseAudioContext) {
       node.disconnect();
     } catch {
       // Already disconnected.
+    }
+  }
+  for (const listener of cutListeners) {
+    try {
+      listener(only);
+    } catch {
+      // A listener's trouble must not keep the engines from being suspended.
     }
   }
 }
@@ -132,6 +144,35 @@ export function playWhenHeard(play: () => void) {
   else play();
 }
 
+/**
+ * True while sounds reach the speakers: the page is shown and the moment after a return is over. The music
+ * (music.ts) makes no notes while this is false, and starts again once it is true.
+ */
+export function soundsHeard() {
+  return !quiet && (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+}
+
+const startListeners = new Set<(node: AudioScheduledSourceNode) => void>();
+
+/**
+ * Hears every sound of the game's that is started and reaches the speakers, of every engine: the music dips
+ * under them. Returns a function that stops listening. Works once startSoundLife has run.
+ */
+export function onSoundStart(listener: (node: AudioScheduledSourceNode) => void) {
+  startListeners.add(listener);
+  return () => void startListeners.delete(listener);
+}
+
+/**
+ * Hears, at once, each time the sounds that were sounding or still to sound are cut off: with the engine that
+ * was cut (it was interrupted), or with none when every engine was (the page was hidden). The music plans its
+ * notes many seconds ahead, and must know when they are gone. Returns a function that stops listening.
+ */
+export function onSoundCut(listener: (only?: BaseAudioContext) => void) {
+  cutListeners.add(listener);
+  return () => void cutListeners.delete(listener);
+}
+
 /** Call once, before the first sound. Safe to call again, and where there is no sound engine at all. */
 export function startSoundLife() {
   if (started || typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -164,6 +205,7 @@ export function startSoundLife() {
       } else {
         sounding.add(this);
         this.addEventListener('ended', () => sounding.delete(this), { once: true });
+        for (const listener of startListeners) listener(this);
       }
       return realStart.apply(this, args);
     };

@@ -84,4 +84,43 @@ export function makeRules(board: Board): RiddleRules<State, Move> {
   };
 }
 
-export const rules = makeRules(BOARD);
+/** "a", "a and b", "a, b and c". */
+const inWords = (parts: string[], last = 'and') => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${last} ${parts[parts.length - 1]}`);
+const ROW_WORDS = (board: Board) => (board.rows === 4 ? ROW4 : ROW);
+/** A toadstool's name in the list's words: "back left", and the 3 by 3 patch's centre just "middle". */
+const toadstool = (cell: number, board: Board) => cellName(cell, board).replace(/^middle middle$/, 'middle');
+const cellsOf = (line: string, colour: Colour) => [...line].flatMap((c, i) => (c === colour ? [i] : []));
+
+/**
+ * The moves list's words (apps/web/src/movesList.ts), for a player who uses VoiceOver. See docs/voiceover.md.
+ * The line spoken after each leap says where every cricket sits, team by team ("Striped amber crickets: back left
+ * and back right. Spotted blue crickets: front left and front right."), as a player who sees has the patch in view.
+ * A button is the hint's own words, naming the cricket and the two toadstools: never whether the leap helps.
+ * The patch never changes, so the map in words (`describeMap`) says once what the eye sees of it: its rows, the
+ * jar, each team's home toadstools and where a leap from each toadstool lands, as the L on the rules card makes it.
+ * Level 29 brings its own patch.
+ */
+export function cricketWords(board: Board): Pick<RiddleRules<State, Move>, 'describeState' | 'describeMap'> {
+  const team = (line: string, colour: Colour) => {
+    const at = cellsOf(line, colour).map((c) => toadstool(c, board));
+    return `${COLOUR_NAME[colour][0].toUpperCase()}${COLOUR_NAME[colour].slice(1)} crickets: ${inWords(at)}.`;
+  };
+  return {
+    describeState: (s) => `${team(s.board, 'A')} ${team(s.board, 'B')}`,
+    describeMap() {
+      const rows = ROW_WORDS(board).slice(0, board.rows);
+      const lines = [`The patch has ${board.rows} rows of ${board.cols} toadstools: the ${inWords(rows)} rows, each with a left, middle and right toadstool.`];
+      for (const j of board.jars) lines.push(`The ${toadstool(j, board)} toadstool holds the firefly jar: nobody can land there.`);
+      for (const colour of ['B', 'A'] as Colour[])
+        lines.push(`Home for the ${COLOUR_NAME[colour]} crickets: ${inWords(cellsOf(board.goal, colour).map((c) => toadstool(c, board)))}.`);
+      for (let cell = 0; cell < board.cols * board.rows; cell++) {
+        if (board.jars.includes(cell)) continue;
+        lines.push(`From ${toadstool(cell, board)}, a leap lands on ${inWords(leaps(cell, board).map((c) => toadstool(c, board)), 'or')}.`);
+      }
+      return lines;
+    },
+  };
+}
+
+/** Level 21's rules, with the moves list's words. */
+export const rules: RiddleRules<State, Move> = { ...makeRules(BOARD), ...cricketWords(BOARD) };

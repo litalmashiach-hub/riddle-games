@@ -1,17 +1,10 @@
-import { useSettings } from '@riddle/fx';
+import { gameAudio, useSettings } from '@riddle/fx';
 
-/** Extra cartoon sounds for this level (WebAudio, no files). */
-let ctx: AudioContext | null = null;
-const audio = () => {
-  if (!useSettings.getState().sound) return null;
-  if (!ctx) {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-  }
-  if (ctx.state === 'suspended') void ctx.resume();
-  return ctx;
-};
+/**
+ * Extra cartoon sounds for this level (WebAudio, no files). They play on the game's one sound engine
+ * (`gameAudio` in packages/fx/src/sfx.ts), like every level's.
+ */
+const audio = () => (useSettings.getState().sound ? gameAudio() : null);
 
 function tone(freq: number, dur: number, type: OscillatorType, gain: number, delay = 0, slideTo?: number, vibrato = 0) {
   const a = audio();

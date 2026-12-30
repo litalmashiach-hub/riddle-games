@@ -23,8 +23,9 @@ export interface LabelTaps<K extends string> {
   /** A press on the label of `id` with no finger (VoiceOver, a switch, a key): picks `id`. */
   press(id: K): void;
   /**
-   * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger; off every label's
-   * drawing, the figure drawn under the finger, or else the owner of the label nearest the finger.
+   * A tap at (x, y) on the label of `id`: picks the owner of the label under the finger, also of one drawn but
+   * still switched off; off every label's drawing, the figure drawn under the finger, or else the owner of the label
+   * nearest the finger.
    */
   tap(id: K, x: number, y: number): void;
 }
@@ -38,11 +39,22 @@ export function useLabelTaps<K extends string>(
   const getThree = useThree((s) => s.get);
   const labels = useRef<Partial<Record<K, HTMLElement>>>({});
   const pads = useRef<Partial<Record<K, HTMLElement>>>({});
+  // Where each label that takes taps was drawn on the last frame, and since when it has stood there.
+  const still = useRef<Partial<Record<K, { at: string; since: number }>>>({});
   // The newest pick, so the refs and taps below can stay the same functions from one render to the next.
   const pickNow = useRef(pick);
   pickNow.current = pick;
 
   useFrame(() => {
+    const now = performance.now();
+    for (const e of ids) {
+      const el = labels.current[e];
+      if (!el || !el.isConnected || !takesTaps(el)) delete still.current[e];
+      else {
+        const at = drawnAt(el.getBoundingClientRect());
+        if (still.current[e]?.at !== at) still.current[e] = { at, since: now };
+      }
+    }
     for (const e of ids) {
       const pad = pads.current[e];
       const own = labels.current[e];
@@ -98,21 +110,39 @@ export function useLabelTaps<K extends string>(
       },
       tap(id, x, y) {
         // The label that took the tap keeps it when the finger is on its drawing: where two labels overlap, it is
-        // the one drawn on top, the one the player sees.
+        // the one drawn on top, the one the player sees. But a label that has only just come back, or moved, since
+        // the last frame is no aim yet: where its drawing lies over one that stood still, the player aimed at that
+        // one (a label coming back between frames took a tap inside Mom's label, and picked the Thief). So of the
+        // drawings under the finger, the one that has stood still longest is picked.
         let best = id;
         let onDrawing = false;
         let bestD = Infinity;
+        let bestSince = Infinity;
         for (const k of [id, ...ids.filter((x) => x !== id)]) {
           const el = labels.current[k];
           if (!el || !el.isConnected || !takesTaps(el)) continue;
           const r = el.getBoundingClientRect();
           if (r.width === 0) continue;
           const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
-          if (d < bestD) {
+          const seen = still.current[k];
+          const since = d === 0 && seen?.at === drawnAt(r) ? seen.since : Infinity;
+          if (d < bestD || (d === 0 && since < bestSince)) {
             bestD = d;
             best = k;
+            bestSince = since;
           }
           if (d === 0) onDrawing = true;
+        }
+        // After a move the labels come back on one at a time, a frame or more apart (each is drawn by its own
+        // root), and the browser moves a touch on a label still off to the nearest one that is on ("touch
+        // adjustment"). The player aimed at the label under the finger, so its owner is picked: the game itself
+        // refuses while a move plays or the level is over, as it does for a label that is on.
+        if (!onDrawing) {
+          const off = offLabelAt(labels.current, ids, x, y);
+          if (off) {
+            best = off;
+            onDrawing = true;
+          }
         }
         if (!onDrawing) {
           const { camera, gl } = getThree();
@@ -124,6 +154,9 @@ export function useLabelTaps<K extends string>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
+
+/** A drawn label's box, to the pixel, for telling whether it moved. */
+const drawnAt = (r: DOMRect) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
 
 const ray = new THREE.Raycaster();
 const hits: THREE.Intersection[] = [];
@@ -155,6 +188,56 @@ function figureAt<K extends string>(canvas: HTMLElement, camera: THREE.Camera, f
     });
   }
   return best;
+}
+
+/**
+ * The owner of a label that is drawn under (x, y) but switched off, or null. A hidden label (`data-off` on its
+ * wrapper, or hidden by style) is not drawn, and is no aim. Where two such labels overlap under the finger, the one
+ * drawn on top is the one the player sees.
+ */
+function offLabelAt<K extends string>(labels: Partial<Record<K, HTMLElement>>, ids: readonly K[], x: number, y: number): K | null {
+  const under: K[] = [];
+  for (const k of ids) {
+    const el = labels[k];
+    if (!el || !el.isConnected || takesTaps(el) || el.closest('[data-off]')) continue;
+    const b = el.closest('button');
+    if (!b || getComputedStyle(b).visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) under.push(k);
+  }
+  // The page's own hit test (elementsFromPoint) can't rank these: it skips every element that takes no pointer, and
+  // a switched-off label takes none. So the order they are painted in decides.
+  return under.reduce<K | null>((top, k) => (top === null || paintsAbove(labels[k]!, labels[top]!) ? k : top), null);
+}
+
+/**
+ * Whether `a` is painted above `b`. Each label is drawn in its own wrapper (drei's <Html>), all side by side in one
+ * parent, and drei gives each wrapper a z-index by its distance from the camera. So the two are told apart where
+ * their lines of parents part: the higher z-index there is on top, and with equal ones the later in the page. That
+ * is how the browser paints them, as long as no wrapper further in sets a z-index of its own, which none does here.
+ */
+function paintsAbove(a: Element, b: Element): boolean {
+  if (a === b) return false;
+  if (b.contains(a)) return true;
+  if (a.contains(b)) return false;
+  const up = (e: Element) => {
+    const line: Element[] = [];
+    for (let p: Element | null = e; p; p = p.parentElement) line.unshift(p);
+    return line;
+  };
+  const la = up(a);
+  const lb = up(b);
+  let i = 0;
+  while (la[i] && la[i] === lb[i]) i++;
+  const [ca, cb] = [la[i], lb[i]];
+  if (!ca || !cb) return false;
+  const z = (e: Element) => {
+    const s = getComputedStyle(e);
+    const n = Number.parseInt(s.zIndex, 10);
+    return s.position !== 'static' && Number.isFinite(n) ? n : 0;
+  };
+  if (z(ca) !== z(cb)) return z(ca) > z(cb);
+  return !!(cb.compareDocumentPosition(ca) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
 /** A label whose button is switched off, or that is hidden, takes no tap and needs no room kept for it. */

@@ -16,6 +16,7 @@ const level: RiddleLevel<State, Move> = {
   controls: ['Tap a lily pad. Pip the frog hops onto it and flips the lanterns.'],
   rules,
   bestMoves: SOLUTION_CELLS.length,
+  restartWhenStuck: true,
   moveNoun: 'taps',
   moveDurationMs: MOVE_MS,
   endDelayMs: END_DELAY_MS,

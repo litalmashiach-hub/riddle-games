@@ -96,16 +96,23 @@ export const READ_SCENE = () => {
     onScheduleFiberRoot() {},
     checkDCE() {},
   };
-  /** The live 3D state: scene, camera, the game's own raycaster and its list of listening objects. */
+  /**
+   * The live 3D state of the open level: scene, camera, the game's own raycaster and its list of listening objects.
+   *
+   * Every level of a sitting has a root of its own on the one kept canvas (docs/one-3d-context.md), so "a root whose
+   * canvas is in the page" can be a closed level's. A root the 3D layer has taken down is no longer active (nor is
+   * one that has not drawn yet); of those that are, the newest is the open level's: roots are kept here in the order
+   * they first drew.
+   */
   const three = () => {
+    let open = null;
     for (const r of roots) {
       const c = r.containerInfo;
-      if (c && typeof c.getState === 'function' && c.getState().scene) {
-        const st = c.getState();
-        if (st.gl?.domElement?.isConnected) return st;
-      }
+      if (!c || typeof c.getState !== 'function') continue;
+      const st = c.getState();
+      if (st.scene && st.internal?.active !== false && st.gl?.domElement?.isConnected) open = st;
     }
-    return null;
+    return open;
   };
   const project = (st: any, x: number, y: number, z: number) => {
     const cam = st.camera;

@@ -29,8 +29,20 @@ export interface Offset {
   dy: number;
 }
 
-/** Clear space kept between two labels. */
-export const LABEL_GAP = 3;
+/**
+ * Clear space kept between two labels. At 3 pixels two name tags side by side read as one touching pair on an
+ * iPad (Bram's and Grandpa Mo's at the start, in the iPad app on the iPad mini and the iPad Pro 13-inch): their
+ * faint rims nearly meet. At 6 each tag stands on its own.
+ */
+export const LABEL_GAP = 6;
+
+/**
+ * Clear space kept between a name label and an obstacle (another explorer's figure, the torch clock): 3 pixels, as
+ * before the labels' own gap grew. The figures' boxes are drawn tight round each explorer; a wider margin there
+ * pushes a label down onto its own explorer's head where explorers stand close (Pip's tag at the start on a small
+ * iPhone, where a tap on Pip then landed on the tag).
+ */
+export const OBSTACLE_GAP = 3;
 
 /**
  * Something drawn on the screen that labels should stand clear of, like a character's body: a label
@@ -43,7 +55,10 @@ export interface Obstacle {
 }
 
 export interface SpreadOptions {
+  /** Clear space between two labels. */
   gap?: number;
+  /** Clear space between a label and an obstacle; the same as `gap` if not given. */
+  obstacleGap?: number;
   obstacles?: Obstacle[];
 }
 
@@ -66,7 +81,7 @@ const cost = (dx: number, dy: number) => Math.abs(dx) * 1.3 + (dy < 0 ? -dy : dy
  * a label stays where it was when that is still nearly as good, so labels don't hop about as
  * characters walk.
  */
-export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offset | undefined)[] = [], { gap = LABEL_GAP, obstacles = [] }: SpreadOptions = {}): Offset[] {
+export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offset | undefined)[] = [], { gap = LABEL_GAP, obstacleGap = gap, obstacles = [] }: SpreadOptions = {}): Offset[] {
   const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y + boxes[b].h - (boxes[a].y + boxes[a].h) || a - b);
   const out: Offset[] = boxes.map(() => ({ dx: 0, dy: 0 }));
   const placed: { x: number; y: number; box: LabelBox }[] = [];
@@ -83,8 +98,8 @@ export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offse
     }
     const blocks = obstacles.filter((o) => o.owner !== i).map((o) => o.box);
     for (const o of blocks) {
-      xs.push(o.x - gap - b.w, o.x + o.w + gap);
-      ys.push(o.y - gap - b.h, o.y + o.h + gap);
+      xs.push(o.x - obstacleGap - b.w, o.x + o.w + obstacleGap);
+      ys.push(o.y - obstacleGap - b.h, o.y + o.h + obstacleGap);
     }
     const prev = previous[i];
     if (prev) {
@@ -104,7 +119,7 @@ export function spreadLabels(boxes: LabelBox[], bounds: Bounds, previous: (Offse
         // Staying put is worth a little, so two nearly equal places don't trade back and forth.
         if (prev && Math.abs(x - b.x - prev.dx) < 2 && Math.abs(y - b.y - prev.dy) < 2) c = c * 0.8 - 2;
         if (!fallback || c < fallback.c) fallback = { x, y, c };
-        if (blocks.some((o) => overlaps(x, y, b, o.x, o.y, o, gap - 0.01))) continue;
+        if (blocks.some((o) => overlaps(x, y, b, o.x, o.y, o, obstacleGap - 0.01))) continue;
         if (!best || c < best.c) best = { x, y, c };
       }
     }
