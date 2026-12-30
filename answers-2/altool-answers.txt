@@ -1,0 +1,761 @@
+=== 1 starter file: --file
+$ altool --upload-app --type ios --file /tmp/tk/none-1.ipa
+exit 71
+[stdout]
+[stderr]
+sandbox-exec: execvp() of '/Applications/Xcode_26.6.app/Contents/Developer/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altool/../altoolShim' failed: Not a directory
+
+=== 2 new file: --file
+$ altool --upload-app --type ios --file /tmp/tk/none-2.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:21.877 ERROR: [altool.A63058340] File does not exist at path: /tmp/tk/none-2.ipa. (20)
+2026-12-30 11:27:21.885 ERROR: [altool.105846E00] ExitFailure (31)
+
+=== 3 new file: -f
+$ altool --upload-app --type ios -f /tmp/tk/none-3.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.066 ERROR: [altool.9D3058340] File does not exist at path: /tmp/tk/none-3.ipa. (20)
+2026-12-30 11:27:22.070 ERROR: [altool.1018D2E00] ExitFailure (31)
+
+=== 4 new file: invented --filx
+$ altool --upload-app --type ios --filx /tmp/tk/none-4.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.303 ERROR: [altool.873058300] Expected file path argument is missing, --file. (29)
+2026-12-30 11:27:22.311 ERROR: [altool.873058300] File does not exist at path: . (20)
+2026-12-30 11:27:22.318 ERROR: [altool.103066E00] ExitFailure (31)
+
+=== 5 new file: none
+$ altool --upload-app --type ios
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.453 ERROR: [altool.C5D058300] Expected file path argument is missing, --file. (29)
+2026-12-30 11:27:22.465 ERROR: [altool.C5D058300] File does not exist at path: . (20)
+2026-12-30 11:27:22.477 ERROR: [altool.104BCAE00] ExitFailure (31)
+
+=== 6 new command: --upload-appx
+$ altool --upload-appx --type ios -f /tmp/tk/none-6.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.589 ERROR: [altool.10322AE00] ArgumentParsingFailure("Missing or no command argument specified. Use --help for help.") (27)
+
+=== 7 new key: --file
+$ altool --upload-app --type ios --file /tmp/tk/none-7.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.701 ERROR: [altool.100A1AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 8 new key: -f
+$ altool --upload-app --type ios -f /tmp/tk/none-8.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.820 ERROR: [altool.100F1AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 9 new key: invented --filx
+$ altool --upload-app --type ios --filx /tmp/tk/none-9.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:22.973 ERROR: [altool.105656E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 10 new key: no file option
+$ altool --upload-app --type ios --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.092 ERROR: [altool.100B3AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 11 new type: none
+$ altool --upload-app -f /tmp/tk/none-11.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.250 ERROR: [altool.10599EE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 12 new type: -t
+$ altool --upload-app -t ios -f /tmp/tk/none-12.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.376 ERROR: [altool.102B3AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 13 new type: invented --typx
+$ altool --upload-app --typx ios -f /tmp/tk/none-13.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.506 ERROR: [altool.102BCEE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 14 new type: --type with an invented value
+$ altool --upload-app --type nonsense -f /tmp/tk/none-14.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.656 ERROR: [altool.10135EE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 15 new names: --api-key --api-issuer
+$ altool --upload-app --type ios -f /tmp/tk/none-15.ipa --api-key THROWAWAY1 --api-issuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.815 ERROR: [altool.1037E6E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 16 new names: invented --apiKex
+$ altool --upload-app --type ios -f /tmp/tk/none-16.ipa --apiKex THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:23.968 ERROR: [altool.BDB058340] File does not exist at path: /tmp/tk/none-16.ipa. (20)
+2026-12-30 11:27:23.970 ERROR: [altool.1048B2E00] ExitFailure (31)
+
+=== 17 new names: invented --apiIssuex
+$ altool --upload-app --type ios -f /tmp/tk/none-17.ipa --apiKey THROWAWAY1 --apiIssuex 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.082 ERROR: [altool.C33058300] Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required. (30)
+2026-12-30 11:27:24.084 ERROR: [altool.1009AAE00] AuthenticationFailure("Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required.") (0)
+
+=== 18 new names: no issuer
+$ altool --upload-app --type ios -f /tmp/tk/none-18.ipa --apiKey THROWAWAY1 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.185 ERROR: [altool.B9F058300] Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required. (30)
+2026-12-30 11:27:24.186 ERROR: [altool.104E0EE00] AuthenticationFailure("Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required.") (0)
+
+=== 19 new output: none
+$ altool --upload-app --type ios -f /tmp/tk/none-19.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.296 ERROR: [altool.101126E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 20 new output: json
+$ altool --upload-app --type ios -f /tmp/tk/none-20.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format json
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.396 ERROR: [altool.105212E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 21 new output: invented value
+$ altool --upload-app --type ios -f /tmp/tk/none-21.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format nonsense
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.494 ERROR: [altool.100F02E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 22 new output: invented --output-formax
+$ altool --upload-app --type ios -f /tmp/tk/none-22.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-formax normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.601 ERROR: [altool.105456E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 23 new extra: --no-such-option
+$ altool --upload-app --type ios -f /tmp/tk/none-23.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal --no-such-option
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.707 ERROR: [altool.100DEAE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 24 new other command: --upload-package
+$ altool --upload-package /tmp/tk/none-24.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:24.825 ERROR: [altool.100C4AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.
+
+=== 25 old file: --file
+$ altool --upload-app --type ios --file /tmp/tk/none-25.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.013 ERROR: [altool.105EF3030] Error uploading '/tmp/tk/none-25.ipa'.
+2026-12-30 11:27:25.015 ERROR: [altool.105EF3030] Unable to upload archive. The file '/tmp/tk/none-25.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-25.ipa' cannot be found.";
+}
+2026-12-30 11:27:25.015 ERROR: [altool.105EF3030] Unable to upload archive. You must specify authentication credentials (username/password or apiKey/apiIssuer). (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify authentication credentials (username/password or apiKey/apiIssuer).";
+}
+
+=== 26 old file: -f
+$ altool --upload-app --type ios -f /tmp/tk/none-26.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.165 ERROR: [altool.105E37030] Error uploading '/tmp/tk/none-26.ipa'.
+2026-12-30 11:27:25.166 ERROR: [altool.105E37030] Unable to upload archive. The file '/tmp/tk/none-26.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-26.ipa' cannot be found.";
+}
+2026-12-30 11:27:25.166 ERROR: [altool.105E37030] Unable to upload archive. You must specify authentication credentials (username/password or apiKey/apiIssuer). (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify authentication credentials (username/password or apiKey/apiIssuer).";
+}
+
+=== 27 old file: invented --filx
+$ altool --upload-app --type ios --filx /tmp/tk/none-27.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.286 ERROR: [altool.101713030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:25.322 ERROR: [altool.101713030] Error uploading '(null)'.
+2026-12-30 11:27:25.322 ERROR: [altool.101713030] Unable to upload archive. --file must specify a file. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--file must specify a file.";
+}
+2026-12-30 11:27:25.322 ERROR: [altool.101713030] Unable to upload archive. You must specify authentication credentials (username/password or apiKey/apiIssuer). (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify authentication credentials (username/password or apiKey/apiIssuer).";
+}
+
+=== 28 old file: none
+$ altool --upload-app --type ios
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.472 ERROR: [altool.1038BB030] Error uploading '(null)'.
+2026-12-30 11:27:25.474 ERROR: [altool.1038BB030] Unable to upload archive. --file must specify a file. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--file must specify a file.";
+}
+2026-12-30 11:27:25.474 ERROR: [altool.1038BB030] Unable to upload archive. You must specify authentication credentials (username/password or apiKey/apiIssuer). (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify authentication credentials (username/password or apiKey/apiIssuer).";
+}
+
+=== 29 old command: --upload-appx
+$ altool --upload-appx --type ios -f /tmp/tk/none-29.ipa
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.579 ERROR: [altool.105457030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:25.584 ERROR: [altool.105457030] altool encountered an error. No command argument was specified. Use -h for help. (-1003)
+ {
+    NSLocalizedDescription = "altool encountered an error.";
+    NSLocalizedFailureReason = "No command argument was specified. Use -h for help.";
+}
+usage: altool --upload-package <file> --type <platform> --asc-public-id <id> --apple-id <id>
+                  --bundle-version <version> --bundle-short-version-string <string>
+                  --bundle-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --validate-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-apps
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-providers
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --store-password-in-keychain-item <keychain_item_name> -u <username> -p <password>
+                  [--keychain <filename> | --sync]
+       altool --upload-hosted-content <file> --sku <sku> --type <platform> --product-id <id> --asc-public-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+       altool --upload-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+
+NOTE: altool no longer supports notarization. Use notarytool to notarize apps. The man pages for this version of altool are now located at man 7 altool.
+
+=== 30 old key: --file
+$ altool --upload-app --type ios --file /tmp/tk/none-30.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.690 ERROR: [altool.1014FB030] Error uploading '/tmp/tk/none-30.ipa'.
+2026-12-30 11:27:25.694 ERROR: [altool.1014FB030] Unable to upload archive. The file '/tmp/tk/none-30.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-30.ipa' cannot be found.";
+}
+2026-12-30 11:27:25.694 ERROR: [altool.1014FB030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 31 old key: -f
+$ altool --upload-app --type ios -f /tmp/tk/none-31.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.813 ERROR: [altool.104167030] Error uploading '/tmp/tk/none-31.ipa'.
+2026-12-30 11:27:25.815 ERROR: [altool.104167030] Unable to upload archive. The file '/tmp/tk/none-31.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-31.ipa' cannot be found.";
+}
+2026-12-30 11:27:25.815 ERROR: [altool.104167030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 32 old key: invented --filx
+$ altool --upload-app --type ios --filx /tmp/tk/none-32.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:25.933 ERROR: [altool.1050B7030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:25.945 ERROR: [altool.1050B7030] Error uploading '(null)'.
+2026-12-30 11:27:25.945 ERROR: [altool.1050B7030] Unable to upload archive. --file must specify a file. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--file must specify a file.";
+}
+2026-12-30 11:27:25.945 ERROR: [altool.1050B7030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 33 old key: no file option
+$ altool --upload-app --type ios --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.048 ERROR: [altool.10106F030] Error uploading '(null)'.
+2026-12-30 11:27:26.051 ERROR: [altool.10106F030] Unable to upload archive. --file must specify a file. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--file must specify a file.";
+}
+2026-12-30 11:27:26.052 ERROR: [altool.10106F030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 34 old type: none
+$ altool --upload-app -f /tmp/tk/none-34.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.178 ERROR: [altool.105E27030] Error uploading '/tmp/tk/none-34.ipa'.
+2026-12-30 11:27:26.181 ERROR: [altool.105E27030] Unable to upload archive. The file '/tmp/tk/none-34.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-34.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.182 ERROR: [altool.105E27030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+2026-12-30 11:27:26.182 ERROR: [altool.105E27030] Unable to upload archive. --upload-app is missing one or more required options: --type. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--upload-app is missing one or more required options: --type.";
+}
+usage: altool --upload-package <file> --type <platform> --asc-public-id <id> --apple-id <id>
+                  --bundle-version <version> --bundle-short-version-string <string>
+                  --bundle-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --validate-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-apps
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-providers
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --store-password-in-keychain-item <keychain_item_name> -u <username> -p <password>
+                  [--keychain <filename> | --sync]
+       altool --upload-hosted-content <file> --sku <sku> --type <platform> --product-id <id> --asc-public-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+       altool --upload-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+
+NOTE: altool no longer supports notarization. Use notarytool to notarize apps. The man pages for this version of altool are now located at man 7 altool.
+
+=== 35 old type: -t
+$ altool --upload-app -t ios -f /tmp/tk/none-35.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.319 ERROR: [altool.10189F030] Error uploading '/tmp/tk/none-35.ipa'.
+2026-12-30 11:27:26.322 ERROR: [altool.10189F030] Unable to upload archive. The file '/tmp/tk/none-35.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-35.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.322 ERROR: [altool.10189F030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 36 old type: invented --typx
+$ altool --upload-app --typx ios -f /tmp/tk/none-36.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.394 ERROR: [altool.103B3B030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:26.404 ERROR: [altool.103B3B030] Error uploading '/tmp/tk/none-36.ipa'.
+2026-12-30 11:27:26.405 ERROR: [altool.103B3B030] Unable to upload archive. The file '/tmp/tk/none-36.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-36.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.405 ERROR: [altool.103B3B030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+2026-12-30 11:27:26.405 ERROR: [altool.103B3B030] Unable to upload archive. --upload-app is missing one or more required options: --type. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--upload-app is missing one or more required options: --type.";
+}
+usage: altool --upload-package <file> --type <platform> --asc-public-id <id> --apple-id <id>
+                  --bundle-version <version> --bundle-short-version-string <string>
+                  --bundle-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --validate-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-apps
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-providers
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --store-password-in-keychain-item <keychain_item_name> -u <username> -p <password>
+                  [--keychain <filename> | --sync]
+       altool --upload-hosted-content <file> --sku <sku> --type <platform> --product-id <id> --asc-public-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+       altool --upload-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+
+NOTE: altool no longer supports notarization. Use notarytool to notarize apps. The man pages for this version of altool are now located at man 7 altool.
+
+=== 37 old type: --type with an invented value
+$ altool --upload-app --type nonsense -f /tmp/tk/none-37.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.520 ERROR: [altool.104D63030] Error uploading '/tmp/tk/none-37.ipa'.
+2026-12-30 11:27:26.523 ERROR: [altool.104D63030] Unable to upload archive. The file '/tmp/tk/none-37.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-37.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.523 ERROR: [altool.104D63030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+2026-12-30 11:27:26.523 ERROR: [altool.104D63030] Unable to upload archive. '--type nonsense' is unknown. (-1028)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "'--type nonsense' is unknown.";
+}
+usage: altool --upload-package <file> --type <platform> --asc-public-id <id> --apple-id <id>
+                  --bundle-version <version> --bundle-short-version-string <string>
+                  --bundle-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --validate-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-apps
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-providers
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --store-password-in-keychain-item <keychain_item_name> -u <username> -p <password>
+                  [--keychain <filename> | --sync]
+       altool --upload-hosted-content <file> --sku <sku> --type <platform> --product-id <id> --asc-public-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+       altool --upload-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+
+NOTE: altool no longer supports notarization. Use notarytool to notarize apps. The man pages for this version of altool are now located at man 7 altool.
+
+=== 38 old names: --api-key --api-issuer
+$ altool --upload-app --type ios -f /tmp/tk/none-38.ipa --api-key THROWAWAY1 --api-issuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.613 ERROR: [altool.101A7F030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:26.617 ERROR: [altool.101A7F030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:26.658 ERROR: [altool.101A7F030] Error uploading '/tmp/tk/none-38.ipa'.
+2026-12-30 11:27:26.658 ERROR: [altool.101A7F030] Unable to upload archive. The file '/tmp/tk/none-38.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-38.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.658 ERROR: [altool.101A7F030] Unable to upload archive. You must specify authentication credentials (username/password or apiKey/apiIssuer). (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify authentication credentials (username/password or apiKey/apiIssuer).";
+}
+
+=== 39 old names: invented --apiKex
+$ altool --upload-app --type ios -f /tmp/tk/none-39.ipa --apiKex THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.780 ERROR: [altool.1020CF030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:26.786 ERROR: [altool.1020CF030] Error uploading '/tmp/tk/none-39.ipa'.
+2026-12-30 11:27:26.786 ERROR: [altool.1020CF030] Unable to upload archive. The file '/tmp/tk/none-39.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-39.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.786 ERROR: [altool.1020CF030] Unable to upload archive. You must specify both '--apiKey' and '--apiIssuer'. (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify both '--apiKey' and '--apiIssuer'.";
+}
+
+=== 40 old names: invented --apiIssuex
+$ altool --upload-app --type ios -f /tmp/tk/none-40.ipa --apiKey THROWAWAY1 --apiIssuex 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.882 ERROR: [altool.105B77030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:26.891 ERROR: [altool.105B77030] Error uploading '/tmp/tk/none-40.ipa'.
+2026-12-30 11:27:26.891 ERROR: [altool.105B77030] Unable to upload archive. The file '/tmp/tk/none-40.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-40.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.891 ERROR: [altool.105B77030] Unable to upload archive. You must specify both '--apiKey' and '--apiIssuer'. (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify both '--apiKey' and '--apiIssuer'.";
+}
+
+=== 41 old names: no issuer
+$ altool --upload-app --type ios -f /tmp/tk/none-41.ipa --apiKey THROWAWAY1 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:26.970 ERROR: [altool.1046D7030] Error uploading '/tmp/tk/none-41.ipa'.
+2026-12-30 11:27:26.972 ERROR: [altool.1046D7030] Unable to upload archive. The file '/tmp/tk/none-41.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-41.ipa' cannot be found.";
+}
+2026-12-30 11:27:26.973 ERROR: [altool.1046D7030] Unable to upload archive. You must specify both '--apiKey' and '--apiIssuer'. (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "You must specify both '--apiKey' and '--apiIssuer'.";
+}
+
+=== 42 old output: none
+$ altool --upload-app --type ios -f /tmp/tk/none-42.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.127 ERROR: [altool.101ABF030] Error uploading '/tmp/tk/none-42.ipa'.
+2026-12-30 11:27:27.129 ERROR: [altool.101ABF030] Unable to upload archive. The file '/tmp/tk/none-42.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-42.ipa' cannot be found.";
+}
+2026-12-30 11:27:27.129 ERROR: [altool.101ABF030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 43 old output: json
+$ altool --upload-app --type ios -f /tmp/tk/none-43.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format json
+exit 1
+[stdout]
+{"tool-version":"9.301.26301","tool-path":"\/Applications\/Xcode_26.6.app\/Contents\/SharedFrameworks\/ContentDeliveryServices.framework\/Versions\/A\/Frameworks\/AppStoreService.framework","os-version":"26.7.3","product-errors":[{"message":"Unable to upload archive.","userInfo":{"NSLocalizedDescription":"Unable to upload archive.","NSLocalizedFailureReason":"The file '\/tmp\/tk\/none-43.ipa' cannot be found."},"code":-43},{"message":"Unable to upload archive.","userInfo":{"NSLocalizedDescription":"Unable to upload archive.","NSLocalizedFailureReason":"Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~\/work\/riddle-games\/riddle-games\/private_keys', '~\/private_keys', '~\/.private_keys', '~\/.appstoreconnect\/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~\/work\/riddle-games\/riddle-games\/private_keys', '~\/private_keys', '~\/.private_keys', '~\/.appstoreconnect\/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~\/work\/riddle-games\/riddle-games\/private_keys', '~\/private_keys', '~\/.private_keys', '~\/.appstoreconnect\/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)"},"code":-1011}]}
+
+[stderr]
+
+=== 44 old output: invented value
+$ altool --upload-app --type ios -f /tmp/tk/none-44.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format nonsense
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.332 ERROR: [altool.10402F030] altool: option '--output-format' has invalid argument 'nonsense'.
+usage: altool --upload-package <file> --type <platform> --asc-public-id <id> --apple-id <id>
+                  --bundle-version <version> --bundle-short-version-string <string>
+                  --bundle-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --validate-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-apps
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --list-providers
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}
+       altool --store-password-in-keychain-item <keychain_item_name> -u <username> -p <password>
+                  [--keychain <filename> | --sync]
+       altool --upload-hosted-content <file> --sku <sku> --type <platform> --product-id <id> --asc-public-id <id>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+       altool --upload-app -f <file> -t <platform>
+                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>} [DEPRECATED]
+
+NOTE: altool no longer supports notarization. Use notarytool to notarize apps. The man pages for this version of altool are now located at man 7 altool.
+
+=== 45 old output: invented --output-formax
+$ altool --upload-app --type ios -f /tmp/tk/none-45.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-formax normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.444 ERROR: [altool.10353B030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:27.465 ERROR: [altool.10353B030] Error uploading '/tmp/tk/none-45.ipa'.
+2026-12-30 11:27:27.465 ERROR: [altool.10353B030] Unable to upload archive. The file '/tmp/tk/none-45.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-45.ipa' cannot be found.";
+}
+2026-12-30 11:27:27.465 ERROR: [altool.10353B030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 46 old extra: --no-such-option
+$ altool --upload-app --type ios -f /tmp/tk/none-46.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal --no-such-option
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.541 ERROR: [altool.103DFB030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:27.553 ERROR: [altool.103DFB030] Error uploading '/tmp/tk/none-46.ipa'.
+2026-12-30 11:27:27.553 ERROR: [altool.103DFB030] Unable to upload archive. The file '/tmp/tk/none-46.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-46.ipa' cannot be found.";
+}
+2026-12-30 11:27:27.553 ERROR: [altool.103DFB030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 47 old other command: --upload-package
+$ altool --upload-package /tmp/tk/none-47.ipa --apiKey THROWAWAY1 --apiIssuer 00000000-0000-0000-0000-000000000000 --output-format normal
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.640 ERROR: [altool.105A1F030] Error uploading '/tmp/tk/none-47.ipa'.
+2026-12-30 11:27:27.643 ERROR: [altool.105A1F030] Unable to upload package. The file '/tmp/tk/none-47.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload package.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-47.ipa' cannot be found.";
+}
+2026-12-30 11:27:27.643 ERROR: [altool.105A1F030] Unable to upload package. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload package.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-43 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_keys', '~/.appstoreconnect/private_keys'.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+
+=== 48 new step: as written (--file)
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.809 ERROR: [altool.105532E00] Failed to load AuthKey file. (-39) The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.
+[would the run say Uploaded?] no
+
+=== 49 new step: with -f
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:27.941 ERROR: [altool.10358EE00] Failed to load AuthKey file. (-39) The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.
+[would the run say Uploaded?] no
+
+=== 50 new step: with the invented --filx
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:28.046 ERROR: [altool.10553EE00] Failed to load AuthKey file. (-39) The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.
+[would the run say Uploaded?] no
+
+=== 51 old step: as written (--file)
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:28.185 ERROR: [altool.103E8B030] Error uploading '/tmp/tk/none-51.ipa'.
+2026-12-30 11:27:28.188 ERROR: [altool.103E8B030] Unable to upload archive. The file '/tmp/tk/none-51.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-51.ipa' cannot be found.";
+}
+2026-12-30 11:27:28.188 ERROR: [altool.103E8B030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key., NSLocalizedDescription=Failed to load AuthKey file.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key., NSLocalizedDescription=Failed to load AuthKey file.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key., NSLocalizedDescription=Failed to load AuthKey file.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+[would the run say Uploaded?] no
+
+=== 52 old step: with -f
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:28.315 ERROR: [altool.101E4B030] Error uploading '/tmp/tk/none-52.ipa'.
+2026-12-30 11:27:28.317 ERROR: [altool.101E4B030] Unable to upload archive. The file '/tmp/tk/none-52.ipa' cannot be found. (-43)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "The file '/tmp/tk/none-52.ipa' cannot be found.";
+}
+2026-12-30 11:27:28.317 ERROR: [altool.101E4B030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+[would the run say Uploaded?] no
+
+=== 53 old step: with the invented --filx
+exit 1
+[stdout]
+[stderr]
+2026-12-30 11:27:28.424 ERROR: [altool.101763030] altool: option '-' is unknown: ignored
+2026-12-30 11:27:28.437 ERROR: [altool.101763030] Error uploading '(null)'.
+2026-12-30 11:27:28.438 ERROR: [altool.101763030] Unable to upload archive. --file must specify a file. (-1027)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "--file must specify a file.";
+}
+2026-12-30 11:27:28.438 ERROR: [altool.101763030] Unable to upload archive. Failed to authenticate with errors: (
+    "Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \"Failed to load AuthKey file.\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedFailureReason=App Store operation failed.}"
+) (-1011)
+ {
+    NSLocalizedDescription = "Unable to upload archive.";
+    NSLocalizedFailureReason = "Failed to authenticate with errors: (\n    \"Error Domain=ITunesConnectionAuthenticationErrorDomain Code=-26000 \\\"Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}\\\" UserInfo={NSLocalizedRecoverySuggestion=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedDescription=Failed to generate JWT token: Error Domain=NSCocoaErrorDomain Code=-39 \\\"Failed to load AuthKey file.\\\" UserInfo={NSLocalizedDescription=Failed to load AuthKey file., NSLocalizedFailureReason=The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.}, NSLocalizedFailureReason=App Store operation failed.}\"\n)";
+}
+[would the run say Uploaded?] no
+

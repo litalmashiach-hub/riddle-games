@@ -1,0 +1,137 @@
+== 1. This Mac
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+arm64
+ImageOS=macos26 ImageVersion=20261215.0569.1
+/Applications/Xcode_26.6.app/Contents/Developer
+Xcode 26.6
+Build version 17F113
+== 2. The tools' own help
+error: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strings: can't open file: /Applications/Xcode_26.6.app/Contents/Developer/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altool/../altoolShim (Not a directory)
+     199 /Users/runner/work/riddle-games/riddle-games/results/help/altool-new.txt
+      99 /Users/runner/work/riddle-games/riddle-games/results/help/altool-old.txt
+       5 /Users/runner/work/riddle-games/riddle-games/results/help/codesign.txt
+     486 /Users/runner/work/riddle-games/riddle-games/results/help/man-altool.txt
+     788 /Users/runner/work/riddle-games/riddle-games/results/help/man-codesign.txt
+     868 /Users/runner/work/riddle-games/riddle-games/results/help/man-xcodebuild.txt
+      63 /Users/runner/work/riddle-games/riddle-games/results/help/plutil.txt
+     111 /Users/runner/work/riddle-games/riddle-games/results/help/security.txt
+     212 /Users/runner/work/riddle-games/riddle-games/results/help/xcodebuild.txt
+    2831 total
+== 3. The text inside altool
+/Applications/Xcode_26.6.app/Contents/Developer/../Developer/usr/bin/altool
+/Applications/Xcode_26.6.app/Contents/Developer/../Developer/usr/share/man/man1/altool.1
+/Applications/Xcode_26.6.app/Contents/Developer/../Developer/usr/share/man/man7/altool.7
+/Applications/Xcode_26.6.app/Contents/Developer/../SharedFrameworks/ContentDeliveryServices.framework/Versions/A/Frameworks/AppStoreService.framework/Versions/A/Support/altool
+/Applications/Xcode_26.6.app/Contents/Developer/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altoolShim
+/Applications/Xcode_26.6.app/Contents/Developer/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altool
+     107 /Users/runner/work/riddle-games/riddle-games/results/altool-text.txt
+== 4. Is the network closed? (a public address of GitHub, nothing of Apple's)
+-- open, as a comparison
+name lookup: OPEN
+URLSession: OPEN (200)
+Network framework: OPEN
+curl: OPEN
+connection to the bare number: OPEN
+-- with the network closed for the process
+name lookup: closed
+URLSession: closed (-1003)
+Network framework: closed (-65563: ServiceNotRunning)
+curl: (6) Could not resolve host: api.github.com
+curl: closed
+connection to the bare number: closed
+a program still runs there: yes
+== 5. altool's answers
+1 starter file: --file | exit 71 | sandbox-exec: execvp() of '/Applications/Xcode_26.6.app/Contents/Developer/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altool/../altoolShim' failed: Not a directory~
+-- the program in use now
+-- no key and no issuer
+2 new file: --file | exit 1 | ERROR: [altool.A63058340] File does not exist at path: /tmp/tk/none-2.ipa. (20)~ERROR: [altool.105846E00] ExitFailure (31)~
+3 new file: -f | exit 1 | ERROR: [altool.9D3058340] File does not exist at path: /tmp/tk/none-3.ipa. (20)~ERROR: [altool.1018D2E00] ExitFailure (31)~
+4 new file: invented --filx | exit 1 | ERROR: [altool.873058300] Expected file path argument is missing, --file. (29)~ERROR: [altool.873058300] File does not exist at path: . (20)~ERROR: [altool.103066E00] ExitFailure (31)~
+5 new file: none | exit 1 | ERROR: [altool.C5D058300] Expected file path argument is missing, --file. (29)~ERROR: [altool.C5D058300] File does not exist at path: . (20)~ERROR: [altool.104BCAE00] ExitFailure (31)~
+6 new command: --upload-appx | exit 1 | ERROR: [altool.10322AE00] ArgumentParsingFailure("Missing or no command argument specified. Use --help for help.") (27)~
+-- with an invented key name, for which no key file exists
+7 new key: --file | exit 1 | ERROR: [altool.100A1AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+8 new key: -f | exit 1 | ERROR: [altool.100F1AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+9 new key: invented --filx | exit 1 | ERROR: [altool.105656E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+10 new key: no file option | exit 1 | ERROR: [altool.100B3AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+11 new type: none | exit 1 | ERROR: [altool.10599EE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+12 new type: -t | exit 1 | ERROR: [altool.102B3AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+13 new type: invented --typx | exit 1 | ERROR: [altool.102BCEE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+14 new type: --type with an invented value | exit 1 | ERROR: [altool.10135EE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+15 new names: --api-key --api-issuer | exit 1 | ERROR: [altool.1037E6E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+16 new names: invented --apiKex | exit 1 | ERROR: [altool.BDB058340] File does not exist at path: /tmp/tk/none-16.ipa. (20)~ERROR: [altool.1048B2E00] ExitFailure (31)~
+17 new names: invented --apiIssuex | exit 1 | ERROR: [altool.C33058300] Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required. (30)~ERROR: [altool.1009AAE00] AuthenticationFailure("Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required.") (0)~
+18 new names: no issuer | exit 1 | ERROR: [altool.B9F058300] Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required. (30)~ERROR: [altool.104E0EE00] AuthenticationFailure("Either JWT (--api-issuer and --api-key) or username and app password (--username, --app-password and --provider-public-id) authentication is required.") (0)~
+19 new output: none | exit 1 | ERROR: [altool.101126E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+20 new output: json | exit 1 | ERROR: [altool.105212E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+21 new output: invented value | exit 1 | ERROR: [altool.100F02E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+22 new output: invented --output-formax | exit 1 | ERROR: [altool.105456E00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+23 new extra: --no-such-option | exit 1 | ERROR: [altool.100DEAE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+24 new other command: --upload-package | exit 1 | ERROR: [altool.100C4AE00] Failed to load AuthKey file. (-43) The file 'AuthKey_THROWAWAY1.p8' could not be found in any of these locations: '~/work/riddle-games/riddle-games/private_keys', '~/private_keys', '~/.private_k~
+-- the older one, which Apple can switch back to
+-- no key and no issuer
+25 old file: --file | exit 1 | ERROR: [altool.105EF3030] Error uploading '/tmp/tk/none-25.ipa'.~ERROR: [altool.105EF3030] Unable to upload archive. The file '/tmp/tk/none-25.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-25.ipa' cannot be found.";~}~
+26 old file: -f | exit 1 | ERROR: [altool.105E37030] Error uploading '/tmp/tk/none-26.ipa'.~ERROR: [altool.105E37030] Unable to upload archive. The file '/tmp/tk/none-26.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-26.ipa' cannot be found.";~}~
+27 old file: invented --filx | exit 1 | ERROR: [altool.101713030] altool: option '-' is unknown: ignored~ERROR: [altool.101713030] Error uploading '(null)'.~ERROR: [altool.101713030] Unable to upload archive. --file must specify a file. (-1027)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "--file must specify a file.";~
+28 old file: none | exit 1 | ERROR: [altool.1038BB030] Error uploading '(null)'.~ERROR: [altool.1038BB030] Unable to upload archive. --file must specify a file. (-1027)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "--file must specify a file.";~}~
+29 old command: --upload-appx | exit 1 | ERROR: [altool.105457030] altool: option '-' is unknown: ignored~ERROR: [altool.105457030] altool encountered an error. No command argument was specified. Use -h for help. (-1003)~ {~    NSLocalizedDescription = "altool encountered an error.";~    NSLocalizedFailureReason = "No command argument was specified. Use -h for help.";~}~
+-- with an invented key name, for which no key file exists
+30 old key: --file | exit 1 | ERROR: [altool.1014FB030] Error uploading '/tmp/tk/none-30.ipa'.~ERROR: [altool.1014FB030] Unable to upload archive. The file '/tmp/tk/none-30.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-30.ipa' cannot be found.";~}~
+31 old key: -f | exit 1 | ERROR: [altool.104167030] Error uploading '/tmp/tk/none-31.ipa'.~ERROR: [altool.104167030] Unable to upload archive. The file '/tmp/tk/none-31.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-31.ipa' cannot be found.";~}~
+32 old key: invented --filx | exit 1 | ERROR: [altool.1050B7030] altool: option '-' is unknown: ignored~ERROR: [altool.1050B7030] Error uploading '(null)'.~ERROR: [altool.1050B7030] Unable to upload archive. --file must specify a file. (-1027)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "--file must specify a file.";~
+33 old key: no file option | exit 1 | ERROR: [altool.10106F030] Error uploading '(null)'.~ERROR: [altool.10106F030] Unable to upload archive. --file must specify a file. (-1027)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "--file must specify a file.";~}~
+34 old type: none | exit 1 | ERROR: [altool.105E27030] Error uploading '/tmp/tk/none-34.ipa'.~ERROR: [altool.105E27030] Unable to upload archive. The file '/tmp/tk/none-34.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-34.ipa' cannot be found.";~}~
+35 old type: -t | exit 1 | ERROR: [altool.10189F030] Error uploading '/tmp/tk/none-35.ipa'.~ERROR: [altool.10189F030] Unable to upload archive. The file '/tmp/tk/none-35.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-35.ipa' cannot be found.";~}~
+36 old type: invented --typx | exit 1 | ERROR: [altool.103B3B030] altool: option '-' is unknown: ignored~ERROR: [altool.103B3B030] Error uploading '/tmp/tk/none-36.ipa'.~ERROR: [altool.103B3B030] Unable to upload archive. The file '/tmp/tk/none-36.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-36.ipa' cannot be found.";~
+37 old type: --type with an invented value | exit 1 | ERROR: [altool.104D63030] Error uploading '/tmp/tk/none-37.ipa'.~ERROR: [altool.104D63030] Unable to upload archive. The file '/tmp/tk/none-37.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-37.ipa' cannot be found.";~}~
+38 old names: --api-key --api-issuer | exit 1 | ERROR: [altool.101A7F030] altool: option '-' is unknown: ignored~ERROR: [altool.101A7F030] altool: option '-' is unknown: ignored~ERROR: [altool.101A7F030] Error uploading '/tmp/tk/none-38.ipa'.~ERROR: [altool.101A7F030] Unable to upload archive. The file '/tmp/tk/none-38.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~
+39 old names: invented --apiKex | exit 1 | ERROR: [altool.1020CF030] altool: option '-' is unknown: ignored~ERROR: [altool.1020CF030] Error uploading '/tmp/tk/none-39.ipa'.~ERROR: [altool.1020CF030] Unable to upload archive. The file '/tmp/tk/none-39.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-39.ipa' cannot be found.";~
+40 old names: invented --apiIssuex | exit 1 | ERROR: [altool.105B77030] altool: option '-' is unknown: ignored~ERROR: [altool.105B77030] Error uploading '/tmp/tk/none-40.ipa'.~ERROR: [altool.105B77030] Unable to upload archive. The file '/tmp/tk/none-40.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-40.ipa' cannot be found.";~
+41 old names: no issuer | exit 1 | ERROR: [altool.1046D7030] Error uploading '/tmp/tk/none-41.ipa'.~ERROR: [altool.1046D7030] Unable to upload archive. The file '/tmp/tk/none-41.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-41.ipa' cannot be found.";~}~
+42 old output: none | exit 1 | ERROR: [altool.101ABF030] Error uploading '/tmp/tk/none-42.ipa'.~ERROR: [altool.101ABF030] Unable to upload archive. The file '/tmp/tk/none-42.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-42.ipa' cannot be found.";~}~
+43 old output: json | exit 1 | {"tool-version":"9.301.26301","tool-path":"\/Applications\/Xcode_26.6.app\/Contents\/SharedFrameworks\/ContentDeliveryServices.framework\/Versions\/A\/Frameworks\/AppStoreService.framework","os-version":"26.7.3","product~
+44 old output: invented value | exit 1 | ERROR: [altool.10402F030] altool: option '--output-format' has invalid argument 'nonsense'.~usage: altool --upload-package <file> --type <platform> --asc-public-id <id> --apple-id <id>~                  --bundle-version <version> --bundle-short-version-string <string>~                  --bundle-id <id>~                  {-u <username> [-p <password>] | --apiKey <api_key> --apiIssuer <issuer_id>}~       altool --validate-app -f <file> -t <platform>~
+45 old output: invented --output-formax | exit 1 | ERROR: [altool.10353B030] altool: option '-' is unknown: ignored~ERROR: [altool.10353B030] Error uploading '/tmp/tk/none-45.ipa'.~ERROR: [altool.10353B030] Unable to upload archive. The file '/tmp/tk/none-45.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-45.ipa' cannot be found.";~
+46 old extra: --no-such-option | exit 1 | ERROR: [altool.103DFB030] altool: option '-' is unknown: ignored~ERROR: [altool.103DFB030] Error uploading '/tmp/tk/none-46.ipa'.~ERROR: [altool.103DFB030] Unable to upload archive. The file '/tmp/tk/none-46.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-46.ipa' cannot be found.";~
+47 old other command: --upload-package | exit 1 | ERROR: [altool.105A1F030] Error uploading '/tmp/tk/none-47.ipa'.~ERROR: [altool.105A1F030] Unable to upload package. The file '/tmp/tk/none-47.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload package.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-47.ipa' cannot be found.";~}~
+-- the workflow's own step, word for word; the key file holds a sentence and no key
+48 new step: as written (--file) | exit 1 | ERROR: [altool.105532E00] Failed to load AuthKey file. (-39) The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.~
+49 new step: with -f | exit 1 | ERROR: [altool.10358EE00] Failed to load AuthKey file. (-39) The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.~
+50 new step: with the invented --filx | exit 1 | ERROR: [altool.10553EE00] Failed to load AuthKey file. (-39) The file '/Users/runner/.appstoreconnect/private_keys/AuthKey_THROWAWAY1.p8' does not contain a valid authentication key.~
+51 old step: as written (--file) | exit 1 | ERROR: [altool.103E8B030] Error uploading '/tmp/tk/none-51.ipa'.~ERROR: [altool.103E8B030] Unable to upload archive. The file '/tmp/tk/none-51.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-51.ipa' cannot be found.";~}~
+52 old step: with -f | exit 1 | ERROR: [altool.101E4B030] Error uploading '/tmp/tk/none-52.ipa'.~ERROR: [altool.101E4B030] Unable to upload archive. The file '/tmp/tk/none-52.ipa' cannot be found. (-43)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "The file '/tmp/tk/none-52.ipa' cannot be found.";~}~
+53 old step: with the invented --filx | exit 1 | ERROR: [altool.101763030] altool: option '-' is unknown: ignored~ERROR: [altool.101763030] Error uploading '(null)'.~ERROR: [altool.101763030] Unable to upload archive. --file must specify a file. (-1027)~ {~    NSLocalizedDescription = "Unable to upload archive.";~    NSLocalizedFailureReason = "--file must specify a file.";~
+-- which asks made the program look for the file named (the number is the ask's)
+1 0;2 1;3 1;4 0;5 0;6 0;7 0;8 0;9 0;10 0;11 0;12 0;13 0;14 0;15 0;16 1;17 0;18 0;19 0;20 0;21 0;22 0;23 0;24 0;25 1;26 1;27 0;28 0;29 0;30 1;31 1;32 0;33 0;34 1;35 1;36 1;37 1;38 1;39 1;40 1;41 1;42 1;43 1;44 0;45 1;46 1;47 1;48 0;49 0;50 0;51 1;52 1;53 0;
+   79004 /Users/runner/work/_temp/w/looked.txt
+      12 /Users/runner/work/riddle-games/riddle-games/results/refused-by-the-sandbox.txt
+== 6. The export step, on a tiny app of its own, with an invented signer (it can only be refused)
+/Users/runner/work/_temp/w/App.xcarchive/Products/Applications/App.app/Info.plist: OK
+/Users/runner/work/_temp/w/App.xcarchive/Info.plist: OK
+as written | exit 70 | error: exportArchive No "iOS App Store" profiles for team 'THROWAWAY1' matching '00000000-38EA-4000-8000-000000000005' are installed.~
+invented method | exit 70 | error: exportArchive exportOptionsPlist error for key "method" expected one {app-store-connect, release-testing, enterprise, debugging, validation} but found no-such-method~
+the old name app-store | exit 70 | xcodebuild[2917:12791] [MT] IDEDistribution: Command line name "app-store" is deprecated. Use "app-store-connect" instead.~error: exportArchive No "iOS App Store" profiles for team 'THROWAWAY1' matching '00000000-38EA-4000-8000-000000000005' are installed.~
+invented key | exit 70 | error: exportArchive No "iOS App Store" profiles for team 'THROWAWAY1' matching '00000000-38EA-4000-8000-000000000005' are installed.~
+invented signingStyle | exit 70 | error: exportArchive Unknown "signingStyle" specified nonsense. Must be either automatic or manual.~
+invented destination | exit 70 | error: exportArchive exportOptionsPlist error for key "destination": expected one of {upload, export}, but found nonsense~
+invented option of xcodebuild | exit 64 | xcodebuild[3091:13359] Writing error result bundle to /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/ResultBundle_2026-30-12_11-28-0000.xcresult~xcodebuild: error: invalid option '-exportOptionsPlisx'~    -quiet                                                   do not print any output except for warnings and errors~
+== 7. The reading of a signed app, and the clean-up
+--- codesign as in the signed step, on the tiny app (ad hoc, so no Authority line)
+codesign --verify --strict: exit 0
+Executable=<T>/App.xcarchive/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x2(adhoc) hashes=3+3 location=embedded
+Signature=adhoc
+Info.plist entries=9
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=0
+Internal requirements count=0 size=12
+--- the clean-up step, word for word, with a keychain, a profile and key files there
+KEYCHAIN=<T>/test.keychain-db
+KEYCHAIN_PASSWORD=<hidden>
+clean-up: exit 0
+anything left: 0
+    "/Users/runner/Library/Keychains/login.keychain-db"

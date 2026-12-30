@@ -1,0 +1,111 @@
+--- security help create-keychain
+Usage: create-keychain [-hP] [-p password] [keychain...]
+    -p  Use "password" as the password for the keychains being created
+    -P  Prompt the user for a password using the SecurityAgent
+Use of the -p option is insecure
+--- security help set-keychain-settings
+Usage: set-keychain-settings [-hlu] [-t timeout] [keychain]
+    -l  Lock keychain when the system sleeps
+    -u  Lock keychain after timeout interval
+    -t  Timeout in seconds (omitting this option specifies "no timeout")
+
+--- security help unlock-keychain
+Usage: unlock-keychain [-hu] [-p password] [keychain]
+    -p  Use "password" as the password to unlock the keychain
+    -u  Prompt for the password via GUI.
+Use of the -p option is insecure
+--- security help list-keychains
+Usage: list-keychains [-h] [-d user|system|common|dynamic] [-s [keychain...]]
+    -d  Use the specified preference domain
+    -s  Set the search list to the specified keychains
+With no parameters, display the search list.
+--- security help import
+Usage: import inputfile [-k keychain] [-t type] [-f format] [-w] [-P passphrase] [options...]
+    -k  Target keychain to import into
+    -t  Type = pub|priv|session|cert|agg
+    -f  Format = openssl|openssh1|openssh2|bsafe|raw|pkcs7|pkcs8|pkcs12|netscape|pemseq
+    -w  Specify that private keys are wrapped and must be unwrapped on import
+    -x  Specify that private keys are non-extractable after being imported
+    -P  Specify wrapping passphrase immediately (default is secure passphrase via GUI)
+    -a  Specify name and value of extended attribute (can be used multiple times)
+    -A  Allow any application to access the imported key without warning (insecure, not recommended!)
+    -T  Specify an application which may access the imported key (multiple -T options are allowed)
+Use of the -P option is insecure
+
+--- security help set-key-partition-list
+Usage: set-key-partition-list [-S partition-list] [-k password] [options...] [keychain]
+    -a  Match "application label" string
+    -c  Match "creator" (four-character code)
+    -d  Match keys that can decrypt
+    -D  Match "description" string
+    -e  Match keys that can encrypt
+    -j  Match "comment" string
+    -l  Match "label" string
+    -r  Match keys that can derive
+    -s  Match keys that can sign
+    -t  Type of key to find: one of "symmetric", "public", or "private"
+    -u  Match keys that can unwrap
+    -v  Match keys that can verify
+    -w  Match keys that can wrap
+    -S  Comma-separated list of allowed partition IDs
+    -k  password for keychain (deprecated)
+If no keychains are specified to search, the default search list is used.
+--- security help find-identity
+Usage: find-identity [-h] [-p policy] [-s string] [-v] [keychain...]
+    -p  Specify policy to evaluate (multiple -p options are allowed)
+        Supported policies: basic, ssl-client, ssl-server, smime, eap,
+        ipsec, ichat, codesigning, sys-default, sys-kerberos-kdc, macappstore, appleID
+    -s  Specify optional policy-specific string (e.g. DNS hostname for SSL,
+        or RFC822 email address for S/MIME)
+    -v  Show valid identities only (default is to show all identities)
+If no keychains are specified to search, the default search list is used.
+--- security help cms
+Usage: cms [-C|-D|-E|-S] [options...]
+  -C           create a CMS encrypted message
+  -D           decode a CMS message
+  -E           create a CMS enveloped message
+  -S           create a CMS signed message
+
+Decoding options:
+  -c content   use this detached content file
+  -h level     generate email headers with info about CMS message
+                 (output level >= 0)
+  -n           suppress output of content
+
+Encoding options:
+  -r id,...    create envelope for these recipients,
+               where id can be a certificate nickname or email address
+  -G           include a signing time attribute
+  -H hash      hash = MD2|MD4|MD5|SHA1|SHA256|SHA384|SHA512 (default: SHA1)
+  -N nick      use certificate named "nick" for signing
+  -P           include a SMIMECapabilities attribute
+  -T           do not include content in CMS message
+  -Y nick      include an EncryptionKeyPreference attribute with certificate
+                 (use "NONE" to omit)
+  -Z hash      find a certificate by subject key ID
+
+Common options:
+  -e envelope  specify envelope file (valid with -D or -E)
+  -k keychain  specify keychain to use
+  -i infile    use infile as source of data (default: stdin)
+  -o outfile   use outfile as destination of data (default: stdout)
+  -p password  use password as key db password (default: prompt). Using -p is insecure
+  -s           pass data a single byte at a time to CMS
+  -u certusage set type of certificate usage (default: certUsageEmailSigner)
+  -v           print debugging information
+
+Cert usage codes:
+                  0 - certUsageSSLClient
+                  1 - certUsageSSLServer
+                  2 - certUsageSSLServerWithStepUp
+                  3 - certUsageSSLCA
+                  4 - certUsageEmailSigner
+                  5 - certUsageEmailRecipient
+                  6 - certUsageObjectSigner
+                  7 - certUsageUserCertImport
+                  8 - certUsageVerifyCA
+                  9 - certUsageProtectedObjectSigner
+                 10 - certUsageStatusResponder
+                 11 - certUsageAnyCA
+--- security help delete-keychain
+Usage: delete-keychain [-h] [keychain...]
