@@ -43,7 +43,8 @@ import json,sys
 print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari','appium:automationName':'XCUITest','appium:udid':sys.argv[1],
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1200000,'appium:wdaConnectionTimeout':1200000,'appium:simulatorStartupTimeout':600000,'appium:waitForIdleTimeout':0}))" "$UDID")
   # What WebKit itself says of each tap: a tap that it doesn't turn into a click may leave its reason here.
-  xcrun simctl spawn "$UDID" log stream --style compact --level debug --predicate 'subsystem == "com.apple.WebKit" AND (category == "ViewGestures" OR category == "ContentObservation" OR category == "PointerEvents")' > "$OUT/webkit-$1.log" 2>&1 &
+  # Something ends the stream while the test starts (seen in both lanes of the first run), so it is started again each time.
+  bash -c 'while :; do echo "=== stream starts $(date -u +%T)"; xcrun simctl spawn "$0" log stream --style compact --level debug --predicate "subsystem == \"com.apple.WebKit\" AND (category == \"ViewGestures\" OR category == \"ContentObservation\" OR category == \"PointerEvents\")"; sleep 1; done' "$UDID" > "$OUT/webkit-$1.log" 2>&1 &
   local LOG=$! N=$1 PORT=$3 MIN=$4; shift 4
   "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --out "$OUT" --prefix "$N" --port "$PORT" --minutes "$MIN" --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" "$@"
   ST=$?
@@ -52,10 +53,10 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   lim 120 xcrun simctl shutdown "$UDID"
   return $ST
 }
-phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan "$PLAN" --levels "$LEVELS" --trials-first 12 --trials 30
+# Lane c: only touches on level 1's card after fresh loads. First the phone and the way of holding it of the lost touch of 29 December, then the SE upright.
+phone max 'iPhone 17 Pro Max' 8965 "$MINUTES" --plan newcomer --sideways yes --trials 90
 ST=$?
-# The phone on which a touch on level 1's card did nothing on 29 December, held sideways as the app is; here it is Safari's page.
-[ "$LANE" = b ] && { phone max 'iPhone 17 Pro Max' 8965 25 --plan newcomer --sideways yes --trials 40 || true; }
+phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan newcomer --trials 90 || ST=$?
 kill $AP $CKPID 2> /dev/null
 sleep 20
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/RUN.txt" \( -name 'MobileSafari*' -o -name '*WebKit*' -o -name '*WebContent*' -o -name 'JetsamEvent*' \) -size -2000k -exec cp {} "$OUT/crashes/" \; 2> /dev/null
