@@ -1,0 +1,604 @@
+name: Turn the phone, switch versions (test only, 4XceC)
+
+# TEST ONLY, never for merging. Builds the launch version (9540113) and today's website (main, b640272).
+# Lanes a and c: levels played by touch in Mobile Safari while the simulated iPhone is turned upright and sideways (e2e/upall/turn.ts).
+# Lanes u and v: a visitor of today's website comes back after the launch version took its place (e2e/safari/run.ts, from task 763LB).
+# Two Macs at most: c waits for u, v for a. GitHub drops a job that has waited 15 minutes for a Mac, so each lane has four tries, each taken only
+# if the ones before never got a Mac. Results go to the branch <this branch>-out. No signing, no secrets.
+
+on:
+  push:
+    branches: ['test/safari-turn-switch-4XceC']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build both websites from their own commits
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sites"
+          for p in new:9540113d66edee2327200e9a160df9e212ce28f6 old:b640272b58ede8510a34b63d44a8897173284736; do
+            v=${p%%:*}; c=${p##*:}
+            git worktree add --detach "$RUNNER_TEMP/$v" "$c"
+            (cd "$RUNNER_TEMP/$v" && pnpm install --frozen-lockfile && pnpm build)
+            cp -R "$RUNNER_TEMP/$v/apps/web/dist" "$RUNNER_TEMP/sites/$v"
+            echo "$v $c $(cd "$RUNNER_TEMP/sites/$v" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)" | tee -a "$RUNNER_TEMP/sites/HASHES.txt"
+          done
+          tar -czf sites.tgz -C "$RUNNER_TEMP/sites" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites
+          path: sites.tgz
+  a-1:
+    needs: [build]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      LANE: 'a'
+      PHONE: 'iPhone SE (3rd generation)'
+      PRE: 'se'
+      LEVELS: '12u,12s,5s,9u,11s,18u,26s,24u,19s,7u,8s,34u,35s,31u,32s,33u,14s,22u'
+      MINUTES: '115'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/a-ios-26-5" "a-ios-26-5" "results of run $GITHUB_RUN_ID" final
+  a-2:
+    needs: [build, a-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.a-1.result != 'success' && needs.a-1.result != 'skipped' && needs.a-1.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      LANE: 'a'
+      PHONE: 'iPhone SE (3rd generation)'
+      PRE: 'se'
+      LEVELS: '12u,12s,5s,9u,11s,18u,26s,24u,19s,7u,8s,34u,35s,31u,32s,33u,14s,22u'
+      MINUTES: '115'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/a-ios-27-2" "a-ios-27-2" "results of run $GITHUB_RUN_ID" final
+  a-3:
+    needs: [build, a-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.a-2.result != 'success' && needs.a-2.result != 'skipped' && needs.a-2.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      LANE: 'a'
+      PHONE: 'iPhone SE (3rd generation)'
+      PRE: 'se'
+      LEVELS: '12u,12s,5s,9u,11s,18u,26s,24u,19s,7u,8s,34u,35s,31u,32s,33u,14s,22u'
+      MINUTES: '115'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/a-ios-26-5" "a-ios-26-5" "results of run $GITHUB_RUN_ID" final
+  a-4:
+    needs: [build, a-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.a-3.result != 'success' && needs.a-3.result != 'skipped' && needs.a-3.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      LANE: 'a'
+      PHONE: 'iPhone SE (3rd generation)'
+      PRE: 'se'
+      LEVELS: '12u,12s,5s,9u,11s,18u,26s,24u,19s,7u,8s,34u,35s,31u,32s,33u,14s,22u'
+      MINUTES: '115'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/a-ios-27-2" "a-ios-27-2" "results of run $GITHUB_RUN_ID" final
+  u-1:
+    needs: [build]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-se'
+      SIM: 'iPhone SE (3rd generation)'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-se" "upgrade-se" "results of run $GITHUB_RUN_ID" final
+  u-2:
+    needs: [build, u-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.u-1.result != 'success' && needs.u-1.result != 'skipped' && needs.u-1.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-se'
+      SIM: 'iPhone SE (3rd generation)'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-se" "upgrade-se" "results of run $GITHUB_RUN_ID" final
+  u-3:
+    needs: [build, u-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.u-2.result != 'success' && needs.u-2.result != 'skipped' && needs.u-2.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-se'
+      SIM: 'iPhone SE (3rd generation)'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-se" "upgrade-se" "results of run $GITHUB_RUN_ID" final
+  u-4:
+    needs: [build, u-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.u-3.result != 'success' && needs.u-3.result != 'skipped' && needs.u-3.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-se'
+      SIM: 'iPhone SE (3rd generation)'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-se" "upgrade-se" "results of run $GITHUB_RUN_ID" final
+  c-1:
+    needs: [build, u-1, u-2, u-3, u-4]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      LANE: 'c'
+      PHONE: 'iPhone 17'
+      PRE: 'i17'
+      LEVELS: '12s,5u,9s,11u,1u,2s,3u,4s,6u,10s,13u,15s,16u,17s,20u,21s'
+      MINUTES: '105'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/c-ios-26-5" "c-ios-26-5" "results of run $GITHUB_RUN_ID" final
+  c-2:
+    needs: [build, u-1, u-2, u-3, u-4, c-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-1.result != 'success' && needs.c-1.result != 'skipped' && needs.c-1.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      LANE: 'c'
+      PHONE: 'iPhone 17'
+      PRE: 'i17'
+      LEVELS: '12s,5u,9s,11u,1u,2s,3u,4s,6u,10s,13u,15s,16u,17s,20u,21s'
+      MINUTES: '105'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/c-ios-27-2" "c-ios-27-2" "results of run $GITHUB_RUN_ID" final
+  c-3:
+    needs: [build, u-1, u-2, u-3, u-4, c-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-2.result != 'success' && needs.c-2.result != 'skipped' && needs.c-2.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      LANE: 'c'
+      PHONE: 'iPhone 17'
+      PRE: 'i17'
+      LEVELS: '12s,5u,9s,11u,1u,2s,3u,4s,6u,10s,13u,15s,16u,17s,20u,21s'
+      MINUTES: '105'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/c-ios-26-5" "c-ios-26-5" "results of run $GITHUB_RUN_ID" final
+  c-4:
+    needs: [build, u-1, u-2, u-3, u-4, c-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-3.result != 'success' && needs.c-3.result != 'skipped' && needs.c-3.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      LANE: 'c'
+      PHONE: 'iPhone 17'
+      PRE: 'i17'
+      LEVELS: '12s,5u,9s,11u,1u,2s,3u,4s,6u,10s,13u,15s,16u,17s,20u,21s'
+      MINUTES: '105'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/upall/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/c-ios-27-2" "c-ios-27-2" "results of run $GITHUB_RUN_ID" final
+  v-1:
+    needs: [build, a-1, a-2, a-3, a-4]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-17-pro'
+      SIM: 'iPhone 17 Pro'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-17-pro" "upgrade-17-pro" "results of run $GITHUB_RUN_ID" final
+  v-2:
+    needs: [build, a-1, a-2, a-3, a-4, v-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.v-1.result != 'success' && needs.v-1.result != 'skipped' && needs.v-1.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-17-pro'
+      SIM: 'iPhone 17 Pro'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-17-pro" "upgrade-17-pro" "results of run $GITHUB_RUN_ID" final
+  v-3:
+    needs: [build, a-1, a-2, a-3, a-4, v-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.v-2.result != 'success' && needs.v-2.result != 'skipped' && needs.v-2.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-17-pro'
+      SIM: 'iPhone 17 Pro'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-17-pro" "upgrade-17-pro" "results of run $GITHUB_RUN_ID" final
+  v-4:
+    needs: [build, a-1, a-2, a-3, a-4, v-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.v-3.result != 'success' && needs.v-3.result != 'skipped' && needs.v-3.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 160
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      LABEL: 'upgrade-17-pro'
+      SIM: 'iPhone 17 Pro'
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Mobile Safari
+        timeout-minutes: 145
+        run: e2e/safari/job.sh
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/app/publish-out.sh "out/upgrade-17-pro" "upgrade-17-pro" "results of run $GITHUB_RUN_ID" final

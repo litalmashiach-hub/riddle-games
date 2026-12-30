@@ -21,6 +21,8 @@ export interface Phone {
   pinch(at: Point, out: boolean): Promise<string>;
   screen(): Promise<{ width: number; height: number }>;
   turn(o: 'PORTRAIT' | 'LANDSCAPE'): Promise<void>;
+  /** The same without any wait after it. */
+  turnFast(o: 'PORTRAIT' | 'LANDSCAPE'): Promise<void>;
   shot(file: string): Promise<void>;
   /** Another app for a while, then Safari again. */
   away(ms: number, back?: boolean): Promise<boolean>;
@@ -57,6 +59,7 @@ export class SafariPhone implements Phone {
   }
   async screen() { const r = await within<any>(this.driver.getWindowRect(), 240_000, 'window'); return { width: r.width, height: r.height }; }
   async turn(o: 'PORTRAIT' | 'LANDSCAPE') { await within(this.driver.setOrientation(o), 300_000, 'turn'); await sleep(3000); }
+  async turnFast(o: 'PORTRAIT' | 'LANDSCAPE') { await within(this.driver.setOrientation(o), 300_000, 'turn'); }
   async shot(file: string) {
     const from = Date.now();
     const a = await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', `${file}.png`], 200_000);
@@ -91,7 +94,7 @@ export class ChromiumPhone implements Phone {
   private ctx: any;
   private page: any;
   private last = '';
-  constructor(readonly profile: string, readonly log: (s: string) => void, private now = { width: 375, height: 549 }) { this.first = now; }
+  constructor(readonly profile: string, readonly log: (s: string) => void, private now = { width: 375, height: 549 }, readonly wide = { width: 667, height: 311 }) { this.first = now; }
   private first: { width: number; height: number };
   async start() {
     const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
@@ -107,7 +110,8 @@ export class ChromiumPhone implements Phone {
   async drag(a: Point, b: Point, hold = 0.05) { await this.cdp(async (t) => { await t('touchStart', [a]); await sleep(hold * 1000); for (let i = 1; i <= 12; i++) { await t('touchMove', [{ x: a.x + ((b.x - a.x) * i) / 12, y: a.y + ((b.y - a.y) * i) / 12 }]); await sleep(16); } await t('touchEnd', []); }); }
   async pinch(at: Point, out: boolean) { await this.cdp(async (t) => { const f = (d: number) => [{ x: at.x - d, y: at.y }, { x: at.x + d, y: at.y }]; const a = out ? 30 : 110, b = out ? 110 : 30; await t('touchStart', f(a)); for (let i = 1; i <= 12; i++) { await t('touchMove', f(a + ((b - a) * i) / 12)); await sleep(30); } await t('touchEnd', []); }); return 'two fingers'; }
   async screen() { return this.now; }
-  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { const up = this.now.height > this.now.width; if (up === (o === 'PORTRAIT')) return; this.now = o === 'LANDSCAPE' ? { width: 667, height: 311 } : this.first; await this.page.setViewportSize(this.now); await sleep(1500); }
+  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { const up = this.now.height > this.now.width; if (up === (o === 'PORTRAIT')) return; await this.turnFast(o); await sleep(1500); }
+  async turnFast(o: 'PORTRAIT' | 'LANDSCAPE') { this.now = o === 'LANDSCAPE' ? this.wide : this.first; await this.page.setViewportSize(this.now); }
   async shot(file: string) { await this.page.screenshot({ path: `${file}.png` }); }
   async away() { return false; }
   async quit() { await this.ctx.close(); }
