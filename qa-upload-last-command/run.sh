@@ -11,6 +11,8 @@ closed() { limit 45 sandbox-exec -f "$kit/closed.sb" "$@"; }
 NEW="$DEVELOPER_DIR/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altool"
 OLD="$DEVELOPER_DIR/../SharedFrameworks/ContentDeliveryServices.framework/Versions/A/Frameworks/AppStoreService.framework/Versions/A/Support/altool"
 
+STARTER="$DEVELOPER_DIR/../SharedFrameworks/ContentDelivery.framework/Versions/A/Resources/altoolShim"
+
 echo "== 1. This Mac"
 { sw_vers; uname -m; echo "ImageOS=${ImageOS:-} ImageVersion=${ImageVersion:-}"; xcode-select -p; xcodebuild -version; } 2>&1 | tee "$OUT/mac.txt"
 
@@ -18,8 +20,9 @@ echo "== 2. The tools' own help"
 mkdir -p "$OUT/help"
 closed "$NEW" --help >"$OUT/help/altool-new.txt" 2>&1
 closed "$OLD" --help >"$OUT/help/altool-old.txt" 2>&1
-strings -a "$NEW/../altoolShim" | grep -iE 'default|altool|http|running|path' | sort -u >"$OUT/starter-texts.txt"
+strings -a "$STARTER" >"$OUT/starter-texts.txt"
 for f in "$NEW" "$OLD"; do echo "### $f"; strings -a "$f" | grep -iE 'option|argument|unknown|unrecogni|deprecat|exist|no file|specif' | sort -u; done >"$OUT/altool-messages.txt"
+for w in type platform file output-format apiKey; do echo "### the texts around --$w in the new program, in the order they are stored"; strings -a -n 2 "$NEW" | grep -n -B6 -A6 -E -- "^--$w\$"; done >"$OUT/around-the-names.txt"
 xcodebuild -help >"$OUT/help/xcodebuild.txt" 2>&1
 man xcodebuild 2>/dev/null | col -b >"$OUT/help/man-xcodebuild.txt"
 man altool 2>/dev/null | col -b >"$OUT/help/man-altool.txt"
@@ -104,27 +107,29 @@ ask "output: invented --output-formax" --upload-app --type ios -f @ --apiKey $K 
 ask "extra: --no-such-option" --upload-app --type ios -f @ $au --no-such-option
 ask "other command: --upload-package" --upload-package @ $au
 }
-V=starter ALTOOL="$NEW/../altoolShim"; ask "file: --file" --upload-app --type ios --file @
-V=new; ALTOOL="$NEW"; echo "-- the program in use now"; questions
-V=old; ALTOOL="$OLD"; echo "-- the older one, which Apple can switch back to"; questions
-
-echo "-- the workflow's own step, word for word; the key file holds a sentence and no key"
-own() { # <label> <step>
-  local rc; n=$((n + 1)); set -- "$n $V $1" "$2"
-  rm -f "$T/summary"
-  ( export IPA="$F/none-$n.ipa" ASC_KEY_ID=$K ASC_ISSUER_ID=$I ASC_KEY_P8="This is a sentence and not a key." GITHUB_STEP_SUMMARY="$T/summary" APP_VERSION=1.0 BUILD_NUMBER=1 BUNDLE_ID=dev.throwaway.uploadtest
-    export ALTOOL PATH="$T/bin:$PATH"; closed bash -e "$2" >"$T/o" 2>"$T/e" </dev/null ); rc=$?
-  { echo "=== $1"; echo "exit $rc"; echo "[stdout]"; cat "$T/o"; echo "[stderr]"; cat "$T/e"; echo "[would the run say Uploaded?] $([ -s "$T/summary" ] && echo YES || echo no)"; echo; } | sed "s#$T#<T>#g" >>"$A"
-  row "$1" "$rc"
-  rm -rf "$HOME/.appstoreconnect/private_keys"
+# Third run: --type and --output-format, asked without a key, since the missing key hid their answers in the second run.
+questions3() {
+ask "type: ios" --upload-app --type ios -f @
+ask "type: --type nonsense" --upload-app --type nonsense -f @
+ask "type: --platform nonsense" --upload-app --platform nonsense -f @
+ask "type: -t nonsense" --upload-app -t nonsense -f @
+ask "type: invented --typx nonsense" --upload-app --typx nonsense -f @
+ask "output: normal" --upload-app --type ios -f @ --output-format normal
+ask "output: json" --upload-app --type ios -f @ --output-format json
+ask "output: invented value" --upload-app --type ios -f @ --output-format nonsense
+ask "output: invented --output-formax json" --upload-app --type ios -f @ --output-formax json
+ask "extra: --no-such-option" --upload-app --type ios -f @ --no-such-option
+b="--build-status --apple-id 1 --bundle-version 1 --bundle-short-version-string 1"
+ask "status: --platform nonsense" $b --platform nonsense
+ask "status: --type nonsense" $b --type nonsense
+ask "status: --typx nonsense" $b --typx nonsense
+ask "status: --type ios" $b --type ios
+ask "status: --type nonsense, key" $b --type nonsense $au
+ask "status: --platform nonsense, key" $b --platform nonsense $au
 }
-# In the step, "xcrun altool" goes straight to the program too.
-mkdir -p "$T/bin"; printf '%s\n' '#!/bin/bash' '[ "$1" = altool ] || exit 99' 'shift; exec "$ALTOOL" "$@"' >"$T/bin/xcrun"; chmod +x "$T/bin/xcrun"
-sed 's/ --file / -f /' "$kit/steps/upload.sh" >"$T/step-f.sh"; sed 's/ --file / --filx /' "$kit/steps/upload.sh" >"$T/step-x.sh"
-for V in new old; do
-  [ $V = new ] && ALTOOL="$NEW" || ALTOOL="$OLD"
-  own "step: as written (--file)" "$kit/steps/upload.sh"; own "step: with -f" "$T/step-f.sh"; own "step: with the invented --filx" "$T/step-x.sh"
-done
+V=starter; ALTOOL="$STARTER"; ask "file: --file" --upload-app --type ios --file @
+V=new; ALTOOL="$NEW"; questions3
+V=old; ALTOOL="$OLD"; questions3
 sudo -n pkill -INT fs_usage; sleep 2
 echo "-- which asks made the program look for the file named (the number is the ask's)"
 for i in $(seq 1 $n); do echo "$i $(grep -cE "none-$i\.ipa" "$T/looked.txt")"; done | tee "$OUT/looked-for-the-file.txt" | tr '\n' ';'; echo
