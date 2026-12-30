@@ -1,0 +1,17 @@
+--- codesign as in the signed step, on the tiny app (ad hoc, so no Authority line)
+codesign --verify --strict: exit 0
+Executable=<T>/App.xcarchive/Products/Applications/App.app/App
+Identifier=dev.throwaway.uploadtest
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=305 flags=0x2(adhoc) hashes=3+3 location=embedded
+Signature=adhoc
+Info.plist entries=9
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=0
+Internal requirements count=0 size=12
+--- the clean-up step, word for word, with a keychain, a profile and key files there
+KEYCHAIN=<T>/test.keychain-db
+KEYCHAIN_PASSWORD=<hidden>
+clean-up: exit 0
+anything left: 0
+    "/Users/runner/Library/Keychains/login.keychain-db"
