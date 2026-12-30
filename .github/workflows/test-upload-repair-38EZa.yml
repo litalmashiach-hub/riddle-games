@@ -1,0 +1,750 @@
+name: TEST ONLY, the upload's repair on a Mac (38EZa)
+
+# TEST ONLY, never for merging. Tries upload-repair.patch, the repair of "TestFlight upload", with this Mac's own
+# codesign, security, base64 and bash. Every certificate, key and profile is invented and made on the runner, and stays
+# there. No secret, no protected place, no upload step: nothing goes to Apple. Written by qa-upload-repair/make-workflow.py.
+# Only the two small jobs that put text results on the branch <this branch>-out may write.
+# GitHub drops a job that waits 15 minutes for a Mac, so each has more tries, taken only if the one before got none.
+
+on:
+  push:
+    branches: ['test/upload-repair-mac-38EZa']
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: apps/mobile/ios/App/App.xcodeproj
+  PBXPROJ: apps/mobile/ios/App/App.xcodeproj/project.pbxproj
+  SIGNING: apps/mobile/scripts/testflight-signing.sh
+  IDENTITY: apps/mobile/ios/AppIdentity.xcconfig
+  ARCHIVE: build/testflight/App.xcarchive
+  RELEASE: "1"
+  CHECK_ONLY: "false"
+  XCODE_VERSION: "26.6"
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  loops-1:
+    runs-on: macos-26
+    timeout-minutes: 110
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The three checks, old and repaired, many times over
+        timeout-minutes: 100
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          qa-upload-repair/loops.sh "$RUNNER_TEMP/w" "$PWD/results" 2>&1 | tee results/loops.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: loops
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+  loops-2:
+    needs: [loops-1]
+    if: ${{ always() && needs.loops-1.result != 'success' && needs.loops-1.result != 'skipped' && needs.loops-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 110
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The three checks, old and repaired, many times over
+        timeout-minutes: 100
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          qa-upload-repair/loops.sh "$RUNNER_TEMP/w" "$PWD/results" 2>&1 | tee results/loops.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: loops
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+  loops-3:
+    needs: [loops-2]
+    if: ${{ always() && needs.loops-2.result != 'success' && needs.loops-2.result != 'skipped' && needs.loops-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 110
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The three checks, old and repaired, many times over
+        timeout-minutes: 100
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          qa-upload-repair/loops.sh "$RUNNER_TEMP/w" "$PWD/results" 2>&1 | tee results/loops.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: loops
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+  loops-results:
+    needs: [loops-1, loops-2, loops-3]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: loops
+          path: /tmp/results
+      - run: qa-upload-repair/publish.sh /tmp/results loops "$GITHUB_REF_NAME-out"
+  full-1:
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Lay out the repaired scripts, with throwaway certificates and profiles
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          echo "W=$RUNNER_TEMP/w" >> "$GITHUB_ENV"
+          qa-upload-repair/prepare.sh "$RUNNER_TEMP/w" | tee results/files.txt
+          qa-upload-repair/identities.sh "$RUNNER_TEMP/w" "$RUNNER_TEMP/w/new/apps/mobile/scripts" 2>&1 | tee results/identities.txt
+          cp "$RUNNER_TEMP/w/new/apps/mobile/scripts/"* apps/mobile/scripts/
+          git status --short | tee results/git-status.txt
+      - name: Check that everything the upload needs is set
+        id: preflight
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          set -o pipefail
+          if apps/mobile/scripts/testflight-preflight.sh | tee "$RUNNER_TEMP/preflight.txt"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            grep '^BUNDLE_ID=' "$RUNNER_TEMP/preflight.txt" | sed 's/^BUNDLE_ID=/bundle=/' >> "$GITHUB_OUTPUT"
+          elif [ "$CHECK_ONLY" = "true" ]; then
+            echo "::warning title=Check mode::Not ready to upload (see the list above). Going on anyway, to build everything up to signing. Nothing will be signed or sent."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Set the bundle identifier and a new build number
+        env:
+          BUNDLE: ${{ steps.preflight.outputs.bundle }}
+          OFFSET: '0'
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          # Only this runner's copy of the file changes; nothing is committed.
+          if [ -n "$BUNDLE" ]; then
+            sed -i '' "s/^APP_BUNDLE_ID = .*/APP_BUNDLE_ID = $BUNDLE/" "$IDENTITY"
+          fi
+          # Every run gets a higher build number than the one before, as App Store Connect requires.
+          BUILD=$(( OFFSET + RUN_NUMBER ))
+          sed -i '' "s/^APP_BUILD = .*/APP_BUILD = $BUILD/" "$IDENTITY"
+          grep -E '^APP_(BUNDLE_ID|DISPLAY_NAME|VERSION|BUILD) =' "$IDENTITY"
+          echo "BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(sed -n 's/^APP_VERSION = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+      - name: Test the game (RELEASE=1)
+        id: tests
+        continue-on-error: true
+        run: pnpm test
+      - name: Build the app content and sync Capacitor (RELEASE=1)
+        run: pnpm ios:sync
+      - name: The app content has no service worker
+        run: |
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          if grep -rl "sw.js" apps/mobile/ios/App/App/public; then echo "The app content still registers a service worker"; exit 1; fi
+      - name: Xcode on this runner
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
+      - name: Fetch the Swift packages
+        run: |
+          for try in 1 2 3; do
+            if xcodebuild -project "$PROJECT" -scheme App -resolvePackageDependencies; then exit 0; fi
+            echo "::warning::Fetching the Swift packages failed (try $try of 3)."
+            sleep $(( try * 20 ))
+          done
+          exit 1
+      - name: Make a keychain for this run
+        run: |
+          out="$("$SIGNING" keychain)"
+          echo "::add-mask::$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+          echo "$out" >> "$GITHUB_ENV"
+      - name: Import, as repaired (the workflow's own step)
+        id: import_new
+        continue-on-error: true
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          val() { sed -n "s/^$1=//p" "$2"; }
+          "$SIGNING" import-certificate > "$RUNNER_TEMP/sign.env"
+          export SIGN_SHA1="$(val SIGN_SHA1 "$RUNNER_TEMP/sign.env")" SIGN_IDENTITY="$(val SIGN_IDENTITY "$RUNNER_TEMP/sign.env")"
+          "$SIGNING" install-profile > "$RUNNER_TEMP/profile.env"
+          export PROFILE_UUID="$(val PROFILE_UUID "$RUNNER_TEMP/profile.env")"
+          cat "$RUNNER_TEMP/sign.env" "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          "$SIGNING" set-project
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: What the import wrote for GitHub
+        run: |
+          mkdir -p results
+          sed -E 's/[0-9A-F]{40}/<SHA-1>/' "$RUNNER_TEMP/sign.env" | tee results/import-new-sign-env.txt | sed 's/^::/(::)/'
+          echo "import with upload-repair.patch: ${{ steps.import_new.outcome }}" | tee results/import.txt
+          echo "after it, the next step sees: SIGN_IDENTITY=${SIGN_IDENTITY:-<nothing>} PROFILE_NAME=${PROFILE_NAME:-<nothing>} TEAM_ID=${TEAM_ID:-<nothing>}" | tee -a results/import.txt
+      - name: Start again with the second repair and a new keychain
+        if: steps.import_new.outcome != 'success'
+        run: |
+          "$SIGNING" cleanup
+          git checkout -- "$PBXPROJ"
+          cp "$W/new2/apps/mobile/scripts/"* apps/mobile/scripts/
+          out="$("$SIGNING" keychain)"
+          echo "::add-mask::$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+          echo "$out" >> "$GITHUB_ENV"
+      - name: Import with the second repair (the workflow's own step)
+        id: import_new2
+        if: steps.import_new.outcome != 'success'
+        continue-on-error: true
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          val() { sed -n "s/^$1=//p" "$2"; }
+          "$SIGNING" import-certificate > "$RUNNER_TEMP/sign.env"
+          export SIGN_SHA1="$(val SIGN_SHA1 "$RUNNER_TEMP/sign.env")" SIGN_IDENTITY="$(val SIGN_IDENTITY "$RUNNER_TEMP/sign.env")"
+          "$SIGNING" install-profile > "$RUNNER_TEMP/profile.env"
+          export PROFILE_UUID="$(val PROFILE_UUID "$RUNNER_TEMP/profile.env")"
+          cat "$RUNNER_TEMP/sign.env" "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          "$SIGNING" set-project
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: What the second import wrote for GitHub
+        run: |
+          echo "import with upload-repair-2.patch: ${{ steps.import_new2.outcome }}" | tee -a results/import.txt
+          echo "after it, the next step sees: SIGN_IDENTITY=${SIGN_IDENTITY:-<nothing>} PROFILE_NAME=${PROFILE_NAME:-<nothing>} TEAM_ID=${TEAM_ID:-<nothing>}" | tee -a results/import.txt
+          echo "tests: ${{ steps.tests.outcome }}" | tee results/tests.txt
+          xcrun altool --help > results/altool-help.txt 2>&1 || true
+      - name: Check the app target's signing settings
+        id: settings
+        continue-on-error: true
+        run: |
+          xcodebuild -project "$PROJECT" -target App -configuration Release -showBuildSettings 2>/dev/null \
+            | grep -E '^ *(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|PRODUCT_BUNDLE_IDENTIFIER) = ' \
+            | tee "$RUNNER_TEMP/settings.txt"
+          grep -q '^ *CODE_SIGN_STYLE = Manual$' "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *CODE_SIGN_IDENTITY = $SIGN_IDENTITY\$" "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *DEVELOPMENT_TEAM = $TEAM_ID\$" "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *PROVISIONING_PROFILE_SPECIFIER = $PROFILE_UUID\$" "$RUNNER_TEMP/settings.txt"
+          # The upload tool and the options it is called with below exist in this Xcode.
+          xcrun altool --help 2>&1 | grep -E -- '--upload-app|--apiKey|--apiIssuer' | sed 's/^ */altool: /' | head -n 3
+          test "$(xcrun altool --help 2>&1 | grep -cE -- '--upload-app|--apiKey|--apiIssuer')" -ge 3
+      - name: The signed archive with the throwaway certificate, as far as Xcode goes (nothing is sent)
+        continue-on-error: true
+        run: |
+          echo "settings: ${{ steps.settings.outcome }}" | tee results/settings.txt
+          cat "$RUNNER_TEMP/settings.txt" | tee -a results/settings.txt
+          rc=0; bash -e "$W/cut/step-new.sh" > results/signed-archive.txt 2>&1 || rc=$?
+          echo "exit $rc" | tee -a results/signed-archive.txt
+          tail -n 30 results/signed-archive.txt
+          rm -rf "$ARCHIVE"
+      - name: Archive the game unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tail -n 40
+      - name: Check the archive
+        run: |
+          PLIST="$ARCHIVE/Products/Applications/App.app/Info.plist"
+          test -f "$PLIST"
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion ITSAppUsesNonExemptEncryption; do
+            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST")"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$BUILD_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$BUNDLE_ID"
+          test -f "$ARCHIVE/Products/Applications/App.app/PrivacyInfo.xcprivacy"
+      - name: The signed step on the game itself, old and repaired, many times
+        run: |
+          set -o pipefail
+          qa-upload-repair/real-app.sh "$W" "$PWD/results" 2>&1 | tee results/real-app.log
+      - name: Remove the keys, the keychain and the profile
+        if: always()
+        id: cleanup
+        run: |
+          rm -rf "$HOME/.appstoreconnect/private_keys"
+          "$SIGNING" cleanup
+      - name: What is left after the clean-up
+        if: always()
+        run: |
+          mkdir -p results
+          { echo "clean-up: ${{ steps.cleanup.outcome }}"; ls "$RUNNER_TEMP" "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" || true; security list-keychains -d user; } 2>&1 | tee results/after-cleanup.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: full
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+  full-2:
+    needs: [full-1]
+    if: ${{ always() && needs.full-1.result != 'success' && needs.full-1.result != 'skipped' && needs.full-1.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Lay out the repaired scripts, with throwaway certificates and profiles
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          echo "W=$RUNNER_TEMP/w" >> "$GITHUB_ENV"
+          qa-upload-repair/prepare.sh "$RUNNER_TEMP/w" | tee results/files.txt
+          qa-upload-repair/identities.sh "$RUNNER_TEMP/w" "$RUNNER_TEMP/w/new/apps/mobile/scripts" 2>&1 | tee results/identities.txt
+          cp "$RUNNER_TEMP/w/new/apps/mobile/scripts/"* apps/mobile/scripts/
+          git status --short | tee results/git-status.txt
+      - name: Check that everything the upload needs is set
+        id: preflight
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          set -o pipefail
+          if apps/mobile/scripts/testflight-preflight.sh | tee "$RUNNER_TEMP/preflight.txt"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            grep '^BUNDLE_ID=' "$RUNNER_TEMP/preflight.txt" | sed 's/^BUNDLE_ID=/bundle=/' >> "$GITHUB_OUTPUT"
+          elif [ "$CHECK_ONLY" = "true" ]; then
+            echo "::warning title=Check mode::Not ready to upload (see the list above). Going on anyway, to build everything up to signing. Nothing will be signed or sent."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Set the bundle identifier and a new build number
+        env:
+          BUNDLE: ${{ steps.preflight.outputs.bundle }}
+          OFFSET: '0'
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          # Only this runner's copy of the file changes; nothing is committed.
+          if [ -n "$BUNDLE" ]; then
+            sed -i '' "s/^APP_BUNDLE_ID = .*/APP_BUNDLE_ID = $BUNDLE/" "$IDENTITY"
+          fi
+          # Every run gets a higher build number than the one before, as App Store Connect requires.
+          BUILD=$(( OFFSET + RUN_NUMBER ))
+          sed -i '' "s/^APP_BUILD = .*/APP_BUILD = $BUILD/" "$IDENTITY"
+          grep -E '^APP_(BUNDLE_ID|DISPLAY_NAME|VERSION|BUILD) =' "$IDENTITY"
+          echo "BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(sed -n 's/^APP_VERSION = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+      - name: Test the game (RELEASE=1)
+        id: tests
+        continue-on-error: true
+        run: pnpm test
+      - name: Build the app content and sync Capacitor (RELEASE=1)
+        run: pnpm ios:sync
+      - name: The app content has no service worker
+        run: |
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          if grep -rl "sw.js" apps/mobile/ios/App/App/public; then echo "The app content still registers a service worker"; exit 1; fi
+      - name: Xcode on this runner
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
+      - name: Fetch the Swift packages
+        run: |
+          for try in 1 2 3; do
+            if xcodebuild -project "$PROJECT" -scheme App -resolvePackageDependencies; then exit 0; fi
+            echo "::warning::Fetching the Swift packages failed (try $try of 3)."
+            sleep $(( try * 20 ))
+          done
+          exit 1
+      - name: Make a keychain for this run
+        run: |
+          out="$("$SIGNING" keychain)"
+          echo "::add-mask::$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+          echo "$out" >> "$GITHUB_ENV"
+      - name: Import, as repaired (the workflow's own step)
+        id: import_new
+        continue-on-error: true
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          val() { sed -n "s/^$1=//p" "$2"; }
+          "$SIGNING" import-certificate > "$RUNNER_TEMP/sign.env"
+          export SIGN_SHA1="$(val SIGN_SHA1 "$RUNNER_TEMP/sign.env")" SIGN_IDENTITY="$(val SIGN_IDENTITY "$RUNNER_TEMP/sign.env")"
+          "$SIGNING" install-profile > "$RUNNER_TEMP/profile.env"
+          export PROFILE_UUID="$(val PROFILE_UUID "$RUNNER_TEMP/profile.env")"
+          cat "$RUNNER_TEMP/sign.env" "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          "$SIGNING" set-project
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: What the import wrote for GitHub
+        run: |
+          mkdir -p results
+          sed -E 's/[0-9A-F]{40}/<SHA-1>/' "$RUNNER_TEMP/sign.env" | tee results/import-new-sign-env.txt | sed 's/^::/(::)/'
+          echo "import with upload-repair.patch: ${{ steps.import_new.outcome }}" | tee results/import.txt
+          echo "after it, the next step sees: SIGN_IDENTITY=${SIGN_IDENTITY:-<nothing>} PROFILE_NAME=${PROFILE_NAME:-<nothing>} TEAM_ID=${TEAM_ID:-<nothing>}" | tee -a results/import.txt
+      - name: Start again with the second repair and a new keychain
+        if: steps.import_new.outcome != 'success'
+        run: |
+          "$SIGNING" cleanup
+          git checkout -- "$PBXPROJ"
+          cp "$W/new2/apps/mobile/scripts/"* apps/mobile/scripts/
+          out="$("$SIGNING" keychain)"
+          echo "::add-mask::$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+          echo "$out" >> "$GITHUB_ENV"
+      - name: Import with the second repair (the workflow's own step)
+        id: import_new2
+        if: steps.import_new.outcome != 'success'
+        continue-on-error: true
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          val() { sed -n "s/^$1=//p" "$2"; }
+          "$SIGNING" import-certificate > "$RUNNER_TEMP/sign.env"
+          export SIGN_SHA1="$(val SIGN_SHA1 "$RUNNER_TEMP/sign.env")" SIGN_IDENTITY="$(val SIGN_IDENTITY "$RUNNER_TEMP/sign.env")"
+          "$SIGNING" install-profile > "$RUNNER_TEMP/profile.env"
+          export PROFILE_UUID="$(val PROFILE_UUID "$RUNNER_TEMP/profile.env")"
+          cat "$RUNNER_TEMP/sign.env" "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          "$SIGNING" set-project
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: What the second import wrote for GitHub
+        run: |
+          echo "import with upload-repair-2.patch: ${{ steps.import_new2.outcome }}" | tee -a results/import.txt
+          echo "after it, the next step sees: SIGN_IDENTITY=${SIGN_IDENTITY:-<nothing>} PROFILE_NAME=${PROFILE_NAME:-<nothing>} TEAM_ID=${TEAM_ID:-<nothing>}" | tee -a results/import.txt
+          echo "tests: ${{ steps.tests.outcome }}" | tee results/tests.txt
+          xcrun altool --help > results/altool-help.txt 2>&1 || true
+      - name: Check the app target's signing settings
+        id: settings
+        continue-on-error: true
+        run: |
+          xcodebuild -project "$PROJECT" -target App -configuration Release -showBuildSettings 2>/dev/null \
+            | grep -E '^ *(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|PRODUCT_BUNDLE_IDENTIFIER) = ' \
+            | tee "$RUNNER_TEMP/settings.txt"
+          grep -q '^ *CODE_SIGN_STYLE = Manual$' "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *CODE_SIGN_IDENTITY = $SIGN_IDENTITY\$" "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *DEVELOPMENT_TEAM = $TEAM_ID\$" "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *PROVISIONING_PROFILE_SPECIFIER = $PROFILE_UUID\$" "$RUNNER_TEMP/settings.txt"
+          # The upload tool and the options it is called with below exist in this Xcode.
+          xcrun altool --help 2>&1 | grep -E -- '--upload-app|--apiKey|--apiIssuer' | sed 's/^ */altool: /' | head -n 3
+          test "$(xcrun altool --help 2>&1 | grep -cE -- '--upload-app|--apiKey|--apiIssuer')" -ge 3
+      - name: The signed archive with the throwaway certificate, as far as Xcode goes (nothing is sent)
+        continue-on-error: true
+        run: |
+          echo "settings: ${{ steps.settings.outcome }}" | tee results/settings.txt
+          cat "$RUNNER_TEMP/settings.txt" | tee -a results/settings.txt
+          rc=0; bash -e "$W/cut/step-new.sh" > results/signed-archive.txt 2>&1 || rc=$?
+          echo "exit $rc" | tee -a results/signed-archive.txt
+          tail -n 30 results/signed-archive.txt
+          rm -rf "$ARCHIVE"
+      - name: Archive the game unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tail -n 40
+      - name: Check the archive
+        run: |
+          PLIST="$ARCHIVE/Products/Applications/App.app/Info.plist"
+          test -f "$PLIST"
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion ITSAppUsesNonExemptEncryption; do
+            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST")"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$BUILD_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$BUNDLE_ID"
+          test -f "$ARCHIVE/Products/Applications/App.app/PrivacyInfo.xcprivacy"
+      - name: The signed step on the game itself, old and repaired, many times
+        run: |
+          set -o pipefail
+          qa-upload-repair/real-app.sh "$W" "$PWD/results" 2>&1 | tee results/real-app.log
+      - name: Remove the keys, the keychain and the profile
+        if: always()
+        id: cleanup
+        run: |
+          rm -rf "$HOME/.appstoreconnect/private_keys"
+          "$SIGNING" cleanup
+      - name: What is left after the clean-up
+        if: always()
+        run: |
+          mkdir -p results
+          { echo "clean-up: ${{ steps.cleanup.outcome }}"; ls "$RUNNER_TEMP" "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" || true; security list-keychains -d user; } 2>&1 | tee results/after-cleanup.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: full
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+  full-3:
+    needs: [full-2]
+    if: ${{ always() && needs.full-2.result != 'success' && needs.full-2.result != 'skipped' && needs.full-2.outputs.started != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.mac.outputs.started }}
+    steps:
+      - id: mac
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Lay out the repaired scripts, with throwaway certificates and profiles
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          mkdir -p results
+          echo "W=$RUNNER_TEMP/w" >> "$GITHUB_ENV"
+          qa-upload-repair/prepare.sh "$RUNNER_TEMP/w" | tee results/files.txt
+          qa-upload-repair/identities.sh "$RUNNER_TEMP/w" "$RUNNER_TEMP/w/new/apps/mobile/scripts" 2>&1 | tee results/identities.txt
+          cp "$RUNNER_TEMP/w/new/apps/mobile/scripts/"* apps/mobile/scripts/
+          git status --short | tee results/git-status.txt
+      - name: Check that everything the upload needs is set
+        id: preflight
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          set -o pipefail
+          if apps/mobile/scripts/testflight-preflight.sh | tee "$RUNNER_TEMP/preflight.txt"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            grep '^BUNDLE_ID=' "$RUNNER_TEMP/preflight.txt" | sed 's/^BUNDLE_ID=/bundle=/' >> "$GITHUB_OUTPUT"
+          elif [ "$CHECK_ONLY" = "true" ]; then
+            echo "::warning title=Check mode::Not ready to upload (see the list above). Going on anyway, to build everything up to signing. Nothing will be signed or sent."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Set the bundle identifier and a new build number
+        env:
+          BUNDLE: ${{ steps.preflight.outputs.bundle }}
+          OFFSET: '0'
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          # Only this runner's copy of the file changes; nothing is committed.
+          if [ -n "$BUNDLE" ]; then
+            sed -i '' "s/^APP_BUNDLE_ID = .*/APP_BUNDLE_ID = $BUNDLE/" "$IDENTITY"
+          fi
+          # Every run gets a higher build number than the one before, as App Store Connect requires.
+          BUILD=$(( OFFSET + RUN_NUMBER ))
+          sed -i '' "s/^APP_BUILD = .*/APP_BUILD = $BUILD/" "$IDENTITY"
+          grep -E '^APP_(BUNDLE_ID|DISPLAY_NAME|VERSION|BUILD) =' "$IDENTITY"
+          echo "BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(sed -n 's/^APP_VERSION = //p' "$IDENTITY")" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+      - name: Test the game (RELEASE=1)
+        id: tests
+        continue-on-error: true
+        run: pnpm test
+      - name: Build the app content and sync Capacitor (RELEASE=1)
+        run: pnpm ios:sync
+      - name: The app content has no service worker
+        run: |
+          test -f apps/mobile/ios/App/App/public/index.html
+          test ! -e apps/mobile/ios/App/App/public/sw.js
+          if grep -rl "sw.js" apps/mobile/ios/App/App/public; then echo "The app content still registers a service worker"; exit 1; fi
+      - name: Xcode on this runner
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo "Xcode $XCODE_VERSION is not on this runner at $DEVELOPER_DIR"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -version | sed -n 1p | grep -qx "Xcode $XCODE_VERSION" || { echo "Expected Xcode $XCODE_VERSION"; exit 1; }
+      - name: Fetch the Swift packages
+        run: |
+          for try in 1 2 3; do
+            if xcodebuild -project "$PROJECT" -scheme App -resolvePackageDependencies; then exit 0; fi
+            echo "::warning::Fetching the Swift packages failed (try $try of 3)."
+            sleep $(( try * 20 ))
+          done
+          exit 1
+      - name: Make a keychain for this run
+        run: |
+          out="$("$SIGNING" keychain)"
+          echo "::add-mask::$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+          echo "$out" >> "$GITHUB_ENV"
+      - name: Import, as repaired (the workflow's own step)
+        id: import_new
+        continue-on-error: true
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          val() { sed -n "s/^$1=//p" "$2"; }
+          "$SIGNING" import-certificate > "$RUNNER_TEMP/sign.env"
+          export SIGN_SHA1="$(val SIGN_SHA1 "$RUNNER_TEMP/sign.env")" SIGN_IDENTITY="$(val SIGN_IDENTITY "$RUNNER_TEMP/sign.env")"
+          "$SIGNING" install-profile > "$RUNNER_TEMP/profile.env"
+          export PROFILE_UUID="$(val PROFILE_UUID "$RUNNER_TEMP/profile.env")"
+          cat "$RUNNER_TEMP/sign.env" "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          "$SIGNING" set-project
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: What the import wrote for GitHub
+        run: |
+          mkdir -p results
+          sed -E 's/[0-9A-F]{40}/<SHA-1>/' "$RUNNER_TEMP/sign.env" | tee results/import-new-sign-env.txt | sed 's/^::/(::)/'
+          echo "import with upload-repair.patch: ${{ steps.import_new.outcome }}" | tee results/import.txt
+          echo "after it, the next step sees: SIGN_IDENTITY=${SIGN_IDENTITY:-<nothing>} PROFILE_NAME=${PROFILE_NAME:-<nothing>} TEAM_ID=${TEAM_ID:-<nothing>}" | tee -a results/import.txt
+      - name: Start again with the second repair and a new keychain
+        if: steps.import_new.outcome != 'success'
+        run: |
+          "$SIGNING" cleanup
+          git checkout -- "$PBXPROJ"
+          cp "$W/new2/apps/mobile/scripts/"* apps/mobile/scripts/
+          out="$("$SIGNING" keychain)"
+          echo "::add-mask::$(sed -n 's/^KEYCHAIN_PASSWORD=//p' <<<"$out")"
+          echo "$out" >> "$GITHUB_ENV"
+      - name: Import with the second repair (the workflow's own step)
+        id: import_new2
+        if: steps.import_new.outcome != 'success'
+        continue-on-error: true
+        run: |
+          export APP_BUNDLE_ID_VAR=dev.throwaway.uploadtest APPLE_TEAM_ID=THROWAWAY1 ASC_KEY_ID=THROWAWAY1 ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+          export ASC_KEY_P8="$(printf -- '-----BEGIN %s KEY-----\ninvented, no key\n-----END %s KEY-----' PRIVATE PRIVATE)"
+          export CERT_P12_B64="$(cat "$W/ids/good/p12.b64")" CERT_PASSWORD="$(cat "$W/ids/good/password")" PROFILE_B64="$(cat "$W/ids/profiles/store.b64")" TEAM_ID=THROWAWAY1
+          val() { sed -n "s/^$1=//p" "$2"; }
+          "$SIGNING" import-certificate > "$RUNNER_TEMP/sign.env"
+          export SIGN_SHA1="$(val SIGN_SHA1 "$RUNNER_TEMP/sign.env")" SIGN_IDENTITY="$(val SIGN_IDENTITY "$RUNNER_TEMP/sign.env")"
+          "$SIGNING" install-profile > "$RUNNER_TEMP/profile.env"
+          export PROFILE_UUID="$(val PROFILE_UUID "$RUNNER_TEMP/profile.env")"
+          cat "$RUNNER_TEMP/sign.env" "$RUNNER_TEMP/profile.env" >> "$GITHUB_ENV"
+          "$SIGNING" set-project
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: What the second import wrote for GitHub
+        run: |
+          echo "import with upload-repair-2.patch: ${{ steps.import_new2.outcome }}" | tee -a results/import.txt
+          echo "after it, the next step sees: SIGN_IDENTITY=${SIGN_IDENTITY:-<nothing>} PROFILE_NAME=${PROFILE_NAME:-<nothing>} TEAM_ID=${TEAM_ID:-<nothing>}" | tee -a results/import.txt
+          echo "tests: ${{ steps.tests.outcome }}" | tee results/tests.txt
+          xcrun altool --help > results/altool-help.txt 2>&1 || true
+      - name: Check the app target's signing settings
+        id: settings
+        continue-on-error: true
+        run: |
+          xcodebuild -project "$PROJECT" -target App -configuration Release -showBuildSettings 2>/dev/null \
+            | grep -E '^ *(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|PRODUCT_BUNDLE_IDENTIFIER) = ' \
+            | tee "$RUNNER_TEMP/settings.txt"
+          grep -q '^ *CODE_SIGN_STYLE = Manual$' "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *CODE_SIGN_IDENTITY = $SIGN_IDENTITY\$" "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *DEVELOPMENT_TEAM = $TEAM_ID\$" "$RUNNER_TEMP/settings.txt"
+          grep -q "^ *PROVISIONING_PROFILE_SPECIFIER = $PROFILE_UUID\$" "$RUNNER_TEMP/settings.txt"
+          # The upload tool and the options it is called with below exist in this Xcode.
+          xcrun altool --help 2>&1 | grep -E -- '--upload-app|--apiKey|--apiIssuer' | sed 's/^ */altool: /' | head -n 3
+          test "$(xcrun altool --help 2>&1 | grep -cE -- '--upload-app|--apiKey|--apiIssuer')" -ge 3
+      - name: The signed archive with the throwaway certificate, as far as Xcode goes (nothing is sent)
+        continue-on-error: true
+        run: |
+          echo "settings: ${{ steps.settings.outcome }}" | tee results/settings.txt
+          cat "$RUNNER_TEMP/settings.txt" | tee -a results/settings.txt
+          rc=0; bash -e "$W/cut/step-new.sh" > results/signed-archive.txt 2>&1 || rc=$?
+          echo "exit $rc" | tee -a results/signed-archive.txt
+          tail -n 30 results/signed-archive.txt
+          rm -rf "$ARCHIVE"
+      - name: Archive the game unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tail -n 40
+      - name: Check the archive
+        run: |
+          PLIST="$ARCHIVE/Products/Applications/App.app/Info.plist"
+          test -f "$PLIST"
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion ITSAppUsesNonExemptEncryption; do
+            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST")"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$BUILD_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$BUNDLE_ID"
+          test -f "$ARCHIVE/Products/Applications/App.app/PrivacyInfo.xcprivacy"
+      - name: The signed step on the game itself, old and repaired, many times
+        run: |
+          set -o pipefail
+          qa-upload-repair/real-app.sh "$W" "$PWD/results" 2>&1 | tee results/real-app.log
+      - name: Remove the keys, the keychain and the profile
+        if: always()
+        id: cleanup
+        run: |
+          rm -rf "$HOME/.appstoreconnect/private_keys"
+          "$SIGNING" cleanup
+      - name: What is left after the clean-up
+        if: always()
+        run: |
+          mkdir -p results
+          { echo "clean-up: ${{ steps.cleanup.outcome }}"; ls "$RUNNER_TEMP" "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" || true; security list-keychains -d user; } 2>&1 | tee results/after-cleanup.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: full
+          path: results
+          if-no-files-found: ignore
+          overwrite: true
+  full-results:
+    needs: [full-1, full-2, full-3]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: full
+          path: /tmp/results
+      - run: qa-upload-repair/publish.sh /tmp/results full "$GITHUB_REF_NAME-out"

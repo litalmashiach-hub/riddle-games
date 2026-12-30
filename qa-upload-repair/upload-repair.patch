@@ -1,0 +1,43 @@
+diff --git a/.github/workflows/testflight.yml b/.github/workflows/testflight.yml
+index bb045530..281de9eb 100644
+--- a/.github/workflows/testflight.yml
++++ b/.github/workflows/testflight.yml
+@@ -267,7 +267,9 @@ jobs:
+           APP="$ARCHIVE/Products/Applications/App.app"
+           codesign --verify --strict "$APP"
+           codesign -dvv "$APP" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
+-          codesign -dvv "$APP" 2>&1 | grep -q "^Authority=$SIGN_IDENTITY"
++          # Read whole, then searched: "codesign ... | grep -q" can fail on the right signer under pipefail (exit 141).
++          SIGNER="$(codesign -dvv "$APP" 2>&1)"
++          grep -q "^Authority=$SIGN_IDENTITY" <<<"$SIGNER"
+           test -f "$APP/embedded.mobileprovision"
+ 
+       - name: Export the App Store package
+diff --git a/apps/mobile/scripts/testflight-preflight.sh b/apps/mobile/scripts/testflight-preflight.sh
+index a20d6db9..b52e50ba 100755
+--- a/apps/mobile/scripts/testflight-preflight.sh
++++ b/apps/mobile/scripts/testflight-preflight.sh
+@@ -76,7 +76,8 @@ if [ -z "${PROFILE_B64:-}" ]; then
+   missing+=("Secret APPSTORE_PROVISIONING_PROFILE: the app's App Store provisioning profile, the whole of the file APPSTORE_PROVISIONING_PROFILE.txt that make-signing-files.sh writes (launch steps, step 8).")
+ elif ! starts_der "$PROFILE_B64"; then
+   missing+=("Secret APPSTORE_PROVISIONING_PROFILE is set but is not a provisioning profile in base64 text. $remake")
+-elif decodes "$PROFILE_B64" | LC_ALL=C grep -aq "<key>ProvisionedDevices</key>"; then
++# Counted, so that grep reads to the end: under pipefail, "... | grep -q" can fail on a match and let such a profile pass.
++elif [ "$(decodes "$PROFILE_B64" | LC_ALL=C grep -ac "<key>ProvisionedDevices</key>")" != "0" ]; then
+   missing+=("Secret APPSTORE_PROVISIONING_PROFILE is a development or ad hoc profile. Make the profile under Distribution, App Store Connect, run make-signing-files.sh finish again, and paste the new APPSTORE_PROVISIONING_PROFILE.txt.")
+ fi
+ 
+diff --git a/apps/mobile/scripts/testflight-signing.sh b/apps/mobile/scripts/testflight-signing.sh
+index 3f6359dd..1489bd06 100755
+--- a/apps/mobile/scripts/testflight-signing.sh
++++ b/apps/mobile/scripts/testflight-signing.sh
+@@ -63,7 +63,8 @@ case "${1:-}" in
+         "Apple Distribution"|"iPhone Distribution") ;;
+         *) die "The certificate is \"$kind\", not Apple Distribution. Make an Apple Distribution certificate (make-signing-files.sh, step 8 of the launch steps)." ;;
+       esac
+-      if ! security find-identity -v -p codesigning "$keychain" | grep -q "$sha1"; then
++      # Read whole, then searched: under pipefail, "... | grep -q" can fail on a match.
++      if ! valid="$(security find-identity -v -p codesigning "$keychain")" || ! grep -q "$sha1" <<<"$valid"; then
+         die "The certificate is not valid now: expired, revoked, or not issued by Apple. Make a new one (step 8 of the launch steps)."
+       fi
+     fi
