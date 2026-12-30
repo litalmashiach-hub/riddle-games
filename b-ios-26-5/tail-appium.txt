@@ -1,79 +1,3 @@
-2026-12-30 19:12:09:007 [Appium] Welcome to Appium v3.9.0 (REV 227dca375232f76e46eb113948dcb2a7f0f78ed1)
-2026-12-30 19:12:09:008 [Appium] Non-default server args:
-2026-12-30 19:12:09:009 [Appium] { address: '127.0.0.1',
-  loglevel: 'error:info',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-30 19:12:09:012 [Appium] Attempting to load driver xcuitest...
-2026-12-30 19:12:09:355 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-30 19:12:09:355 [Appium] Available drivers:
-2026-12-30 19:12:09:356 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-30 19:12:09:356 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-30 19:12:10:583 [HTTP] --> GET /status 
-2026-12-30 19:12:10:587 [HTTP] <-- GET /status 200 2 ms - 199
-2026-12-30 19:22:37:374 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:bundleId":"com.apple.mobilesafari","appium:automationName":"XCUITest","appium:udid":"4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
-2026-12-30 19:22:37:383 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-30 19:22:37:383 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-30 19:22:37:383 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver
-2026-12-30 19:22:37:388 [AppiumDriver@ab10] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-30 19:22:37:389 [AppiumDriver@ab10] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-30 19:22:37:389 [AppiumDriver@ab10] Appium's BaseDriver version is 10.8.2
-2026-12-30 19:22:37:389 [AppiumDriver@ab10] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-30 19:22:37:405 [XCUITestDriver@5f6a] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-30 19:22:37:405 [fcb1df3d][XCUITestDriver@5f6a] Session created with session id: fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5
-2026-12-30 19:22:37:841 [fcb1df3d][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-30 19:22:38:657 [fcb1df3d][XCUITestDriver@5f6a] Constructing iOS simulator for Xcode version 26.6 with udid '4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3'
-2026-12-30 19:22:38:666 [fcb1df3d][XCUITestDriver@5f6a] No platformVersion specified. Using device version: '26.5'
-2026-12-30 19:22:38:667 [fcb1df3d][XCUITestDriver@5f6a] Determining device to run tests on: udid: '4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3', real device: false
-2026-12-30 19:22:38:668 [fcb1df3d][BaseDriver] Subscribing 5f6ae084-aed6-4a13-98b9-c09701e90ddc to topic 'xcuitest:sessionUdidClaimed'
-2026-12-30 19:22:38:668 [fcb1df3d][BaseDriver] Subscribing 5f6ae084-aed6-4a13-98b9-c09701e90ddc to topic 'xcuitest:sessionUdidContended'
-2026-12-30 19:22:38:668 [fcb1df3d][BaseDriver] Subscribing 5f6ae084-aed6-4a13-98b9-c09701e90ddc to topic 'xcuitest:sessionUdidReleased'
-2026-12-30 19:22:38:682 [fcb1df3d][BaseDriver] Unsubscribing 5f6ae084-aed6-4a13-98b9-c09701e90ddc from topic 'xcuitest:sessionUdidContended'
-2026-12-30 19:22:38:682 [fcb1df3d][BaseDriver] Unsubscribing 5f6ae084-aed6-4a13-98b9-c09701e90ddc from topic 'xcuitest:sessionUdidReleased'
-2026-12-30 19:22:38:683 [fcb1df3d][XCUITestDriver@5f6a] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-30 19:22:38:683 [fcb1df3d][XCUITestDriver@5f6a] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-30 19:22:40:130 [fcb1df3d][XCUITestDriver@5f6a] Setting up simulator
-2026-12-30 19:22:40:389 [fcb1df3d][XCUITestDriver@5f6a] Simulator '4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-30 19:22:43:595 [fcb1df3d][XCUITestDriver@5f6a] Starting UI client: open -Fn /Applications/Xcode_26.6.app/Contents/Developer/Applications/Simulator.app
-2026-12-30 19:23:50:637 [fcb1df3d][XCUITestDriver@5f6a] Simulator with UDID 4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3 booted in 69.992s
-2026-12-30 19:23:54:681 [fcb1df3d][XCUITestDriver@5f6a] Requesting connection for device 4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3 on local port 8100
-2026-12-30 19:23:54:682 [fcb1df3d][XCUITestDriver@5f6a] Successfully requested the connection for 4DF20F5D-A1CA-470D-92C7-BBEA2D58F0F3:8100
-2026-12-30 19:23:57:819 [fcb1df3d][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:23:58:080 [fcb1df3d][XCUITestDriver@5f6a] Selected 'simulator' WebDriverAgent startup strategy
-2026-12-30 19:23:58:081 [fcb1df3d][XCUITestDriver@5f6a] Launching WebDriverAgent on the device
-2026-12-30 19:23:58:245 [fcb1df3d][XCUITestDriver@5f6a] There is no need to perform the project cleanup. A fresh install has been detected
-2026-12-30 19:24:16:566 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:17:574 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:18:577 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:19:582 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:20:584 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:21:588 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:22:593 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:23:598 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:24:628 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:25:632 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:26:647 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:27:658 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:28:665 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:29:669 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:30:678 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:31:688 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:32:697 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:33:704 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:34:728 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:35:731 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:36:740 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:37:754 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:38:760 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:39:763 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:40:766 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:41:769 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:42:776 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:43:779 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:44:790 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:45:792 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:46:795 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-30 19:24:47:798 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
 2026-12-30 19:24:48:801 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
 2026-12-30 19:24:49:804 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
 2026-12-30 19:24:50:806 [fcb1df3d][XCUITestDriver@5f6a] connect ECONNREFUSED 127.0.0.1:8100
@@ -303,3 +227,174 @@
 2026-12-30 19:39:50:102 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":280.5,"y":523}]}
 2026-12-30 19:39:50:102 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
 2026-12-30 19:39:50:773 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 670 ms - 14
+2026-12-30 19:39:57:702 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":346,"y":228}]}
+2026-12-30 19:39:57:703 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:39:58:708 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 926 ms - 14
+2026-12-30 19:40:00:121 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":220.5,"y":314}]}
+2026-12-30 19:40:00:123 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:00:809 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 687 ms - 14
+2026-12-30 19:40:01:797 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":220.5,"y":316}]}
+2026-12-30 19:40:01:798 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:02:484 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 687 ms - 14
+2026-12-30 19:40:03:457 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":243,"y":314}]}
+2026-12-30 19:40:03:458 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:04:252 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 795 ms - 14
+2026-12-30 19:40:05:235 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":242.5,"y":316}]}
+2026-12-30 19:40:05:235 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:05:885 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 650 ms - 14
+2026-12-30 19:40:06:812 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":130,"y":328.5}]}
+2026-12-30 19:40:06:812 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:07:548 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 736 ms - 14
+2026-12-30 19:40:08:694 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":130.5,"y":331}]}
+2026-12-30 19:40:08:694 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:09:458 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 764 ms - 14
+2026-12-30 19:40:10:394 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":153,"y":328.5}]}
+2026-12-30 19:40:10:394 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:11:155 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 756 ms - 14
+2026-12-30 19:40:12:126 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":153.5,"y":331}]}
+2026-12-30 19:40:12:127 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:12:758 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 631 ms - 14
+2026-12-30 19:40:13:638 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":132,"y":314}]}
+2026-12-30 19:40:13:639 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:14:406 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 768 ms - 14
+2026-12-30 19:40:15:345 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":154.5,"y":314}]}
+2026-12-30 19:40:15:345 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:16:039 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 693 ms - 14
+2026-12-30 19:40:16:950 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":176.5,"y":314}]}
+2026-12-30 19:40:16:950 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:17:646 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 697 ms - 14
+2026-12-30 19:40:18:659 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":198.5,"y":314}]}
+2026-12-30 19:40:18:660 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:19:349 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 690 ms - 14
+2026-12-30 19:40:20:149 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":223,"y":401.5}]}
+2026-12-30 19:40:20:149 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:20:801 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 652 ms - 14
+2026-12-30 19:40:24:159 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":176,"y":328.5}]}
+2026-12-30 19:40:24:160 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:24:825 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 666 ms - 14
+2026-12-30 19:40:25:761 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":176,"y":331}]}
+2026-12-30 19:40:25:761 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:26:591 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 831 ms - 14
+2026-12-30 19:40:27:491 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":199,"y":328.5}]}
+2026-12-30 19:40:27:491 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:28:183 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 691 ms - 14
+2026-12-30 19:40:29:102 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":199,"y":331}]}
+2026-12-30 19:40:29:102 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:29:752 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 650 ms - 14
+2026-12-30 19:40:30:640 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":222,"y":328.5}]}
+2026-12-30 19:40:30:641 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:31:353 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 713 ms - 14
+2026-12-30 19:40:32:285 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":221.5,"y":331}]}
+2026-12-30 19:40:32:285 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:33:021 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 736 ms - 14
+2026-12-30 19:40:33:960 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":132,"y":314}]}
+2026-12-30 19:40:33:960 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:34:663 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 703 ms - 14
+2026-12-30 19:40:35:551 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":154.5,"y":314}]}
+2026-12-30 19:40:35:554 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:36:292 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 742 ms - 14
+2026-12-30 19:40:37:207 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":176.5,"y":314}]}
+2026-12-30 19:40:37:208 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:38:020 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 813 ms - 14
+2026-12-30 19:40:38:791 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":223,"y":401.5}]}
+2026-12-30 19:40:38:792 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:39:520 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 729 ms - 14
+2026-12-30 19:40:47:959 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":477.5}]}
+2026-12-30 19:40:47:960 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:48:690 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 731 ms - 14
+2026-12-30 19:40:52:762 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":199,"y":328.5}]}
+2026-12-30 19:40:52:762 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:53:436 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 675 ms - 14
+2026-12-30 19:40:54:400 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":199,"y":331}]}
+2026-12-30 19:40:54:401 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:55:141 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 740 ms - 14
+2026-12-30 19:40:56:065 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":176,"y":328.5}]}
+2026-12-30 19:40:56:066 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:56:761 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 696 ms - 14
+2026-12-30 19:40:57:571 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":223,"y":401.5}]}
+2026-12-30 19:40:57:574 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:40:58:312 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 752 ms - 14
+2026-12-30 19:41:01:659 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":149.5,"y":449.5}]}
+2026-12-30 19:41:01:660 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:41:02:448 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 787 ms - 14
+2026-12-30 19:41:03:358 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":176,"y":328.5}]}
+2026-12-30 19:41:03:358 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:41:04:200 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 842 ms - 14
+2026-12-30 19:41:04:979 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":208.5,"y":449.5}]}
+2026-12-30 19:41:04:992 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:41:05:782 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 803 ms - 14
+2026-12-30 19:41:14:645 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":267,"y":444.5}]}
+2026-12-30 19:41:14:646 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:41:15:926 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 1281 ms - 14
+2026-12-30 19:41:28:955 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-30 19:41:28:956 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-30 19:41:34:084 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 5051 ms - 14
+2026-12-30 19:41:41:169 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-30 19:41:41:350 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-30 19:41:54:511 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 13340 ms - 14
+2026-12-30 19:42:14:937 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-30 19:42:16:289 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-30 19:42:23:205 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 8267 ms - 14
+2026-12-30 19:42:29:402 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-30 19:42:30:761 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-30 19:42:38:089 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 8616 ms - 14
+2026-12-30 19:42:45:924 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-30 19:42:46:678 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-30 19:42:51:433 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 4515 ms - 14
+2026-12-30 19:43:06:867 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":108}]}
+2026-12-30 19:43:08:971 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:14:311 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 7063 ms - 14
+2026-12-30 19:43:20:599 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":486}]}
+2026-12-30 19:43:20:600 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:22:269 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 1668 ms - 14
+2026-12-30 19:43:28:380 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":187,"y":244}]}
+2026-12-30 19:43:28:383 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:29:180 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 799 ms - 14
+2026-12-30 19:43:30:192 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":30,"y":449}]}
+2026-12-30 19:43:30:192 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:30:813 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 621 ms - 14
+2026-12-30 19:43:32:387 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":95.5,"y":523}]}
+2026-12-30 19:43:32:389 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:33:103 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 715 ms - 14
+2026-12-30 19:43:34:044 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":157.5,"y":523}]}
+2026-12-30 19:43:34:045 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:35:068 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 862 ms - 14
+2026-12-30 19:43:35:991 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":219.5,"y":523}]}
+2026-12-30 19:43:35:991 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:36:814 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 741 ms - 14
+2026-12-30 19:43:38:468 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:38:482 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:39:223 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 754 ms - 14
+2026-12-30 19:43:40:261 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:40:262 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:41:159 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 897 ms - 14
+2026-12-30 19:43:41:923 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":244}]}
+2026-12-30 19:43:41:924 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:42:508 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 585 ms - 14
+2026-12-30 19:43:43:767 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243}]}
+2026-12-30 19:43:43:767 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:44:821 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 826 ms - 14
+2026-12-30 19:43:45:769 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:45:770 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:46:495 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 724 ms - 14
+2026-12-30 19:43:47:518 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:47:519 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:48:139 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 621 ms - 14
+2026-12-30 19:43:49:215 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:49:215 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:49:973 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 680 ms - 14
+2026-12-30 19:43:51:073 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243}]}
+2026-12-30 19:43:51:074 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:51:843 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 770 ms - 14
+2026-12-30 19:43:52:791 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:52:794 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:53:487 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 660 ms - 14
+2026-12-30 19:43:54:593 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:54:593 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:55:276 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 683 ms - 14
+2026-12-30 19:43:56:520 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:56:521 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:57:176 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 641 ms - 14
+2026-12-30 19:43:58:278 [fcb1df3d][HTTP] --> POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync {"script":"mobile: tap","args":[{"x":148,"y":243.5}]}
+2026-12-30 19:43:58:278 [fcb1df3d][XCUITestDriver@5f6a] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-30 19:43:59:089 [fcb1df3d][HTTP] <-- POST /session/fcb1df3d-aa73-48d4-ac54-2fd51cecfaf5/execute/sync 200 732 ms - 14
