@@ -560,6 +560,10 @@ async function play(level: LevelCase, next: LevelCase | undefined, came: 'map' |
 
 /** The map loaded afresh, and one touch on level 1's card, again and again. */
 let trialsDone = 0;
+/** How the page is kept busy around a touch, to see when Safari gives a tap up. Each stop happens once in a load. */
+const BUSY: [string, number][] = [['none', 0], ['before', 500], ['before', 1500], ['before', 4000], ['during', 500], ['during', 1500], ['during', 4000], ['after', 1500], ['after', 4000]];
+/** 'before': from the first word of the finger, so the whole touch waits. 'during': from just after the finger is down. 'after': from just after it is up. */
+const keepBusy = (kind: string, ms: number) => js(`(a) => { const stop = () => { const end = performance.now() + a.ms; while (performance.now() < end); }; if (a.kind === 'before') addEventListener('pointerover', stop, { capture: true, once: true }); if (a.kind === 'during') addEventListener('touchstart', () => setTimeout(stop, 0), { capture: true, once: true }); if (a.kind === 'after') addEventListener('touchend', () => setTimeout(stop, 0), { capture: true, once: true }); return true; }`, { kind, ms });
 async function trials(count: number) {
   phase = 'trials'; const set = ++trialsDone;
   const level = LEVELS[0], waits = [0, 0, 800, 2000, 0, 4000];
@@ -568,14 +572,16 @@ async function trials(count: number) {
   log(`===== ${count} fresh loads of the map, one touch each on level 1's card`);
   for (let i = 0; i < count; i++) {
     if (LIMIT - (Date.now() - T0) < 60_000) { log(`no time for more after ${i}`); break; }
-    const nofps = i % 3 === 2;
+    const nofps = !args.busy && i % 3 === 2;
     try {
       await js(`() => { localStorage.setItem('riddle-games:level:v1', ''); return true; }`).catch(() => undefined);
       await load(`${site.url}/${QUERY}${nofps ? '&nofps' : ''}&t=${set}-${i}#/`);
       await wait('the card', `(q) => !!window.__qa.find(q)`, 120_000, { role: 'button', name: 'Level 1:' });
-      const w = waits[i % waits.length];
+      const w = args.busy ? 3000 : waits[i % waits.length];
       await sleep(w);
-      const c = await tapCard(level, { why: 'trial', set, i, waited: w, nofps, atOnce: w === 0 });
+      const [kind, ms] = args.busy ? BUSY[i % BUSY.length] : ['none', 0];
+      if (ms) await keepBusy(kind, ms);
+      const c = await tapCard(level, { why: 'trial', set, i, waited: w, nofps, atOnce: w === 0, ...(args.busy ? { busy: `${kind} ${ms}` } : {}) });
       if (c.touches !== 1 || !c.opened) miss++;
     } catch (e) { log(`   trial ${i}: ${short(e, 300)}`); }
     if (i % 10 === 9) { log(`   ${i + 1} loads, ${miss} first touches that opened nothing`); save(); }

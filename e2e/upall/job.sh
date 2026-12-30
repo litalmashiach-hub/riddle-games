@@ -53,10 +53,9 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   lim 120 xcrun simctl shutdown "$UDID"
   return $ST
 }
-# Lane c: only touches on level 1's card after fresh loads. First the phone and the way of holding it of the lost touch of 29 December, then the SE upright.
-phone max 'iPhone 17 Pro Max' 8965 "$MINUTES" --plan newcomer --sideways yes --trials 90
+# Lane d: the same touch, with the page kept busy before, during or after it, to see when Safari gives a tap up.
+phone max 'iPhone 17 Pro Max' 8965 "$MINUTES" --plan newcomer --sideways yes --busy yes --trials 54
 ST=$?
-phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan newcomer --trials 90 || ST=$?
 kill $AP $CKPID 2> /dev/null
 sleep 20
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/RUN.txt" \( -name 'MobileSafari*' -o -name '*WebKit*' -o -name '*WebContent*' -o -name 'JetsamEvent*' \) -size -2000k -exec cp {} "$OUT/crashes/" \; 2> /dev/null

@@ -1,8 +1,8 @@
 name: Newcomer play in Safari (test only, NCWWf)
 
 # TEST ONLY, never for merging. Builds the launch version (9540113) and plays it the way a newcomer does, by touch in Mobile Safari on a simulated
-# iPhone SE held upright (lanes a and b, run 52820196384, first commit of this file). This commit asks for one Mac only (lane c): fresh loads of the map
-# with one touch each on level 1's card, with WebKit's own log kept beside them. GitHub drops a job that has waited 15 minutes for a Mac, so each lane has four tries, each taken
+# iPhone SE held upright (lanes a and b, run 52820196384, first commit of this file). Lane c (run 52830945454, second commit): fresh loads of the map
+# with one touch each on level 1's card, with WebKit's own log kept beside them. This commit asks for one Mac only (lane d): the same touch while the page is kept busy. GitHub drops a job that has waited 15 minutes for a Mac, so each lane has four tries, each taken
 # only if the ones before never got a Mac. Results go to the branch <this branch>-out. No signing, no secrets.
 
 on:
@@ -37,11 +37,12 @@ jobs:
             echo "$v $c $(cd "$RUNNER_TEMP/sites/$v" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)" | tee -a "$RUNNER_TEMP/sites/HASHES.txt"
           done
           tar -czf sites.tgz -C "$RUNNER_TEMP/sites" .
+          sleep 300 # an earlier lane still holds the second Mac: two at most
       - uses: actions/upload-artifact@v4
         with:
           name: sites
           path: sites.tgz
-  c-1:
+  d-1:
     needs: [build]
     runs-on: macos-26
     timeout-minutes: 140
@@ -49,7 +50,7 @@ jobs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: c
+      LANE: d
       PLAN: taps
       LEVELS: ''
       MINUTES: '40'
@@ -79,16 +80,16 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  c-2:
-    needs: [build, c-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.c-1.result != 'success' && needs.c-1.result != 'skipped' && needs.c-1.outputs.ran != 'yes' }}
+  d-2:
+    needs: [build, d-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.d-1.result != 'success' && needs.d-1.result != 'skipped' && needs.d-1.outputs.ran != 'yes' }}
     runs-on: xcode-27
     timeout-minutes: 140
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '27-2'
-      LANE: c
+      LANE: d
       PLAN: taps
       LEVELS: ''
       MINUTES: '40'
@@ -118,16 +119,16 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  c-3:
-    needs: [build, c-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.c-2.result != 'success' && needs.c-2.result != 'skipped' && needs.c-2.outputs.ran != 'yes' }}
+  d-3:
+    needs: [build, d-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.d-2.result != 'success' && needs.d-2.result != 'skipped' && needs.d-2.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 140
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: c
+      LANE: d
       PLAN: taps
       LEVELS: ''
       MINUTES: '40'
@@ -157,16 +158,16 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  c-4:
-    needs: [build, c-3]
-    if: ${{ always() && needs.build.result == 'success' && needs.c-3.result != 'success' && needs.c-3.result != 'skipped' && needs.c-3.outputs.ran != 'yes' }}
+  d-4:
+    needs: [build, d-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.d-3.result != 'success' && needs.d-3.result != 'skipped' && needs.d-3.outputs.ran != 'yes' }}
     runs-on: xcode-27
     timeout-minutes: 140
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '27-2'
-      LANE: c
+      LANE: d
       PLAN: taps
       LEVELS: ''
       MINUTES: '40'
