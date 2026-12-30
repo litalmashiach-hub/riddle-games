@@ -1,6 +1,6 @@
 name: TEST ONLY, the failed-upload check on a Mac (EaZmV)
 
-# TEST ONLY, never for merging. Second run: reads the files of Xcode to see how Apple's tool writes its last words. No
+# TEST ONLY, never for merging. Third run: reads the files of Xcode to see how Apple's tool writes its last words. No
 # secret, no protected place, no key. Apple's altool is never started, and nothing goes to Apple.
 # Only the small job that puts text results on the branch <this branch>-out may write.
 # GitHub drops a job that waits 15 minutes for a Mac, so there are three tries, each taken only if the one before got none.
@@ -101,4 +101,4 @@ jobs:
         with:
           name: results
           path: /tmp/results
-      - run: kit/publish.sh /tmp/results answers-2 "$GITHUB_REF_NAME-out"
+      - run: kit/publish.sh /tmp/results answers-3 "$GITHUB_REF_NAME-out"
