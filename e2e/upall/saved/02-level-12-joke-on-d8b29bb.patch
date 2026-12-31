@@ -1,0 +1,174 @@
+diff --git a/e2e/tests/level-12-giggle-off-card.spec.ts b/e2e/tests/level-12-giggle-off-card.spec.ts
+index 8bd99cb..8e0c94a 100644
+--- a/e2e/tests/level-12-giggle-off-card.spec.ts
++++ b/e2e/tests/level-12-giggle-off-card.spec.ts
+@@ -7,7 +7,7 @@ import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
+ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
+ 
+ /**
+- * Level 12's fake coin giggles in the loss ("Hehe! It could just as well be me, lighter!"), in a red speech bubble
++ * Level 12's fake coin giggles in the loss ("Hehe! It could be me, lighter!"), in a red speech bubble
+  * over the showcase. The "Oh no!" card then comes up over the middle of the screen, where the loss's zoom has put
+  * the showcase. The bubble must never lie under the card: while the card is up it is shown whole, on the screen and
+  * clear of the card, or hidden. At iPhone sizes held sideways, at the standard and the largest text size, with and
+@@ -20,8 +20,8 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
+  * As in that check, the level is opened one move before its loss, the wrong naming is played with Redo, and from then
+  * on the page's clock moves only as the test steps it, FRAME_MS a step, and every frame is read. A frame is judged
+  * once the bubble has popped in (as it pops it swells past its size). At the standard text size the card leaves room
+- * over it, so there the bubble must be seen with the card up (SHOWN_WITH_CARD); at the largest, the card leaves no
+- * room round it for a bubble 655 pixels across, and it steps away. A picture of each loss is kept under
++ * over it, so there the bubble must be seen with the card up (SHOWN_WITH_CARD); at the largest, where the card leaves
++ * no room round it for the bubble, it steps away. A picture of each loss is kept under
+  * `test-results/giggle/`.
+  */
+ 
+diff --git a/e2e/tests/level-12-giggle-whole.spec.ts b/e2e/tests/level-12-giggle-whole.spec.ts
+new file mode 100644
+index 0000000..4278e8c
+--- /dev/null
++++ b/e2e/tests/level-12-giggle-whole.spec.ts
+@@ -0,0 +1,76 @@
++import type { Page } from '@playwright/test';
++import { LEVELS } from '../levels';
++import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
++import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
++
++/**
++ * Level 12's fake coin giggles after a wrong naming ("Hehe! It could be me, heavier!"), in a red speech bubble on one
++ * line. Every word of it must be seen before the "Oh no!" card comes: inside the screen, and clear of the screen's
++ * borders (its safe area). At the largest text size on the narrowest iPhone screens held sideways, on the folding
++ * iPhone's outer screen with 84 points kept free on one side, and at the standard text size on the website held upright.
++ *
++ * It used to say "Hehe! It could just as well be me, heavier!", 761 points long at the largest text size, and its end
++ * was cut off at the right edge of a small iPhone (667 by 375). Held upright at the standard size, its first letter was.
++ */
++const none = { top: 0, left: 0, right: 0, bottom: 0 };
++const SCREENS = [
++  { name: 'a small iPhone', width: 667, height: 375, borders: none, text: SYSTEM_BODY.ax5 },
++  { name: 'a small iPhone with its display zoomed', width: 568, height: 320, borders: none, text: SYSTEM_BODY.ax5 },
++  { name: 'an iPhone mini', width: 812, height: 375, borders: { top: 0, left: 50, right: 50, bottom: 21 }, text: SYSTEM_BODY.ax5 },
++  { name: "the folding iPhone's outer screen", width: 678, height: 466, borders: { top: 0, left: 0, right: 84, bottom: 34 }, text: SYSTEM_BODY.ax5 },
++  { name: 'the website on an iPhone held upright', width: 375, height: 667, borders: none, text: SYSTEM_BODY.standard },
++];
++const level = LEVELS.find((l) => l.id === 'twelve-coins')!;
++
++/** What the fake coin says: of itself, where another coin was named, and where it was named itself, with the wrong weight. */
++const SAID = [
++  { move: { kind: 'accuse', coin: 4, heavy: true }, words: 'Hehe! It could be me, heavier!' },
++  { move: { kind: 'accuse', coin: 0, heavy: true }, words: 'Hehe! I could be lighter!' },
++];
++
++/** Names the coin, and reads the bubble on every drawing from its popping in until the card comes. */
++function readGiggle(page: Page, move: unknown) {
++  return page.evaluate(async (m) => {
++    window.__riddle!.getState().play(m as never);
++    const read = { words: '', frames: 0, left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
++    for (const end = performance.now() + 30_000; performance.now() < end; ) {
++      await new Promise((drawn) => requestAnimationFrame(drawn));
++      if (document.querySelector('[role="dialog"][aria-label="Oh no!"]')) break;
++      const e = [...document.querySelectorAll<HTMLElement>('[data-speech]')].find((b) => b.textContent?.startsWith('Hehe!'));
++      // Judged once popped in: as it pops it swells past its size.
++      if (!e || getComputedStyle(e).visibility === 'hidden' || e.getAnimations().some((a) => a.playState === 'running')) continue;
++      const r = e.getBoundingClientRect();
++      read.words = e.textContent!;
++      read.frames++;
++      read.left = Math.min(read.left, r.left);
++      read.right = Math.max(read.right, r.right);
++      read.top = Math.min(read.top, r.top);
++      read.bottom = Math.max(read.bottom, r.bottom);
++    }
++    return read;
++  }, move);
++}
++
++for (const screen of SCREENS)
++  test(`level 12: the fake coin's giggle is seen whole on ${screen.name}, ${screen.width} by ${screen.height}`, async ({ page }) => {
++    test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
++    await page.setViewportSize({ width: screen.width, height: screen.height });
++    const cdp = await page.context().newCDPSession(page);
++    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: screen.borders });
++    await setSystemBodySize(page, screen.text);
++    await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
++    await page.goto(`?debug&quality=low#/level/${level.id}`);
++    await waitForSession(page, level.id);
++    await passRulesCard(page, level.title);
++    for (const { move, words } of SAID) {
++      const read = await readGiggle(page, move);
++      expect(read.frames, 'drawings read with the bubble shown').toBeGreaterThan(5);
++      expect(read.left, `"${words}" from the screen's left border`).toBeGreaterThanOrEqual(screen.borders.left);
++      expect(read.right, `"${words}" to the screen's right border`).toBeLessThanOrEqual(screen.width - screen.borders.right);
++      expect(read.top, `"${words}" from the screen's top`).toBeGreaterThanOrEqual(0);
++      expect(read.words, 'what the fake coin says').toBe(words);
++      await page.evaluate(() => window.__riddle!.getState().undo());
++      await page.waitForFunction(() => !window.__riddle!.getState().busy && !document.querySelector('[role="dialog"][aria-label="Oh no!"]'));
++      await page.waitForTimeout(500);
++    }
++  });
+diff --git a/levels/12-twelve-coins/src/rules.test.ts b/levels/12-twelve-coins/src/rules.test.ts
+index fa75325..705bafc 100644
+--- a/levels/12-twelve-coins/src/rules.test.ts
++++ b/levels/12-twelve-coins/src/rules.test.ts
+@@ -22,13 +22,13 @@ describe('The Twelve Coins', () => {
+     // A guess with no weighing: the vault shows another answer that fits, and the coin only says it could be.
+     const guess = play([accuse(0, true)]);
+     expect(revealFake(guess)).toEqual({ coin: 0, heavy: false });
+-    expect(fakeLine(guess)).toBe('Hehe! I could just as well be lighter!');
++    expect(fakeLine(guess)).toBe('Hehe! I could be lighter!');
+     expect(rules.status(guess)).toMatchObject({ reason: expect.stringContaining('could just as well be coin 1, lighter') });
+-    expect(fakeLine(play([accuse(0, false)]))).toBe('Hehe! I could just as well be heavier!');
++    expect(fakeLine(play([accuse(0, false)]))).toBe('Hehe! I could be heavier!');
+     // Another coin is shown: it says it could be the one.
+     const other = play([weigh([0, 1, 2, 3], [4, 5, 6, 7]), accuse(0, true)]);
+     expect(revealFake(other)!.coin).not.toBe(0);
+-    expect(fakeLine(other)).toMatch(/^Hehe! It could just as well be me, (heavier|lighter)!$/);
++    expect(fakeLine(other)).toMatch(/^Hehe! It could be me, (heavier|lighter)!$/);
+     // Proven by the weighings, then named wrongly: the coin says what it was, as the card does.
+     let s = play([weigh([0, 1, 2, 3], [4, 5, 6, 7])]);
+     s = play([weigh([0, 1, 2], [8, 9, 10])], s);
+diff --git a/levels/12-twelve-coins/src/rules.ts b/levels/12-twelve-coins/src/rules.ts
+index 79d98b9..df73bdf 100644
+--- a/levels/12-twelve-coins/src/rules.ts
++++ b/levels/12-twelve-coins/src/rules.ts
+@@ -184,13 +184,15 @@ export function revealFake(s: State): { coin: number; heavy: boolean } | null {
+  * weighings had proven the fake, it says what it was. Where they hadn't, the vault only shows one answer that still
+  * fits, and the coin says so: "I was lighter!" just after the player said "heavier" read as the game contradicting
+  * them, while the card under it said "it could just as well be coin 1, lighter".
++ * Kept short, to stand whole on one line on the smallest iPhone held sideways at the largest text size (568 points, a
++ * zoomed iPhone SE): "Hehe! It could just as well be me, heavier!" was 761 points long there, and its end was cut off.
+  */
+ export function fakeLine(s: State): string | null {
+   const real = revealFake(s);
+   if (!real || !s.accused) return null;
+   const how = real.heavy ? 'heavier' : 'lighter';
+   if (candidates(s.know).length === 1) return `Hehe! I was ${how}!`;
+-  return real.coin === s.accused.coin ? `Hehe! I could just as well be ${how}!` : `Hehe! It could just as well be me, ${how}!`;
++  return real.coin === s.accused.coin ? `Hehe! I could be ${how}!` : `Hehe! It could be me, ${how}!`;
+ }
+ 
+ /** Coins of each class in index order, for building concrete weighings from class counts. */
+diff --git a/packages/props/src/Bubble.tsx b/packages/props/src/Bubble.tsx
+index eaeea13..eed3304 100644
+--- a/packages/props/src/Bubble.tsx
++++ b/packages/props/src/Bubble.tsx
+@@ -40,7 +40,7 @@ export const CARD_GAP = 8;
+  * middle held as near where it was as the screen lets it. Where none of the four has the room, `at` is null: the
+  * bubble is hidden while the card is up, and not left half under it.
+  *
+- * Level 12's fake coin giggles "Hehe! It could just as well be me, lighter!" over the showcase, which the loss's zoom
++ * Level 12's fake coin giggles ("Hehe! It could be me, lighter!") over the showcase, which the loss's zoom
+  * puts in the middle of the screen, where the "Oh no!" card comes up over it: on an iPhone held sideways (852 by 393),
+  * at the standard text size it lay wholly under the card, and at the largest its two ends stuck out at the card's
+  * sides. At the standard size it now shows over the card; at the largest, where the card leaves no such room, it
+diff --git a/packages/props/src/bubbleOffCard.test.ts b/packages/props/src/bubbleOffCard.test.ts
+index 5309c96..71f080f 100644
+--- a/packages/props/src/bubbleOffCard.test.ts
++++ b/packages/props/src/bubbleOffCard.test.ts
+@@ -27,7 +27,7 @@ describe('bubbleOffCard', () => {
+   });
+ 
+   it('hides a bubble wider than the card leaves room for at the largest text size', () => {
+-    // "Hehe! It could just as well be me, lighter!" at the largest size: 655 by 60.
++    // As wide as level 12's longest giggle once was at the largest size: 655 by 60.
+     expect(bubbleOffCard([426, 132], { w: 328, h: 30 }, cardLargest, screen852)).toEqual({ at: null });
+     expect(bubbleOffCard([333, 132], { w: 328, h: 30 }, { left: 110, top: 17, right: 558, bottom: 358 }, screen667)).toEqual({ at: null });
+   });

@@ -1,0 +1,91 @@
+diff --git a/levels/19-picture-tiles/src/art.ts b/levels/19-picture-tiles/src/art.ts
+index 30ee6fd67e4f1b0bfc9fb8c0f1d22548ffdf0da3..9dd56e4d292e5e8ff6187362f4e1c03ecbbc0e60 100644
+--- a/levels/19-picture-tiles/src/art.ts
++++ b/levels/19-picture-tiles/src/art.ts
+@@ -268,6 +268,23 @@ export function pieceGeometry(p: number, size: number): THREE.PlaneGeometry {
+   return geo;
+ }
+ 
++/**
++ * Strokes a square frame with round corners, `at` pixels in from the edge of a canvas `size` pixels wide.
++ * Drawn with arcs: the canvas has a call of its own for such a shape, but Safari only since iOS 16, and on iOS 15 the
++ * whole level then failed to open (packages/fx/src/canvasCalls.test.ts).
++ */
++function strokeRoundedFrame(g: CanvasRenderingContext2D, size: number, at: number, radius: number) {
++  const end = size - at;
++  g.beginPath();
++  g.moveTo(at + radius, at);
++  g.arcTo(end, at, end, end, radius);
++  g.arcTo(end, end, at, end, radius);
++  g.arcTo(at, end, at, at, radius);
++  g.arcTo(at, at, end, at, radius);
++  g.closePath();
++  g.stroke();
++}
++
+ let outline: THREE.CanvasTexture | null = null;
+ /** A glowing rounded frame with a little arrow at the top, shown on tiles that can slide. */
+ export function outlineTexture(): THREE.CanvasTexture {
+@@ -277,9 +294,7 @@ export function outlineTexture(): THREE.CanvasTexture {
+   const g = c.getContext('2d')!;
+   g.strokeStyle = '#fff2a8';
+   g.lineWidth = 7;
+-  g.beginPath();
+-  g.roundRect(6, 6, 116, 116, 16);
+-  g.stroke();
++  strokeRoundedFrame(g, c.width, 6, 16);
+   // arrow chevron at the top edge, pointing out (towards the gap)
+   g.fillStyle = '#fff2a8';
+   g.beginPath();
+@@ -307,14 +322,10 @@ export function heldTexture(): THREE.CanvasTexture {
+   g.lineJoin = 'round';
+   g.strokeStyle = 'rgba(16, 40, 34, 0.85)';
+   g.lineWidth = 16;
+-  g.beginPath();
+-  g.roundRect(10, 10, 108, 108, 16);
+-  g.stroke();
++  strokeRoundedFrame(g, c.width, 10, 16);
+   g.strokeStyle = '#b6f5e3';
+   g.lineWidth = 8;
+-  g.beginPath();
+-  g.roundRect(10, 10, 108, 108, 16);
+-  g.stroke();
++  strokeRoundedFrame(g, c.width, 10, 16);
+   held = new THREE.CanvasTexture(c);
+   held.colorSpace = THREE.SRGBColorSpace;
+   return held;
+diff --git a/packages/fx/src/canvasCalls.test.ts b/packages/fx/src/canvasCalls.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd2d25fd093693c36ec8b946a0da8469ce6a3298
+--- /dev/null
++++ b/packages/fx/src/canvasCalls.test.ts
+@@ -0,0 +1,29 @@
++import { readFileSync, readdirSync } from 'node:fs';
++import { dirname, join, relative } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { expect, it } from 'vitest';
++
++/**
++ * Ways to draw on a 2D canvas that Safari only has since iOS 16 or later. The website also opens on iOS 15.4 and 15.5.
++ * There such a call throws while the scene is made, and the player gets "This level can't be shown" instead of the
++ * level, as in levels 19 and 28 once. Round corners: `arcTo`, as in level 19's art.ts.
++ */
++const TOO_NEW = /\.(roundRect|createConicGradient)\s*\(|\bnew OffscreenCanvas\b/;
++
++it('no scene draws with a canvas call that iOS 15 does not have', () => {
++  const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
++  const files: string[] = [];
++  const walk = (dir: string) => {
++    for (const e of readdirSync(dir, { withFileTypes: true })) {
++      if (e.name === 'node_modules' || e.name.startsWith('.') || e.name.startsWith('dist')) continue;
++      const path = join(dir, e.name);
++      if (e.isDirectory()) walk(path);
++      else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) files.push(path);
++    }
++  };
++  for (const top of ['apps', 'levels', 'packages']) walk(join(repo, top));
++  const text = files.map((f) => ({ file: relative(repo, f), code: readFileSync(f, 'utf8') }));
++  // The scan really reads the drawings.
++  expect(text.filter((t) => t.code.includes("getContext('2d')")).length).toBeGreaterThan(4);
++  expect(text.filter((t) => TOO_NEW.test(t.code)).map((t) => t.file)).toEqual([]);
++});

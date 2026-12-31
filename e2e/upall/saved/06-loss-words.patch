@@ -1,0 +1,222 @@
+diff --git a/docs/play-through-tests.md b/docs/play-through-tests.md
+index 3815a1b..6206906 100644
+--- a/docs/play-through-tests.md
++++ b/docs/play-through-tests.md
+@@ -54,6 +54,7 @@ All other files run against the website build. The app build differs from it on
+ | `e2e/tests/level-5-tags-walking.spec.ts` | Level 5: the explorers' name tags never touch while explorers walk, and hold still while nobody moves, set in the test on the `iphone-landscape` project only. The shortest win is played through the debug hook at an iPhone SE (667 by 375), an iPhone Pro Max (956 by 440), an iPad mini (1133 by 744) and an iPad Pro 13-inch (1376 by 1032), and at the largest text at 667 by 375 and 1133 by 744; every frame, no two tags may come within a pixel of each other. Up to the first update they lay over each other for 3 to 10 frames of each win, by up to 21 pixels: each tag was measured where its `<Html>` had put it on the frame before, and the walkers had moved on since. Now the level's `useLabelSpread` measures and places the tags once the frame is drawn (R3F's `addAfterEffect`), and a tag sliding to a new place goes straight there where the slide would cross another (`slideLabels` in `labelSpread.ts`). At 667 by 375 and at 1376 by 1032 with the largest text, the tags are read every frame for 10 seconds at the start and after the fourth crossing: none may move. Each watch starts once the explorers are at rest (where their tags' `<Html>` anchors them, not the tags: no explorer moved for 1.5 s and 6 frames on end, at most 20 s), so a tag that wobbles on after they stop is still caught: the game takes taps again before the walkers are off the bridge, and on a loaded machine they came to rest up to 3.4 s after that. |
+ | `e2e/tests/level-7-win-hearts.spec.ts` | Level 7's win: the three hearts over the ladies keep the place where each was first seen and never touch, also while they pop in, watched every frame for three seconds after the winning move. At the project's phone size, and on two iPad sizes (1133 by 744, 1376 by 1032) set in the test on `iphone-landscape`. |
+ | `e2e/tests/level-9-shouts-apart.spec.ts` | Level 9: when the lantern goes out mid-bridge, the two walkers' shouts keep apart, at the same five sizes as level 5's check, set in the test on the `iphone-landscape` project only. The losses come from the level's own rules: the shortest, and every loss that comes when nothing else is left (the long walk is played once, and each losing move is taken back with Undo). The shouts are looked at every 100 ms while the dark lasts, each once it has popped in: 4 pixels apart (the game keeps 6), wholly on the screen and clear of the top bar. The shouts sat at fixed heights by lane and lay over each other at every size ("Eek! Lights out!" on "Nope! *hides*"); they now step aside as the time badges do. Bubbles in every other level step up off each other by themselves (`packages/props/src/Bubble.tsx`, `liftApart`, tested in `bubbleLift.test.ts`): level 7's two hearts at the win and level 14's "*yaaawn*" and "Zzz…" met at iPhone sizes. They tell one frame from the next by their own frame steps, not by the scene's clock, which Reduce Motion holds still: keyed on the clock, they were lifted apart once at most, and level 14's two met again with Reduce Motion on (`e2e/tests/fail-words-apart.spec.ts` plays that loss with Reduce Motion too, on the page's clock stepped one frame at a time, and passes only once it has measured the two against each other, popped in, on at least 40 frames: by the real clock a slow page drew them together once or never, and the check passed without having looked; React's own work there waits one stepped frame, so a frame is always drawn before a new bubble's effects, as on a phone that draws while React is busy: stepped without that, the code from before the fix lifted the two apart that once and passed at the standard text size). Where the top of the screen stops a bubble stepping up, the bubbles are gone through again from the top down, and each that meets one above it goes just under it: so none meets another, whatever the stack (with four stacked near the top, one pushed down only by what the top one lacked landed on a lower one). |
++| `e2e/tests/loss-words-whole.spec.ts` | Levels 16 and 25: "BZZZT!" and "We quit!" in the loss lie whole on the screen and clear of the top bar; level 6: "WHOA!" stays on the screen as the explorer flies past the bar. At 667 by 375, 852 by 393 and (levels 6 and 16) 1024 by 768, at the standard and the largest text size, and with Reduce Motion, on a clock that the test steps. |
+ | `e2e/tests/loss-laugh-beside-card.spec.ts` | Levels 18 and 27: the ducklings' "hee hee!" in the loss shows whole beside the "Oh no!" card, at seven sizes held sideways (667 by 375, 852 by 393, 956 by 440, 1024 by 768, 1133 by 744, 1366 by 1024, 1376 by 1032), at the standard and the largest text size, set in the test on the `iphone-landscape` project only. Each level is opened one move before its loss and the last move played with Redo; once the card and the word have sprung in, every drawing for two seconds is read: the word, as drawn with its wobble, keeps 1 pixel from the card and lies whole on the screen, drawn at no less than half its size. On a small iPhone it used to start about 19 pixels under the card's right edge ("ee hee!"); it now keeps beside the card, a little smaller there (`comicWordBeside` in `packages/fx`). |
+ | `e2e/tests/level-9-11-tags-apart.spec.ts` | Levels 9 and 11: the name tags keep 6 pixels apart and off the other people's figures, at an iPhone SE (667 by 375), an iPhone Pro Max (956 by 440), an iPad mini (1133 by 744) and an iPad Pro 13-inch (1376 by 1032) held sideways, and at the iPhone SE's and iPad mini's sizes with the largest text, set in the test on the `iphone-landscape` project only. The shortest win is played through the debug hook, each crossing's riders picked first by pressing their labels as VoiceOver would; the tags are read where they rest at the start, after every pick and after every crossing. Every pair keeps 6 pixels (to a tenth of a pixel); where nobody is picked, no tag lies over another person's drawn figure by more than a few points of the 2-pixel grid it is read on (the figures' meshes are read from the scene, as the real-tap run does; Mom's parasol in level 11 is a prop and is not counted). Level 9's badges kept 3 pixels, which read as one crowded heap on both iPads, and lay over the travellers behind; level 11's eight labels lay over most of the small figures on a small iPhone and took their taps. Both now space their tags as level 5 does (`labelSpread.ts`: 7 in the sums so that 6 shows after rounding, 3 off every other figure, never down over their own person's face), tested in each level's `labelSpread.test.ts`. A last test plays level 11's shortest win but its last crossing at 667 by 375 and reads, at every frame from when the game takes picks until a second after every label is back, how far the spreader has shifted each label that is shown: none may move by more than 3 pixels from where it came back. Spaced and kept off the figures, each label that came back moved the others on, and the riders hopping home moved them again (a label slid from under the finger about one tap in five); now the labels still away keep their room and every label is placed where its person comes to rest (`useLabelSpread`'s `spots`). A third level 11 test, at the same size, looks at each label that comes back after a crossing the moment it is put in the page (a `MutationObserver`, so before any touch could reach it): it must not lie over a label that is on. Each label is built by its own root, between frames, and the spreader placed it only on the next frame, so it stood at its own spot for that moment, over a label already back, and took a tap inside that label (a tap inside Mom's picked the Thief); now the spreader puts it at its kept place at once, and a tap on two labels' drawings picks the one that has stood still longest (`labelTaps.tsx`). Each label must also come in where it stays: still at the same place a second later, within 3 pixels. The kept places were worked out only once the first label was back, so that one came in at its place of before the crossing (Dad's, 11 to 64 pixels off, on most crossings), and where two labels came back before the next frame, as in a busy test browser, the second stood over another label (the Guard's over the First daughter's by 26 by 14 pixels); now the places are worked out during the crossing too. |
+ | `e2e/tests/level-9-tags-walking.spec.ts` | Level 9: the travellers' time badges never touch while travellers walk, and hold still while nobody moves, set in the test on the `iphone-landscape` project only. The shortest win is played through the debug hook at an iPhone SE (667 by 375), an iPhone (852 by 393), an iPhone Pro Max (956 by 440), an iPad mini (1133 by 744) and an iPad Pro 13-inch (1376 by 1032) held sideways, and at the iPhone SE's and iPad mini's sizes with the largest text, and every badge that is shown is read on every frame: no two may come within 1 pixel. Each badge was measured where its `<Html>` had put it on the frame before, and the walkers had moved on since: on a small iPhone badges placed apart were drawn on each other in 10 to 17 frames of a win, by up to 19 pixels. Now `useLabelSpread` runs once the frame is drawn (R3F's `addAfterEffect`), and a badge that slides to a new place goes straight there where the slide would cross another (`slideLabels`, tested in the level's `labelSpread.test.ts`), as level 5's name tags do. The walkers' shouts in the dark use the same code. Two more tests watch the badges for 10 seconds with nobody moving, at the start and after the fourth crossing (at 667 by 375, and at 1376 by 1032 with the largest text): none may move. |
+diff --git a/e2e/tests/loss-words-whole.spec.ts b/e2e/tests/loss-words-whole.spec.ts
+new file mode 100644
+index 0000000..b983807
+--- /dev/null
++++ b/e2e/tests/loss-words-whole.spec.ts
+@@ -0,0 +1,130 @@
++import type { Page } from '@playwright/test';
++import { LEVELS } from '../levels';
++import { levelRules, lossPath } from '../loss-paths';
++import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
++import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
++
++/**
++ * The comic words of a loss can be read: in levels 16 and 25 "BZZZT!" (the fireflies' squabble) and "We quit!", and in
++ * level 6 "WHOA!", over an explorer whom a guardian sends flying.
++ *
++ * The loss's zoom carries these words up to the top bar. On a phone held sideways "BZZZT!" lay up to 43% under the move
++ * counter (667 by 375), on every frame, and "We quit!" 8% under the HD switch; "WHOA!" went off the top of the screen.
++ * The words now step the least it takes (ComicWord's `clearOfBar`, Bubble's `clearOfBars`).
++ *
++ * Each level is opened one move before its loss, and the last move is played. From then on the page's clock moves only
++ * as the test steps it, FRAME_MS a step, so a word is read as often however slowly this machine draws. A word is judged
++ * once it has popped in: it must lie whole on the screen and clear of the top bar's panels and buttons. "WHOA!" is asked
++ * only to stay on the screen: it flies past the bar in under a second, and the bubbles' keeping apart can lift it over
++ * the guardians' shout, up under the counter, on the way.
++ *
++ * Sizes are set in the test, on the `iphone-landscape` project only.
++ */
++
++interface Screen {
++  width: number;
++  height: number;
++  side: number;
++  bottom: number;
++}
++const SMALL: Screen = { width: 667, height: 375, side: 0, bottom: 0 };
++const PHONE: Screen = { width: 852, height: 393, side: 59, bottom: 21 };
++const IPAD: Screen = { width: 1024, height: 768, side: 0, bottom: 0 };
++
++const FRAME_MS = 33;
++/** The least number of drawings a word is read on: the shortest, "We quit!", is up for 0.7 s, its pop-in included. */
++const MIN_READ = 8;
++
++const CASES: { number: number; words: string[]; offTheBar: boolean; screens: Screen[] }[] = [
++  { number: 16, words: ['BZZZT!', 'We quit!'], offTheBar: true, screens: [SMALL, PHONE, IPAD] },
++  { number: 25, words: ['BZZZT!', 'We quit!'], offTheBar: true, screens: [SMALL, PHONE] },
++  { number: 6, words: ['WHOA!'], offTheBar: false, screens: [SMALL, PHONE, IPAD] },
++];
++const LOOKS = [
++  { name: 'the standard text size', body: SYSTEM_BODY.standard, reduce: false },
++  { name: 'the largest text size', body: SYSTEM_BODY.ax5, reduce: false },
++  { name: 'the standard text size with Reduce Motion', body: SYSTEM_BODY.standard, reduce: true },
++];
++
++/** Which of `words` are up and popped in now, and what is wrong with where they are drawn. */
++function look(page: Page, words: string[], offTheBar: boolean) {
++  return page.evaluate(
++    ([words, offTheBar]) => {
++      const read: string[] = [];
++      const faults: { what: string; at: string }[] = [];
++      const bar = offTheBar ? [...document.querySelectorAll<HTMLElement>('[data-top-bar] [data-hud-panel], [data-top-bar] button, [data-top-bar] [role="switch"]')] : [];
++      for (const el of document.querySelectorAll<HTMLElement>('[data-speech], div[style*="text-stroke"]')) {
++        const word = el.textContent!.trim();
++        const r = el.getBoundingClientRect();
++        if (!words.includes(word) || r.width < 1 || getComputedStyle(el).visibility === 'hidden') continue;
++        // The pop-in (riddle-pop, riddle-comic) starts from nothing. A comic word's wobble never ends, and is read.
++        if (el.getAnimations().some((a) => a.playState === 'running' && /pop|comic/.test((a as CSSAnimation).animationName))) continue;
++        read.push(word);
++        const at = `at (${Math.round(r.left)}, ${Math.round(r.top)}) to (${Math.round(r.right)}, ${Math.round(r.bottom)})`;
++        if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) faults.push({ what: `"${word}" leaves the screen`, at });
++        for (const e of bar) {
++          const b = e.getBoundingClientRect();
++          if (b.width < 4 || b.height < 4 || getComputedStyle(e).visibility === 'hidden') continue;
++          if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1) {
++            faults.push({ what: `"${word}" meets "${(e.getAttribute('aria-label') || e.textContent || '').trim()}"`, at });
++          }
++        }
++      }
++      return { read, faults };
++    },
++    [words, offTheBar] as const,
++  );
++}
++
++for (const c of CASES) {
++  const level = LEVELS.find((l) => l.number === c.number)!;
++  for (const screen of c.screens) {
++    for (const text of LOOKS) {
++      test(`level ${c.number}: ${c.words.map((w) => `"${w}"`).join(' and ')} in the loss can be read at ${screen.width} by ${screen.height}, at ${text.name}`, async ({ page }) => {
++        test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
++        await page.setViewportSize({ width: screen.width, height: screen.height });
++        const cdp = await page.context().newCDPSession(page);
++        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: screen.side, right: screen.side, bottom: screen.bottom } });
++        await page.clock.install();
++        if (text.reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
++        await setSystemBodySize(page, text.body);
++
++        const rules = await levelRules(level.dir);
++        const path = lossPath(rules) as unknown[];
++        const before = path.slice(0, -1);
++        const at = before.reduce((s, m) => rules.apply(s, m as never), rules.initialState);
++        await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < level.number).map((l) => [l.id, 3])));
++        if (before.length) {
++          const save = { format: 1, level: level.id, start: rules.key(rules.initialState), moves: before, undone: [], hints: 0, at: rules.key(at) };
++          await page.addInitScript((v) => localStorage.setItem('riddle-games:level:v1', v), JSON.stringify(save));
++        }
++        await page.goto(`?debug&quality=low#/level/${level.id}`);
++        await waitForSession(page, level.id);
++        await passRulesCard(page, level.title);
++        await page.waitForFunction((n) => window.__riddle!.getState().moves.length === n, before.length);
++        await page.waitForTimeout(1200);
++        // From here the page's clock moves only as the test steps it. (A little ahead: a busy page's clock moves on
++        // while the pause is asked for.)
++        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 3000);
++
++        await page.evaluate((m) => window.__riddle!.getState().play(m as never), path.at(-1));
++        const reads = new Map<string, number>();
++        const faults = new Map<string, string>();
++        for (let ms = 0; ms < 12_000; ms += FRAME_MS) {
++          await page.clock.fastForward(FRAME_MS);
++          // React's renders between the drawings run on the real clock.
++          await page.waitForTimeout(5);
++          const seen = await look(page, c.words, c.offTheBar);
++          for (const w of new Set(seen.read)) reads.set(w, (reads.get(w) ?? 0) + 1);
++          // One line for each fault, as it was first seen.
++          for (const f of seen.faults) if (!faults.has(f.what)) faults.set(f.what, `${f.what}, ${f.at}, ${ms} ms after the move`);
++          // Every word has been up and gone.
++          if (!seen.read.length && c.words.every((w) => reads.has(w))) break;
++        }
++        test.info().annotations.push({ type: 'read', description: [...reads].map(([w, n]) => `"${w}" on ${n} drawings`).join(', ') });
++        for (const w of c.words) expect(reads.get(w) ?? 0, `drawings on which "${w}" was read`).toBeGreaterThanOrEqual(MIN_READ);
++        expect([...faults.values()]).toEqual([]);
++      });
++    }
++  }
++}
+diff --git a/levels/06-explorers-guardians/src/Scene.tsx b/levels/06-explorers-guardians/src/Scene.tsx
+index acf2811..4e5c58e 100644
+--- a/levels/06-explorers-guardians/src/Scene.tsx
++++ b/levels/06-explorers-guardians/src/Scene.tsx
+@@ -407,7 +407,8 @@ function Actor(p: ActorProps) {
+       </group>
+       {seatIndex >= 0 && <HintRing position={[0, 0.06, 0]} radius={0.42} color="#7ee0b0" />}
+       {caught && phase === 'none' && <Bubble position={[0, 1.3, 0]} tone="red">Uh-oh!</Bubble>}
+-      {caught && phase === 'flying' && <Bubble position={[0, 1.3, 0]} tone="white">WHOA!</Bubble>}
++      {/* It flies up past the top bar on a phone held sideways: kept whole on the screen, and off the bar where it can be. */}
++      {caught && phase === 'flying' && <Bubble position={[0, 1.3, 0]} tone="white" clearOfBars="always">WHOA!</Bubble>}
+       {phase === 'splashed' && <Splash />}
+       {phase === 'splashed' && who === p.blubber && <Bubble position={[0, 1.5, 0]} tone="white">Blub blub!</Bubble>}
+       {settled && angry && p.shout && <Bubble position={[0, 1.6, 0]} tone="white">Shoo, shoo! BOOP!</Bubble>}
+diff --git a/levels/16-firefly-jars/src/Scene.tsx b/levels/16-firefly-jars/src/Scene.tsx
+index d7f7048..9a3850c 100644
+--- a/levels/16-firefly-jars/src/Scene.tsx
++++ b/levels/16-firefly-jars/src/Scene.tsx
+@@ -185,8 +185,9 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
+         <FocusCam target={fail === 'after' ? [2.2, 1.3, 0.6] : [SWARM[0], SWARM[1] - 0.9, SWARM[2]]} active={fail != null} closer={0.8} />
+         {fail === 'windup' && <ComicWord position={[0, HOVER_Y + 0.9, 0.3]} text="HMPH!" color="#ff8fab" size={40} tilt={-6} />}
+         <FightCloud position={SWARM} active={fail === 'fight'} scale={1.1} color="#e9e6ff" limbColors={['#ffc53d', '#ff5fa8', '#4dff9a', '#46c8ff']} />
+-        {fail === 'fight' && <ComicWord position={[SWARM[0] - 1.6, SWARM[1] + 1.1, SWARM[2]]} text="BZZZT!" />}
+-        {fail === 'flee' && <ComicWord position={[SWARM[0] + 2.2, SWARM[1] + 0.8, SWARM[2]]} text="We quit!" color="#9fe7ff" size={36} tilt={8} />}
++        {/* Level 25 plays this scene too. On a phone held sideways these two were drawn up into the top bar. */}
++        {fail === 'fight' && <ComicWord position={[SWARM[0] - 1.6, SWARM[1] + 1.1, SWARM[2]]} text="BZZZT!" keepOnScreen clearOfBar />}
++        {fail === 'flee' && <ComicWord position={[SWARM[0] + 2.2, SWARM[1] + 0.8, SWARM[2]]} text="We quit!" color="#9fe7ff" size={36} tilt={8} keepOnScreen clearOfBar />}
+         {fail === 'after' && <ComicWord position={[FROG_POS[0] - 1.1, FROG_POS[1] + 1.7, FROG_POS[2]]} text="Oops!" color="#ff8fab" size={36} tilt={6} />}
+ 
+         {celebrate && (
+diff --git a/packages/fx/src/cartoon.tsx b/packages/fx/src/cartoon.tsx
+index 159bf2e..cf22a60 100644
+--- a/packages/fx/src/cartoon.tsx
++++ b/packages/fx/src/cartoon.tsx
+@@ -318,10 +318,16 @@ export function comicWordPopReach(w: number, h: number, tilt: number, ink: numbe
+ /** Space kept between a word kept off the top bar (`clearOfBar`) and the bar's panels and buttons, in CSS pixels. */
+ const BAR_GAP = 6;
+ 
+-/** Whether a word with its middle at `at`, reaching `reach` from it, comes nearer than `gap` to `box`. */
++/**
++ * Whether a word with its middle at `at`, reaching `reach` from it, comes nearer than `gap` to `box`. A hair nearer is
++ * let through: a place worked out to be exactly `gap` away can come out a rounding error nearer, and comicWordClear
++ * then threw away its own best place and left the word under the bar (level 16's "BZZZT!" at 1024 by 768 at the
++ * largest text size).
++ */
+ function wordMeets(at: [number, number], reach: { x: number; y: number }, box: CardBox, gap: number) {
+   const [x, y] = at;
+-  return x + reach.x > box.left - gap && x - reach.x < box.right + gap && y + reach.y > box.top - gap && y - reach.y < box.bottom + gap;
++  const near = gap - 0.001;
++  return x + reach.x > box.left - near && x - reach.x < box.right + near && y + reach.y > box.top - near && y - reach.y < box.bottom + near;
+ }
+ 
+ /**
+diff --git a/packages/fx/src/comicWord.test.ts b/packages/fx/src/comicWord.test.ts
+index 3323967..30cae00 100644
+--- a/packages/fx/src/comicWord.test.ts
++++ b/packages/fx/src/comicWord.test.ts
+@@ -66,6 +66,16 @@ describe('comicWordClear', () => {
+     const full = [{ left: 0, top: 0, right: 667, bottom: 375 }];
+     expect(comicWordClear([431, 60], reach, full, small)).toEqual([431, 60]);
+   });
++
++  it('takes its place just under the bar whatever the numbers: a rounding error does not leave the word there', () => {
++    const box = [{ left: 66, top: 12, right: 455.109375, bottom: 104 }];
++    // Level 16's "BZZZT!" on an iPad at the largest text size, then a sweep of heights.
++    for (const down of [60.08299432958792, ...Array.from({ length: 400 }, (_, i) => 30 + i * 0.137)]) {
++      const [x, y] = comicWordClear([309, 100], { x: 143, y: down }, box, { width: 1024, height: 768 });
++      expect(x, `reach ${down}`).toBe(309);
++      expect(y - down, `reach ${down}`).toBeCloseTo(104 + 6, 5);
++    }
++  });
+ });
+ 
+ describe('comicWordPlace', () => {

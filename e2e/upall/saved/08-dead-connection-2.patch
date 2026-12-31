@@ -1,0 +1,394 @@
+diff --git a/apps/web/src/freshPage.ts b/apps/web/src/freshPage.ts
+index 27c0b32..c88694e 100644
+--- a/apps/web/src/freshPage.ts
++++ b/apps/web/src/freshPage.ts
+@@ -22,6 +22,8 @@ import { APP_SHELL } from './appShell';
+ /** The first script's file name, as a page names it: index-<hash>.js. */
+ const FIRST_SCRIPT = /assets\/(index-[\w-]+\.js)/;
+ const PROBE_MS = 4000;
++/** A press waits longer: a browser needs about 10 seconds to find a connection dead before it asks on a new one. */
++const PRESSED_PROBE_MS = 15_000;
+ /** Kept for the tab's life: the newer first script that this tab has already reloaded for. */
+ const RELOADED_FOR = 'riddle-reloaded-for';
+ 
+@@ -41,10 +43,10 @@ export interface PageNow {
+ }
+ 
+ /** Reads the game's page afresh from where this page came from, past the browser's own copy. */
+-export async function readPageNow(): Promise<PageNow> {
++export async function readPageNow(limitMs = PROBE_MS): Promise<PageNow> {
+   if (APP_SHELL) return { reachable: false };
+   const stop = new AbortController();
+-  const timer = setTimeout(() => stop.abort(), PROBE_MS);
++  const timer = setTimeout(() => stop.abort(), limitMs);
+   try {
+     const res = await fetch(new URL('./', location.href.split(/[?#]/)[0]), { cache: 'no-store', signal: stop.signal });
+     if (!res.ok) return { reachable: false };
+@@ -94,7 +96,7 @@ export async function reloadIfPublishedAgain(stillWanted: () => boolean): Promis
+  * reloaded, and the caller asks for the files again in place.
+  */
+ export async function reloadToTryAgain(stillWanted: () => boolean): Promise<boolean> {
+-  const { reachable } = await readPageNow();
++  const { reachable } = await readPageNow(PRESSED_PROBE_MS);
+   if (!reachable || !stillWanted()) return false;
+   location.reload();
+   return true;
+diff --git a/apps/web/src/screens/LevelGate.tsx b/apps/web/src/screens/LevelGate.tsx
+index 82bf185..e67624e 100644
+--- a/apps/web/src/screens/LevelGate.tsx
++++ b/apps/web/src/screens/LevelGate.tsx
+@@ -7,6 +7,7 @@ import { ENDLESS_TITLE } from '../endless/card';
+ import { reloadAsLastResort, reloadIfPublishedAgain, reloadToTryAgain } from '../freshPage';
+ import { endlessLoaded, loadEndless, loadPlayScreen, playScreenLoaded } from '../levelPreload';
+ import type { LevelEntry } from '../levels';
++import { watchForSilence } from '../silentLine';
+ // The type alone: the play screen's code is fetched below, when a level is opened.
+ import type { PlayScreen } from './PlayScreen';
+ 
+@@ -116,11 +117,14 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, h
+     if (!waiting) return;
+     let live = true;
+     const asked = pressedTry.current === tries;
++    // No answer at all, not even a failure: the card too. The level still opens by itself if its files come after all.
++    const stopWatching = watchForSilence(() => setFailed(true));
+     load().then(
+       (got) => {
+         if (live) setReady({ got });
+       },
+       (e) => {
++        stopWatching();
+         // Kept in the console for whoever looks into it; the player gets the card.
+         console.warn(`${opening}: the code could not be loaded.`, e);
+         // A new try that the player asked for failed too: in the app, a fresh page (freshPage.ts).
+@@ -134,6 +138,7 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, h
+     );
+     return () => {
+       live = false;
++      stopWatching();
+     };
+     // `load` and `opening` are the same for the life of a gate (it has a key per level).
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+@@ -157,9 +162,10 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, h
+           title={failedTitle}
+           onExit={onExit}
+           onRetry={() => {
+-            // The loading sign again; then a fresh page where one can be had, else a new try in place.
++            // The loading sign again; then a fresh page where one can be had, else a new try in place. No fresh page
++            // if the level came after all while the page was asked for: the player may be in it already.
+             setFailed(false);
+-            void reloadToTryAgain(() => shown.current).then((reloading) => {
++            void reloadToTryAgain(() => shown.current && !readyCalled.current).then((reloading) => {
+               if (reloading) return;
+               setTries((n) => (pressedTry.current = n + 1));
+             });
+diff --git a/apps/web/src/silentLine.ts b/apps/web/src/silentLine.ts
+new file mode 100644
+index 0000000..58f3fde
+--- /dev/null
++++ b/apps/web/src/silentLine.ts
+@@ -0,0 +1,71 @@
++import { APP_SHELL } from './appShell';
++import { visibleTimeout } from './visibleTimeout';
++
++/*
++ * A connection that dies without the browser noticing (docs/level-loading.md, "The connection dies unnoticed").
++ *
++ * A phone that changes its network can leave the page with a connection that never answers again and never breaks
++ * either. All the files of a level wait on that one connection, and a browser looks whether it still lives only
++ * when something new is asked for. The game asks for nothing new while a level is on its way, so "Opening level"
++ * stood for good, though the line was long back.
++ */
++
++/** Nothing heard for this long: something new is asked for. */
++const KNOCK_AFTER_MS = 15_000;
++/** Nothing heard for this long, no answer to that either: the player gets the card. */
++const GIVE_UP_AFTER_MS = 45_000;
++/** The answers in a row that count while no file comes: three minutes' worth. The whole game takes half of that at 160 kbit/s. */
++const ANSWERS_THAT_COUNT = 10;
++
++/**
++ * While a level is on its way: calls `onSilence` once nothing was heard from the network for GIVE_UP_AFTER_MS,
++ * counted while the page is shown. What is heard is a file that has arrived, or the answer to a small question
++ * that is asked in every longer pause: on a slow line a file can take longer than that. Where the question makes
++ * the browser find its connection dead, it gives the waiting files up, which brings the card by the usual way
++ * (LevelGate.tsx), or it fetches them again by itself.
++ *
++ * Not in the app: its files are in its bundle. Returns the cancel.
++ */
++export function watchForSilence(onSilence: () => void): () => void {
++  if (APP_SHELL) return () => {};
++  let watching = true;
++  let answers = 0;
++  let timers: (() => void)[] = [];
++  const cancelTimers = () => timers.forEach((cancel) => cancel());
++  const heard = () => {
++    cancelTimers();
++    timers = [visibleTimeout(knock, KNOCK_AFTER_MS), visibleTimeout(giveUp, GIVE_UP_AFTER_MS)];
++  };
++  const knock = () => {
++    ask('HEAD').then(
++      () => {
++        if (watching && ++answers <= ANSWERS_THAT_COUNT) heard();
++      },
++      () => {},
++    );
++  };
++  const files = new PerformanceObserver((list) => {
++    // The game fetches its files by `import`: a `fetch` is a question of ours.
++    if ((list.getEntries() as PerformanceResourceTiming[]).every((e) => e.initiatorType === 'fetch')) return;
++    answers = 0;
++    heard();
++  });
++  const stop = () => {
++    watching = false;
++    files.disconnect();
++    cancelTimers();
++  };
++  const giveUp = () => {
++    stop();
++    // Safari's engine on Linux puts all else that is asked for on the dead connection too, a new page included. Only
++    // a POST gets a new one, which "Try again" then uses. A static host refuses it, which is answer enough.
++    ask('POST').catch(() => {});
++    onSilence();
++  };
++  files.observe({ type: 'resource' });
++  heard();
++  return stop;
++}
++
++/** Asks the game's own address, sending nothing with it. Not by GET: the offline worker answers that from its copy, without the network. */
++const ask = (method: 'HEAD' | 'POST') => fetch('./', { method, cache: 'no-store' });
+diff --git a/docs/level-loading.md b/docs/level-loading.md
+index d0764af..183e112 100644
+--- a/docs/level-loading.md
++++ b/docs/level-loading.md
+@@ -25,6 +25,7 @@ not hold. On the website the offline service worker lists every built file, thes
+ - `apps/web/src/levelPreload.ts` fetches the play screen, and fetches ahead.
+ - `apps/web/src/screens/LevelGate.tsx` stands before the play screen: it waits for the play screen's code and
+   the level's, and shows the loading sign or the "didn't open" card meanwhile.
++- `apps/web/src/silentLine.ts` notices when nothing arrives any more.
+ - `apps/web/vite.config.ts` names the files. Which module goes in which file is the bundler's own choice.
+ 
+ The map and the music go by `PLAN` alone, since the level itself may not be here yet. A test holds the two
+@@ -61,12 +62,32 @@ the play screen is drawn directly.
+ 
+ ## A level that can't be fetched
+ 
+-It should not happen in the app, where the files are in the bundle. On the website it happens in two ways.
++It should not happen in the app, where the files are in the bundle. On the website it happens in three ways.
+ 
+ **The connection drops** between the map and a level that was not fetched ahead. A card says "This level
+ didn't open", with **Try again** and **All levels**. Never a blank screen. A failed fetch is forgotten, so the
+ next try is a new one.
+ 
++**The connection dies unnoticed** (`apps/web/src/silentLine.ts`). A phone that changes its network can leave the page
++with a connection that never answers again and never breaks. All of a level's files wait on that one connection, and
++nothing fails, so there was no card: "Opening level" stood for good, though the line was long back. Chromium tests a
++quiet connection only when something new is asked for, and the game asked for nothing. So while a level is on its way
++the website listens:
++
++- 15 seconds in which no file arrived: it asks its own address for something new, by HEAD. If the connection is dead,
++  Chromium finds that out about 10 seconds later, and gives the waiting files up (the card) or fetches them again by
++  itself.
++- 45 seconds with no file and no answer: the card. If the files come after all, the level still opens by itself.
++- An answer means that the line works, and the wait starts anew: on a slow line one file can take longer than 45
++  seconds. After about three minutes of answers without a file the card comes all the same.
++- "Try again" gives the game's page 15 seconds (`freshPage.ts`), since a browser may first have to find out about its
++  connection. If the level comes after all while the page is asked for, it opens and nothing reloads.
++- With the card goes one POST, which sends nothing. Safari's engine on Linux puts everything else on the dead
++  connection, a reload too, and a POST on a new one, which "Try again" then uses. What Safari on an iPhone does with a
++  dead connection is not known.
++
++Time in which the page is hidden doesn't count. The app does none of this.
++
+ **A level that didn't open keeps its moves.** Leaving a level ends its run and clears its saved moves, but only
+ a level that opened has a run. Going back from the card's **All levels**, or from the loading sign's way back,
+ before the level's code came, keeps a save of that level, and it comes back when the level opens later. A
+@@ -134,7 +155,9 @@ mode fails and names what got in, so the repository's checks catch it on the pul
+   other script held back, then fetches ahead; a slow level shows the sign after a moment, as a polite status,
+   with the way back; a level that is here shows none; Reduce Motion; a refused file brings the card, and both
+   its buttons work; the website published again under an open page (old tab, new files, new worker) brings the
+-  new page once and opens the level, and Endless Jugs likewise; with no network nothing reloads; a level left
++  new page once and opens the level, and Endless Jugs likewise; with no network nothing reloads; a file that never
++  arrives and never fails brings the card, but not while the line still answers, and never in the app; a level that
++  arrives while a pressed "Try again" still asks for the page is not reloaded away; a level left
+   unfinished keeps its moves through every new try, and when the player goes back to the map from its card or
+   its loading sign, until another level opens; a level file that failed once, with the browser keeping the
+   failure as Safari's engine does, opens once it is back, from the map (both builds) and from "Try again" in
+diff --git a/e2e/tests/level-loading.spec.ts b/e2e/tests/level-loading.spec.ts
+index 9cb5df3..23749e9 100644
+--- a/e2e/tests/level-loading.spec.ts
++++ b/e2e/tests/level-loading.spec.ts
+@@ -21,7 +21,8 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, savedStars, se
+  * from anywhere else, also when the game is served from a folder, as on GitHub Pages and in the app.
+  *
+  * And when a file can't be fetched: a page left behind by a newer version of the website reloads itself, once,
+- * and opens the level; with no network nothing reloads and the card stays; "Try again" fetches a fresh page
++ * and opens the level; with no network nothing reloads and the card stays; a level that never arrives and never
++ * fails brings the card too, but not on a slow line that still answers; "Try again" fetches a fresh page
+  * where one can be had; a level's file that failed once is asked for under a new address, so that a browser
+  * that keeps the failure (Safari's engine) opens the level once the file is back, from the card and from the map;
+  * the app's build reloads only when a pressed "Try again" fails in place too; and nothing saved is lost on any
+@@ -45,6 +46,8 @@ const APP_URL = `http://127.0.0.1:${Number(process.env.E2E_APP_PORT ?? Number(pr
+ const gate = (page: Page) => page.getByTestId('level-gate');
+ const sign = (page: Page) => page.getByTestId('level-loading');
+ const failedCard = (page: Page) => page.getByRole('alertdialog', { name: "This level didn't open" });
++/** The level is here: its rules card. (Once the test has wound the page's clock on by a minute or two, no tap closes it.) */
++const rulesCard = (page: Page) => page.getByRole('button', { name: "Let's go!" });
+ const mapTitle = (page: Page) => page.getByRole('heading', { name: 'Riddle Games' });
+ 
+ /** Holds back every request that matches until `release()`; with `refuse` set, the held and later ones then fail. */
+@@ -494,6 +497,153 @@ test('with no network a level that is not here says so, and nothing reloads unti
+   expectClean(faults);
+ });
+ 
++/**
++ * Lists the questions that the page asks while no file arrives (silentLine.ts), and answers them or never does. The
++ * clock is the test's from here on, so that a minute of waiting takes a moment.
++ */
++async function questions(page: Page, answered: boolean) {
++  const asked: string[] = [];
++  await page.route(
++    (url) => url.pathname === '/',
++    async (route) => {
++      const method = route.request().method();
++      if (method === 'GET') return route.fallback();
++      asked.push(method);
++      if (answered) await route.fulfill({ status: 200 });
++    },
++  );
++  await page.clock.install();
++  return asked;
++}
++
++test('a level that never arrives and never fails brings the card, and "Try again" opens it', async ({ page, faults }) => {
++  const five = level(5);
++  // The level's file is asked for on a connection that died: no answer, and no failure either.
++  const dead = { state: true };
++  await page.route(fileOf(five), async (route) => {
++    if (!dead.state) await route.continue();
++  });
++  const asked = await questions(page, false);
++  await seedProgress(page, { [level(1).id]: 3, [level(2).id]: 2 });
++  await page.goto('?all&debug&quality=low');
++  const kept = await stored(page);
++  await mapButton(page, five.number, five.title).tap();
++  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
++  // The play screen's files may still be on their way, and each one that comes starts the wait anew.
++  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
++  await page.waitForTimeout(1000);
++
++  // After a while of silence something new is asked for, so that the browser looks at its connection. No answer: the card.
++  expect(asked, 'nothing is asked for at first').toEqual([]);
++  await page.clock.fastForward(16_000);
++  await expect.poll(() => asked).toEqual(['HEAD']);
++  await expect(failedCard(page)).toHaveCount(0);
++  await page.clock.fastForward(30_000);
++  await expect(failedCard(page)).toBeVisible();
++  expect(await stored(page), 'what is kept on the device').toBe(kept);
++
++  // The line is good again.
++  dead.state = false;
++  const tab = await watchReloads(page);
++  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
++  await waitForSession(page, five.id);
++  await expect(rulesCard(page)).toBeVisible();
++  expect(tab.count.loads, 'one fresh page for one press').toBe(1);
++  expect(await savedStars(page), 'the stars are as they were').toEqual({ [level(1).id]: 3, [level(2).id]: 2 });
++
++  // The test's own doing: what was left without an answer ended with the page.
++  faults.badRequests = faults.badRequests.filter((t) => !/ERR_ABORTED/.test(t));
++  expectClean(faults);
++});
++
++test('on a slow line that still answers, the loading sign stays for minutes, and a level that comes after the card opens by itself', async ({ page }) => {
++  const five = level(5);
++  const file = await hold(page, fileOf(five));
++  const asked = await questions(page, true);
++  await page.goto('?all&debug&quality=low');
++  await mapButton(page, five.number, five.title).tap();
++  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
++  await page.waitForTimeout(1000);
++  // Nearly three minutes in which the line answers, though no file is whole.
++  for (let i = 1; i <= 11; i++) {
++    await page.clock.fastForward(15_500);
++    await expect.poll(() => asked.length, 'one question in each pause').toBe(i);
++    await page.waitForTimeout(200);
++    await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
++  }
++  expect(new Set(asked)).toEqual(new Set(['HEAD']));
++  // Then the card all the same: a line that answers and never brings the file would hold the player for good.
++  await page.clock.fastForward(30_000);
++  await expect(failedCard(page)).toBeVisible();
++  file.release();
++  await waitForSession(page, five.id);
++  await expect(rulesCard(page)).toBeVisible();
++  await expect(gate(page)).toHaveCount(0);
++});
++
++test('a level that arrives while a pressed "Try again" still asks for the page is not reloaded away', async ({ page }) => {
++  const five = level(5);
++  const file = await hold(page, fileOf(five));
++  // Neither the questions nor the page that "Try again" reads get an answer, until the test says so.
++  let answer!: () => void;
++  const answered = new Promise<void>((r) => (answer = r));
++  let reads = 0;
++  await page.route(
++    (url) => url.pathname === '/',
++    async (route) => {
++      if (route.request().isNavigationRequest()) return route.fallback();
++      if (route.request().method() !== 'GET') return;
++      reads++;
++      await answered;
++      await route.continue();
++    },
++  );
++  await page.clock.install();
++  await page.goto('?all&debug&quality=low');
++  await mapButton(page, five.number, five.title).tap();
++  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
++  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
++  await page.waitForTimeout(1000);
++  await page.clock.fastForward(46_000);
++  await expect(failedCard(page)).toBeVisible();
++
++  const tab = await watchReloads(page);
++  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
++  await expect.poll(() => reads).toBe(1);
++  // The level comes first, and only then the page.
++  file.release();
++  await waitForSession(page, five.id);
++  await expect(rulesCard(page)).toBeVisible();
++  const read = page.waitForResponse((r) => new URL(r.url()).pathname === '/' && r.request().method() === 'GET');
++  answer();
++  await (await read).finished();
++  await page.waitForTimeout(1500);
++  expect(tab.count.loads, 'no fresh page under a player whose level is open').toBe(0);
++  expect(await tab.samePage()).toBe(true);
++  await expect(rulesCard(page)).toBeVisible();
++});
++
++test("the app's build asks nothing of its address while a level is on its way, and brings no card by itself", async ({ page, faults }) => {
++  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
++  const five = level(5);
++  await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < five.number).map((l) => [l.id, 3])));
++  const file = await hold(page, fileOf(five));
++  const asked = await questions(page, true);
++  await page.goto(`${APP_URL}?quality=low`);
++  await mapButton(page, five.number, five.title).tap();
++  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
++  for (let i = 0; i < 5; i++) {
++    await page.clock.fastForward(60_000);
++    await page.waitForTimeout(200);
++  }
++  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
++  expect(asked).toEqual([]);
++  file.release();
++  await expect(rulesCard(page)).toBeVisible();
++  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(APP_URL));
++  expectClean(faults);
++});
++
+ test('a level left unfinished whose file cannot be fetched keeps its moves through every new try', async ({ page, faults }) => {
+   const two = level(2);
+   const run = () =>

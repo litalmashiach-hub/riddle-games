@@ -1,0 +1,148 @@
+diff --git a/docs/larger-text.md b/docs/larger-text.md
+index 0a3ebed..4fe2bef 100644
+--- a/docs/larger-text.md
++++ b/docs/larger-text.md
+@@ -279,6 +279,8 @@ need another layout then. At the standard size every one of them is as before.
+     bubbles over the scales ("Perfect balance!") step the least it takes off the bars (`Bubble`'s `clearOfBars`):
+     grown, one reached up under the top bar on an iPad at 1024 by 768. The count on Weigh ("3 left") is left to its VoiceOver name and the ledger,
+     and on a short screen "Tap coins to load the pans." is left out until the pans are loaded.
++    The lowest pages held upright take the same two columns at the standard size too (`LOWEST_UPRIGHT` in the level's
++    `Scene.tsx`).
+ 
+ ## What does not grow
+ 
+diff --git a/e2e/taps/tests/level-12-low-page.spec.ts b/e2e/taps/tests/level-12-low-page.spec.ts
+index 47e9e26..5b61cd6 100644
+--- a/e2e/taps/tests/level-12-low-page.spec.ts
++++ b/e2e/taps/tests/level-12-low-page.spec.ts
+@@ -15,7 +15,10 @@ import { PLAYERS } from '../players';
+  * The level is won by touches at each size, and before each touch on the scene, also with coins on both pans, no coin may
+  * lie under the panel. On a page with room the line keeps its place over the buttons.
+  * At the largest text size the buttons stand in a column beside the coins (GROWN_CSS). That layout never had the fault;
+- * its case holds that it keeps the line in its own left column.
++ * its case holds that it keeps the line in its own left column. Pages up to 479 wide and lower than 540 take the same
++ * columns at any text size (LOWEST_UPRIGHT): there the short panel still lay over the front coins, and from 500 high down
++ * the layout of a phone held sideways put the buttons over the coins on the right. In Chromium 360 by 512, 375 by 499
++ * and 320 by 449 could not be won by touch.
+  * Sideways, on the lowest page there is (568 by 256), the same line pushed "Weigh" down under the Hint button.
+  * Run in the `iphone-landscape` project only: the test sets its page.
+  */
+@@ -26,17 +29,29 @@ const LOW: { name: string; width: number; height: number; body?: number; sideway
+   { name: 'a small phone upright in Chrome', width: 360, height: 560 },
+   { name: 'the narrowest phone', width: 320, height: 560 },
+   { name: 'a wide phone, very low', width: 430, height: 540 },
++  { name: 'a small phone upright, lower still', width: 360, height: 512 },
++  { name: 'upright, low enough for the layout of a phone held sideways', width: 375, height: 499 },
++  { name: 'the narrowest phone upright, very low', width: 320, height: 449 },
+   { name: 'a low window', width: 700, height: 510 },
+   { name: 'the widest with the buttons at the bottom, and the lowest', width: 759, height: 501 },
+   { name: 'the narrowest phone turned sideways in a browser', width: 568, height: 256, sideways: true },
+ ];
+ 
+-/** The least room between a coin and the buttons' panel, below it or beside it, in points: below 0, the panel lies over a coin. */
++/**
++ * The least room between a coin and the buttons' panel, below it or beside it, in points: below 0, the panel lies over a
++ * coin. The same for the left column, beside the coin or above it, where the page has one.
++ */
+ const roomAtPanel = (page: Page) =>
+   page.evaluate(() => {
+     const panel = document.querySelector('.tc-controls > div')!.getBoundingClientRect();
++    const column = document.querySelector('.tc-left')?.getBoundingClientRect();
+     const coins = window.__taps.targets().filter((t) => t.handlers.includes('onClick') && t.visible && t.drawn);
+-    return Math.min(...coins.map(({ drawn: d }) => Math.max(panel.top - d!.y1, panel.left - d!.x1)));
++    return Math.min(
++      ...coins.flatMap(({ drawn: d }) => [
++        Math.max(panel.top - d!.y1, panel.left - d!.x1),
++        column ? Math.max(d!.x0 - column.right, d!.y0 - column.bottom) : Infinity,
++      ]),
++    );
+   });
+ 
+ /** Taps on the scene that also read the room at the panel before each one, so with every number of coins on the pans. */
+diff --git a/levels/12-twelve-coins/src/Scene.tsx b/levels/12-twelve-coins/src/Scene.tsx
+index b4ab208..f17ef7a 100644
+--- a/levels/12-twelve-coins/src/Scene.tsx
++++ b/levels/12-twelve-coins/src/Scene.tsx
+@@ -1,6 +1,6 @@
+ import { useFrame, useThree } from '@react-three/fiber';
+ import type { SceneProps } from '@riddle/engine';
+-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
++import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
+ import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
+ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+ import { createRoot, type Root } from 'react-dom/client';
+@@ -399,11 +399,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
+   const onPan = (i: number) =>
+     left.includes(i) || right.includes(i) || (busy && lastMove?.kind === 'weigh' && (lastMove.left.includes(i) || lastMove.right.includes(i)));
+ 
+-  // Grown to the accessibility text sizes, the panels take another layout (GROWN_CSS): the buttons alone in the right
+-  // column, the words above the ledger in the left one.
+-  const grown = useTextGrowth() > GROWN_FROM;
++  // Grown to the accessibility text sizes, or on a very low page, the panels take another layout (GROWN_CSS): the buttons
++  // alone in the right column, the words above the ledger in the left one.
++  const columns = useColumns();
+   // Without those columns, a low page has the pans line in the ledger, not over the buttons.
+-  const low = useThree(({ size }) => lowPage(size.width, size.height)) && !grown;
++  const low = useThree(({ size }) => lowPage(size.width, size.height)) && !columns;
+   const controlsProps: ControlsProps = {
+     low,
+     used,
+@@ -496,8 +496,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
+       {!over && (
+         <Overlay>
+           <style>{CONTROLS_CSS}</style>
+-          {grown && <style>{GROWN_CSS}</style>}
+-          {grown ? (
++          {columns && <style>{GROWN_CSS}</style>}
++          {columns ? (
+             <LeftColumn>
+               {canAct && <CluesToggle {...controlsProps} />}
+               {canAct && <Status {...controlsProps} />}
+@@ -507,7 +507,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
+           ) : (
+             <Ledger log={shown.log} pans={low && canAct ? pansLine(used, left, right) : null} />
+           )}
+-          {canAct && <Controls {...controlsProps} grown={grown} />}
++          {canAct && <Controls {...controlsProps} grown={columns} />}
+         </Overlay>
+       )}
+     </Shake>
+@@ -841,12 +841,14 @@ function Overlay({ children }: { children: ReactNode }) {
+   const gl = useThree((s) => s.gl);
+   const holder = useRef<{ el: HTMLDivElement; root: Root; kill?: ReturnType<typeof setTimeout> } | null>(null);
+   const barBottom = useMemo(() => topBarReader(gl.domElement), [gl]);
++  const inColumns = useRef(false);
++  inColumns.current = useColumns();
+   const clearBar = () => {
+     const el = holder.current?.el;
+     if (!el) return;
+     const v = `${Math.ceil(barBottom() + TOP_BAR_GAP)}px`;
+     if (el.style.getPropertyValue('--bar-clear') !== v) el.style.setProperty('--bar-clear', v);
+-    if (grownNow()) clearCorners(el);
++    if (inColumns.current) clearCorners(el);
+   };
+   useFrame(clearBar);
+   useLayoutEffect(() => {
+@@ -882,7 +884,21 @@ function Overlay({ children }: { children: ReactNode }) {
+  * (1.35) the ledger as it stands reached down over the undo buttons on a 667 by 375 iPhone after the third weighing.
+  */
+ const GROWN_FROM = 1;
+-const grownNow = () => textGrowth() > GROWN_FROM;
++
++/**
++ * A page up to 479 wide takes the two columns when it is lower than this: a very small phone held upright under a
++ * browser's bars. The panels above and below the scene leave no room for the coins there, even in lowPage's short form:
++ * in Chromium with a page of 360 by 512 the buttons' panel lay over coins 7 to 12. Up to 500 high it was the layout of a
++ * phone held sideways (CONTROLS_CSS), whose two panels are wider together than such a page: at 375 by 499 and 320 by 449
++ * the buttons lay over the coins on the right. The level could not be won by touch at any of the three (seen in test
++ * browsers, no phone was tried).
++ */
++const LOWEST_UPRIGHT = 540;
++/** Do the panels stand in GROWN_CSS's two columns? */
++function useColumns(): boolean {
++  const lowest = useThree(({ size: { width, height } }) => width < 480 && height < LOWEST_UPRIGHT);
++  return useTextGrowth() > GROWN_FROM || lowest;
++}
+ 
+ /** How often the corners' buttons are measured again, in milliseconds: they change only with the screen and the text size. */
+ const CORNERS_MS = 250;
