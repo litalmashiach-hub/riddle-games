@@ -1,0 +1,451 @@
+diff --git a/apps/web/src/levels.ts b/apps/web/src/levels.ts
+index ab50b56..57731b9 100644
+--- a/apps/web/src/levels.ts
++++ b/apps/web/src/levels.ts
+@@ -117,7 +117,7 @@ const PLAN: Omit<LevelEntry, 'level'>[] = [
+   { number: 24, id: 'frosty-maze', title: 'Frosty Maze', world: 'lagoon', tagline: 'The fish are in the middle of the ice, and the way in is anything but straight.' },
+   { number: 25, id: 'firefly-rainbow', title: 'Firefly Rainbow', world: 'lagoon', tagline: 'Five kinds of firefly now, and only two jars to spare.' },
+   { number: 26, id: 'moonbeam-maze', title: 'Moonbeam Maze', world: 'lagoon', tagline: 'Five moon-flowers, eleven crystals and one very light sleeper.' },
+-  { number: 27, id: 'timber-tangle', title: 'Timber Tangle', world: 'lagoon', tagline: 'A tighter knot of logs, and Dottie is no more patient than before.' },
++  { number: 27, id: 'timber-tangle', title: 'Timber Tangle', world: 'lagoon', tagline: 'A tighter knot of logs, and Dottie is as grumpy as ever.' },
+   { number: 28, id: 'family-portrait', title: 'Family Portrait', world: 'lagoon', tagline: 'Shelly has a new mosaic of the whole family, and it is in a worse muddle.' },
+   { number: 29, id: 'cricket-crossing', title: 'Cricket Crossing', world: 'lagoon', tagline: 'Three striped crickets, three spotted ones and twelve toadstools to cross.' },
+   { number: 30, id: 'moonlit-tower', title: 'Moonlit Tower', world: 'lagoon', tagline: 'The jade tower again, by night, and one disc taller.' },
+diff --git a/apps/web/src/movesList.levels-31-35.test.ts b/apps/web/src/movesList.levels-31-35.test.ts
+index b3aebd4..095b72a 100644
+--- a/apps/web/src/movesList.levels-31-35.test.ts
++++ b/apps/web/src/movesList.levels-31-35.test.ts
+@@ -168,14 +168,14 @@ describe('the moves list, in words written out by hand', () => {
+     const first = moveGroups(moveChoices(r, r.initialState));
+     expect(first.map((g) => `${g.name}: ${g.choices.map((c) => c.label.replace('Seat an owl on ', '')).join(' ')}`)).toEqual(['Row 1: A1 C1 D1 E1', 'Row 2: A2 C2 D2', 'Row 3: A3 C3 E3', 'Row 4: D4 E4']);
+     expect(playByLabels(r, ['Seat an owl on D1', 'Seat an owl on A2', 'Seat an owl on C3', 'Seat an owl on E4'], 'moves')).toEqual([
+-      'Grandpa Hoot on B5. Owls on D1. 5 stumps are unwatched.',
++      'Grandpa Hoot on B5. An owl on D1. 5 stumps are unwatched.',
+       'Grandpa Hoot on B5. Owls on D1, A2. 3 stumps are unwatched.',
+       'Grandpa Hoot on B5. Owls on D1, A2, C3. 1 stump is unwatched.',
+       'Solved in 4 moves!',
+     ]);
+     // A dead end: A1 and C2 leave one stump, and an owl there leaves none. The owls can be lifted, under a heading of their own.
+     expect(playByLabels(r, ['Seat an owl on A1', 'Seat an owl on C2', 'Seat an owl on E3'], 'moves')).toEqual([
+-      'Grandpa Hoot on B5. Owls on A1. 4 stumps are unwatched.',
++      'Grandpa Hoot on B5. An owl on A1. 4 stumps are unwatched.',
+       'Grandpa Hoot on B5. Owls on A1, C2. 1 stump is unwatched.',
+       'Grandpa Hoot on B5. Owls on A1, C2, E3. No stump is unwatched.',
+     ]);
+diff --git a/apps/web/src/screens/PlayScreen.tsx b/apps/web/src/screens/PlayScreen.tsx
+index 580c296..a761071 100644
+--- a/apps/web/src/screens/PlayScreen.tsx
++++ b/apps/web/src/screens/PlayScreen.tsx
+@@ -37,6 +37,7 @@ import { DrawOnChange } from '../components/DrawOnChange';
+ import { MovesList } from '../components/MovesList';
+ import { hasMovesList } from '../movesList';
+ import { restartDoes } from '../restart';
++import { moveCounterName } from '../spoken';
+ import { keepLevelSaved, resumeLevel } from '@riddle/engine';
+ 
+ /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
+@@ -415,7 +416,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
+             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
+           </div>
+         </div>
+-        <div role="img" data-hud-panel aria-label={`${moveCount} ${level.moveNoun}, best ${level.bestMoves}`} className="glass-readout pointer-events-auto rounded-2xl px-4 py-1.5 text-center short:flex short:h-[2.75rem] short:items-baseline short:gap-2 short:px-3.5 short:py-0 short:leading-[2.75rem]">
++        <div role="img" data-hud-panel aria-label={moveCounterName(moveCount, level.moveNoun, level.bestMoves)} className="glass-readout pointer-events-auto rounded-2xl px-4 py-1.5 text-center short:flex short:h-[2.75rem] short:items-baseline short:gap-2 short:px-3.5 short:py-0 short:leading-[2.75rem]">
+           <div className="font-display text-2xl font-bold leading-none tabular-nums short:leading-[inherit]">{moveCount}</div>
+           <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 contrast-more:text-white short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
+         </div>
+diff --git a/apps/web/src/spoken.test.ts b/apps/web/src/spoken.test.ts
+index 046bcf7..44324b0 100644
+--- a/apps/web/src/spoken.test.ts
++++ b/apps/web/src/spoken.test.ts
+@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import ts from 'typescript';
+ import { describe, expect, it } from 'vitest';
+-import { levelCardName, starTotal } from './spoken';
++import { levelCardName, moveCounterName, starTotal } from './spoken';
+ 
+ describe('spoken names', () => {
+   const built = { number: 7, title: 'Three Jealous Couples', level: {} };
+@@ -18,6 +18,14 @@ describe('spoken names', () => {
+   it('the star total reads as a count', () => {
+     expect(starTotal(5, 90)).toBe('5 of 90 stars');
+   });
++  it('the move counter counts one move as one, in every level\'s own word', () => {
++    expect(moveCounterName(0, 'crossings', 7)).toBe('0 crossings, best 7');
++    expect(moveCounterName(3, 'crossings', 7)).toBe('3 crossings, best 7');
++    const levels = join(ROOT, 'levels');
++    const nouns = new Set(readdirSync(levels).map((d) => /moveNoun: '(\w+)'/.exec(readFileSync(join(levels, d, 'src/index.ts'), 'utf8'))?.[1]));
++    const one = [...nouns].map((noun) => moveCounterName(1, noun!, 7)).sort();
++    expect(one).toEqual(['crossing', 'flight', 'flip', 'hop', 'leap', 'move', 'pour', 'slide', 'switch', 'tap', 'turn'].map((noun) => `1 ${noun}, best 7`));
++  });
+ });
+ 
+ /**
+@@ -188,7 +196,7 @@ describe('the play screen says what it shows', () => {
+     const counter = elements.filter((el) => /moveCount/.test(attr(el, 'aria-label') ?? ''));
+     expect(counter, 'one element is labelled with the move count').toHaveLength(1);
+     expect(attr(counter[0], 'role'), 'a label on a plain box is not read: the counter needs role="img"').toBe('img');
+-    expect(attr(counter[0], 'aria-label')).toBe('${moveCount} ${level.moveNoun}, best ${level.bestMoves}');
++    expect(attr(counter[0], 'aria-label')).toBe('moveCounterName(moveCount, level.moveNoun, level.bestMoves)');
+     expect(hiddenAttr(counter[0])).toBe(false);
+   });
+ 
+diff --git a/apps/web/src/spoken.ts b/apps/web/src/spoken.ts
+index 8d6c53a..95e68ab 100644
+--- a/apps/web/src/spoken.ts
++++ b/apps/web/src/spoken.ts
+@@ -1,11 +1,17 @@
+ /**
+  * What VoiceOver says for the parts of the screen whose look alone carries the meaning: a level card's badge,
+- * the star total. Plain functions, so the unit tests can hold the words. See docs/voiceover.md.
++ * the star total, the move counter. Plain functions, so the unit tests can hold the words. See docs/voiceover.md.
+  */
+ 
+ /** The star total as it is spoken: "5 of 90 stars". */
+ export const starTotal = (stars: number, most: number) => `${stars} of ${most} ${most === 1 ? 'star' : 'stars'}`;
+ 
++/** `n` of a level's `moveNoun`, a plural ("crossings", "switches"): "1 crossing", "2 crossings". */
++export const countedMoves = (n: number, moveNoun: string) => `${n} ${n === 1 ? moveNoun.replace(/(ch)es$|s$/, '$1') : moveNoun}`;
++
++/** The top bar's move counter as it is spoken: "3 moves, best 7". */
++export const moveCounterName = (n: number, moveNoun: string, best: number) => `${countedMoves(n, moveNoun)}, best ${best}`;
++
+ /**
+  * A level card's spoken name: its number and title, then what the card shows for it, so a player who
+  * can't see the badge hears it: "Level 7: Three Jealous Couples, 2 of 3 stars", "…, not solved yet", "…, locked".
+diff --git a/e2e/tests/level-1-screen-reader.spec.ts b/e2e/tests/level-1-screen-reader.spec.ts
+index 4e2de86..bcf394c 100644
+--- a/e2e/tests/level-1-screen-reader.spec.ts
++++ b/e2e/tests/level-1-screen-reader.spec.ts
+@@ -68,7 +68,7 @@ test('level 1 won with the moves list alone, and the state said after every move
+   for (const [i, [name, after]] of PLAN.entries()) {
+     await press(moves(page).getByRole('button', { name, exact: true }));
+     await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
+-    await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} crossings, best 7$`) }), 'the move counter').toHaveCount(1);
++    await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${i ? 'crossings' : 'crossing'}, best 7$`) }), 'the move counter').toHaveCount(1);
+     if (i < PLAN.length - 1) {
+       // The focus stays in the list, so VoiceOver goes on from there and not from the top of the page.
+       await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+diff --git a/e2e/tests/level-5-newcomer.spec.ts b/e2e/tests/level-5-newcomer.spec.ts
+index 09db1f8..91f54cb 100644
+--- a/e2e/tests/level-5-newcomer.spec.ts
++++ b/e2e/tests/level-5-newcomer.spec.ts
+@@ -421,7 +421,7 @@ for (const size of [
+     for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
+     const lost = page.getByRole('dialog', { name: 'Oh no!' });
+     await expect(lost).toBeVisible({ timeout: 30_000 });
+-    await expect(lost.getByText('That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together.')).toBeVisible();
++    await expect(lost.getByText('That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together, but not on the first trip.')).toBeVisible();
+     await page.waitForTimeout(600);
+     // The explorers' speech bubbles in the dark are the scene's, not the card's (at 667 by 375 Bram's can reach past
+     // the right edge, behind the card, as it did before this change): only the card's words are judged here.
+diff --git a/e2e/tests/level-7-screen-reader.spec.ts b/e2e/tests/level-7-screen-reader.spec.ts
+index 20f10fa..92ce710 100644
+--- a/e2e/tests/level-7-screen-reader.spec.ts
++++ b/e2e/tests/level-7-screen-reader.spec.ts
+@@ -92,7 +92,7 @@ test('level 7 won with the moves list alone, and the state said after every flig
+     await press(moves(page).getByRole('button', { name, exact: true }));
+     await expect(said(page), `after flight ${i + 1}, ${name}`).toHaveText(after);
+     if (i < WIN.length - 1) {
+-      await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} flights, best 11$`) }), 'the move counter').toHaveCount(1);
++      await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${i ? 'flights' : 'flight'}, best 11$`) }), 'the move counter').toHaveCount(1);
+       // The focus stays in the list, so VoiceOver goes on from there and not from the top of the page.
+       await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+     }
+diff --git a/e2e/tests/level-9-11-newcomer.spec.ts b/e2e/tests/level-9-11-newcomer.spec.ts
+index 396346f..e4c3c2c 100644
+--- a/e2e/tests/level-9-11-newcomer.spec.ts
++++ b/e2e/tests/level-9-11-newcomer.spec.ts
+@@ -250,7 +250,7 @@ for (const size of [
+     for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
+     const lost = page.getByRole('dialog', { name: 'Oh no!' });
+     await expect(lost).toBeVisible({ timeout: 30_000 });
+-    await expect(lost.getByText('That took 32 minutes, but the lantern only lasts 30. Try sending the two slowest together.')).toBeVisible();
++    await expect(lost.getByText('That took 32 minutes, but the lantern only lasts 30. Try sending the two slowest together, but not on the first trip.')).toBeVisible();
+     await page.waitForTimeout(600);
+     // The walkers' shouts in the dark are the scene's, not the card's: only the card's words are judged here.
+     const bubbles = ['Nope! *hides*', 'Where are my glasses?!', 'Oh my stars!', 'Eek! Lights out!', 'Hold my hand!'];
+diff --git a/e2e/tests/levels-19-20-22-screen-reader.spec.ts b/e2e/tests/levels-19-20-22-screen-reader.spec.ts
+index 560fbfb..adec4ed 100644
+--- a/e2e/tests/levels-19-20-22-screen-reader.spec.ts
++++ b/e2e/tests/levels-19-20-22-screen-reader.spec.ts
+@@ -1,4 +1,5 @@
+ import type { Locator, Page } from '@playwright/test';
++import { countedMoves } from '../../apps/web/src/spoken';
+ import { LEVELS } from '../levels';
+ import { expect, passRulesCard, savedStars, test } from './fixtures';
+ 
+@@ -140,7 +141,7 @@ for (const plan of PLANS) {
+       await press(moves(page).getByRole('button', { name, exact: true }));
+       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
+       if (i < plan.steps.length - 1) {
+-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${best}$`) }), 'the move counter').toHaveCount(1);
++        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${best}$`) }), 'the move counter').toHaveCount(1);
+         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+       }
+     }
+diff --git a/e2e/tests/levels-23-27-30-screen-reader.spec.ts b/e2e/tests/levels-23-27-30-screen-reader.spec.ts
+index 32c2ea4..8f77839 100644
+--- a/e2e/tests/levels-23-27-30-screen-reader.spec.ts
++++ b/e2e/tests/levels-23-27-30-screen-reader.spec.ts
+@@ -1,4 +1,5 @@
+ import type { Locator, Page } from '@playwright/test';
++import { countedMoves } from '../../apps/web/src/spoken';
+ import { LEVELS } from '../levels';
+ import { expect, passRulesCard, savedStars, test } from './fixtures';
+ 
+@@ -238,7 +239,7 @@ for (const plan of PLANS) {
+       await press(moves(page).getByRole('button', { name, exact: true }));
+       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
+       if (i < plan.best - 1) {
+-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${plan.best}$`) }), 'the move counter').toHaveCount(1);
++        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${plan.best}$`) }), 'the move counter').toHaveCount(1);
+         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+       }
+     }
+diff --git a/e2e/tests/levels-31-35-screen-reader.spec.ts b/e2e/tests/levels-31-35-screen-reader.spec.ts
+index ae88c86..3d5d8af 100644
+--- a/e2e/tests/levels-31-35-screen-reader.spec.ts
++++ b/e2e/tests/levels-31-35-screen-reader.spec.ts
+@@ -1,4 +1,5 @@
+ import type { Locator, Page } from '@playwright/test';
++import { countedMoves } from '../../apps/web/src/spoken';
+ import { LEVELS } from '../levels';
+ import { expect, passRulesCard, savedStars, seedProgress, test } from './fixtures';
+ 
+@@ -59,7 +60,7 @@ const PLANS: Plan[] = [
+     start: 'Grandpa Hoot on B5. No other owl yet. 12 stumps are unwatched.',
+     first: ['A1', 'C1', 'D1', 'E1', 'A2', 'C2', 'D2', 'A3', 'C3', 'E3', 'D4', 'E4'].map((cell) => `Seat an owl on ${cell}`),
+     steps: [
+-      ['Seat an owl on D1', 'Grandpa Hoot on B5. Owls on D1. 5 stumps are unwatched.'],
++      ['Seat an owl on D1', 'Grandpa Hoot on B5. An owl on D1. 5 stumps are unwatched.'],
+       ['Seat an owl on A2', 'Grandpa Hoot on B5. Owls on D1, A2. 3 stumps are unwatched.'],
+       ['Seat an owl on C3', 'Grandpa Hoot on B5. Owls on D1, A2, C3. 1 stump is unwatched.'],
+       ['Seat an owl on E4', 'Solved in 4 moves!'],
+@@ -188,7 +189,7 @@ for (const plan of PLANS) {
+       await press(button(page, name));
+       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
+       if (i < plan.steps.length - 1) {
+-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${best}$`) }), 'the move counter').toHaveCount(1);
++        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${best}$`) }), 'the move counter').toHaveCount(1);
+         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+       }
+     }
+@@ -243,7 +244,7 @@ test('level 33: a dead end leaves only owls to lift, under a heading of their ow
+   await open(page, 33);
+   await expect(moves(page).getByRole('heading')).toHaveText(['Row 1', 'Row 2', 'Row 3', 'Row 4']);
+   await press(button(page, 'Seat an owl on A1'));
+-  await expect(said(page)).toHaveText('Grandpa Hoot on B5. Owls on A1. 4 stumps are unwatched.');
++  await expect(said(page)).toHaveText('Grandpa Hoot on B5. An owl on A1. 4 stumps are unwatched.');
+   await press(button(page, 'Seat an owl on C2'));
+   await expect(said(page)).toHaveText('Grandpa Hoot on B5. Owls on A1, C2. 1 stump is unwatched.');
+   await press(button(page, 'Seat an owl on E3'));
+@@ -263,7 +264,7 @@ test('level 34: bunnies left too far apart are said where they are, and the loss
+   }
+   const card = page.getByRole('dialog', { name: 'Oh no!' });
+   await expect(card).toBeVisible({ timeout: 30_000 });
+-  await expect(card).toContainText('No bunny can leap');
++  await expect(card).toContainText(/No bunny can leap, and \d+ are still up\. They are stuck!/);
+   await expect(moves(page)).toHaveCount(0);
+   await expect(card.getByRole('button', { name: 'Undo' })).toBeVisible();
+   await expect(card.getByRole('button', { name: 'Restart' })).toBeVisible();
+diff --git a/e2e/tests/levels-8-10-13-14-screen-reader.spec.ts b/e2e/tests/levels-8-10-13-14-screen-reader.spec.ts
+index ed5d3b4..20cff7d 100644
+--- a/e2e/tests/levels-8-10-13-14-screen-reader.spec.ts
++++ b/e2e/tests/levels-8-10-13-14-screen-reader.spec.ts
+@@ -1,4 +1,5 @@
+ import type { Locator, Page } from '@playwright/test';
++import { countedMoves } from '../../apps/web/src/spoken';
+ import { LEVELS } from '../levels';
+ import { expect, passRulesCard, savedStars, test } from './fixtures';
+ 
+@@ -152,7 +153,7 @@ for (const plan of PLANS) {
+       await press(moves(page).getByRole('button', { name, exact: true }));
+       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
+       if (i < best - 1) {
+-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${best}$`) }), 'the move counter').toHaveCount(1);
++        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${best}$`) }), 'the move counter').toHaveCount(1);
+         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+       }
+     }
+diff --git a/e2e/tests/save-write-fails.spec.ts b/e2e/tests/save-write-fails.spec.ts
+index 2ae6175..593a579 100644
+--- a/e2e/tests/save-write-fails.spec.ts
++++ b/e2e/tests/save-write-fails.spec.ts
+@@ -194,9 +194,9 @@ const nativeCalls = (page: Page) => page.evaluate(() => (window as unknown as {
+ // The app build has no debug hook: level 1 is played there with its moves list, the buttons VoiceOver presses.
+ const PLAN = ['Take the wolf across', 'Cross back alone', 'Take a sheep across', 'Bring the wolf back', 'Take a sheep across', 'Cross back alone', 'Take the wolf across'];
+ const movesList = (page: Page) => page.getByRole('list', { name: 'Moves you can make' });
+-const counter = (page: Page, n: number) => page.getByRole('img', { name: new RegExp(`^${n} crossings, best 7$`) });
++const counter = (page: Page, n: number) => page.getByRole('img', { name: new RegExp(`^${n} crossings?, best 7$`) });
+ async function crossings(page: Page): Promise<number> {
+-  const name = await page.getByRole('img', { name: /^\d+ crossings, best 7$/ }).getAttribute('aria-label');
++  const name = await page.getByRole('img', { name: /^\d+ crossings?, best 7$/ }).getAttribute('aria-label');
+   return Number(name!.split(' ')[0]);
+ }
+ /** Plays level 1's winning crossings from `from` up to, not including, `to`. */
+diff --git a/e2e/tests/screen-reader-levels.spec.ts b/e2e/tests/screen-reader-levels.spec.ts
+index 354988b..a38b776 100644
+--- a/e2e/tests/screen-reader-levels.spec.ts
++++ b/e2e/tests/screen-reader-levels.spec.ts
+@@ -1,4 +1,5 @@
+ import type { Locator, Page } from '@playwright/test';
++import { countedMoves } from '../../apps/web/src/spoken';
+ import { LEVELS } from '../levels';
+ import { expect, passRulesCard, savedStars, test } from './fixtures';
+ 
+@@ -147,7 +148,7 @@ for (const plan of PLANS) {
+       await press(moves(page).getByRole('button', { name, exact: true }));
+       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
+       if (i < plan.moves.length - 1) {
+-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${plan.best}$`) }), 'the move counter').toHaveCount(1);
++        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${plan.best}$`) }), 'the move counter').toHaveCount(1);
+         // The focus stays in the list, so VoiceOver goes on from there and not from the top of the page.
+         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
+       }
+diff --git a/levels/05-bridge-and-torch/src/rules.test.ts b/levels/05-bridge-and-torch/src/rules.test.ts
+index cc385d8..1653625 100644
+--- a/levels/05-bridge-and-torch/src/rules.test.ts
++++ b/levels/05-bridge-and-torch/src/rules.test.ts
+@@ -33,10 +33,22 @@ describe('Bridge and Torch', () => {
+     expect(end.time).toBe(19);
+     expect(rules.status(end)).toEqual({
+       kind: 'lost',
+-      reason: 'That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together.',
++      reason: 'That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together, but not on the first trip.',
+     });
+   });
+ 
++  it('gives a true tip after a loss: every win sends the two slowest together, and none on the first trip', () => {
++    const trips: number[] = [];
++    const walk = (s: State, line: Move[]) => {
++      const { kind } = rules.status(s);
++      if (kind === 'won') trips.push(line.findIndex((m) => m.walkers.includes('bram') && m.walkers.includes('mo')));
++      if (kind === 'playing') for (const m of rules.legalMoves(s)) walk(rules.apply(s, m), [...line, m]);
++    };
++    walk(rules.initialState, []);
++    expect(trips).toHaveLength(2);
++    expect(Math.min(...trips)).toBeGreaterThan(0);
++  });
++
+   it('says the real time taken when the torch runs out', () => {
+     const end = run([{ walkers: ['juno', 'mo'] }, { walkers: ['juno'] }, { walkers: ['bram', 'juno'] }]);
+     expect(end.time).toBe(17);
+diff --git a/levels/05-bridge-and-torch/src/rules.ts b/levels/05-bridge-and-torch/src/rules.ts
+index 09b6fce..07bf365 100644
+--- a/levels/05-bridge-and-torch/src/rules.ts
++++ b/levels/05-bridge-and-torch/src/rules.ts
+@@ -57,7 +57,7 @@ export const rules: RiddleRules<State, Move> = {
+ 
+   status(s) {
+     if (s.time > TORCH_MINUTES) {
+-      return { kind: 'lost', reason: `That took ${s.time} minutes, but the torch only lasts ${TORCH_MINUTES}. Try sending the two slowest together.` };
++      return { kind: 'lost', reason: `That took ${s.time} minutes, but the torch only lasts ${TORCH_MINUTES}. Try sending the two slowest together, but not on the first trip.` };
+     }
+     if (EXPLORERS.every((e) => s[e] === 'R')) return { kind: 'won' };
+     return { kind: 'playing' };
+diff --git a/levels/09-bridge-five/src/rules.test.ts b/levels/09-bridge-five/src/rules.test.ts
+index adb4e61..9e1466e 100644
+--- a/levels/09-bridge-five/src/rules.test.ts
++++ b/levels/09-bridge-five/src/rules.test.ts
+@@ -41,10 +41,22 @@ describe('Bridge of Five', () => {
+     expect(s.time).toBe(32);
+     expect(rules.status(s)).toEqual({
+       kind: 'lost',
+-      reason: 'That took 32 minutes, but the lantern only lasts 30. Try sending the two slowest together.',
++      reason: 'That took 32 minutes, but the lantern only lasts 30. Try sending the two slowest together, but not on the first trip.',
+     });
+   });
+ 
++  it('gives a true tip after a loss: every win sends the two slowest together, and none on the first trip', () => {
++    const trips: number[] = [];
++    const walk = (s: State, line: Move[]) => {
++      const { kind } = rules.status(s);
++      if (kind === 'won') trips.push(line.findIndex((m) => m.walkers.includes('elm') && m.walkers.includes('tuk')));
++      if (kind === 'playing') for (const m of rules.legalMoves(s)) walk(rules.apply(s, m), [...line, m]);
++    };
++    walk(rules.initialState, []);
++    expect(trips).toHaveLength(8);
++    expect(Math.min(...trips)).toBeGreaterThan(0);
++  });
++
+   it('says the real time taken when the lantern runs out', () => {
+     // The newcomer's plan: Zip walks each one over. After six crossings 20 minutes are gone, and Tuk still waits.
+     const s = run([
+diff --git a/levels/09-bridge-five/src/rules.ts b/levels/09-bridge-five/src/rules.ts
+index 42af48e..07eaca2 100644
+--- a/levels/09-bridge-five/src/rules.ts
++++ b/levels/09-bridge-five/src/rules.ts
+@@ -65,7 +65,7 @@ export const rules: RiddleRules<State, Move> = {
+   },
+ 
+   status(s) {
+-    if (s.time > LANTERN_MINUTES) return { kind: 'lost', reason: `That took ${s.time} minutes, but the lantern only lasts ${LANTERN_MINUTES}. Try sending the two slowest together.` };
++    if (s.time > LANTERN_MINUTES) return { kind: 'lost', reason: `That took ${s.time} minutes, but the lantern only lasts ${LANTERN_MINUTES}. Try sending the two slowest together, but not on the first trip.` };
+     if (TRAVELLERS.every((t) => s.pos[t] === 'R')) return { kind: 'won' };
+     return { kind: 'playing' };
+   },
+diff --git a/levels/27-timber-tangle/src/index.ts b/levels/27-timber-tangle/src/index.ts
+index ac6696e..b752368 100644
+--- a/levels/27-timber-tangle/src/index.ts
++++ b/levels/27-timber-tangle/src/index.ts
+@@ -13,7 +13,7 @@ const level: RiddleLevel<State, Move> = {
+   number: 27,
+   title: 'Timber Tangle',
+   world: 'lagoon',
+-  tagline: 'A tighter knot of logs, and Dottie is no more patient than before.',
++  tagline: 'A tighter knot of logs, and Dottie is as grumpy as ever.',
+   instructions: [
+     'Dottie the duck is stuck again, and this jam is tighter. Get her raft out through the gap in the right bank.',
+     'Logs only slide along their length, never sideways, and never through each other.',
+diff --git a/levels/33-watchful-owls/src/rules.test.ts b/levels/33-watchful-owls/src/rules.test.ts
+index b060321..884ba6a 100644
+--- a/levels/33-watchful-owls/src/rules.test.ts
++++ b/levels/33-watchful-owls/src/rules.test.ts
+@@ -79,6 +79,6 @@ describe('Five Watchful Owls', () => {
+   it('gives a hint a player can follow', () => {
+     expect(rules.describeMove({ cell: 3 }, rules.initialState)).toBe('Seat an owl on D1');
+     expect(rules.describeState!(rules.initialState)).toBe('Grandpa Hoot on B5. No other owl yet. 12 stumps are unwatched.');
+-    expect(rules.describeState!(rules.apply(rules.initialState, { cell: 3 }))).toBe('Grandpa Hoot on B5. Owls on D1. 5 stumps are unwatched.');
++    expect(rules.describeState!(rules.apply(rules.initialState, { cell: 3 }))).toBe('Grandpa Hoot on B5. An owl on D1. 5 stumps are unwatched.');
+   });
+ });
+diff --git a/levels/33-watchful-owls/src/rules.ts b/levels/33-watchful-owls/src/rules.ts
+index bb672ad..0888483 100644
+--- a/levels/33-watchful-owls/src/rules.ts
++++ b/levels/33-watchful-owls/src/rules.ts
+@@ -67,7 +67,7 @@ export const rules: RiddleRules<State, Move> = {
+   describeState: (s) => {
+     const seated = s.owls.filter((o) => o !== FIXED).map(cellName);
+     const free = rules.legalMoves(s).filter((m) => !hasOwl(s, m.cell)).length;
+-    const where = seated.length ? `Grandpa Hoot on ${cellName(FIXED)}. Owls on ${seated.join(', ')}.` : `Grandpa Hoot on ${cellName(FIXED)}. No other owl yet.`;
++    const where = seated.length ? `Grandpa Hoot on ${cellName(FIXED)}. ${seated.length === 1 ? 'An owl' : 'Owls'} on ${seated.join(', ')}.` : `Grandpa Hoot on ${cellName(FIXED)}. No other owl yet.`;
+     return `${where} ${free === 0 ? 'No stump is unwatched' : free === 1 ? '1 stump is unwatched' : `${free} stumps are unwatched`}.`;
+   },
+   describeMap: () => [
+diff --git a/levels/34-bunny-hop/src/rules.test.ts b/levels/34-bunny-hop/src/rules.test.ts
+index 2139ad6..463f4ad 100644
+--- a/levels/34-bunny-hop/src/rules.test.ts
++++ b/levels/34-bunny-hop/src/rules.test.ts
+@@ -81,7 +81,7 @@ describe('Bunny Hop', () => {
+     const n = count(stuck!.bunnies);
+     expect(n).toBe(14 - leaps);
+     expect(n).toBeGreaterThan(1);
+-    expect(rules.status(stuck!)).toEqual({ kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are too far apart!` });
++    expect(rules.status(stuck!)).toEqual({ kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are stuck!` });
+   });
+ 
+   it('says where the bunnies are in few words', () => {
+diff --git a/levels/34-bunny-hop/src/rules.ts b/levels/34-bunny-hop/src/rules.ts
+index b5dc7aa..36b5835 100644
+--- a/levels/34-bunny-hop/src/rules.ts
++++ b/levels/34-bunny-hop/src/rules.ts
+@@ -67,7 +67,7 @@ export const rules: RiddleRules<State, Move> = {
+   status: (s) => {
+     const n = count(s.bunnies);
+     if (n === 1) return { kind: 'won' };
+-    if (leapsFrom(s.bunnies).length === 0) return { kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are too far apart!` };
++    if (leapsFrom(s.bunnies).length === 0) return { kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are stuck!` };
+     return { kind: 'playing' };
+   },
+   key: (s) => String(s.bunnies),

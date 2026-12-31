@@ -1,0 +1,190 @@
+diff --git a/e2e/tests/level-6-landing-late-frame.spec.ts b/e2e/tests/level-6-landing-late-frame.spec.ts
+new file mode 100644
+index 0000000..b737222
+--- /dev/null
++++ b/e2e/tests/level-6-landing-late-frame.spec.ts
+@@ -0,0 +1,84 @@
++import { LEVELS } from '../levels';
++import { READ_SCENE } from '../taps/harness';
++import { expect, expectClean, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
++
++/**
++ * Level 6: a rider's hop off the barge is over 120 ms before the game takes taps again, but a frame has to draw it.
++ * Here the browser gives the page no frame over that moment, as a busy device may, and the frames come back 40 ms
++ * after the unlock: the first one drawn then shows every rider on the bank. Before the mend a rider last drawn in the
++ * air came down in a time of their own from there, and one last drawn aboard began a whole new hop.
++ *
++ * final-proof-mends.spec.ts looks at the same moment with the frames as they come, so it met this only now and then.
++ */
++const ID = 'explorers-guardians';
++const DECK = 0.4;
++
++/** Page script: while `__hold` is true no animation frame is run; those asked for wait, in order. Timers go on. */
++const HOLD_FRAMES = () => {
++  const w = window as any;
++  w.__hold = false;
++  const raf = window.requestAnimationFrame.bind(window);
++  const run = (cb: FrameRequestCallback, t: number) => (w.__hold ? void raf((n) => run(cb, n)) : cb(t));
++  window.requestAnimationFrame = (cb) => raf((t) => run(cb, t));
++};
++
++for (const last of [
++  { name: 'in the air', from: 2100, to: 2400 },
++  { name: 'aboard', from: 1000, to: 1900 },
++]) {
++  test(`level 6: riders last drawn ${last.name} stand on the bank in the first frame after a late one`, async ({ page, faults }) => {
++    await page.addInitScript(READ_SCENE);
++    await page.addInitScript(HOLD_FRAMES);
++    const l = LEVELS.find((x) => x.id === ID)!;
++    await seedProgress(page, Object.fromEntries(LEVELS.filter((x) => x.number < l.number).map((x) => [x.id, 3])));
++    await page.goto(`?debug&quality=low#/level/${ID}`);
++    await waitForSession(page, ID);
++    await passRulesCard(page, l.title);
++    await expect(page.getByRole('status', { name: 'Loading level' })).toHaveCount(0, { timeout: 180_000 });
++    await page.waitForTimeout(3000);
++    let forced = 0;
++    for (const [i, move] of l.moves.slice(0, 5).entries()) {
++      await page.waitForFunction(() => !window.__riddle!.getState().busy);
++      await page.waitForTimeout(700);
++      const seen = await page.evaluate(
++        async ([m, from, to]) => {
++          const w = window as any;
++          const session = window.__riddle!;
++          const figures = window.__taps.targets().filter((t) => Math.abs(t.world[1] - 0.4) < 0.05 && Math.abs(t.world[0]) > 2.5).map((t) => t.uuid);
++          const heights = () => {
++            const now = window.__taps.targets();
++            return figures.map((u) => now.find((t) => t.uuid === u)!.world[1]);
++          };
++          const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
++          const start = performance.now();
++          session.getState().play(m);
++          // The last frame before the unlock: one drawn while the riders hop, or while they still sail.
++          let t = 0;
++          while ((t = performance.now() - start) < from) await frame();
++          const caught = t < to;
++          w.__hold = caught;
++          const before = heights();
++          await new Promise<void>((done) => {
++            const look = () => (session.getState().busy ? setTimeout(look, 5) : done());
++            look();
++          });
++          await new Promise((r) => setTimeout(r, 40));
++          w.__hold = false;
++          // Two frames on: the scene has been drawn at least once since, whichever of the two callbacks ran first.
++          await frame();
++          await frame();
++          return { figures: figures.length, caught, before, after: heights() };
++        },
++        [move, last.from, last.to] as const,
++      );
++      const off = (ys: number[]) => Math.max(...ys.map((y) => Math.abs(y - DECK)));
++      expect(seen.figures, `crossing ${i + 1}: the six figures`).toBe(6);
++      // A frame that came too late to be the last one before the landing: nothing was forced on this crossing.
++      if (!seen.caught || off(seen.before) < 0.06) continue;
++      forced++;
++      expect(off(seen.after), `crossing ${i + 1}: how far from the bank's height a figure is in the first frame drawn after the late one`).toBeLessThan(0.06);
++    }
++    expect(forced, 'crossings on which the frames stopped at the wanted moment').toBeGreaterThanOrEqual(3);
++    expectClean(faults);
++  });
++}
+diff --git a/levels/06-explorers-guardians/src/Scene.tsx b/levels/06-explorers-guardians/src/Scene.tsx
+index acf2811..7457134 100644
+--- a/levels/06-explorers-guardians/src/Scene.tsx
++++ b/levels/06-explorers-guardians/src/Scene.tsx
+@@ -303,6 +303,12 @@ function Actor(p: ActorProps) {
+   const mode = rode ? 'ride' : seatIndex >= 0 ? `seat${seatIndex}` : 'home';
+   const key = `${p.moveCount}|${p.resetCount}|${mode}|${danger}`;
+ 
++  /** The mode of the drawing before this one. */
++  const lastMode = useRef(mode);
++  useEffect(() => {
++    lastMode.current = mode;
++  }, [mode]);
++
+   const segs = useMemo<PathSegment[]>(() => {
+     const home = slot(who, side);
+     let out: PathSegment[];
+@@ -317,10 +323,11 @@ function Actor(p: ActorProps) {
+       out = [{ to: seat(state.boat, state.boat, seatIndex), durationMs: LOAD_MS, height: 0.8 }];
+     } else {
+       // Only hop if actually going somewhere (no hopping on the spot when others move). A rider of the crossing
+-      // just played who is still in the air over the bank lands, with no new leap (`homeLeg`).
++      // just played whose hop was not drawn to its end stands at home in the next frame (`homeLeg`). Told by what they
++      // did last, not by their height: one last drawn aboard is as low as one the player lets off the barge.
+       const cur = ref.current?.position;
+-      const rodeLast = forward && settled && !!previous && !!lastMove && lastMove.riders.includes(who);
+-      const leg = homeLeg(cur ? [cur.x, cur.y, cur.z] : null, home, rodeLast && !!cur && cur.y > home[1] + 0.05);
++      const landing = forward && settled && lastMode.current === 'ride';
++      const leg = homeLeg(cur ? [cur.x, cur.y, cur.z] : null, home, landing);
+       out = [leg];
+       waited = leg.durationMs;
+     }
+diff --git a/levels/06-explorers-guardians/src/layout.test.ts b/levels/06-explorers-guardians/src/layout.test.ts
+index 6ecea39..96dee2b 100644
+--- a/levels/06-explorers-guardians/src/layout.test.ts
++++ b/levels/06-explorers-guardians/src/layout.test.ts
+@@ -16,21 +16,14 @@ describe('level 6: the way home', () => {
+     expect(HOME_HOP_HEIGHT).toBe(0.7);
+   });
+ 
+-  it('lands a rider who is still in the air with no new leap, and soon', () => {
+-    // The last frame of the rider's hop was not drawn before the busy time ended: a hand's breadth over home.
+-    const nearly = homeLeg([home[0], DECK_Y + 0.15, home[2]], home, true);
+-    expect(nearly.height).toBe(0);
+-    expect(nearly.durationMs).toBeLessThanOrEqual(60);
+-    // On a slow device, half a hop behind (the simulator play that found the fault drew six frames a second).
+-    const behind = homeLeg([home[0] + 0.5, DECK_Y + 0.75, home[2]], home, true);
+-    expect(behind.height).toBe(0);
+-    expect(behind.durationMs).toBeLessThan(HOME_HOP_MS);
+-    expect(behind.durationMs).toBeGreaterThan(nearly.durationMs);
+-    // As it was, the same rider began a whole new hop, 0.7 high and 480 ms long, in front of the guardian behind.
++  it('stands a rider whose hop was not drawn to its end at home in the next frame, however far they had to go', () => {
++    // Their hop was over by the clock before the busy time was, but no frame was drawn in between.
++    const landed = { to: home, durationMs: 1, height: 0 };
++    expect(homeLeg([home[0], DECK_Y + 0.15, home[2]], home, true)).toEqual(landed);
++    expect(homeLeg([home[0] + 0.5, DECK_Y + 0.75, home[2]], home, true)).toEqual(landed);
++    expect(homeLeg([home[0] + 6, DECK_Y + 2, home[2]], home, true)).toEqual(landed);
++    expect(homeLeg(seat('R', 'L', 0), slot('e0', 'R'), true)).toEqual({ ...landed, to: slot('e0', 'R') });
++    // Without `landing`, the same rider would begin a whole new hop, 0.7 high and 480 ms long.
+     expect(homeLeg([home[0], DECK_Y + 0.15, home[2]], home, false)).toEqual({ to: home, durationMs: HOME_HOP_MS, height: HOME_HOP_HEIGHT });
+   });
+-
+-  it('never takes longer to land than a hop', () => {
+-    expect(homeLeg([home[0] + 6, DECK_Y + 2, home[2]], home, true).durationMs).toBe(HOME_HOP_MS);
+-  });
+ });
+diff --git a/levels/06-explorers-guardians/src/layout.ts b/levels/06-explorers-guardians/src/layout.ts
+index e212e6f..cdf764b 100644
+--- a/levels/06-explorers-guardians/src/layout.ts
++++ b/levels/06-explorers-guardians/src/layout.ts
+@@ -77,23 +77,21 @@ export const slot = (w: Who, side: Side): Vec3 => [sign(side) * SLOTS[w].x, DECK
+ /** How long someone takes to hop home from somewhere else on the bank or from the barge, and how high. */
+ export const HOME_HOP_MS = 480;
+ export const HOME_HOP_HEIGHT = 0.7;
+-/** A rider who is still in the air when the crossing is over comes down this fast: milliseconds for each unit left. */
+-const LAND_MS_PER_UNIT = 300;
+ 
+ /**
+  * The way home for someone who is not riding and not seated, from where they are now (`from`, null before the
+  * first drawing).
+  *
+  * - At home already (others moved, they did not): no hop on the spot.
+- * - `landing`: a rider whose own hop off the barge is still in the air when the busy time ends (its last frame
+- *   was drawn late). They come straight down the rest of the way, with no new leap: a second hop, 0.7 high, kept
+- *   an explorer in the air in front of the guardian behind for half a second after the game took taps again, and
+- *   a tap meant for the guardian seated the explorer.
++ * - `landing`: a rider whose own hop off the barge was not drawn to its end when the busy time ended: last drawn in
++ *   the air, or still aboard. By the move's clock that hop was over 120 ms before the busy time was, so they stand at
++ *   home in the next frame, as they do when that frame comes before the scene hears that the busy time is over. A way
++ *   home of their own from there (a glide down, or from the barge a whole new hop) kept them in the air for up to half
++ *   a second with taps open again, in front of the guardian that a finger aimed at.
+  * - Anyone else: one hop home.
+  */
+ export function homeLeg(from: Vec3 | null, home: Vec3, landing: boolean): { to: Vec3; durationMs: number; height: number } {
+   const left = from ? Math.hypot(from[0] - home[0], from[1] - home[1], from[2] - home[2]) : 0;
+-  if (left <= 0.05) return { to: home, durationMs: 1, height: 0 };
+-  if (landing) return { to: home, durationMs: Math.max(1, Math.min(HOME_HOP_MS, Math.round(left * LAND_MS_PER_UNIT))), height: 0 };
++  if (landing || left <= 0.05) return { to: home, durationMs: 1, height: 0 };
+   return { to: home, durationMs: HOME_HOP_MS, height: HOME_HOP_HEIGHT };
+ }

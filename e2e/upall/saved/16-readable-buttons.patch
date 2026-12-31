@@ -1,0 +1,138 @@
+diff --git a/apps/web/src/components/Button.tsx b/apps/web/src/components/Button.tsx
+index f21528e2..32d089df 100644
+--- a/apps/web/src/components/Button.tsx
++++ b/apps/web/src/components/Button.tsx
+@@ -3,9 +3,9 @@ import { sfx } from '@riddle/fx';
+ 
+ type Tone = 'gold' | 'glass' | 'readout' | 'green' | 'red';
+ const TONES: Record<Tone, string> = {
+-  gold: 'bg-gradient-to-b from-amber-200 via-amber-300 to-amber-500 text-amber-950',
+-  green: 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-emerald-950',
+-  red: 'bg-gradient-to-b from-rose-300 to-rose-500 text-rose-950',
++  gold: 'bg-linear-to-b from-amber-200 via-amber-300 to-amber-500 text-amber-950',
++  green: 'bg-linear-to-b from-emerald-300 to-emerald-500 text-emerald-950',
++  red: 'bg-linear-to-b from-rose-300 to-rose-500 text-rose-950',
+   glass: 'glass text-white',
+   // Tinted glass for buttons that sit over the scene, so their white icons stay readable over a white sky.
+   // The play screen's round buttons and the About screen's back button wear it, and they are drawn smaller
+diff --git a/apps/web/src/components/GraphicsSwitch.tsx b/apps/web/src/components/GraphicsSwitch.tsx
+index 373dd9fe..9442955d 100644
+--- a/apps/web/src/components/GraphicsSwitch.tsx
++++ b/apps/web/src/components/GraphicsSwitch.tsx
+@@ -27,7 +27,7 @@ export function GraphicsSwitch() {
+       <span
+         aria-hidden
+         data-graphics-track
+-        className={`relative shrink-0 rounded-full transition-colors duration-150 ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/80 ring-1 ring-inset ring-white/50 contrast-more:bg-slate-600 contrast-more:ring-white'}`}
++        className={`relative shrink-0 rounded-full transition-colors duration-150 ${on ? 'bg-linear-to-b from-amber-200 to-amber-500' : 'bg-slate-500/80 ring-1 ring-inset ring-white/50 contrast-more:bg-slate-600 contrast-more:ring-white'}`}
+         style={{ width: S.track.width, height: S.track.height }}
+       >
+         <span
+diff --git a/apps/web/src/oldSafari.test.ts b/apps/web/src/oldSafari.test.ts
+new file mode 100644
+index 000000000..b4d9f7d6
+--- /dev/null
++++ b/apps/web/src/oldSafari.test.ts
+@@ -0,0 +1,30 @@
++import { readFileSync, readdirSync } from 'node:fs';
++import { dirname, join, relative } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { expect, it } from 'vitest';
++
++/**
++ * Colours that Safari only reads since iOS 16.2: a gradient "in oklab" and a mix of colours. The website also opens on
++ * older ones. There the whole line is dropped, so a gold button has no fill, and a title painted by its gradient can't
++ * be seen at all. Tailwind's old gradient names (`bg-gradient-to-`…) write such a line and nothing else; its new ones
++ * (`bg-linear-to-`…) and its see-through colours (`text-white/80`) also write one for older browsers.
++ */
++const TOO_NEW = /\bbg-gradient-to-|\bin[ _](ok)?(lab|lch)\b|\bcolor-mix\(/;
++
++it('no colour is written in a way that iOS 15 cannot read', () => {
++  const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
++  const files: string[] = [];
++  const walk = (dir: string) => {
++    for (const e of readdirSync(dir, { withFileTypes: true })) {
++      if (e.name === 'node_modules' || e.name.startsWith('.') || e.name.startsWith('dist')) continue;
++      const path = join(dir, e.name);
++      if (e.isDirectory()) walk(path);
++      else if (/\.(tsx?|css|html)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) files.push(path);
++    }
++  };
++  for (const top of ['apps/web', 'levels', 'packages']) walk(join(repo, top));
++  const text = files.map((f) => ({ file: relative(repo, f), code: readFileSync(f, 'utf8') }));
++  // The scan really reads the buttons and the style sheet.
++  expect(text.filter((t) => /gradient\(|bg-linear-to-/.test(t.code)).length).toBeGreaterThan(10);
++  expect(text.filter((t) => TOO_NEW.test(t.code)).map((t) => t.file)).toEqual([]);
++});
+diff --git a/apps/web/src/screens/AboutScreen.tsx b/apps/web/src/screens/AboutScreen.tsx
+index 06b24a4e..3ca2e4e2 100644
+--- a/apps/web/src/screens/AboutScreen.tsx
++++ b/apps/web/src/screens/AboutScreen.tsx
+@@ -58,7 +58,7 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
+           <span>Levels</span>
+         </Button>
+         <h1 className="title-shadow min-w-0 truncate font-display text-2xl font-bold leading-tight sm:text-3xl short:text-2xl">
+-          <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">About &amp; settings</span>
++          <span className="bg-linear-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">About &amp; settings</span>
+         </h1>
+       </header>
+ 
+@@ -128,7 +128,7 @@ function Switch({ label, hint, on, onChange }: { label: string; hint: string; on
+         <span className="block font-display text-lg font-semibold leading-tight">{label}</span>
+         <span id={hintId} className="mt-0.5 block text-sm leading-snug text-sky-100/80 contrast-more:text-sky-50">{hint}</span>
+       </span>
+-      <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70 contrast-more:bg-slate-600 contrast-more:ring-1 contrast-more:ring-inset contrast-more:ring-white'}`} aria-hidden>
++      <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-linear-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70 contrast-more:bg-slate-600 contrast-more:ring-1 contrast-more:ring-inset contrast-more:ring-white'}`} aria-hidden>
+         <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow-md transition-[left] duration-150 ${on ? 'left-7' : 'left-1'}`} />
+       </span>
+     </button>
+diff --git a/apps/web/src/screens/AboutStorePages.tsx b/apps/web/src/screens/AboutStorePages.tsx
+index 8615193c..40a760e0 100644
+--- a/apps/web/src/screens/AboutStorePages.tsx
++++ b/apps/web/src/screens/AboutStorePages.tsx
+@@ -51,7 +51,7 @@ export function ContactPage() {
+             <a
+               href={`mailto:${contactEmail}?subject=${encodeURIComponent(`${name} ${version}`)}`}
+               onClick={() => sfx.click()}
+-              className="btn-3d inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-500 px-5 py-2.5 font-display text-base font-semibold text-amber-950"
++              className="btn-3d inline-flex items-center justify-center gap-2 rounded-2xl bg-linear-to-b from-amber-200 via-amber-300 to-amber-500 px-5 py-2.5 font-display text-base font-semibold text-amber-950"
+             >
+               Write an email
+             </a>
+diff --git a/apps/web/src/screens/LevelMap.tsx b/apps/web/src/screens/LevelMap.tsx
+index aa1f83fc..a9e39396 100644
+--- a/apps/web/src/screens/LevelMap.tsx
++++ b/apps/web/src/screens/LevelMap.tsx
+@@ -90,7 +90,7 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless, root }: { progress:
+       <header className="relative flex shrink-0 items-center justify-between gap-4 pb-1 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] windowed:pl-[max(1.25rem,env(safe-area-inset-left),var(--window-controls-left,0px))]">
+         <div className="flex min-w-0 items-baseline gap-3 windowed:@container windowed:flex-1">
+           <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none windowed:text-[length:min(calc(2rem*var(--text-grow-title)),calc(100cqw/5.8))]">
+-            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
++            <span className="bg-linear-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
+           </h1>
+           <p className={`truncate px-2 py-1 grown:hidden windowed:@max-[16rem]:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
+         </div>
+@@ -154,7 +154,7 @@ function TallMap({ progress, onPlay, onAbout, onEndless, root }: { progress: Pro
+         <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }} className="text-center">
+           <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90 contrast-more:text-amber-100">{`${LEVELS.length} legendary puzzles`}</p>
+           <h1 className="title-shadow mt-2 font-display text-5xl font-bold leading-none sm:text-7xl">
+-            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
++            <span className="bg-linear-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
+           </h1>
+           <p className="mx-auto mt-4 max-w-md text-base text-sky-100/85 contrast-more:text-sky-50 sm:text-lg">Cross rivers, measure potions and outsmart the scales. Every level is harder than the last.</p>
+           <div className="glass mx-auto mt-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>
+diff --git a/docs/ios-app.md b/docs/ios-app.md
+index 0fd6e238..81bc2e39 100644
+--- a/docs/ios-app.md
++++ b/docs/ios-app.md
+@@ -42,8 +42,8 @@ xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration
+ The app allows iOS and iPadOS 16.4 and later: `IPHONEOS_DEPLOYMENT_TARGET = 16.4` in all four build settings of
+ `App.xcodeproj`, which the built app carries as `MinimumOSVersion 16.4`. Below that the game breaks: on iOS 15.0 to
+ 15.3 it never gets past its loading dots (a 3D package calls `Object.hasOwn`, and the style sheet uses cascade
+-layers), and below 16.2 the gold, green and red buttons lose their fill (Tailwind CSS 4 writes their gradients
+-`in oklab`). 16.4 is the system Tailwind CSS 4 is built for, and every device that runs iOS 16 can update to it.
++layers), and below 16.2 colours can go missing (`apps/web/src/oldSafari.test.ts` guards the ones that made buttons
++and titles hard to read on the website). 16.4 is the system Tailwind CSS 4 is built for, and every device that runs iOS 16 can update to it.
+ `ios/App/CapApp-SPM/Package.swift` says `.iOS(.v16)`: `cap sync` rewrites that line from the major number of the
+ Xcode project's target alone, so it can't say 16.4, and a Swift package only sets a floor for its own code. The app's
+ 16.4 governs. `apps/mobile/src/shellSettings.test.ts` checks both. Raise them together, in the Xcode project first,

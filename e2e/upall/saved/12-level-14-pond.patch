@@ -1,0 +1,159 @@
+diff --git a/levels/14-firefly-lanterns/src/Lagoon.tsx b/levels/14-firefly-lanterns/src/Lagoon.tsx
+index 52655d72..27de3dff 100644
+--- a/levels/14-firefly-lanterns/src/Lagoon.tsx
++++ b/levels/14-firefly-lanterns/src/Lagoon.tsx
+@@ -91,8 +91,11 @@ const pondFragment = /* glsl */ `
+       vec2 d = xz - R.xy;
+       float dist = length(d);
+       float front = R.z * 1.7;
+-      float band = exp(-pow((dist - front) * 7.0, 2.0)) * exp(-R.z * 1.6) * R.w;
+-      float band2 = exp(-pow((dist - front * 0.6) * 9.0, 2.0)) * exp(-R.z * 2.2) * R.w * 0.6;
++      // Squares are written x * x: GLSL leaves pow() of a number below zero undefined, and these often are.
++      float off = (dist - front) * 7.0;
++      float off2 = (dist - front * 0.6) * 9.0;
++      float band = exp(-(off * off)) * exp(-R.z * 1.6) * R.w;
++      float band2 = exp(-(off2 * off2)) * exp(-R.z * 2.2) * R.w * 0.6;
+       rip += normalize(d + 1e-4) * (band + band2);
+       ringGlow += band + band2;
+     }
+@@ -120,7 +123,10 @@ const pondFragment = /* glsl */ `
+       float pool = exp(-dot(d, d) * 1.4);
+       // a long wobbly streak toward the camera
+       float wob = (n1 - 0.5) * 0.35;
+-      float streak = exp(-pow((d.x + wob) * 4.0, 2.0) - pow(max(d.y, 0.0) * 1.1, 2.0) - pow(min(d.y, 0.0) * 3.0, 2.0));
++      float side = (d.x + wob) * 4.0;
++      float toward = max(d.y, 0.0) * 1.1;
++      float away = min(d.y, 0.0) * 3.0;
++      float streak = exp(-(side * side) - toward * toward - away * away);
+       float shimmer = 0.65 + 0.35 * sin(uTime * 3.0 + d.y * 9.0 + n2 * 6.0);
+       col += uLightCols[i] * L.z * (pool * 0.4 + streak * 0.28 * shimmer);
+     }
+diff --git a/packages/fx/src/brokenPixels.test.ts b/packages/fx/src/brokenPixels.test.ts
+index c1c386fd..7ed1bb7e 100644
+--- a/packages/fx/src/brokenPixels.test.ts
++++ b/packages/fx/src/brokenPixels.test.ts
+@@ -5,6 +5,8 @@ import { LuminanceMaterial } from 'postprocessing';
+ import { describe, expect, it } from 'vitest';
+ import { guardGlowShader } from './PostFX';
+ 
++const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
++
+ /** Every source file of the game. */
+ function sources(repo: string): string[] {
+   const files: string[] = [];
+@@ -20,6 +22,71 @@ function sources(repo: string): string[] {
+   return files;
+ }
+ 
++/** The parts of `text` between the commas (or the given signs) that stand in no bracket. */
++function parts(text: string, sign = /,/): string[] {
++  const out = [''];
++  let depth = 0;
++  for (const c of text) {
++    if (c === '(' || c === '[') depth++;
++    if (c === ')' || c === ']') depth--;
++    if (depth === 0 && sign.test(c)) out.push('');
++    else out[out.length - 1] += c;
++  }
++  return out.map((p) => p.trim());
++}
++
++/** What each pow() of a source's shaders raises to a power, on one line. Comments and Math.pow() don't count. */
++function raised(source: string): string[] {
++  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').replace(/\s+/g, ' ');
++  return [...code.matchAll(/(?<![\w.])pow ?\(/g)].map((m) => {
++    const from = m.index + m[0].length;
++    let to = from;
++    for (let depth = 1; depth > 0 && to < code.length; to++) depth += code[to] === '(' ? 1 : code[to] === ')' ? -1 : 0;
++    return parts(code.slice(from, to - 1))[0];
++  });
++}
++
++const isNumber = (x: string) => /^(\d+\.?\d*|\.\d+)$/.test(x);
++const atMostOne = (x = '') => isNumber(x) && Number(x) <= 1;
++
++/** Whether a piece of shader code can be seen, as it is written, to be never below zero. Says no where it can't tell. */
++function neverBelowZero(x = ''): boolean {
++  if (isNumber(x)) return true;
++  /** `x` as one call, name(given), and nothing beside it. */
++  const callOf = (x: string) => {
++    const call = parts(x, /[-+*/]/).length === 1 && /^(\w+) ?\((.*)\)$/.exec(x);
++    return call ? { name: call[1], given: parts(call[2]) } : null;
++  };
++  const terms = parts(x, /[-+]/);
++  if (terms.length > 1) {
++    // Of sums, only 1.0 - clamp(..., 0.0, 1.0) and 1.0 - min(..., 1.0).
++    const less = terms.length === 2 && x.startsWith(`${terms[0]} -`) && Number(terms[0]) === 1 ? callOf(terms[1]) : null;
++    return less?.name === 'min' ? less.given.some((g) => atMostOne(g)) : less?.name === 'clamp' && atMostOne(less.given[2]);
++  }
++  const factors = parts(x, /\*/);
++  if (factors.length > 1) return factors.every((f) => neverBelowZero(f));
++  const call = callOf(x);
++  if (call?.name === 'max') return call.given.some((g) => neverBelowZero(g));
++  if (call?.name === 'min') return call.given.every((g) => neverBelowZero(g));
++  if (call?.name === 'clamp') return neverBelowZero(call.given[1]);
++  return call?.name === 'abs' || call?.name === 'length';
++}
++
++/**
++ * Powers whose number is never below zero for a reason that its own words don't show. Before you add one, write a
++ * square as x * x, or put max(..., 0.0) or clamp(..., 0.0, 1.0) around the number.
++ */
++const KNOWN: Record<string, string[]> = {
++  'levels/06-explorers-guardians/src/BioWater.tsx': [
++    // Half a sine and a half: 0 to 1.
++    '0.5 + 0.5 * sin(t * (1.5 + r * 3.0) + r * 40.0)',
++    'rings',
++    // One part of a unit vector: at most 1, and only looking straight down.
++    '1.0 - max(viewDir.y, 0.0)',
++    'wave',
++  ],
++};
++
+ describe('the glow', () => {
+   it('passes over pixels that are no number', () => {
+     const installed = new LuminanceMaterial(true).fragmentShader;
+@@ -29,14 +96,37 @@ describe('the glow', () => {
+     expect(guarded.indexOf('floatBitsToUint')).toBeLessThan(guarded.indexOf('luminance(texel.rgb)'));
+     expect(guardGlowShader(guarded)).toBe(guarded);
+   });
++
++  it('has that guard on every <Bloom> of the game', () => {
++    const blooms = sources(REPO).flatMap((f) => (readFileSync(f, 'utf8').match(/<Bloom\s[^>]*>/g) ?? []).map((tag) => ({ file: relative(REPO, f), tag })));
++    expect(blooms.length).toBeGreaterThan(0);
++    // Without its ref, one broken pixel would black out the whole scene again.
++    expect(blooms.filter((b) => !b.tag.includes('ref={guardGlow}'))).toEqual([]);
++  });
+ });
+ 
+ describe('the shaders of the game', () => {
+-  it('never raise 1 minus a dot to a power without keeping the dot at 1 or below', () => {
+-    const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+-    const files = sources(repo);
+-    const open = files.filter((f) => /pow\(\s*1\.0\s*-\s*dot\(|pow\(\s*1\.0\s*-\s*(max|abs)\(\s*dot\(/.test(readFileSync(f, 'utf8')));
+-    expect(open.map((f) => relative(repo, f))).toEqual([]);
+-    expect(files.filter((f) => /pow\(1\.0 - (clamp|min\(abs)\(dot\(/.test(readFileSync(f, 'utf8'))).length).toBeGreaterThan(4);
++  // GLSL leaves pow() of a number below zero undefined: it may be NaN, also where rounding alone takes it there.
++  it('never raise a number to a power that could be below zero', () => {
++    const open: Record<string, string[]> = {};
++    let seen = 0;
++    for (const f of sources(REPO)) {
++      const all = raised(readFileSync(f, 'utf8'));
++      seen += all.length;
++      const bad = all.filter((x) => !neverBelowZero(x));
++      if (bad.length) open[relative(REPO, f)] = bad;
++    }
++    expect(open).toEqual(KNOWN);
++    expect(seen).toBeGreaterThan(15);
++  });
++
++  it('are read as they are meant here', () => {
++    const verdict = (glsl: string) => raised(glsl).map((x) => neverBelowZero(x));
++    // Level 14's ripples, and level 15's water, before they were mended.
++    expect(verdict('exp(-pow((dist - front) * 7.0, 2.0)) - pow(min(d.y, 0.0) * 3.0, 2.0)')).toEqual([false, false]);
++    expect(verdict('pow(1.0 - max(dot(V, nrm), 0.0), 2.5); pow(1. - abs(dot(V, nrm)), 2.); pow(c, 2.0)')).toEqual([false, false, false]);
++    expect(verdict('pow(1.0 - clamp(dot(V, nrm), 0.0, 1.0), 2.5); pow(max(0.0, n - 0.72) * 3.6, 6.0)')).toEqual([true, true]);
++    expect(verdict('pow(1.0 - clamp(c, 0.0, 1.0) * 2.0, 2.0); pow(1.0 - min(0.5, c) * f(2.0), 2.0); pow(-c, 2.0)')).toEqual([false, false, false]);
++    expect(verdict('Math.pow(x, 2); // pow(x, 2.0)')).toEqual([]);
+   });
+ });

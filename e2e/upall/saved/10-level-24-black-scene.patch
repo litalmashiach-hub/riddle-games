@@ -1,0 +1,196 @@
+diff --git a/levels/03-two-jugs/src/Jug.tsx b/levels/03-two-jugs/src/Jug.tsx
+index 05ad728..31c8323 100644
+--- a/levels/03-two-jugs/src/Jug.tsx
++++ b/levels/03-two-jugs/src/Jug.tsx
+@@ -87,7 +87,7 @@ const liquidFragment = /* glsl */ `
+       col = mix(uShallow, uDeep, depth);
+       float lambert = max(dot(vNormalW, uSunDir), 0.0);
+       col *= 0.75 + 0.35 * lambert;
+-      float fres = pow(1.0 - max(dot(viewDir, vNormalW), 0.0), 2.0);
++      float fres = pow(1.0 - clamp(dot(viewDir, vNormalW), 0.0, 1.0), 2.0);
+       col += uShallow * fres * 0.5;
+       float meniscus = smoothstep(0.03, 0.0, s - vWorld.y);
+       col = mix(col, uSurface, meniscus * 0.7);
+@@ -102,7 +102,7 @@ const liquidFragment = /* glsl */ `
+       vec3 p = ro + rd * t;
+       float n = noise(p.xz * 22.0 + uTime * 1.5) * 0.6 + noise(p.xz * 47.0 - uTime * 2.1) * 0.4;
+       vec3 nrm = normalize(vec3((n - 0.5) * 0.5 + uSlosh.x * 4.0, 1.0, (noise(p.zx * 22.0 - uTime) - 0.5) * 0.5 + uSlosh.y * 4.0));
+-      float fres = pow(1.0 - max(dot(-rd, nrm), 0.0), 3.0);
++      float fres = pow(1.0 - clamp(dot(-rd, nrm), 0.0, 1.0), 3.0);
+       col = mix(uSurface, vec3(0.85, 0.95, 1.0), fres * 0.6);
+       vec3 h = normalize(uSunDir - rd);
+       col += vec3(1.0, 0.97, 0.85) * pow(max(dot(nrm, h), 0.0), 90.0) * 1.6;
+diff --git a/levels/03-two-jugs/src/Pouring.tsx b/levels/03-two-jugs/src/Pouring.tsx
+index a46f368..bd1e7b7 100644
+--- a/levels/03-two-jugs/src/Pouring.tsx
++++ b/levels/03-two-jugs/src/Pouring.tsx
+@@ -34,7 +34,7 @@ const streamFragment = /* glsl */ `
+     float wob = sin(vUv.y * 6.283 * 3.0 + uTime * 20.0) * 0.012;
+     if (vUv.x > uHead + wob || vUv.x < uTail + wob) discard;
+     vec3 viewDir = normalize(cameraPosition - vWorld);
+-    float fres = pow(1.0 - abs(dot(viewDir, vNormalW)), 1.5);
++    float fres = pow(1.0 - min(abs(dot(viewDir, vNormalW)), 1.0), 1.5);
+     float streak = smoothstep(0.55, 1.0, sin(vUv.x * 60.0 - uTime * 28.0 + vUv.y * 12.0) * 0.5 + 0.5);
+     vec3 col = mix(vec3(0.25, 0.72, 0.92), vec3(0.85, 0.97, 1.0), fres * 0.8 + streak * 0.35);
+     col += vec3(1.0) * streak * fres * 0.6;
+diff --git a/levels/14-firefly-lanterns/src/Lagoon.tsx b/levels/14-firefly-lanterns/src/Lagoon.tsx
+index 9f21146..52655d7 100644
+--- a/levels/14-firefly-lanterns/src/Lagoon.tsx
++++ b/levels/14-firefly-lanterns/src/Lagoon.tsx
+@@ -103,7 +103,7 @@ const pondFragment = /* glsl */ `
+     vec3 viewDir = normalize(cameraPosition - vWorld);
+ 
+     // sky reflection: violet at grazing angles
+-    float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 4.0);
++    float fresnel = pow(1.0 - clamp(dot(viewDir, normal), 0.0, 1.0), 4.0);
+     col = mix(col, vec3(0.08, 0.06, 0.24), fresnel * 0.5);
+ 
+     // moon reflection: a shimmering streak
+diff --git a/levels/15-slippery-pond/src/Pond.tsx b/levels/15-slippery-pond/src/Pond.tsx
+index fce8e1c..afbb926 100644
+--- a/levels/15-slippery-pond/src/Pond.tsx
++++ b/levels/15-slippery-pond/src/Pond.tsx
+@@ -216,7 +216,10 @@ const waterFrag = /* glsl */ `
+       nrm = normalize(nrm);
+     }
+     vec3 V = normalize(cameraPosition - vW);
+-    float fres = pow(1.0 - max(dot(V, nrm), 0.0), 2.5);
++    // Where the player looks straight along the water's normal, rounding can make this dot 1.0000001. Unclamped, that is
++    // pow() of a number just below zero: NaN on Apple's graphics. The glow (PostFX) spread that one pixel over the whole
++    // scene, which was black for as long as level 24's loss card was up.
++    float fres = pow(1.0 - clamp(dot(V, nrm), 0.0, 1.0), 2.5);
+     vec3 deep = vec3(0.03, 0.08, 0.2);
+     vec3 shallow = vec3(0.03, 0.1, 0.26);
+     float nearIce = 1.0 - smoothstep(0.0, 2.5, max(abs(p.x), abs(p.y)) - ${HALF.toFixed(2)});
+diff --git a/levels/18-log-jam/src/Pond.tsx b/levels/18-log-jam/src/Pond.tsx
+index 794161f..edbb321 100644
+--- a/levels/18-log-jam/src/Pond.tsx
++++ b/levels/18-log-jam/src/Pond.tsx
+@@ -123,7 +123,7 @@ const waterFragment = /* glsl */ `
+     // Glints.
+     vec3 viewDir = normalize(cameraPosition - vWorld);
+     vec3 nrm = normalize(vec3((n2 - 0.5) * 0.6, 1.0, (n - 0.5) * 0.6));
+-    float fres = pow(1.0 - max(dot(viewDir, nrm), 0.0), 3.0);
++    float fres = pow(1.0 - clamp(dot(viewDir, nrm), 0.0, 1.0), 3.0);
+     col = mix(col, vec3(0.35, 0.45, 0.75), fres * 0.45);
+ 
+     gl_FragColor = vec4(col, 1.0);
+diff --git a/packages/fx/src/PostFX.tsx b/packages/fx/src/PostFX.tsx
+index 2b58a02..2b65fb3 100644
+--- a/packages/fx/src/PostFX.tsx
++++ b/packages/fx/src/PostFX.tsx
+@@ -1,7 +1,33 @@
+ import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+-import { ToneMappingMode } from 'postprocessing';
++import { ToneMappingMode, type BloomEffect } from 'postprocessing';
+ import { useSettings } from './settings';
+ 
++const READ = 'vec4 texel=texture2D(inputBuffer,vUv);';
++
++/**
++ * Bloom's first step, made deaf to broken pixels. Bloom blurs the picture over its whole width, so one pixel that is
++ * NaN or infinite makes every pixel NaN, and the scene goes black (Sparkles.tsx and level 15's water each did it once).
++ * Such a pixel now gives no glow, and stays the one dot it is.
++ *
++ * It looks at the number's bits, because a graphics driver may assume that NaN never happens and drop isnan().
++ * Every other pixel is read as before. Unchanged if the line is not there, or already guarded.
++ */
++export function guardGlowShader(fragmentShader: string): string {
++  if (fragmentShader.includes('floatBitsToUint')) return fragmentShader;
++  return fragmentShader.replace(
++    READ,
++    `${READ}if(any(equal(floatBitsToUint(texel)&uvec4(0x7f800000u),uvec4(0x7f800000u))))texel=vec4(0.0);`,
++  );
++}
++
++/** Given to <Bloom> as its ref: it runs before the effect's first picture, which compiles the shader. */
++function guardGlow(bloom: BloomEffect | null) {
++  if (!bloom) return;
++  const { luminanceMaterial } = bloom;
++  luminanceMaterial.fragmentShader = guardGlowShader(luminanceMaterial.fragmentShader);
++  luminanceMaterial.needsUpdate = true;
++}
++
+ /**
+  * Shared post-processing: bloom, vignette, filmic tone mapping, SMAA.
+  * Note: N8AO (ambient occlusion) crashes with three 0.187, so it is left out for now.
+@@ -10,14 +36,14 @@ export function PostFX() {
+   const high = useSettings((s) => s.quality) === 'high';
+   return high ? (
+     <EffectComposer multisampling={0} enableNormalPass={false}>
+-      <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={0.9} />
++      <Bloom ref={guardGlow} mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={0.9} />
+       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+       <Vignette offset={0.3} darkness={0.55} />
+       <SMAA />
+     </EffectComposer>
+   ) : (
+     <EffectComposer multisampling={0} enableNormalPass={false}>
+-      <Bloom mipmapBlur luminanceThreshold={0.9} intensity={0.6} />
++      <Bloom ref={guardGlow} mipmapBlur luminanceThreshold={0.9} intensity={0.6} />
+       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+       <Vignette offset={0.3} darkness={0.5} />
+     </EffectComposer>
+diff --git a/packages/fx/src/Water.tsx b/packages/fx/src/Water.tsx
+index 85ed906..fd56422 100644
+--- a/packages/fx/src/Water.tsx
++++ b/packages/fx/src/Water.tsx
+@@ -80,7 +80,9 @@ const fragment = /* glsl */ `
+     vec3 normal = normalize(vec3((n1 - 0.5) * 0.9, 1.0, (n2 - 0.5) * 0.9));
+ 
+     vec3 viewDir = normalize(cameraPosition - vWorld);
+-    float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
++    // Clamped at 1 too: rounding can put the dot of two unit vectors just over it, and pow() of the negative rest
++    // may be NaN, one pixel of which blacks out the whole picture (LagoonWater in level 15; brokenPixels.test.ts).
++    float fresnel = pow(1.0 - clamp(dot(viewDir, normal), 0.0, 1.0), 3.0);
+     col = mix(col, vec3(0.62, 0.84, 0.95), fresnel * 0.3);
+ 
+     // sun glints
+diff --git a/packages/fx/src/brokenPixels.test.ts b/packages/fx/src/brokenPixels.test.ts
+new file mode 100644
+index 0000000..c1c386f
+--- /dev/null
++++ b/packages/fx/src/brokenPixels.test.ts
+@@ -0,0 +1,42 @@
++import { readFileSync, readdirSync } from 'node:fs';
++import { dirname, join, relative } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { LuminanceMaterial } from 'postprocessing';
++import { describe, expect, it } from 'vitest';
++import { guardGlowShader } from './PostFX';
++
++/** Every source file of the game. */
++function sources(repo: string): string[] {
++  const files: string[] = [];
++  const walk = (dir: string) => {
++    for (const e of readdirSync(dir, { withFileTypes: true })) {
++      if (e.name === 'node_modules' || e.name.startsWith('.') || e.name.startsWith('dist')) continue;
++      const path = join(dir, e.name);
++      if (e.isDirectory()) walk(path);
++      else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) files.push(path);
++    }
++  };
++  for (const top of ['apps', 'levels', 'packages']) walk(join(repo, top));
++  return files;
++}
++
++describe('the glow', () => {
++  it('passes over pixels that are no number', () => {
++    const installed = new LuminanceMaterial(true).fragmentShader;
++    const guarded = guardGlowShader(installed);
++    // If postprocessing changes its shader, this fails: look again at how one NaN pixel gets into the blur.
++    expect(guarded).toContain('floatBitsToUint(texel)');
++    expect(guarded.indexOf('floatBitsToUint')).toBeLessThan(guarded.indexOf('luminance(texel.rgb)'));
++    expect(guardGlowShader(guarded)).toBe(guarded);
++  });
++});
++
++describe('the shaders of the game', () => {
++  it('never raise 1 minus a dot to a power without keeping the dot at 1 or below', () => {
++    const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
++    const files = sources(repo);
++    const open = files.filter((f) => /pow\(\s*1\.0\s*-\s*dot\(|pow\(\s*1\.0\s*-\s*(max|abs)\(\s*dot\(/.test(readFileSync(f, 'utf8')));
++    expect(open.map((f) => relative(repo, f))).toEqual([]);
++    expect(files.filter((f) => /pow\(1\.0 - (clamp|min\(abs)\(dot\(/.test(readFileSync(f, 'utf8'))).length).toBeGreaterThan(4);
++  });
++});

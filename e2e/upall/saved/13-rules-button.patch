@@ -1,0 +1,197 @@
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index 5eef7c8..f7571ec 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -166,6 +166,53 @@ html[data-windowed] .safe-top {
+   padding-left: max(0.75rem, env(safe-area-inset-left), var(--window-controls-left, 0px));
+ }
+ 
++/*
++ * The narrowest phones held upright (320 points wide, like the first iPhone SE). The play screen's top bar
++ * (`data-top-bar`, PlayScreen.tsx) needs up to 346 points at the standard text size, and 385 on a low page, so Rules, its
++ * last button, hung off the right edge in every level. Here the gaps, the graphics switch's box and the counter's side
++ * padding are smaller; the round buttons keep their size. The counter always stands in two lines, also on a page low
++ * enough for `short`, where it is one line elsewhere. Its words grow with Larger Text as far as the bar has room, without
++ * their letter spacing. From 344 points on nothing changes.
++ * `max-width`, not `width < 344px`: that is built into a form that iOS 15, the first SE's last system, does not read.
++ */
++@media (max-width: 343.98px) {
++  [data-top-bar],
++  [data-top-bar] > div {
++    gap: 0.25rem;
++  }
++  /* The switch's own width is set on the element (graphicsSwitch.ts). Its word stops growing where it would meet the box's edge. */
++  [data-top-bar] [role='switch'] {
++    max-width: 66px;
++    font-size: min(0.75rem * var(--text-grow), 20px);
++  }
++  /* The counter: the number of moves over "best 7". */
++  [data-top-bar] > [data-hud-panel] {
++    padding-inline: 0.375rem;
++  }
++  [data-top-bar] > [data-hud-panel] > :last-child {
++    font-size: min(11px * var(--text-grow), 15px);
++  }
++  html[data-text-grow]:not([data-text-grow='1']) [data-top-bar] > [data-hud-panel] > :last-child {
++    letter-spacing: normal;
++  }
++}
++@media (max-width: 343.98px) and (max-height: 500px) {
++  [data-top-bar] > [data-hud-panel] {
++    flex-direction: column;
++    align-items: center;
++    justify-content: center;
++    gap: 0;
++    line-height: 1;
++  }
++  /* No taller than the round buttons, as it is sideways: the number keeps its size, and the words grow a little less. */
++  [data-top-bar] > [data-hud-panel] > :first-child {
++    font-size: 1.5rem;
++  }
++  [data-top-bar] > [data-hud-panel] > :last-child {
++    font-size: min(11px * var(--text-grow), 14px);
++  }
++}
++
+ .glass {
+   background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.1));
+   border: 1px solid rgb(255 255 255 / 0.35);
+diff --git a/docs/larger-text.md b/docs/larger-text.md
+index 0a3ebed..926cc83 100644
+--- a/docs/larger-text.md
++++ b/docs/larger-text.md
+@@ -59,6 +59,9 @@ need another layout then. At the standard size every one of them is as before.
+   takes two columns on a phone held sideways.
+ - **Play screen, sideways:** the move counter drops its noun ("best 7", not "crossings · best 7"), and the
+   first-play guide sits below the top bar, not beside it.
++- **Play screen, on a phone 320 points wide held upright** (the website, tested with `?debug`): the bar has no room for
++  grown words, so the counter's "best 7" stops at 15 points (14 on a page 500 high or lower) and HD at 20
++  (`apps/web/src/index.css`, "The narrowest phones"; `e2e/tests/top-bar-narrow-phone.spec.ts`).
+ - **About, sideways:** the page tabs scroll if they no longer fit above the version line.
+ - **About, the reset question:** the card widens, so its two buttons can stay side by side.
+ - **Refused-tap notes** (`RefusalMark` in `packages/props`): the red "✕" note over a piece grows with the words,
+diff --git a/docs/play-through-tests.md b/docs/play-through-tests.md
+index 3815a1b..3f0441e 100644
+--- a/docs/play-through-tests.md
++++ b/docs/play-through-tests.md
+@@ -82,6 +82,7 @@ All other files run against the website build. The app build differs from it on
+ | `e2e/tests/quality-switch.spec.ts` | The HD graphics switch pressed in the middle of a level, on and off again, with Reduce Motion on and off, in every level whose sparkles have more dots in HD (found from the levels' source). drei makes new sparkle points with a fresh shader when the count changes; the test records every shader handed to WebGL and fails if drei's unguarded sparkle shader, which can blank the whole scene, is ever among them, and checks that the scene is drawn after each press. Played at 852 by 393 only. |
+ | `e2e/tests/rotate-tip.spec.ts` | The "Turn your phone sideways" tip: shown on the website in an upright window up to 600 wide (an iPhone held upright, and iPad windows of 590 and 320 by 820); never shown in the app build, whose upright windows are always an iPad's. Played in `iphone-landscape` and `app-iphone-landscape`. |
+ | `e2e/tests/layout.spec.ts` | Levels 1 to 3 at all three sizes: the rules card's button is whole without scrolling, and no button, counter or hint text overlaps another or leaves the screen, also with level 3's jug menu open, which must keep clear of both jugs' labels too. |
++| `e2e/tests/top-bar-narrow-phone.spec.ts` | The play screen's top bar on a phone 320 wide held upright, in every level and in Endless Jugs, on a page 568 and 449 high and at three text sizes, set in the test on the `iphone-landscape` project: every button is whole on the screen, apart from the next and free to touch, and the counter's words stay in its box with three digits too. A touch near the right edge of Rules opens the rules. From 344 points on the bar has its usual sizes. |
+ | `e2e/tests/touch-layout.spec.ts` | Touch areas, at all three sizes, at an iPad's two (1024 by 768, 768 by 1024) and at an upright phone's (393 by 852). Apple asks for 44 by 44 points; some buttons are drawn smaller, and carry an unseen pad (`.touch-44` in `index.css`; levels 3 and 12 pad their own buttons in their `Scene.tsx`). For every button of the play screen's two bars, the rules card, the first-play guide and the "Oh no!" card, the map's two corner buttons, the About screen's back button, its tabs (each chosen in turn; the app build's four are checked in the app projects), Reset progress, and the scenes' own buttons of levels 1, 2, 3, 5, 6, 7, 9, 11 and 12: each point of the 44 by 44 square about the button's middle must reach that button and no neighbour, and no touch more than 4 points beyond the drawing may reach it (7 in level 12, whose "Clues" button is drawn 32 high; 1 for the buttons that are drawn large enough and carry no pad). Each screen is measured once the buttons it names are in view and at rest, with up to 20 seconds to get there. |
+ | `e2e/tests/level-3-win-after-pour.spec.ts` | Level 3's win celebration (the gold sign, ring and sparkles) and that of two Endless Jugs riddles in a row come once the winning pour has played, never in the winning move's first drawings. The moves are played from the moves list by the keyboard; the open scene and the page are read after every React commit and in every frame, so a celebration put in by one commit and taken out by the next is seen. Once it has come it must stay. |
+ | `e2e/tests/hint.spec.ts` | Hint where no win is left: in level 20, after a start that cannot win, a tap on Hint shows the line that says so, whole on the screen and clear of every button, at the project's size and at 956 by 440 (the largest iPhone); no hint is counted. Also: a restart forgets the hints, so the run after it earns three stars. |
+diff --git a/e2e/tests/top-bar-narrow-phone.spec.ts b/e2e/tests/top-bar-narrow-phone.spec.ts
+new file mode 100644
+index 0000000..4490649
+--- /dev/null
++++ b/e2e/tests/top-bar-narrow-phone.spec.ts
+@@ -0,0 +1,107 @@
++import type { Page } from '@playwright/test';
++import { ENDLESS_URL } from '../endlessJugs';
++import { LEVELS } from '../levels';
++import { SYSTEM_BODY } from '../textFit';
++import { expect, expectClean, seedProgress, test } from './fixtures';
++
++/**
++ * The top bar on the narrowest phones held upright, 320 points wide (the first iPhone SE). The bar was wider than that in
++ * every level, and Rules, its last button, hung off the right edge: 20 to 28 of its 46 points showed at the standard text
++ * size, fewer or none with grown words or on a page 500 high or lower, where the counter was one line. See index.css,
++ * "The narrowest phones".
++ *
++ * In every level and in Endless Jugs, at both page heights and three text sizes: each button is whole on the screen, apart
++ * from its neighbours, and the topmost thing at its middle and near its corners; the counter's words stay inside its box,
++ * also with three digits. Then a touch near the right edge of Rules opens the rules.
++ * The test sets its page, so it runs in the `iphone-landscape` project only.
++ */
++const HEIGHTS = [568, 449];
++const TEXT = { standard: SYSTEM_BODY.standard, 'largest without the accessibility sizes': SYSTEM_BODY.xxxLarge, largest: SYSTEM_BODY.ax5 };
++/** The least room at the screen's edges and between two things on the bar, in points. */
++const EDGE = 8;
++const APART = 3;
++
++/** What is wrong with the bar as it is drawn now. An empty list is a pass. */
++const barFaults = (page: Page) =>
++  page.evaluate(
++    ({ edge, apart }) => {
++      const out: string[] = [];
++      const bar = document.querySelector('[data-top-bar]')!;
++      const parts = [...bar.querySelectorAll<HTMLElement>('button, [data-hud-panel]')].filter((e) => e.offsetWidth > 0);
++      const boxes = parts.map((e) => ({ e, name: e.getAttribute('aria-label')!, b: e.getBoundingClientRect() }));
++      for (const [i, { e, name, b }] of boxes.entries()) {
++        if (b.left < edge || b.right > innerWidth - edge || b.top < 0) out.push(`${name} spans ${b.left.toFixed(1)} to ${b.right.toFixed(1)} of ${innerWidth}`);
++        const next = boxes[i + 1];
++        if (next && next.b.left - b.right < apart) out.push(`${(next.b.left - b.right).toFixed(1)} points between ${name} and ${next.name}`);
++        if (e.tagName !== 'BUTTON') continue;
++        if (b.width < 44) out.push(`${name} is ${b.width.toFixed(1)} wide`);
++        for (const [x, y] of [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]])
++          if (!e.contains(document.elementFromPoint(b.left + x * b.width, b.top + y * b.height))) out.push(`${name} is covered at ${x}, ${y}`);
++      }
++      const words = document.createRange();
++      for (const { e, name, b } of boxes)
++        for (const part of e.querySelectorAll(':scope > *')) {
++          words.selectNodeContents(part);
++          const w = part.childNodes.length ? words.getBoundingClientRect() : part.getBoundingClientRect();
++          // The letters are lower than the line box of their font: capitals and digits take about 0.7 of the text size.
++          const half = Math.min(w.height, parseFloat(getComputedStyle(part).fontSize) * 0.8) / 2;
++          const mid = (w.top + w.bottom) / 2;
++          if (w.left < b.left + 1 || w.right > b.right - 1 || mid - half < b.top + 1 || mid + half > b.bottom - 1) out.push(`"${part.textContent}" of ${name} leaves its box`);
++        }
++      return out;
++    },
++    { edge: EDGE, apart: APART },
++  );
++
++const PLACES = [
++  ...LEVELS.map((l) => ({ name: `level ${l.number}`, url: `?debug&quality=low#/level/${l.id}` })),
++  { name: 'Endless Jugs', url: ENDLESS_URL },
++];
++
++for (const { name, url } of PLACES)
++  test(`${name} on a phone 320 wide: the whole top bar shows, and a touch near the edge of Rules opens the rules`, async ({ page, faults }) => {
++    test.skip(test.info().project.name !== 'iphone-landscape', 'the test sets its page');
++    await page.setViewportSize({ width: 320, height: HEIGHTS[0] });
++    await seedProgress(page, Object.fromEntries(LEVELS.map((l) => [l.id, 3])));
++    await page.goto(url);
++    const go = page.getByRole('button', { name: "Let's go!" });
++    await go.tap();
++    await expect(go).toBeHidden();
++    const rules = page.locator('[data-top-bar] button[aria-label="Rules"]');
++    await expect(rules).toBeVisible();
++    await page.evaluate(() => document.fonts.ready);
++
++    for (const [text, body] of Object.entries(TEXT)) {
++      await page.addStyleTag({ content: `[data-text-size-probe]{font-size:${body}px!important}` });
++      await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.textGrow))).toBeCloseTo(Math.min(2, body / 17), 2);
++      for (const height of HEIGHTS) {
++        await page.setViewportSize({ width: 320, height });
++        for (const moves of ['0', '188']) {
++          await page.evaluate((n) => ((document.querySelector('[data-top-bar] > [data-hud-panel]')!.firstElementChild!.firstChild as Text).data = n), moves);
++          expect.soft(await barFaults(page), `${height} high, ${text} text, ${moves} moves`).toEqual([]);
++        }
++      }
++    }
++
++    const b = (await rules.boundingBox())!;
++    await page.touchscreen.tap(b.x + b.width - 4, b.y + b.height / 2);
++    await expect(go).toBeVisible();
++    expectClean(faults);
++  });
++
++test('from 344 points on, the bar keeps its usual sizes', async ({ page, faults }) => {
++  test.skip(test.info().project.name !== 'iphone-landscape', 'the test sets its page');
++  const sizes = () =>
++    page.evaluate(() => {
++      const bar = document.querySelector('[data-top-bar]')!;
++      const count = getComputedStyle(bar.querySelector(':scope > [data-hud-panel]')!);
++      return { gap: getComputedStyle(bar).columnGap, count: count.paddingLeft, hd: bar.querySelector<HTMLElement>('[role="switch"]')!.offsetWidth };
++    });
++  await page.setViewportSize({ width: 343, height: 568 });
++  await page.goto(`?debug&quality=low#/level/${LEVELS[0].id}`);
++  await expect(page.getByRole('button', { name: "Let's go!" })).toBeVisible();
++  expect(await sizes()).toEqual({ gap: '4px', count: '6px', hd: 66 });
++  await page.setViewportSize({ width: 344, height: 568 });
++  expect(await sizes()).toEqual({ gap: '8px', count: '16px', hd: 78 });
++  expectClean(faults);
++});

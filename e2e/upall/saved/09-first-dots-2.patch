@@ -1,0 +1,296 @@
+diff --git a/apps/web/index.html b/apps/web/index.html
+index 8e4276fc..1ae1b08f 100644
+--- a/apps/web/index.html
++++ b/apps/web/index.html
+@@ -40,6 +40,33 @@
+       @keyframes boot-in { to { opacity: 1; } }
+       @keyframes boot-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.55; } 30% { transform: translateY(-0.55rem); opacity: 1; } }
+     </style>
++    <!-- Website only (vite.config.ts leaves it out of the app): a visitor whose connection died before the game's first
++         script came. docs/level-loading.md, "The connection dies at the first dots". -->
++    <script>
++      (function () {
++        // This is the fresh page that the lines below brought: one is enough. Noted in the tab's history, which needs no storage.
++        if (history.state === 'again') return history.replaceState(null, '');
++        var failed = false, rounds = 0, unanswered = 0;
++        var dots = function () { return document.getElementById('boot'); };
++        var ask = function (method, then) { fetch('./', { method: method, cache: 'no-store' }).then(then, function () {}); };
++        var freshPage = function (answer) {
++          if (!answer.ok || !dots() || history.state) return;
++          history.replaceState('again', '');
++          location.reload();
++        };
++        var look = function () {
++          // No dots: the game is there, or the page itself is still on its way and the dots come later.
++          if (!dots()) return document.readyState === 'loading' || clearInterval(timer);
++          if (++rounds > 11) failed = true;
++          // A minute, and no answer yet to the first question: only a POST gets a new connection in Safari's engine on Linux.
++          if (++unanswered > 3) ask('POST', function () { if (unanswered > 3) ask('HEAD', freshPage); });
++          else ask('HEAD', function (answer) { unanswered = 0; if (failed) freshPage(answer); });
++        };
++        var timer = setInterval(look, 15000);
++        // The first script or the style failed. (A failed icon is no reason, nor is a file that something else put into the page.)
++        addEventListener('error', function (e) { if (/\/assets\/index-/.test(e.target.src || e.target.href)) { failed = true; look(); } }, true);
++      })();
++    </script>
+   </head>
+   <body>
+     <div id="root"><div id="boot" role="status" aria-label="Loading %SHOWN_NAME%"><i></i><i></i><i></i></div></div>
+diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
+index bc6c5e9e..980d9fc1 100644
+--- a/apps/web/vite.config.ts
++++ b/apps/web/vite.config.ts
+@@ -61,6 +61,12 @@ function stripWebAppParts(): Plugin {
+   };
+ }
+ 
++/** App build only: leaves out what index.html marks "Website only", the lines that ask the website for a fresh page. */
++const withoutWebsiteOnly: Plugin = {
++  name: 'riddle-website-only',
++  transformIndexHtml: (html) => html.replace(/ *<!-- Website only[\s\S]*?<\/script>\n/, ''),
++};
++
+ /**
+  * The page title and the loading mark's spoken label carry the name this build shows: the working name in
+  * the app, the website's name on the website (src/about/pageName.ts). In dev too, so the dev server matches.
+@@ -87,7 +93,7 @@ export default defineConfig(({ mode }) => {
+     define: { __AGE_CHECK__: JSON.stringify(ageCheck) },
+     // Relative base so the build works on GitHub Pages, Vercel or any static host.
+     base: './',
+-    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks(ageCheck), firstScriptChecks()],
++    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? [stripWebAppParts(), withoutWebsiteOnly] : offlineServiceWorker(), releaseChecks(ageCheck), firstScriptChecks()],
+     build: {
+       outDir: appShell ? 'dist-app' : 'dist',
+       chunkSizeWarningLimit: 2000,
+diff --git a/docs/ios-app.md b/docs/ios-app.md
+index 0fd6e238..a984c11a 100644
+--- a/docs/ios-app.md
++++ b/docs/ios-app.md
+@@ -17,7 +17,8 @@ three ways, all behind `APP_SHELL` in `apps/web/src/appShell.ts`:
+ 
+ - no service worker is built or registered (the files are already inside the app);
+ - the address switches `?all` and `?debug` do nothing;
+-- the home-screen-web-app parts (manifest, launch images, touch icons) are left out.
++- the home-screen-web-app parts (manifest, launch images, touch icons) are left out, and so are the lines in `index.html`
++  that ask the website for a fresh page when the first script doesn't come (docs/level-loading.md).
+ 
+ ## Build it on a Mac
+ 
+diff --git a/docs/level-loading.md b/docs/level-loading.md
+index 183e1123..5d29c477 100644
+--- a/docs/level-loading.md
++++ b/docs/level-loading.md
+@@ -88,6 +88,19 @@ the website listens:
+ 
+ Time in which the page is hidden doesn't count. The app does none of this.
+ 
++**The connection dies at the first dots.** The same fault, one step earlier: the first script never comes, so none of
++the code above runs and the three dots stood for good. A few lines in `apps/web/index.html` see to it, on the website
++only (`vite.config.ts` leaves them out of the app). While the dots stand they ask the website's address every 15
++seconds, by HEAD, which fetches nothing. The page is reloaded, once the website has just answered, when
++
++- the first script or the style has failed, which is also how Chromium ends a connection that it finds dead (by the
++  files' own names: a script that a browser's add-on puts into the page is no reason);
++- a minute has passed with no answer at all, and one comes after a POST (Safari's engine on Linux, as above);
++- or three minutes have passed with answers and still no script. A line needs less than about 8 kbit/s to be that slow.
++
++Without an answer nothing is reloaded, so the browser's own error page is not brought up. The fresh page brings no
++other: it finds a note in the tab's history (`history.state`), which also works where the browser stores nothing.
++
+ **A level that didn't open keeps its moves.** Leaving a level ends its run and clears its saved moves, but only
+ a level that opened has a run. Going back from the card's **All levels**, or from the loading sign's way back,
+ before the level's code came, keeps a save of that level, and it comes back when the level opens later. A
+@@ -149,6 +162,8 @@ mode fails and names what got in, so the repository's checks catch it on the pul
+ 
+ ## Tests
+ 
++- `e2e/tests/first-dots.spec.ts`: the first script fails, never comes, or is slow; the style fails before the dots are
++  there; a foreign script fails; one fresh page at most, also where nothing is stored; and the app's page holds none of it.
+ - `packages/engine/src/levels.test.ts`, `levelSave.test.ts`, `apps/web/src/movesList.test.ts`: load every
+   level through the list, as the game does.
+ - `e2e/tests/level-loading.spec.ts`, in the built game at both sideways iPhone sizes: the map works with every
+diff --git a/e2e/tests/first-dots.spec.ts b/e2e/tests/first-dots.spec.ts
+new file mode 100644
+index 000000000..6a33776a
+--- /dev/null
++++ b/e2e/tests/first-dots.spec.ts
+@@ -0,0 +1,179 @@
++import { existsSync, readFileSync } from 'node:fs';
++import { dirname, join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import type { Page } from '@playwright/test';
++import { expect, expectClean, test, type PageFaults } from './fixtures';
++
++/**
++ * The connection dies while the first dots stand (docs/level-loading.md): none of the game's code is here yet, so a
++ * few lines in index.html look after the visitor. On the website only.
++ *
++ * The first script is held back or refused by the test, and the clock is the test's, so that a minute takes a moment.
++ */
++
++const FIRST_SCRIPT = /\/assets\/index-[\w-]+\.js$/;
++const dots = (page: Page) => page.getByRole('status', { name: 'Loading Riddle Games' });
++const map = (page: Page) => page.getByRole('heading', { name: 'Riddle Games' });
++
++/** The visitor's line. `script`: what becomes of the first script. `answers`: which questions are answered. */
++async function visit(page: Page, line: { script: 'comes' | 'never' | 'fails'; answers: 'all' | 'none' | 'after a POST' }) {
++  const seen = { pages: 0, asked: [] as string[] };
++  let posted = false;
++  const waiting: (() => void)[] = [];
++  await page.route(FIRST_SCRIPT, async (route) => {
++    if (line.script === 'comes') await route.continue();
++    else if (line.script === 'fails') await route.abort('failed');
++    else waiting.push(() => void route.continue());
++  });
++  await page.route(
++    (url) => url.pathname === '/',
++    async (route) => {
++      const method = route.request().method();
++      if (method === 'GET') {
++        seen.pages++;
++        return route.continue();
++      }
++      seen.asked.push(method);
++      if (line.answers === 'none') return;
++      if (line.answers === 'after a POST' && !posted && method !== 'POST') return;
++      if (method === 'POST') posted = true;
++      await route.fulfill({ status: method === 'POST' ? 405 : 200 });
++    },
++  );
++  await page.clock.install();
++  await page.goto('', { waitUntil: 'commit' });
++  await expect(dots(page)).toBeVisible();
++  /** Lets so many quarters of a minute pass. */
++  const pass = async (quarters: number) => {
++    for (let i = 0; i < quarters; i++) {
++      await page.clock.fastForward(15_000);
++      await page.waitForTimeout(150);
++    }
++  };
++  return { seen, pass, scriptComes: () => waiting.forEach((go) => go()) };
++}
++
++/** What the test did itself: a script refused, or left without an answer when its page ended, and the POST's 405. */
++function dropOwnFaults(faults: PageFaults) {
++  faults.badRequests = faults.badRequests.filter((t) => !/ERR_ABORTED|ERR_FAILED|\(405\)/.test(t));
++  faults.consoleErrors = faults.consoleErrors.filter((t) => !/Failed to load resource/.test(t));
++}
++
++test('a first script that fails brings one fresh page once the website answers, and none before', async ({ page, faults }) => {
++  const line = { script: 'fails', answers: 'none' } as Parameters<typeof visit>[1];
++  const { seen, pass } = await visit(page, line);
++  await pass(8);
++  expect(seen.asked.length, 'it keeps asking').toBeGreaterThan(6);
++  expect(seen.pages, 'no fresh page without an answer').toBe(1);
++  await expect(dots(page)).toBeVisible();
++
++  line.script = 'comes';
++  line.answers = 'all';
++  await pass(1);
++  await expect(map(page)).toBeVisible();
++  expect(seen.pages, 'one fresh page').toBe(2);
++  dropOwnFaults(faults);
++  expectClean(faults);
++});
++
++test('a first script on a dead connection: where only a POST gets a new one, a fresh page comes after a minute', async ({ page, faults }) => {
++  const line = { script: 'never', answers: 'after a POST' } as Parameters<typeof visit>[1];
++  const { seen, pass } = await visit(page, line);
++  await pass(3);
++  expect(seen).toEqual({ pages: 1, asked: ['HEAD', 'HEAD', 'HEAD'] });
++  line.script = 'comes';
++  await pass(1);
++  await expect(map(page)).toBeVisible();
++  expect(seen).toEqual({ pages: 2, asked: ['HEAD', 'HEAD', 'HEAD', 'POST', 'HEAD'] });
++  dropOwnFaults(faults);
++  expectClean(faults);
++});
++
++test('a first script that never comes brings one fresh page and no more, also in a browser that stores nothing', async ({ page, faults }) => {
++  await page.addInitScript(() => {
++    for (const name of ['localStorage', 'sessionStorage']) {
++      Object.defineProperty(window, name, {
++        get() {
++          throw new DOMException('The test keeps nothing.', 'SecurityError');
++        },
++      });
++    }
++  });
++  const { seen, pass } = await visit(page, { script: 'never', answers: 'all' });
++  await pass(11);
++  expect(seen.pages, 'nearly three minutes of answers: the line may only be slow').toBe(1);
++  await pass(1);
++  await expect.poll(() => seen.pages).toBe(2);
++  await expect(dots(page)).toBeVisible();
++  const asked = seen.asked.length;
++  await pass(24);
++  expect(seen.pages, 'the fresh page brings no other').toBe(2);
++  expect(seen.asked.length, 'and asks nothing').toBe(asked);
++  dropOwnFaults(faults);
++  expectClean(faults);
++});
++
++test('on a slow line the first script is waited for, and once the game is there nothing is asked', async ({ page, faults }) => {
++  const { seen, pass, scriptComes } = await visit(page, { script: 'never', answers: 'all' });
++  await pass(6);
++  expect(seen).toEqual({ pages: 1, asked: Array(6).fill('HEAD') });
++  scriptComes();
++  await expect(map(page)).toBeVisible();
++  await pass(24);
++  expect(seen).toEqual({ pages: 1, asked: Array(6).fill('HEAD') });
++  expectClean(faults);
++});
++
++test('a style that fails before the dots are there brings a fresh page too', async ({ page, faults }) => {
++  // The page comes in two parts: a script of the test, held back, stands between the head and the dots.
++  let rest = () => {};
++  const restComes = new Promise<void>((go) => (rest = go));
++  await page.route('**/rest.js', async (route) => {
++    await restComes;
++    await route.fulfill({ contentType: 'text/javascript', body: '' });
++  });
++  await page.route(/\/assets\/index-[\w-]+\.css$/, (route) => route.abort('failed'), { times: 1 });
++  await page.route(FIRST_SCRIPT, () => {}, { times: 1 });
++  await page.route(
++    (url) => url.pathname === '/',
++    async (route) => {
++      const page = await route.fetch();
++      await route.fulfill({ response: page, body: (await page.text()).replace('</head>', '<script src="./rest.js"></script></head>') });
++    },
++    { times: 1 },
++  );
++  await page.clock.install();
++  const styleFailed = page.waitForEvent('requestfailed');
++  await page.goto('', { waitUntil: 'commit' });
++  await styleFailed;
++  await page.waitForTimeout(150);
++  await expect(dots(page)).toHaveCount(0);
++  rest();
++  await expect(dots(page)).toBeVisible();
++  await page.clock.fastForward(15_000);
++  await expect(map(page)).toBeVisible();
++  dropOwnFaults(faults);
++  expectClean(faults);
++});
++
++test("a script that isn't the game's own brings no fresh page when it fails", async ({ page, faults }) => {
++  const { seen, pass, scriptComes } = await visit(page, { script: 'never', answers: 'all' });
++  await page.route('**/not-ours.js', (route) => route.abort('failed'));
++  const failed = page.waitForEvent('requestfailed');
++  await page.evaluate(() => document.head.append(Object.assign(document.createElement('script'), { src: './not-ours.js' })));
++  await failed;
++  await pass(6);
++  expect(seen).toEqual({ pages: 1, asked: Array(6).fill('HEAD') });
++  scriptComes();
++  await expect(map(page)).toBeVisible();
++  dropOwnFaults(faults);
++  expectClean(faults);
++});
++
++test("the app's page holds no script but the game's own", () => {
++  const build = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'apps', 'web', 'dist-app', 'index.html');
++  test.skip(!existsSync(build), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
++  const html = readFileSync(build, 'utf8');
++  expect(html.match(/<script[^>]*>/g)).toEqual([expect.stringMatching(/ src="\.\/assets\/index-[\w-]+\.js"/)]);
++  expect(html).not.toMatch(/fetch|reload|Website only/);
++});
