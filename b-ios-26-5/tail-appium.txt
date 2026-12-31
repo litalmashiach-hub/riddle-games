@@ -1,65 +1,3 @@
-2026-12-31 12:30:06:483 [Appium] Welcome to Appium v3.9.0 (REV 6ed04a73db1e562f3dc2f3d2dad01a3c3d32c18d)
-2026-12-31 12:30:06:485 [Appium] Non-default server args:
-2026-12-31 12:30:06:485 [Appium] { address: '127.0.0.1',
-  loglevel: 'error:info',
-  logNoColors: true,
-  logTimestamp: true }
-2026-12-31 12:30:06:488 [Appium] Attempting to load driver xcuitest...
-2026-12-31 12:30:06:903 [Appium] Appium REST http interface listener started on http://127.0.0.1:4723
-2026-12-31 12:30:06:903 [Appium] Available drivers:
-2026-12-31 12:30:06:903 [Appium]   - xcuitest@12.22.8 (automationName 'XCUITest')
-2026-12-31 12:30:06:903 [Appium] No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
-2026-12-31 12:30:08:041 [HTTP] --> GET /status 
-2026-12-31 12:30:08:045 [HTTP] <-- GET /status 200 3 ms - 199
-2026-12-31 12:40:25:967 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:bundleId":"com.apple.mobilesafari","appium:automationName":"XCUITest","appium:udid":"44A6D7E5-9C92-444E-B3BC-221F67318834","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
-2026-12-31 12:40:25:989 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
-2026-12-31 12:40:25:990 [Appium] The 'xcuitest' driver was installed and matched caps.
-2026-12-31 12:40:25:990 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver
-2026-12-31 12:40:26:009 [AppiumDriver@b96b] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
-2026-12-31 12:40:26:009 [AppiumDriver@b96b] Checking BaseDriver versions for Appium and XCUITestDriver
-2026-12-31 12:40:26:009 [AppiumDriver@b96b] Appium's BaseDriver version is 10.8.2
-2026-12-31 12:40:26:009 [AppiumDriver@b96b] XCUITestDriver's BaseDriver version is 10.8.2
-2026-12-31 12:40:26:029 [XCUITestDriver@7982] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
-2026-12-31 12:40:26:030 [b191eac8][XCUITestDriver@7982] Session created with session id: b191eac8-9fd1-4bb8-ae03-99351248177b
-2026-12-31 12:40:26:607 [b191eac8][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
-2026-12-31 12:40:27:436 [b191eac8][XCUITestDriver@7982] Constructing iOS simulator for Xcode version 26.6 with udid '44A6D7E5-9C92-444E-B3BC-221F67318834'
-2026-12-31 12:40:27:443 [b191eac8][XCUITestDriver@7982] No platformVersion specified. Using device version: '26.5'
-2026-12-31 12:40:27:444 [b191eac8][XCUITestDriver@7982] Determining device to run tests on: udid: '44A6D7E5-9C92-444E-B3BC-221F67318834', real device: false
-2026-12-31 12:40:27:446 [b191eac8][BaseDriver] Subscribing 7982a176-4406-44f5-be13-5e7adccc9984 to topic 'xcuitest:sessionUdidClaimed'
-2026-12-31 12:40:27:446 [b191eac8][BaseDriver] Subscribing 7982a176-4406-44f5-be13-5e7adccc9984 to topic 'xcuitest:sessionUdidContended'
-2026-12-31 12:40:27:446 [b191eac8][BaseDriver] Subscribing 7982a176-4406-44f5-be13-5e7adccc9984 to topic 'xcuitest:sessionUdidReleased'
-2026-12-31 12:40:27:463 [b191eac8][BaseDriver] Unsubscribing 7982a176-4406-44f5-be13-5e7adccc9984 from topic 'xcuitest:sessionUdidContended'
-2026-12-31 12:40:27:463 [b191eac8][BaseDriver] Unsubscribing 7982a176-4406-44f5-be13-5e7adccc9984 from topic 'xcuitest:sessionUdidReleased'
-2026-12-31 12:40:27:464 [b191eac8][XCUITestDriver@7982] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
-2026-12-31 12:40:27:465 [b191eac8][XCUITestDriver@7982] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
-2026-12-31 12:40:28:899 [b191eac8][XCUITestDriver@7982] Setting up simulator
-2026-12-31 12:40:29:130 [b191eac8][XCUITestDriver@7982] Simulator '44A6D7E5-9C92-444E-B3BC-221F67318834' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
-2026-12-31 12:40:32:384 [b191eac8][XCUITestDriver@7982] Starting UI client: open -Fn /Applications/Xcode_26.6.app/Contents/Developer/Applications/Simulator.app
-2026-12-31 12:42:02:186 [b191eac8][XCUITestDriver@7982] Simulator with UDID 44A6D7E5-9C92-444E-B3BC-221F67318834 booted in 91.747s
-2026-12-31 12:42:07:805 [b191eac8][XCUITestDriver@7982] Requesting connection for device 44A6D7E5-9C92-444E-B3BC-221F67318834 on local port 8100
-2026-12-31 12:42:07:806 [b191eac8][XCUITestDriver@7982] Successfully requested the connection for 44A6D7E5-9C92-444E-B3BC-221F67318834:8100
-2026-12-31 12:42:07:901 [b191eac8][WD Proxy] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:07:946 [b191eac8][XCUITestDriver@7982] Selected 'simulator' WebDriverAgent startup strategy
-2026-12-31 12:42:07:946 [b191eac8][XCUITestDriver@7982] Launching WebDriverAgent on the device
-2026-12-31 12:42:07:952 [b191eac8][XCUITestDriver@7982] There is no need to perform the project cleanup. A fresh install has been detected
-2026-12-31 12:42:49:302 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:50:478 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:51:635 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:52:864 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:54:672 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:55:690 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:56:885 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:57:924 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:42:59:013 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:00:542 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:01:556 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:02:877 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:04:042 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:05:050 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:06:567 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:07:929 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:09:137 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
-2026-12-31 12:43:10:307 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
 2026-12-31 12:43:11:322 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
 2026-12-31 12:43:12:347 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
 2026-12-31 12:43:13:366 [b191eac8][XCUITestDriver@7982] connect ECONNREFUSED 127.0.0.1:8100
@@ -383,3 +321,80 @@
 2026-12-31 13:07:52:466 [b191eac8][HTTP] --> POST /session/b191eac8-9fd1-4bb8-ae03-99351248177b/execute/sync {"script":"mobile: tap","args":[{"x":152.5,"y":395}]}
 2026-12-31 13:07:52:467 [b191eac8][XCUITestDriver@7982] Proxying to WDA with an unknown route: POST /wda/tap
 2026-12-31 13:07:53:719 [b191eac8][HTTP] <-- POST /session/b191eac8-9fd1-4bb8-ae03-99351248177b/execute/sync 200 1253 ms - 14
+2026-12-31 13:09:27:111 [b191eac8][HTTP] --> POST /session/b191eac8-9fd1-4bb8-ae03-99351248177b/execute/sync {"script":"mobile: tap","args":[{"x":108.5,"y":388.5}]}
+2026-12-31 13:09:27:115 [b191eac8][XCUITestDriver@7982] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-31 13:09:27:895 [b191eac8][HTTP] <-- POST /session/b191eac8-9fd1-4bb8-ae03-99351248177b/execute/sync 200 784 ms - 14
+2026-12-31 13:09:29:341 [b191eac8][HTTP] --> DELETE /session/b191eac8-9fd1-4bb8-ae03-99351248177b 
+2026-12-31 13:09:29:347 [b191eac8][BaseDriver] Unsubscribing 7982a176-4406-44f5-be13-5e7adccc9984 from topic 'xcuitest:sessionUdidClaimed'
+2026-12-31 13:09:29:388 [b191eac8][XCUITestDriver@7982] Releasing connections for 44A6D7E5-9C92-444E-B3BC-221F67318834 device on any port number
+2026-12-31 13:09:29:388 [b191eac8][XCUITestDriver@7982] Found cached connections to release: ["44A6D7E5-9C92-444E-B3BC-221F67318834:8100","44A6D7E5-9C92-444E-B3BC-221F67318834:9100"]
+2026-12-31 13:09:29:396 [b191eac8][AppiumDriver@b96b] Removing session b191eac8-9fd1-4bb8-ae03-99351248177b from our master session list
+2026-12-31 13:09:29:397 [b191eac8][HTTP] <-- DELETE /session/b191eac8-9fd1-4bb8-ae03-99351248177b 200 55 ms - 14
+2026-12-31 13:09:46:074 [HTTP] --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","appium:bundleId":"com.apple.mobilesafari","appium:automationName":"XCUITest","appium:udid":"44A6D7E5-9C92-444E-B3BC-221F67318834","appium:noReset":true,"appium:newCommandTimeout":3600,"appium:wdaLaunchTimeout":1200000,"appium:wdaConnectionTimeout":1200000,"appium:simulatorStartupTimeout":600000,"appium:waitForIdleTimeout":0},"firstMatch":[{}]}}
+2026-12-31 13:09:46:077 [Appium] Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
+2026-12-31 13:09:46:077 [Appium] The 'xcuitest' driver was installed and matched caps.
+2026-12-31 13:09:46:077 [Appium] Will require it at /Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver
+2026-12-31 13:09:46:094 [AppiumDriver@b96b] Appium v3.9.0 creating new XCUITestDriver (v12.22.8) session
+2026-12-31 13:09:46:094 [AppiumDriver@b96b] Checking BaseDriver versions for Appium and XCUITestDriver
+2026-12-31 13:09:46:094 [AppiumDriver@b96b] Appium's BaseDriver version is 10.8.2
+2026-12-31 13:09:46:095 [AppiumDriver@b96b] XCUITestDriver's BaseDriver version is 10.8.2
+2026-12-31 13:09:46:106 [XCUITestDriver@076c] 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+2026-12-31 13:09:46:106 [b7bf1fb9][XCUITestDriver@076c] Session created with session id: b7bf1fb9-5b2e-4246-b97a-c92f6fdec129
+2026-12-31 13:09:46:118 [b7bf1fb9][XCUITest] RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
+2026-12-31 13:09:46:167 [b7bf1fb9][XCUITestDriver@076c] Constructing iOS simulator for Xcode version 26.6 with udid '44A6D7E5-9C92-444E-B3BC-221F67318834'
+2026-12-31 13:09:46:191 [b7bf1fb9][XCUITestDriver@076c] No platformVersion specified. Using device version: '26.5'
+2026-12-31 13:09:46:192 [b7bf1fb9][XCUITestDriver@076c] Determining device to run tests on: udid: '44A6D7E5-9C92-444E-B3BC-221F67318834', real device: false
+2026-12-31 13:09:46:192 [b7bf1fb9][BaseDriver] Subscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b to topic 'xcuitest:sessionUdidClaimed'
+2026-12-31 13:09:46:192 [b7bf1fb9][BaseDriver] Subscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b to topic 'xcuitest:sessionUdidContended'
+2026-12-31 13:09:46:192 [b7bf1fb9][BaseDriver] Subscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b to topic 'xcuitest:sessionUdidReleased'
+2026-12-31 13:09:46:205 [b7bf1fb9][BaseDriver] Unsubscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b from topic 'xcuitest:sessionUdidContended'
+2026-12-31 13:09:46:206 [b7bf1fb9][BaseDriver] Unsubscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b from topic 'xcuitest:sessionUdidReleased'
+2026-12-31 13:09:46:209 [b7bf1fb9][XCUITestDriver@076c] Using WDA path: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
+2026-12-31 13:09:46:209 [b7bf1fb9][XCUITestDriver@076c] Using WDA agent: '/Users/runner/work/riddle-games/riddle-games/e2e/upall/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
+2026-12-31 13:09:47:936 [b7bf1fb9][XCUITestDriver@076c] Setting up simulator
+2026-12-31 13:09:48:378 [b7bf1fb9][XCUITestDriver@076c] Both Simulator with UDID '44A6D7E5-9C92-444E-B3BC-221F67318834' and the UI client are currently running
+2026-12-31 13:09:48:686 [b7bf1fb9][XCUITestDriver@076c] Requesting connection for device 44A6D7E5-9C92-444E-B3BC-221F67318834 on local port 8100
+2026-12-31 13:09:48:686 [b7bf1fb9][XCUITestDriver@076c] Successfully requested the connection for 44A6D7E5-9C92-444E-B3BC-221F67318834:8100
+2026-12-31 13:09:53:598 [b7bf1fb9][XCUITestDriver@076c] Will reuse previously cached WDA instance at 'http://127.0.0.1:8100/' with 'com.facebook.WebDriverAgentRunner'. Set the wdaLocalPort capability to a value different from 8100 if this is an undesired behavior.
+2026-12-31 13:09:53:598 [b7bf1fb9][XCUITestDriver@076c] Selected 'existing-url' WebDriverAgent startup strategy
+2026-12-31 13:09:53:598 [b7bf1fb9][XCUITestDriver@076c] Using provided WebdriverAgent at 'http://127.0.0.1:8100/'
+2026-12-31 13:09:56:507 [b7bf1fb9][XCUITestDriver@076c] Determined the downstream protocol as 'W3C'
+2026-12-31 13:09:56:507 [b7bf1fb9][XCUITestDriver@076c] WDA session startup took 2905ms
+2026-12-31 13:09:56:508 [b7bf1fb9][XCUITestDriver@076c] WebDriverAgent version: '16.17.7'
+2026-12-31 13:09:56:509 [b7bf1fb9][XCUITestDriver@076c] Requesting connection for device 44A6D7E5-9C92-444E-B3BC-221F67318834 on local port 9100, device port 9100
+2026-12-31 13:09:56:509 [b7bf1fb9][XCUITestDriver@076c] Successfully requested the connection for 44A6D7E5-9C92-444E-B3BC-221F67318834:9100
+2026-12-31 13:09:56:509 [b7bf1fb9][BaseDriver] Unsubscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b from topic 'xcuitest:sessionUdidClaimed'
+2026-12-31 13:09:56:509 [b7bf1fb9][BaseDriver] Subscribing 076ce4ce-3ff4-49b4-9f30-d8515e5b671b to topic 'xcuitest:sessionUdidClaimed'
+2026-12-31 13:09:56:509 [b7bf1fb9][AppiumDriver@b96b] New XCUITestDriver session created successfully, session b7bf1fb9-5b2e-4246-b97a-c92f6fdec129 added to master session list
+2026-12-31 13:09:56:511 [HTTP] <-- POST /session 200 10436 ms - 585
+2026-12-31 13:09:56:577 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/appium/settings {"settings":{"waitForIdleTimeout":0,"animationCoolOffTimeout":0,"snapshotMaxDepth":30}}
+2026-12-31 13:09:56:630 [HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/appium/settings 200 14 ms - 14
+2026-12-31 13:10:08:034 [b7bf1fb9][HTTP] --> GET /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/window/rect 
+2026-12-31 13:10:10:203 [b7bf1fb9][HTTP] <-- GET /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/window/rect 200 2517 ms - 48
+2026-12-31 13:10:13:009 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: tap","args":[{"x":113,"y":267}]}
+2026-12-31 13:10:13:185 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-31 13:10:16:778 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 3764 ms - 14
+2026-12-31 13:10:18:332 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: tap","args":[{"x":263,"y":414}]}
+2026-12-31 13:10:18:336 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-31 13:10:21:358 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 3025 ms - 14
+2026-12-31 13:10:41:998 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-31 13:10:42:241 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-31 13:10:49:454 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 7408 ms - 14
+2026-12-31 13:10:56:393 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-31 13:10:56:545 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-31 13:11:09:362 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 11942 ms - 14
+2026-12-31 13:11:13:572 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-31 13:11:13:979 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-31 13:11:20:339 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 6765 ms - 14
+2026-12-31 13:11:26:453 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-31 13:11:26:487 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-31 13:11:34:959 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 8186 ms - 14
+2026-12-31 13:11:51:177 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: dragFromToForDuration","args":[{"duration":0.05,"fromX":188,"fromY":509,"toX":188,"toY":110}]}
+2026-12-31 13:11:53:788 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/dragfromtoforduration
+2026-12-31 13:12:04:223 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 10929 ms - 14
+2026-12-31 13:12:27:577 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":294}]}
+2026-12-31 13:12:27:578 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-31 13:12:32:007 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 5161 ms - 14
+2026-12-31 13:12:39:308 [b7bf1fb9][HTTP] --> POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync {"script":"mobile: tap","args":[{"x":187.5,"y":475.5}]}
+2026-12-31 13:12:39:315 [b7bf1fb9][XCUITestDriver@076c] Proxying to WDA with an unknown route: POST /wda/tap
+2026-12-31 13:12:41:022 [b7bf1fb9][HTTP] <-- POST /session/b7bf1fb9-5b2e-4246-b97a-c92f6fdec129/execute/sync 200 1631 ms - 14
