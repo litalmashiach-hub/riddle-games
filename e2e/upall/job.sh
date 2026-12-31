@@ -13,7 +13,7 @@ lim() { perl -e 'alarm shift; exec @ARGV' "$@"; } # lim <seconds> <command>
 bash -c 'while sleep 240; do { date -u +%T; uptime; } >> "$0/load.txt"; e2e/upall/publish-out.sh "$0" "$1" "so far"; done # checkpoint-loop' "$OUT" "$LABEL" > /dev/null 2>&1 &
 CKPID=$!
 # Apple's own old system, by xcodes, without a sign-in.
-T=$(date +%s); [ "$LANE" = a ] && for i in 1 2; do lim 1800 sudo -n xcodes runtimes install "iOS 15.5" 2>&1 | tail -n 5 >> "$OUT/runtime.txt"; xcrun simctl list runtimes | grep -q 'iOS 15.5' && break; done
+T=$(date +%s); [[ "$LANE" = [ad] ]] && for i in 1 2; do lim 1800 sudo -n xcodes runtimes install "iOS 15.5" 2>&1 | tail -n 5 >> "$OUT/runtime.txt"; xcrun simctl list runtimes | grep -q 'iOS 15.5' && break; done
 echo "iOS 15.5 took $(( $(date +%s) - T )) s" | tee -a "$OUT/runtime.txt"
 { echo "Run ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?}, branch commit ${GITHUB_SHA:-?}"; sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep iPhone; sysctl -n hw.ncpu hw.memsize; cat sites/HASHES.txt; } > "$OUT/RUN.txt"
 sudo -n mdutil -a -i off > /dev/null 2>&1 # no Spotlight indexing beside the test
@@ -52,9 +52,12 @@ screens() { "$A/node_modules/.bin/tsx" e2e/upall/screens.ts --browser safari --s
 ALL35=$(seq -s, 1 35); ALL35=${ALL35%,}
 for v in base new all; do e2e/upall/put-gallery.sh "sites/$v" | tee -a "$OUT/RUN.txt"; done
 
-SYS=15-5; [ "$LANE" = a ] || SYS=26-5
+SYS=15-5; case "$LANE" in b|c) SYS=26-5;; esac
 if boot 'iPhone SE (3rd generation)' $SYS; then
-  if [ "$LANE" = c ]; then
+  if [ "$LANE" = d ]; then
+    # The mended site held sideways on iOS 15.5: in lane a the simulator refused to be turned a second time.
+    screens new-side new sideways
+  elif [ "$LANE" = c ]; then
     # Once more on iOS 26.5: in lane b Safari's own tip lay over the first site's pictures. It comes on the first pages only.
     screens warm new gallery,map,about
     screens base base gallery,map,about,rules,won,lost
