@@ -1,6 +1,6 @@
 #!/bin/bash
 # TEST ONLY (KagGf, from 89joR's job.sh). One simulated iPhone after the other, Appium for the touches, and newcomer.ts in Mobile Safari with no debugger linked.
-# Needs IOS (such as 27-2 or 26-5), LANE, SHORT, DEVICE and sites.tgz, and an installed workspace. Phones are at the end.
+# Needs IOS (such as 27-2 or 26-5), LANE, SHORT, DEVICE, ORDER and sites.tgz, and an installed workspace. Phones are at the end.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -46,13 +46,20 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   # Something ends the stream while the test starts (seen in both lanes of the first run), so it is started again each time.
   bash -c 'while :; do echo "=== stream starts $(date -u +%T)"; xcrun simctl spawn "$0" log stream --style compact --level debug --predicate "subsystem == \"com.apple.WebKit\" AND (category == \"ViewGestures\" OR category == \"ContentObservation\" OR category == \"PointerEvents\")"; sleep 1; done' "$UDID" > "$OUT/webkit-$1.log" 2>&1 &
   local LOG=$! N=$1
-  # The first update as it is, then with the mend, on the same phone in the same run.
-  "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site base --out "$OUT" --prefix "$N-base" --port 8765 --minutes 55 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" \
-    --plan open --levels 24,15 --loss-max 80 --watch-loss 5 --only-loss yes --lab yes --glow e2e/upall/glow-guarded.frag --cams e2e/upall/cams.json --moments 14,18,20,19,21,3,11
-  ST=$?
-  "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site mend --out "$OUT" --prefix "$N-mend" --port 8865 --minutes 45 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" \
-    --plan open --levels 24,15 --loss-max 80 --watch-loss 5 --only-loss yes --lab yes --cams e2e/upall/cams.json --moments 14,18,20
-  ST=$((ST + $?))
+  # The first update as it is and with the mend, on the same phone in the same run, in the lane's own order. Safari starts anew for each. A play that
+  # breaks off before both levels were lost five times (in the first run Safari's page stopped answering on the map) is played once more.
+  local PORT=8765 V T; ST=0
+  for V in $ORDER; do
+    for T in "" -again; do
+      "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site "$V" --out "$OUT" --prefix "$N-$V$T" --port "$PORT" --minutes 40 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" \
+        --plan open --levels 24,15 --loss-max 80 --watch-loss 5 --only-loss yes --lab yes --cams e2e/upall/cams.json
+      PORT=$((PORT + 50))
+      lim 90 xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 10
+      [ "$(grep -c 'loss: watch 5:' "$OUT/$N-$V$T-run-log.txt")" -ge 2 ] && continue 2
+      echo "$N $V$T: broke off, $(date -u +%T)" | tee -a "$OUT/device.txt"
+    done
+    ST=1
+  done
   kill $LOG 2> /dev/null
   echo "$N: exit $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 120 xcrun simctl shutdown "$UDID"

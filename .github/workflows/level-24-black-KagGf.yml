@@ -2,7 +2,7 @@ name: Level 24's black scene (test only, KagGf)
 
 # TEST ONLY, never for merging. Loses levels 24 and 15 five times each by touch in Mobile Safari on a simulated iPhone held upright, on the first
 # update (5b59ad5) as it is and with e2e/upall/level-24.patch on it, and measures which step of the water's shader gives a pixel that is no number.
-# Lane s: iPhone SE. Lane p: iPhone 17 Pro. GitHub drops a job that has waited 15 minutes for a Mac, so each lane has three tries, each taken only
+# Second run: lanes a and b are both an iPhone SE, one with the mend first, one without it first. (The first run was an SE and an iPhone 17 Pro.) GitHub drops a job that has waited 15 minutes for a Mac, so each lane has three tries, each taken only
 # if the ones before never got a Mac. Results go to the branch <this branch>-out. No signing, no secrets.
 
 on:
@@ -43,7 +43,7 @@ jobs:
         with:
           name: sites
           path: sites.tgz
-  s-1:
+  a-1:
     needs: [build]
     runs-on: macos-26
     timeout-minutes: 150
@@ -51,8 +51,9 @@ jobs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: s
-      SHORT: se
+      LANE: a
+      ORDER: mend base
+      SHORT: sea
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
@@ -80,17 +81,18 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  s-2:
-    needs: [build, s-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.s-1.result != 'success' && needs.s-1.result != 'skipped' && needs.s-1.outputs.ran != 'yes' }}
+  a-2:
+    needs: [build, a-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.a-1.result != 'success' && needs.a-1.result != 'skipped' && needs.a-1.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 150
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: s
-      SHORT: se
+      LANE: a
+      ORDER: mend base
+      SHORT: sea
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
@@ -118,17 +120,18 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  s-3:
-    needs: [build, s-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.s-2.result != 'success' && needs.s-2.result != 'skipped' && needs.s-2.outputs.ran != 'yes' }}
+  a-3:
+    needs: [build, a-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.a-2.result != 'success' && needs.a-2.result != 'skipped' && needs.a-2.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 150
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: s
-      SHORT: se
+      LANE: a
+      ORDER: mend base
+      SHORT: sea
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
@@ -156,7 +159,7 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  p-1:
+  b-1:
     needs: [build]
     runs-on: macos-26
     timeout-minutes: 150
@@ -164,9 +167,10 @@ jobs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: p
-      SHORT: pro
-      DEVICE: 'iPhone 17 Pro'
+      LANE: b
+      ORDER: base mend
+      SHORT: seb
+      DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -193,18 +197,19 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  p-2:
-    needs: [build, p-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.p-1.result != 'success' && needs.p-1.result != 'skipped' && needs.p-1.outputs.ran != 'yes' }}
+  b-2:
+    needs: [build, b-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.b-1.result != 'success' && needs.b-1.result != 'skipped' && needs.b-1.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 150
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: p
-      SHORT: pro
-      DEVICE: 'iPhone 17 Pro'
+      LANE: b
+      ORDER: base mend
+      SHORT: seb
+      DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -231,18 +236,19 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE-ios-$IOS" "$LANE-ios-$IOS" "results of run $GITHUB_RUN_ID" final
-  p-3:
-    needs: [build, p-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.p-2.result != 'success' && needs.p-2.result != 'skipped' && needs.p-2.outputs.ran != 'yes' }}
+  b-3:
+    needs: [build, b-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.b-2.result != 'success' && needs.b-2.result != 'skipped' && needs.b-2.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 150
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '26-5'
-      LANE: p
-      SHORT: pro
-      DEVICE: 'iPhone 17 Pro'
+      LANE: b
+      ORDER: base mend
+      SHORT: seb
+      DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
