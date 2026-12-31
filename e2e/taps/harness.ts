@@ -161,6 +161,7 @@ export const READ_SCENE = () => {
   };
   w.__taps = {
     ready: () => !!three(),
+    three,
     project: (p: [number, number, number]) => {
       const st = three();
       return st ? project(st, p[0], p[1], p[2]) : null;

@@ -54,7 +54,7 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   return $ST
 }
 # The levels that NCWWf left out, with every loss that there is, then Endless Jugs on the stars that they brought.
-phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan open --levels "$LEVELS" --loss-max 80 --endless "$ENDLESS"
+phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan open --levels "$LEVELS" --loss-max 80 ${ENDLESS:+--endless "$ENDLESS"} ${WATCH:+--watch-loss "$WATCH"}
 ST=$?
 kill $AP $CKPID 2> /dev/null
 sleep 20

@@ -72,6 +72,48 @@ const wait = async (what: string, src: string, ms: number, arg?: unknown) => {
     if (Date.now() - from > ms) throw new Error(`not seen in ${ms / 1000} s: ${what}; the page says ${await js<string>('() => location.href + " " + document.body.innerText.replace(/\\s+/g, " ").slice(0, 200)').catch((e) => short(e, 200))}`);
   }
 };
+/**
+ * Draws the open level's scene once more into a buffer of its own every 400 ms and counts the pixels that are no number or endless
+ * (half floats whose exponent is all ones). The first time there are any, it hides the drawn things one by one to find which one makes them.
+ */
+const WATCH = `() => {
+  const st = window.__taps.three(), gl = st.gl, log = { looks: 0, bad: [], who: null, target: null, err: null }, t0 = performance.now();
+  let Target = null;
+  const real = gl.setRenderTarget;
+  gl.setRenderTarget = function (t, ...r) { if (t && t.isWebGLRenderTarget && t.texture.type === 1016 && !Target) Target = t; return real.call(this, t, ...r); };
+  let mine = null, px = null;
+  const look = () => {
+    const was = gl.getRenderTarget(), auto = gl.autoClear;
+    gl.autoClear = true;
+    real.call(gl, mine); gl.render(st.scene, st.camera);
+    gl.readRenderTargetPixels(mine, 0, 0, mine.width, mine.height, px);
+    real.call(gl, was); gl.autoClear = auto;
+    let n = 0, at = null;
+    for (let i = 0; i < px.length; i++) if ((px[i] & 0x7c00) === 0x7c00) { n++; at ??= [(i >> 2) % mine.width, Math.floor((i >> 2) / mine.width), i & 3, px[i] & 0x3ff ? 'NaN' : 'Inf']; }
+    return { n, at };
+  };
+  const id = setInterval(() => {
+    try {
+      if (!Target) return;
+      if (!mine) { mine = new Target.constructor(Target.width, Target.height, { type: 1016, depthBuffer: true }); px = new Uint16Array(mine.width * mine.height * 4); log.target = [mine.width, mine.height]; }
+      const r = look(); log.looks++;
+      if (window.__plantNaN && log.looks === 2) st.scene.traverseVisible((o) => { if (!log.planted && o.isInstancedMesh && o.material.emissive) { o.material.emissiveIntensity = NaN; log.planted = o.geometry.type + ' ' + o.count; } });
+      if (!r.n) return;
+      log.bad.push([Math.round(performance.now() - t0), r.n, r.at]);
+      if (log.who) return;
+      log.who = [];
+      const things = []; st.scene.traverseVisible((o) => { if (o.isMesh || o.isPoints || o.isSprite || o.isLine) things.push(o); });
+      const end = performance.now() + 25000;
+      for (const o of things) {
+        if (performance.now() > end) { log.who.push('time up'); break; }
+        o.visible = false; const n = look().n; o.visible = true;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (n < r.n) log.who.push({ left: n, type: o.type, count: o.count, geometry: o.geometry?.type, material: m?.type, color: m?.color?.getHexString?.(), at: o.getWorldPosition(o.position.clone()).toArray().map((v) => +v.toFixed(2)), shader: (m?.fragmentShader ?? '').slice(0, 160) });
+      }
+    } catch (e) { log.err = String(e && e.stack || e).slice(0, 400); }
+  }, 400);
+  window.__watch = { log, stop() { clearInterval(id); gl.setRenderTarget = real; mine?.dispose(); } };
+}`;
 const shot = async (name: string) => { await phone.shot(join(shots, `${PRE}-${name}`)).catch((e) => log(`picture ${name} failed: ${short(e, 200)}`)); };
 
 // ---- touches
@@ -440,6 +482,17 @@ async function newcomer(level: LevelCase, taps: PhoneTaps, rules: any) {
     await player(level).setup?.(taps);
     for (const m of lost.slice(0, -1)) await move(taps, level, m);
     const last = lost.at(-1), n1 = await now();
+    // --watch-loss N: loses N times more, looks at every drawing of the scene for pixels that are no number, and takes pictures for 10 s.
+    for (let r = 1; r <= Number(args['watch-loss'] ?? 0); r++) {
+      if (args.plant === 'nan') await js('() => { window.__plantNaN = true; }');
+      await js(WATCH);
+      if ((await move(taps, level, last)) !== 'lost') await fault('the losing move did not lose');
+      await wait('the loss card', DIALOG, 120_000, 'Oh no!');
+      for (const s of [1, 5, 10]) { await sleep(s === 1 ? 900 : 4500); await shot(`${rec.play}-watch-${r}-${s}s`); }
+      say(`watch ${r}: ${JSON.stringify(await js('() => { const w = window.__watch; w.stop(); return w.log; }'))}`);
+      await press(taps, 'Undo', 'Undo on the loss card', `() => !window.__qa.find({ role: 'heading', name: 'Oh no!' })`);
+      await waitIdle(taps.page as any, 240_000); await sleep(600);
+    }
     for (const [button, i] of [['Undo', 0], ['Restart', 1]] as [string, number][]) {
       const kind = await move(taps, level, last);
       if (kind !== 'lost') await fault(`the losing move did not lose: ${kind}`);
