@@ -1,6 +1,6 @@
 #!/bin/bash
-# TEST ONLY (NCWWf, from WCafr's job.sh). One simulated iPhone after the other, Appium for the touches, and newcomer.ts in Mobile Safari with no debugger linked.
-# Needs IOS (such as 27-2 or 26-5), LANE, LEVELS, ENDLESS, MINUTES and sites.tgz, and an installed workspace. Phones are at the end.
+# TEST ONLY (KagGf, from 89joR's job.sh). One simulated iPhone after the other, Appium for the touches, and newcomer.ts in Mobile Safari with no debugger linked.
+# Needs IOS (such as 27-2 or 26-5), LANE, SHORT, DEVICE and sites.tgz, and an installed workspace. Phones are at the end.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -25,11 +25,11 @@ APPIUM_HOME="$A/.appium" "$A/node_modules/.bin/appium" --address 127.0.0.1 --por
 AP=$!
 for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
 
-# phone <short name> <device> <first port> <minutes> <more for newcomer.ts...>
+# phone <short name> <device>
 phone() {
   local TYPE UDID L CAPS ST
   TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print(next(t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']==sys.argv[1]))" "$2")
-  UDID=$(lim 180 xcrun simctl create "89joR-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
+  UDID=$(lim 180 xcrun simctl create "KagGf-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
   echo "$2 iOS $IOS $UDID $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 180 xcrun simctl boot "$UDID"
   lim 900 xcrun simctl bootstatus "$UDID" -b > /dev/null
@@ -45,16 +45,20 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   # What WebKit itself says of each tap: a tap that it doesn't turn into a click may leave its reason here.
   # Something ends the stream while the test starts (seen in both lanes of the first run), so it is started again each time.
   bash -c 'while :; do echo "=== stream starts $(date -u +%T)"; xcrun simctl spawn "$0" log stream --style compact --level debug --predicate "subsystem == \"com.apple.WebKit\" AND (category == \"ViewGestures\" OR category == \"ContentObservation\" OR category == \"PointerEvents\")"; sleep 1; done' "$UDID" > "$OUT/webkit-$1.log" 2>&1 &
-  local LOG=$! N=$1 PORT=$3 MIN=$4; shift 4
-  "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --out "$OUT" --prefix "$N" --port "$PORT" --minutes "$MIN" --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" "$@"
+  local LOG=$! N=$1
+  # The first update as it is, then with the mend, on the same phone in the same run.
+  "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site base --out "$OUT" --prefix "$N-base" --port 8765 --minutes 55 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" \
+    --plan open --levels 24,15 --loss-max 80 --watch-loss 5 --only-loss yes --lab yes --glow e2e/upall/glow-guarded.frag --cams e2e/upall/cams.json --moments 14,18,20,19,21,3,11
   ST=$?
+  "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site mend --out "$OUT" --prefix "$N-mend" --port 8865 --minutes 45 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" \
+    --plan open --levels 24,15 --loss-max 80 --watch-loss 5 --only-loss yes --lab yes --cams e2e/upall/cams.json --moments 14,18,20
+  ST=$((ST + $?))
   kill $LOG 2> /dev/null
   echo "$N: exit $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 120 xcrun simctl shutdown "$UDID"
   return $ST
 }
-# The levels that NCWWf left out, with every loss that there is, then Endless Jugs on the stars that they brought.
-phone se 'iPhone SE (3rd generation)' 8765 "$MINUTES" --plan open --levels "$LEVELS" --loss-max 80 ${ENDLESS:+--endless "$ENDLESS"} ${WATCH:+--watch-loss "$WATCH"}
+phone "$SHORT" "$DEVICE"
 ST=$?
 kill $AP $CKPID 2> /dev/null
 sleep 20

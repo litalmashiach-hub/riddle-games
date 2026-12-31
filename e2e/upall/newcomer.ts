@@ -25,6 +25,7 @@ import { makeRules } from '../../levels/03-two-jugs/src/rules';
 import { LocatorLike, PageLike } from './pagelike';
 import { PageGone, Site } from './server';
 import { ChromiumPhone, SafariPhone, type Phone, type Point } from './phone';
+import { LAB, MOMENTS, POWS, RINGS, STEPS, SWAP, VIEWS, type Cam } from './lab';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1] ?? '']] : a), []));
 const out = resolve(args.out), shots = join(out, 'shots');
@@ -100,7 +101,7 @@ const WATCH = `() => {
       if (window.__plantNaN && log.looks === 2) st.scene.traverseVisible((o) => { if (!log.planted && o.isInstancedMesh && o.material.emissive) { o.material.emissiveIntensity = NaN; log.planted = o.geometry.type + ' ' + o.count; } });
       if (!r.n) return;
       log.bad.push([Math.round(performance.now() - t0), r.n, r.at]);
-      if (log.who) return;
+      if (log.who || window.__noWho) return;
       log.who = [];
       const things = []; st.scene.traverseVisible((o) => { if (o.isMesh || o.isPoints || o.isSprite || o.isLine) things.push(o); });
       const end = performance.now() + 25000;
@@ -485,14 +486,17 @@ async function newcomer(level: LevelCase, taps: PhoneTaps, rules: any) {
     // --watch-loss N: loses N times more, looks at every drawing of the scene for pixels that are no number, and takes pictures for 10 s.
     for (let r = 1; r <= Number(args['watch-loss'] ?? 0); r++) {
       if (args.plant === 'nan') await js('() => { window.__plantNaN = true; }');
+      if (args['only-loss']) await js('() => { window.__noWho = true; return true; }');
       await js(WATCH);
       if ((await move(taps, level, last)) !== 'lost') await fault('the losing move did not lose');
       await wait('the loss card', DIALOG, 120_000, 'Oh no!');
       for (const s of [1, 5, 10]) { await sleep(s === 1 ? 900 : 4500); await shot(`${rec.play}-watch-${r}-${s}s`); }
       say(`watch ${r}: ${JSON.stringify(await js('() => { const w = window.__watch; w.stop(); return w.log; }'))}`);
+      if (args.lab && r === Number(args['watch-loss'])) await lab(level).catch(async (e) => { await fault(`the lab broke off: ${short(e)}`); });
       await press(taps, 'Undo', 'Undo on the loss card', `() => !window.__qa.find({ role: 'heading', name: 'Oh no!' })`);
       await waitIdle(taps.page as any, 240_000); await sleep(600);
     }
+    if (args['only-loss']) { rec.onlyLoss = true; done(`lost ${args['watch-loss']} times`); return; }
     for (const [button, i] of [['Undo', 0], ['Restart', 1]] as [string, number][]) {
       const kind = await move(taps, level, last);
       if (kind !== 'lost') await fault(`the losing move did not lose: ${kind}`);
@@ -565,6 +569,35 @@ async function newcomer(level: LevelCase, taps: PhoneTaps, rules: any) {
   done('won');
 }
 
+/** The level is lost and its card is up: which step of the water breaks, and pictures with one part of the mend put in at a time. */
+async function lab(level: LevelCase) {
+  const L = `L${level.number}`, tell = (k: string, v: any) => { (result.lab ??= {})[`${L} ${k}`] = v; log(`   LAB ${L} ${k}: ${JSON.stringify(v)}`); save(); };
+  tell('page', await js(LAB));
+  if (!result.lab.pow) { result.lab.pow = await js(POWS); log(`   LAB pow: ${JSON.stringify(result.lab.pow)}`); }
+  tell('steps at the loss', await js(STEPS));
+  if (args.glow) {
+    const glow = readFileSync(args.glow, 'utf8');
+    for (const [name, a] of [['as-built', {}], ['only-water-mended', { water: true }], ['only-glow-guarded', { glow }], ['as-built-again', {}]] as [string, any][]) { await js(SWAP, a); await sleep(3500); await shot(`${rec.play}-swap-${name}`); }
+  }
+  if (args.cams) tell('views', await js(VIEWS, (JSON.parse(readFileSync(args.cams, 'utf8')) as Cam[]).filter((c) => c.level === level.id)));
+}
+/** Levels at rest, opened by their address: how often the moving water has a pixel that is no number. */
+async function moments(numbers: number[]) {
+  for (const n of numbers) {
+    const level = LEVELS.find((l) => l.number === n)!;
+    if (LIMIT - (Date.now() - T0) < 3 * 60_000) { log(`LEFT OUT for lack of time: moments of level ${n} and on`); return; }
+    try {
+      phase = `moments ${n}`;
+      await load(`${site.url}/${QUERY}&moments=${n}#/level/${level.id}`);
+      await wait('the scene', '() => !!(window.__taps && window.__taps.three && window.__taps.three())', 120_000);
+      await waitCameraStill(new PageLike(site, touch) as any, 900, 120_000).catch((e) => log(`   camera: ${short(e, 150)}`));
+      const page = await js<any>(LAB), m = page.waters ? await js<any>(MOMENTS, { n: 150, ms: Number(args['moments-ms'] ?? 40_000), probe: true }) : null;
+      (result.moments ??= {})[n] = { page, m, rings: n === 14 ? await js(RINGS) : undefined };
+      log(`   MOMENTS level ${n}: ${JSON.stringify(result.moments[n])}`); save();
+    } catch (e) { log(`   MOMENTS level ${n} broke off: ${short(e)}`); }
+  }
+}
+
 const visited = new Set<string>();
 /** Opens a level by its card, or finds it opened by "Next level", plays it, and leaves it by the way that the next one needs. */
 async function play(level: LevelCase, next: LevelCase | undefined, came: 'map' | 'next') {
@@ -579,7 +612,7 @@ async function play(level: LevelCase, next: LevelCase | undefined, came: 'map' |
   const turn = async () => { await phone.turn('LANDSCAPE'); side = true; await sleep(1500); Object.assign(size, await js('() => ({ width: innerWidth, height: innerHeight })')); await waitCameraStill(page as any, 900, 120_000); await aim(); return true; };
   const taps = new PhoneTaps(page, level, size, turn);
   let left = false;
-  for (let n = 1; n <= 3 && !rec.won; n++) {
+  for (let n = 1; n <= 3 && !rec.won && !rec.onlyLoss; n++) {
     try {
       phase = 'map';
       if (came === 'map' && n === 1) {
@@ -886,6 +919,7 @@ try {
     save();
   }
   if (args.trials) await trials(Number(args.trials));
+  if (args.moments) await moments(args.moments.split(',').map(Number));
   save();
   await phone.end();
 } catch (e) { log(`BROKE OFF: ${short(e instanceof Error ? e.stack : e, 1500)}`); save(); process.exitCode ||= 1; }
