@@ -1,5 +1,5 @@
 #!/bin/bash
-# TEST ONLY (WCafr). One simulated iPhone after the other, Appium for the touches, and run.ts in Mobile Safari with no debugger linked.
+# TEST ONLY (WCafr, 6H8Bk). One simulated iPhone after the other, Appium for the touches, and run.ts in Mobile Safari with no debugger linked.
 # Needs IOS (such as 27-2 or 26-5), LANE, LEVELS and sites.tgz, and an installed workspace. Phones are at the end.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -25,11 +25,11 @@ APPIUM_HOME="$A/.appium" "$A/node_modules/.bin/appium" --address 127.0.0.1 --por
 AP=$!
 for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
 
-# phone <short name> <device> <first port> <site> <levels> <minutes>
+# phone <short name> <device> <first port> <site> <levels> <minutes> [<more of the address>]
 phone() {
   local TYPE UDID L CAPS ST
   TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print(next(t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']==sys.argv[1]))" "$2")
-  UDID=$(lim 180 xcrun simctl create "WCafr-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
+  UDID=$(lim 180 xcrun simctl create "6H8Bk-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
   echo "$2 iOS $IOS $UDID $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 180 xcrun simctl boot "$UDID"
   lim 900 xcrun simctl bootstatus "$UDID" -b > /dev/null
@@ -42,7 +42,7 @@ phone() {
 import json,sys
 print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari','appium:automationName':'XCUITest','appium:udid':sys.argv[1],
  'appium:noReset':True,'appium:newCommandTimeout':3600,'appium:wdaLaunchTimeout':1200000,'appium:wdaConnectionTimeout':1200000,'appium:simulatorStartupTimeout':600000,'appium:waitForIdleTimeout':0}))" "$UDID")
-  "$A/node_modules/.bin/tsx" e2e/upall/run.ts --browser safari --sites sites --out "$OUT" --prefix "$1" --port "$3" --site "$4" --levels "$5" --minutes "$6" --key tls/key.pem --cert tls/cert.pem --caps "$CAPS"
+  "$A/node_modules/.bin/tsx" e2e/upall/run.ts --browser safari --sites sites --out "$OUT" --prefix "$1" --port "$3" --site "$4" --levels "$5" --minutes "$6" --query "${7:-}" --key tls/key.pem --cert tls/cert.pem --caps "$CAPS"
   ST=$?
   echo "$1: exit $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 120 xcrun simctl shutdown "$UDID"
@@ -50,6 +50,8 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
 }
 phone se 'iPhone SE (3rd generation)' 8765 new "$LEVELS" 170
 ST=$?
+# A few heavy levels with HD on, which the address asks for as the switch would.
+[ -n "${HD_LEVELS:-}" ] && { phone hd 'iPhone SE (3rd generation)' 8865 new "$HD_LEVELS" 45 '&quality=high' || true; }
 # The levels that came closest to trouble, once more on a larger phone.
 NEAR=$(cat "$OUT/se-closest.txt" 2> /dev/null)
 [ -n "$NEAR" ] && { phone i17 'iPhone 17' 8965 new "$NEAR" 30 || true; }

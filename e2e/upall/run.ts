@@ -184,7 +184,7 @@ let port = Number(args.port ?? 8765), opened = false;
 async function open(where: string, id: string) {
   const last = site;
   site = new Site(resolve(args.sites, where), HOST, port++, TLS, EARLY);
-  const url = `${site.url}/?all&debug#/level/${id}`;
+  const url = `${site.url}/?all&debug${args.query ?? ''}#/level/${id}`;
   // The same tab goes on to the next play, so that no row of tabs takes height away.
   if (opened) await last.run('(u) => { setTimeout(() => { location.href = u; }, 60); return true; }', url, 60_000).catch((e) => log(`   ${short(e, 200)}`));
   else await phone.open(url);
@@ -212,8 +212,10 @@ async function attempt(level: LevelCase, where: string, sideways: boolean) {
   };
   const taps = new PhoneTaps(page, level, size, turn);
   rec.units ??= await js('() => window.__qa.units()');
+  // How finely the scene is drawn tells HD from SD: 1.5 against 1.25 on a phone.
+  rec.drawn = await js('() => { const c = [...document.querySelectorAll("canvas")].find((q) => window.__qa.shown(q)); return { canvas: c.width + "x" + c.height, perPoint: Math.round((100 * c.width) / c.getBoundingClientRect().width) / 100 }; }');
   rec.aim = await aim();
-  log(`   ${rec.aim}${result.plays.length === 1 ? `; ${JSON.stringify(rec.units)}; ${b.ua}` : ''}`);
+  log(`   ${rec.aim}${result.plays.length === 1 ? `; ${JSON.stringify(rec.units)}; ${b.ua}` : ''}; drawn ${JSON.stringify(rec.drawn)}`);
   for (let i = 0; i < 4 && (await js<boolean>(`() => !!document.querySelector('[role=dialog]')`)); i++) { await taps.tapButton(page.getByRole('button', { name: "Let's go" }), 'the "Let\'s go!" button'); await page.waitForFunction(() => !(window as any).__qa.find({ role: 'button', name: "Let's go" }), undefined, { timeout: 30_000 }); }
   if (sideways) await turn();
   await waitCameraStill(page as any, 900, 240_000);
