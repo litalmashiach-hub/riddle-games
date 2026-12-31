@@ -8,6 +8,8 @@
  *        [--key F --cert F --caps JSON] [--size 375x549] [--minutes N] [--prefix se] [--port N] [--plant NAME] [--sideways yes]
  *
  *   --plan newcomer: nothing saved, no ?all: a first visit, one level after the other.   --plan open: every level open, chosen from the map.
+ *   --loss-max N: levels are lost on purpose where that takes at most N moves (12).
+ *   --endless N: after the levels, Endless Jugs (task 89joR): N riddles in a row, back to the map, and in again.
  *   --trials N: after the levels, N times a fresh load of the map and one touch on level 1's card.
  *   --plant: a fault put into the page on purpose, to see that the test notices it.
  */
@@ -19,6 +21,7 @@ import { solve } from '../../packages/engine/src/solver';
 import { starsFor } from '../../packages/engine/src/stars';
 import { READ_SCENE, TapFault, Taps, waitCameraStill, waitIdle, type TapRecord, type Target, type Vec3 } from '../taps/harness';
 import { PLAYERS } from '../taps/players';
+import { makeRules } from '../../levels/03-two-jugs/src/rules';
 import { LocatorLike, PageLike } from './pagelike';
 import { PageGone, Site } from './server';
 import { ChromiumPhone, SafariPhone, type Phone, type Point } from './phone';
@@ -27,7 +30,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>
 const out = resolve(args.out), shots = join(out, 'shots');
 mkdirSync(shots, { recursive: true });
 const SAFARI = args.browser === 'safari', T0 = Date.now(), LIMIT = Number(args.minutes ?? 150) * 60_000, PRE = args.prefix ?? 'se';
-const SPOTS = 7, ATTEMPTS = Number(args.attempts ?? 4);
+const SPOTS = 7;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const log = (s: string) => { const line = `${new Date().toISOString().slice(11, 19)} ${((Date.now() - T0) / 1000).toFixed(0).padStart(5)}s ${s}`; console.log(line.slice(0, 1500)); appendFileSync(join(out, `${PRE}-run-log.txt`), line + '\n'); };
 const short = (e: unknown, n = 600) => String(e instanceof Error ? e.message : e).slice(0, n);
@@ -43,6 +46,16 @@ const PLANTS: Record<string, string> = {
   'dead-first-card': `{ let once = false; addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (!once && b && /^Level \\d+:/.test(b.getAttribute('aria-label') || '')) { once = true; e.stopImmediatePropagation(); e.preventDefault(); } }, true); }`,
   // "Next level" does nothing.
   'dead-next': `addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b.textContent === 'Next level') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);`,
+  // "Next riddle" of Endless Jugs does nothing.
+  'dead-next-riddle': `addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b.textContent === 'Next riddle') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);`,
+  // Endless Jugs writes over the stars of the levels.
+  'endless-takes-stars': `addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b.textContent === 'Next riddle') localStorage.setItem('riddle-games:progress:v1', '{"stars":{}}'); }, true);`,
+  // Leaving Endless Jugs puts the sound back on.
+  'endless-forgets-sound': `addEventListener('hashchange', (e) => { if (/endless/.test(e.oldURL)) localStorage.setItem('riddle-games:settings:v1', '{"quality":"low","sound":true,"music":true}'); });`,
+  // The run of Endless Jugs counts nothing.
+  'endless-counts-wrong': `setInterval(() => { document.querySelectorAll('[role=dialog] p').forEach((p) => { if (/solved this visit/.test(p.textContent) && !/^.{0,3}1 riddle /.test(p.textContent)) p.textContent = '1 riddle solved this visit, 2 stars.'; }); }, 50);`,
+  // Undo does nothing while a riddle or level is played.
+  'dead-undo-bar': `addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b.getAttribute('aria-label') === 'Undo') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);`,
   // The stars of a win are not kept.
   'lost-stars': `{ const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { return set.call(this, k, k === 'riddle-games:progress:v1' ? '{"stars":{}}' : v); }; }`,
 };
@@ -51,7 +64,7 @@ const EARLY = `${readFileSync(new URL('./page.js', import.meta.url), 'utf8').rep
 const TLS = args.key ? { key: args.key, cert: args.cert } : null;
 const HOST = TLS && SAFARI ? 'play.all-levels.test' : '127.0.0.1';
 const phone: Phone = SAFARI ? new SafariPhone(JSON.parse(args.caps), log) : new ChromiumPhone(join(out, 'profile'), log, { width: +(args.size ?? '375x549').split('x')[0], height: +(args.size ?? '375x549').split('x')[1] });
-let site: Site;
+let site!: Site;
 const js = <T>(src: string, arg?: unknown) => site.run<T>(src, arg);
 const wait = async (what: string, src: string, ms: number, arg?: unknown) => {
   for (const from = Date.now(); ; await sleep(200)) {
@@ -239,9 +252,11 @@ const now = () => js<Now>(`() => { const s = window.__riddle.getState(); let st 
 const ON_MAP = `() => !!window.__qa.find({ role: 'button', name: 'About and settings' })`;
 const all = (e: Ev[]) => e.map((q) => `${q.type}@${q.t - e[0].t}`).join(' ');
 
+const ENDLESS = 'endless-jugs';
+const hashOf = (l: LevelCase) => (l.id === ENDLESS ? '#/endless' : `#/level/${l.id}`);
 /** One touch on a level's card on the map, and up to three more while nothing opens. Every one is written down. */
 async function tapCard(level: LevelCase, how: any = {}): Promise<{ opened: boolean; touches: number }> {
-  const q = { role: 'button', name: `Level ${level.number}:` };
+  const q = { role: 'button', name: level.id === ENDLESS ? 'Endless Jugs:' : `Level ${level.number}:` };
   const sizes = await js<{ w: number; h: number }>('() => ({ w: innerWidth, h: innerHeight })');
   const box = () => js<{ x: number; y: number; w: number; h: number; seen: number } | null>(`(q) => { const e = window.__qa.find(q); if (!e) return null; const r = e.getBoundingClientRect(); let o = 1; for (let p = e; p; p = p.parentElement) o *= +getComputedStyle(p).opacity; return { x: r.x, y: r.y, w: r.width, h: r.height, seen: o }; }`, q);
   // To the card by a finger's swipes, as a player goes; far down the map a script does the last part.
@@ -264,12 +279,12 @@ async function tapCard(level: LevelCase, how: any = {}): Promise<{ opened: boole
     const before = await js<any>(`(a) => { const el = document.elementFromPoint(a.p.x, a.p.y), c = el && el.closest('button'), f = performance.getEntriesByName('first-contentful-paint')[0]; return { age: Math.round(performance.now()), paint: f ? Math.round(f.startTime) : null, under: c ? c.getAttribute('aria-label') : el && el.tagName, hash: location.hash }; }`, { p });
     const sentAt = new Date().toISOString().slice(11, 23), got = await touch(p);
     let open = false;
-    for (const end = Date.now() + EXIT_WAIT; Date.now() < end && !open; await sleep(150)) open = await js<boolean>('(id) => location.hash === "#/level/" + id', level.id);
+    for (const end = Date.now() + EXIT_WAIT; Date.now() < end && !open; await sleep(150)) open = await js<boolean>('(h) => location.hash === h', hashOf(level));
     const has = (t: string) => got.some((e) => e.type === t);
     const click = got.find((e) => e.type === 'click');
     const verdict = open ? 'opened' : click ? 'CLICK CAME, NOTHING OPENED' : !has('touchstart') ? 'the page got no touch' : has('touchcancel') || has('pointercancel') ? 'the system cancelled the touch' : has('mousemove') || has('mouseover') ? 'a touch and a hover, no click' : 'a touch without a click';
     const start = got.find((e) => e.type === 'touchstart'), finish = got.find((e) => e.type === 'touchend');
-    const c = { card: level.number, touch: k, first: k === 1, ...how, at: [r1(p.x), r1(p.y)], box: [b.x, b.y, b.w, b.h].map(Math.round), seen: +b.seen.toFixed(2), age: before.age, paint: before.paint, under: before.under, held: start && finish ? finish.t - start.t : null, clickAfter: finish && click ? click.t - finish.t : null, verdict, events: all(got), clock: sentAt };
+    const c = { card: level.id === ENDLESS ? 'Endless Jugs' : level.number, touch: k, first: k === 1, ...how, at: [r1(p.x), r1(p.y)], box: [b.x, b.y, b.w, b.h].map(Math.round), seen: +b.seen.toFixed(2), age: before.age, paint: before.paint, under: before.under, held: start && finish ? finish.t - start.t : null, clickAfter: finish && click ? click.t - finish.t : null, verdict, events: all(got), clock: sentAt };
     result.cards.push(c);
     if (k > 1 || !open) { log(`   CARD ${JSON.stringify(c)}`); if (!open) await shot(`card-${result.cards.length}-shut`); }
     if (open) return { opened: true, touches: k };
@@ -279,7 +294,7 @@ async function tapCard(level: LevelCase, how: any = {}): Promise<{ opened: boole
 
 /** The level's screen is up, by whichever way: its rules card is closed by a touch on "Let's go!", and the scene stands still. */
 async function letsGo(taps: PhoneTaps, level: LevelCase) {
-  await wait(`level ${level.id}`, '(id) => !!window.__riddle && window.__riddle.getState().level.id === id && location.hash === "#/level/" + id', 240_000, level.id);
+  await wait(`level ${level.id}`, '(a) => !!window.__riddle && window.__riddle.getState().level.id === a.id && window.__riddle.getState().level.number === a.n && location.hash === a.h', 240_000, { id: level.id, n: level.number, h: hashOf(level) });
   await wait('the scene', `() => !!(window.__taps && window.__taps.ready()) && !document.querySelector('[role=status][aria-label="Loading level"]') && !!window.__qa.find({ role: 'button', name: "Let's go" })`, 240_000);
   await sleep(600);
   await press(taps, "Let's go", '"Let\'s go!"', `() => !window.__qa.find({ role: 'button', name: "Let's go" })`);
@@ -296,7 +311,7 @@ async function press(taps: PhoneTaps, name: string, what: string, want: string, 
     if (k >= 3) throw new Fault(`${what} does nothing`);
   }
 }
-const player = (level: LevelCase) => PLAYERS[level.id];
+const player = (level: LevelCase) => PLAYERS[level.id === ENDLESS ? 'two-jugs' : level.id];
 /** One move of the level by touch, and the check that the game played just that. */
 async function move(taps: PhoneTaps, level: LevelCase, m: any) {
   const before = await taps.snapshot();
@@ -420,7 +435,7 @@ async function newcomer(level: LevelCase, taps: PhoneTaps, rules: any) {
 
   phase = 'loss';
   const lost = lossPath(rules) as any[] | null;
-  if (lost && lost.length <= 12) {
+  if (lost && lost.length <= Number(args['loss-max'] ?? 12)) {
     await sleep(800);
     await player(level).setup?.(taps);
     for (const m of lost.slice(0, -1)) await move(taps, level, m);
@@ -558,6 +573,191 @@ async function play(level: LevelCase, next: LevelCase | undefined, came: 'map' |
   return left ? 'next' as const : 'map' as const;
 }
 
+/** What is on the device and what the map shows of it. */
+const keptNow = () => js<any>(`() => { const star = document.querySelector('[role=img][aria-label$=" stars"]'), snd = window.__qa.find({ role: 'button', name: 'Sound' }); return { progress: localStorage.getItem('riddle-games:progress:v1'), settings: localStorage.getItem('riddle-games:settings:v1'), level: localStorage.getItem('riddle-games:level:v1'), keys: Object.keys(localStorage).sort().join(), total: star && star.getAttribute('aria-label'), sound: snd && snd.getAttribute('aria-pressed'), cards: Array.prototype.map.call(document.querySelectorAll('button[aria-label^="Level "]'), (b) => b.getAttribute('aria-label')).join('|') }; }`);
+/** The same as before Endless Jugs, or a fault for each thing that isn't. */
+async function sameAsBefore(what: string, before: any, onMap = true) {
+  const n = await keptNow(), look = onMap ? Object.keys(before) : ['progress', 'settings', 'level', 'keys'];
+  const bad = look.filter((k) => (n[k] || null) !== (before[k] || null));
+  rec.checks++;
+  if (bad.length) { if (bad.includes('progress')) result.lostProgress = true; await fault(`${what}: ${bad.map((k) => `${k} was ${JSON.stringify(before[k])?.slice(0, 200)} and is ${JSON.stringify(n[k])?.slice(0, 200)}`).join('; ')}`); }
+  return n;
+}
+/**
+ * Endless Jugs by touch: `count` riddles in a row with a newcomer's slips, "All levels", what the map shows; then in again by the card, a riddle left
+ * half way by a reload and by "Back to levels", and level 3, which has the same yard with its own jugs. Every riddle is read from its rules card and
+ * worked out here, by level 3's rules with those numbers.
+ */
+async function endless(count: number) {
+  const from = Date.now();
+  const size = await js<{ width: number; height: number }>('() => ({ width: innerWidth, height: innerHeight })');
+  const page = new PageLike(site, touch), noTurn = async () => false;
+  let taps = null as unknown as PhoneTaps, lvl = null as unknown as LevelCase, rules: any = null;
+  const riddles: any[] = [];
+  const stars: number[] = [];
+  rec = { play: 'E', level: 0, id: ENDLESS, title: 'Endless Jugs', came: 'map', touches: [], lost: 0, extra: 0, checks: 0, stuck: [], faults: [], phases: [], tries: [], riddles, won: false };
+  result.plays.push(rec); shift = {}; side = false;
+  log(`===== Endless Jugs, ${count} riddles in a row, by its card on the map`);
+  const say = (s: string) => log(`   ${phase}: ${s} (${Math.round((Date.now() - from) / 1000)} s)`);
+  const done = (p: string) => { rec.phases.push(p); };
+  /** The rules card of riddle `n` is up: its numbers, as a player reads them, then "Let's go!". */
+  const open = async (n: number) => {
+    rec.play = `E${n}`;
+    await wait(`the rules card of riddle ${n}`, `(n) => { const d = document.querySelector('[role=dialog][aria-label="Rules: riddle ' + n + ', Endless Jugs"]'); return !!d && !d.closest('[inert]'); }`, 240_000, n);
+    const text = await js<string>(`(n) => document.querySelector('[role=dialog][aria-label="Rules: riddle ' + n + ', Endless Jugs"]').innerText.replace(/\\s+/g, ' ')`, n);
+    const goal = Number(text.match(/Get exactly (\d+) litres? of water into one jug\./)?.[1]), j = text.match(/You have an? (\d+) L jug and an? (\d+) L jug/), par = Number(text.match(/Solve it in (\d+) moves/)?.[1]);
+    if (!goal || !j || !par) throw new Error(`the rules card can't be read: ${text.slice(0, 400)}`);
+    rules = makeRules({ capacity: { small: Number(j[1]), big: Number(j[2]) }, goal });
+    const best = solve<any, any>(rules, rules.initialState);
+    if (!best) throw new Error(`riddle ${n} can't be won: ${text.slice(0, 300)}`);
+    lvl = { number: n, id: ENDLESS, title: 'Endless Jugs', dir: '', moves: best.moves };
+    taps = new PhoneTaps(page, lvl, size, noTurn);
+    const r = { n, small: Number(j[1]), big: Number(j[2]), goal, best: best.moves.length, card: par };
+    riddles.push(r);
+    log(`   riddle ${n}: ${r.small} L and ${r.big} L, measure ${goal}; best ${r.best}, the card says ${par}`);
+    if (par !== r.best) await fault(`the card's best is ${par}, and the fewest moves are ${r.best}`);
+    if (n === 1 || n === count) await shot(`E${n}-0-rules${riddles.length > count ? '-again' : ''}`);
+    await letsGo(taps, lvl);
+    await must(`riddle ${n} opens empty`, { moves: 0, kind: 'playing', key: '0,0', future: 0, hints: 0 });
+    return r;
+  };
+  const slip = () => (rules.legalMoves(rules.initialState) as any[]).find((m) => JSON.stringify(m) !== JSON.stringify(lvl.moves[0]))!;
+  const button = (name: string, m: number) => press(taps, name, name, '(n) => window.__riddle.getState().moves.length === n', m);
+  const rest = async () => { for (const m of solve<any, any>(rules, (await taps.snapshot()).state)!.moves) await move(taps, lvl, m); };
+  const hint = async (left: boolean, name: string) => {
+    const was = await now();
+    await press(taps, 'Hint', 'Hint', `() => !!document.querySelector('[data-testid=hint-toast]')`);
+    rec.hint = await js<string>(`() => document.querySelector('[data-testid=hint-toast]').innerText.replace(/\\s+/g, ' ')`);
+    const next = solve<any, any>(rules, (await taps.snapshot()).state)!.moves[0], words = rules.describeMove(next, (await taps.snapshot()).state);
+    log(`   the hint: "${rec.hint}"; worked out here: "${words}"`);
+    if (!rec.hint.includes(words)) await fault(`the hint says "${rec.hint}", and the next move of the shortest way is "${words}"`);
+    await must('Hint counts once and moves nothing', { hints: was.hints + 1, moves: was.moves, key: was.key });
+    await sleep(900); await shot(name);
+    if (!left) await press(taps, 'Close', 'the hint\'s "Close"', `() => !document.querySelector('[data-testid=hint-toast]')`);
+  };
+  /** The win card: its stars, and its line on the run so far. */
+  const won = async (r: any) => {
+    await wait('the win card', DIALOG, 120_000, 'Solved');
+    await sleep(1300);
+    const end = await now(), want = starsFor(end.moves, r.best, end.hints), n = r.n;
+    stars[n - 1] = Math.max(stars[n - 1] ?? 0, want);
+    const all = stars.filter(Boolean), sum = all.reduce((a, b) => a + b, 0), line = `${all.length} ${all.length === 1 ? 'riddle' : 'riddles'} solved this visit, ${sum} ${sum === 1 ? 'star' : 'stars'}.`;
+    const card = await js<{ stars: string; text: string }>(`() => { const d = document.querySelector('[role=dialog][aria-label="Solved!"]') || document.querySelector('[role=dialog]'), s = d.querySelector('[aria-label*="of 3 stars"]'); return { stars: s ? s.getAttribute('aria-label') : 'none', text: d.innerText.replace(/\\s+/g, ' ') }; }`);
+    await shot(`E${n}-9-won${r.wins ? '-again' : ''}${riddles.length > count ? '-second-visit' : ''}`);
+    if (end.kind !== 'won') await fault(`the win card is up and the riddle is ${end.kind}`);
+    if (!card.stars.startsWith(`${want} of 3`)) await fault(`the card shows ${card.stars}, not ${want}`);
+    if (!card.text.includes(line)) await fault(`the card says "${card.text.slice(0, 260)}", not "${line}"`);
+    rec.checks += 3;
+    (r.wins ??= []).push({ moves: end.moves, hints: end.hints, stars: want });
+    say(`riddle ${n} WON in ${end.moves} (best ${r.best}), ${end.hints} hints, ${want} stars; "${line}"`);
+    save();
+  };
+  /** On the map: sound off by a touch, so that there is a choice to keep. */
+  phase = 'endless: map';
+  await wait('the map', ON_MAP, 120_000);
+  await js(`() => { const e = window.__qa.find({ role: 'button', name: 'About and settings' }); e.scrollIntoView({ block: 'center' }); return true; }`); await sleep(800);
+  if ((await keptNow()).sound !== 'false') {
+    const at = await js<Point>(`() => { const r = window.__qa.find({ role: 'button', name: 'Sound' }).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }`);
+    log(`   sound off: ${brief(await touch(at))}`); rec.extra++;
+    if ((await keptNow()).sound !== 'false') await fault('a touch on Sound on the map did not turn it off');
+  }
+  await sleep(500);
+  const before = await keptNow();
+  rec.before = { ...before, cards: before.cards.slice(0, 200) };
+  log(`   before: ${before.total}; settings ${before.settings}; stars ${before.progress}`);
+  await shot('E-map-before');
+  const door = { number: 0, id: ENDLESS } as LevelCase;
+  const enter = async (why: string) => { const c = await tapCard(door, { why }); if (!c.opened) { await fault("four touches on Endless Jugs' card opened nothing"); throw new Fault('the card opens nothing'); } };
+  await enter('Endless Jugs, first visit');
+
+  for (let n = 1; n <= count; n++) {
+    phase = `endless: riddle ${n}`;
+    const r = await open(n), m0 = rules.initialState;
+    if (n === 1) await shot('E1-1-open');
+    if (n === 1 || n === 4) {
+      // A slip, a move that the rules refuse, Undo, Redo, Restart, a hint closed by its cross.
+      const m = slip(); await move(taps, lvl, m);
+      const after = rules.apply(m0, m), other = { kind: 'empty', jug: m.jug === 'small' ? 'big' : 'small' };
+      await player(lvl).move(taps, other, after, 1); await sleep(700); await shot(`E${n}-2-refused`); await sleep(1500);
+      await must('emptying an empty jug changes nothing', { moves: 1, key: rules.key(after), kind: 'playing' });
+      await button('Undo', 0); await must('Undo takes the slip back', { moves: 0, key: '0,0', future: 1 });
+      await button('Redo', 1); await must('Redo brings it back', { moves: 1, key: rules.key(after), future: 0 });
+      await waitIdle(page as any, 240_000);
+      await button('Restart', 0); await must('Restart goes to the start', { moves: 0, key: '0,0', future: 0, hints: 0, kind: 'playing' });
+      await waitIdle(page as any, 240_000); await sleep(600);
+      await hint(false, `E${n}-3-hint`);
+      await rest();
+    } else if (n === 2) {
+      // The shortest way with no help, "Play again" on the card, and once more with a hint: the better stars count.
+      await rest(); await won(r);
+      await press(taps, 'Play again', '"Play again"', '() => window.__riddle.getState().moves.length === 0');
+      await must('"Play again" goes to the start of the same riddle', { moves: 0, key: '0,0', kind: 'playing', hints: 0 });
+      await waitIdle(page as any, 240_000); await sleep(600);
+      await hint(true, 'E2-3-hint'); await rest();
+    } else {
+      // Half the way, a detour that is not taken back, a hint left up, Undo half way.
+      for (const m of lvl.moves.slice(0, Math.floor(lvl.moves.length / 2))) await move(taps, lvl, m);
+      const s0 = (await taps.snapshot()), nxt = JSON.stringify(solve<any, any>(rules, s0.state)!.moves[0]);
+      const m = (rules.legalMoves(s0.state) as any[]).find((q) => JSON.stringify(q) !== nxt && rules.status(rules.apply(s0.state, q)).kind === 'playing' && rules.key(rules.apply(s0.state, q)) !== '0,0');
+      if (m) { await move(taps, lvl, m); await button('Undo', s0.moves.length); await must('Undo half way', { moves: s0.moves.length, key: rules.key(s0.state), future: 1 }); await waitIdle(page as any, 240_000); await sleep(600); await move(taps, lvl, m); }
+      await hint(true, `E${n}-3-hint`); await rest();
+    }
+    await won(r);
+    await sameAsBefore(`after riddle ${n}, what is kept`, before, false);
+    if (n < count) await press(taps, 'Next riddle', '"Next riddle"', `(n) => window.__riddle.getState().level.number === n`, n + 1);
+  }
+  rec.play = 'E';
+  done(`${count} riddles in a row`);
+
+  phase = 'endless: All levels';
+  await press(taps, 'All levels', '"All levels"', ON_MAP);
+  await sleep(2500); await shot('E-map-after');
+  const a = await sameAsBefore('back on the map by "All levels"', before);
+  say(`the map says ${a.total}, sound ${a.sound}`);
+  done('"All levels": stars and settings as before');
+  rec.won = true;
+
+  phase = 'endless: second visit';
+  await enter('Endless Jugs, second visit');
+  stars.length = 0;
+  const r2 = await open(1);
+  await move(taps, lvl, slip());
+  await load(null);
+  // The run isn't kept, on purpose: riddle 1 of a new run comes.
+  const r3 = await open(1);
+  say(`after a reload with one move made: riddle 1 again, ${r2.small}-${r2.big}-${r2.goal} before, ${r3.small}-${r3.big}-${r3.goal} after`);
+  await rest(); await won(r3);
+  await press(taps, 'Next riddle', '"Next riddle"', `(n) => window.__riddle.getState().level.number === n`, 2);
+  await open(2); await move(taps, lvl, slip());
+  await press(taps, 'Back to levels', '"Back to levels"', ON_MAP);
+  await sleep(2500);
+  await sameAsBefore('back on the map by "Back to levels" from the middle of a riddle', before);
+  done('second visit: a reload in the middle, won, left in the middle');
+
+  // Level 3 has the same yard: its own jugs must be there again.
+  phase = 'endless: level 3 after it';
+  rec.play = 'E-L03';
+  const three = LEVELS.find((l) => l.number === 3)!;
+  const c = await tapCard(three, { why: 'level 3 after Endless Jugs' });
+  if (!c.opened) throw new Fault("level 3's card opens nothing");
+  rules = await levelRules(three.dir); lvl = three;
+  taps = new PhoneTaps(page, three, size, noTurn);
+  await letsGo(taps, three);
+  await must('level 3 opens with its own jugs', { id: three.id, moves: 0, key: '0,0', kind: 'playing' });
+  for (const m of three.moves) await move(taps, three, m);
+  await wait('the win card', DIALOG, 120_000, 'Solved'); await sleep(1300);
+  await shot('E-L03-won');
+  const end = await now();
+  if (end.stars[three.id] !== 3) await fault(`level 3 won in ${end.moves} moves keeps ${end.stars[three.id]} stars, not 3`);
+  await press(taps, 'All levels', '"All levels"', ON_MAP);
+  await sleep(1500);
+  const last = await keptNow(), want = { ...JSON.parse(before.progress || '{"stars":{}}').stars, [three.id]: 3 }, got = JSON.parse(last.progress).stars;
+  if (Object.keys(want).some((k) => want[k] !== got[k]) || Object.keys(got).length !== Object.keys(want).length) { result.lostProgress = true; await fault(`the stars kept at the end are ${last.progress}, not ${JSON.stringify(want)}`); }
+  if (last.settings !== before.settings) await fault(`the settings at the end are ${last.settings}, not ${before.settings}`);
+  rec.play = 'E'; rec.checks += 2;
+  done('level 3 won after it, with its own jugs');
+}
+
 /** The map loaded afresh, and one touch on level 1's card, again and again. */
 let trialsDone = 0;
 /** How the page is kept busy around a touch, to see when Safari gives a tap up. Each stop happens once in a load. */
@@ -621,6 +821,17 @@ try {
   }
   log(`ALL: ${result.plays.map((p: any) => `${p.play} ${p.won ? 'won' : 'NOT WON'}${p.faults.length ? `, ${p.faults.length} faults` : ''}${p.lost ? `, ${p.lost} touches lost` : ''}`).join(' | ')}`);
   save();
+  if (args.endless) {
+    const t = Date.now();
+    try { await endless(Number(args.endless)); } catch (e) {
+      const why = { phase, kind: e instanceof TapFault ? e.kind : e instanceof Stuck ? 'STUCK' : e instanceof Fault ? 'fault' : e instanceof PageGone ? 'page gone' : 'test', why: short(e, 500) };
+      rec.tries.push(why); log(`   ENDLESS ENDED EARLY: ${JSON.stringify(why)}`); await shot('E-ended-early');
+    }
+    rec.errors = await js<any>('() => window.__qa.errors').catch(() => null);
+    rec.sizes = await js<any>('() => window.__qa.sizes').catch(() => null);
+    log(`RESULT Endless Jugs: ${rec.riddles.map((r: any) => `${r.n}: ${r.small}-${r.big}-${r.goal} ${(r.wins ?? []).map((w: any) => `won ${w.moves}/${r.best}, ${w.hints} hints, ${w.stars} stars`).join(' and ') || 'left'}`).join(' | ')}; ${rec.touches.filter((q: any) => q.sent).length + rec.extra} touches, ${rec.lost} lost, ${rec.faults.length} faults, ${rec.stuck.length} stuck, ${rec.tries.length} ended early, ${rec.checks} checks; ${rec.phases.join(' | ')}; errors ${JSON.stringify(rec.errors)}; ${Math.round((Date.now() - t) / 1000)} s`);
+    save();
+  }
   if (args.trials) await trials(Number(args.trials));
   save();
   await phone.end();
