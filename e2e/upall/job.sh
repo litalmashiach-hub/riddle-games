@@ -57,6 +57,9 @@ if boot 'iPhone SE (3rd generation)' $SYS; then
   if [ "$LANE" = d ]; then
     # The mended site held sideways on iOS 15.5: in lane a the simulator refused to be turned a second time.
     screens new-side new sideways
+    off
+    # An older, lower phone: its page is under 500 points high upright, so it gets the sideways map and buttons without being turned.
+    boot 'iPhone SE (1st generation)' 15-5 && screens new-se1 new map,about,rules && screens base-se1 base map,about,rules
   elif [ "$LANE" = c ]; then
     # Once more on iOS 26.5: in lane b Safari's own tip lay over the first site's pictures. It comes on the first pages only.
     screens warm new gallery,map,about

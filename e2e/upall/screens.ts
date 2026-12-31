@@ -66,6 +66,8 @@ async function play(moves: unknown[]) {
 }
 const side = () => (H < W || turned ? '-sideways' : '');
 let turned = false;
+// A simulator often refuses the first tries to turn it.
+async function turn(o: 'PORTRAIT' | 'LANDSCAPE') { for (let i = 1; ; i++) try { return await phone.turn(o); } catch (e) { if (i === 8) throw e; log(`   turn ${o}, try ${i}: ${short(e, 90)}`); await sleep(15_000); } }
 const DO: Record<string, () => Promise<void>> = {
   async map() { await open('/?all'); await until('the map', `() => document.querySelectorAll('button').length > 5`); await sleep(5000); await keep(`map${side()}`); },
   async about() {
@@ -83,7 +85,7 @@ const DO: Record<string, () => Promise<void>> = {
   async cannot() { await level(19); await click("Let's go"); await sleep(6000); await keep('level-19'); },
   async endless() { await open('/?all&seed=7#/endless'); await sleep(12_000); await keep('endless'); },
   async gallery() { await open('/gallery.html'); await sleep(4000); await keep('gallery'); },
-  async sideways() { if (SAFARI) { await phone.start(); opened = false; } await phone.turn('LANDSCAPE'); turned = true; for (const f of ['map', 'about', 'rules']) await one(f); await phone.turn('PORTRAIT'); turned = false; },
+  async sideways() { if (SAFARI) { await phone.start(); opened = false; await one('map'); } await turn('LANDSCAPE'); turned = true; for (const f of ['map', 'about', 'rules']) await one(f); await turn('PORTRAIT').catch((e) => log(short(e, 150))); turned = false; },
   async levels() {
     for (const n of (args.levels ?? '').split(',').filter(Boolean).map(Number)) try {
       await level(n); await click("Let's go"); await sleep(4000); await keep(`L${String(n).padStart(2, '0')}`);

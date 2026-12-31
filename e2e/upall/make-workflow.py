@@ -84,7 +84,7 @@ LANE = '''  %(lane)s-%(n)d:
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
 '''
 y = HEAD
-for lane in 'd':  # lanes a and b ran in 53019174126, c in 53023466655
+for lane in 'd':  # lanes a and b ran in 53019174126, c in 53023466655, d first in 53026700917
     for n in (1, 2, 3):
         b = f'{lane}-{n - 1}'
         cond = '' if n == 1 else "    if: ${{ always() && needs.build.result == 'success' && needs.%s.result != 'success' && needs.%s.result != 'skipped' && needs.%s.outputs.ran != 'yes' }}\n" % (b, b, b)
