@@ -33,10 +33,10 @@ phone() {
   echo "$2 iOS $IOS $UDID $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 180 xcrun simctl boot "$UDID"
   lim 900 xcrun simctl bootstatus "$UDID" -b > /dev/null
-  lim 120 xcrun simctl keychain "$UDID" add-root-cert tls/ca.pem
-  echo "certificate trusted: $?" | tee -a "$OUT/device.txt"
   # A new simulator keeps the Mac busy for some minutes; the test waits for that to end, twenty minutes at most.
   for i in $(seq 80); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 15; done
+  # Without this Safari shows a warning in place of the test's website. A busy Mac may need more than one try.
+  for i in 1 2 3 4; do lim 300 xcrun simctl keychain "$UDID" add-root-cert tls/ca.pem; ST=$?; echo "certificate, try $i: $ST at $(date -u +%T)" | tee -a "$OUT/device.txt"; [ $ST = 0 ] && break; sleep 20; done
   echo "booted, load $(sysctl -n vm.loadavg), $(date -u +%T)" | tee -a "$OUT/device.txt"
   CAPS=$(python3 -c "
 import json,sys
@@ -48,13 +48,11 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   lim 120 xcrun simctl shutdown "$UDID"
   return $ST
 }
-phone se 'iPhone SE (3rd generation)' 8765 new "$LEVELS" 170
-ST=$?
+ST=0
+[ -n "${LEVELS:-}" ] && { phone se 'iPhone SE (3rd generation)' 8765 new "$LEVELS" 170 || ST=$?; }
 # A few heavy levels with HD on, which the address asks for as the switch would.
-[ -n "${HD_LEVELS:-}" ] && { phone hd 'iPhone SE (3rd generation)' 8865 new "$HD_LEVELS" 45 '&quality=high' || true; }
-# The levels that came closest to trouble, once more on a larger phone.
-NEAR=$(cat "$OUT/se-closest.txt" 2> /dev/null)
-[ -n "$NEAR" ] && { phone i17 'iPhone 17' 8965 new "$NEAR" 30 || true; }
+[ -n "${HD_LEVELS:-}" ] && { phone hd 'iPhone SE (3rd generation)' 8865 new "$HD_LEVELS" 45 '&quality=high' || ST=$?; }
+[ -n "${I17_LEVELS:-}" ] && { phone i17 'iPhone 17' 8965 new "$I17_LEVELS" 60 || ST=$?; }
 kill $AP $CKPID 2> /dev/null
 sleep 20
 find ~/Library/Logs/DiagnosticReports -newer "$OUT/RUN.txt" \( -name 'MobileSafari*' -o -name '*WebKit*' -o -name '*WebContent*' -o -name 'JetsamEvent*' \) -size -2000k -exec cp {} "$OUT/crashes/" \; 2> /dev/null
