@@ -52,13 +52,20 @@ screens() { "$A/node_modules/.bin/tsx" e2e/upall/screens.ts --browser safari --s
 ALL35=$(seq -s, 1 35); ALL35=${ALL35%,}
 for v in base new all; do e2e/upall/put-gallery.sh "sites/$v" | tee -a "$OUT/RUN.txt"; done
 
-SYS=15-5; [ "$LANE" = b ] && SYS=26-5
+SYS=15-5; [ "$LANE" = a ] || SYS=26-5
 if boot 'iPhone SE (3rd generation)' $SYS; then
-  screens base base gallery,map,about,rules,won,lost,cannot
-  screens new new gallery,map,about,rules,won,lost,cannot
-  screens all all map,rules,endless,levels "$ALL35"
-  screens base-side base sideways
-  screens new-side new sideways
+  if [ "$LANE" = c ]; then
+    # Once more on iOS 26.5: in lane b Safari's own tip lay over the first site's pictures. It comes on the first pages only.
+    screens warm new gallery,map,about
+    screens base base gallery,map,about,rules,won,lost
+    screens new new gallery,map,about,rules,won,lost
+  else
+    screens base base gallery,map,about,rules,won,lost,cannot
+    screens new new gallery,map,about,rules,won,lost,cannot
+    screens all all map,rules,endless,levels "$ALL35"
+    screens base-side base sideways
+    screens new-side new sideways
+  fi
   off
 fi
 kill $AP $CKPID 2> /dev/null

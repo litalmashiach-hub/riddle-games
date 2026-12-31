@@ -3,7 +3,7 @@ import pathlib
 HEAD = '''name: Readable buttons on iOS 15 (test only, GuCYk)
 
 # TEST ONLY, never for merging. Written by e2e/upall/make-workflow.py. Opens the screens with gold buttons and painted titles in Safari on a
-# simulated iPhone SE with iOS 15.5 (lane a) and iOS 26.5 (lane b): the first update (5b59ad5) as it is, with the repair, and with all saved
+# simulated iPhone SE with iOS 15.5 (lane a) and iOS 26.5 (lanes b and c): the first update (5b59ad5) as it is, with the repair, and with all saved
 # repairs and this one. GitHub drops a job that has waited 15 minutes for a Mac, so each lane has three tries.
 # Results go to the branch test/readable-buttons-out-GuCYk. No signing, no secrets.
 
@@ -84,7 +84,7 @@ LANE = '''  %(lane)s-%(n)d:
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
 '''
 y = HEAD
-for lane in 'ab':
+for lane in 'c':  # lanes a and b ran in 53019174126
     for n in (1, 2, 3):
         b = f'{lane}-{n - 1}'
         cond = '' if n == 1 else "    if: ${{ always() && needs.build.result == 'success' && needs.%s.result != 'success' && needs.%s.result != 'skipped' && needs.%s.outputs.ran != 'yes' }}\n" % (b, b, b)

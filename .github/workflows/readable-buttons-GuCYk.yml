@@ -1,7 +1,7 @@
 name: Readable buttons on iOS 15 (test only, GuCYk)
 
 # TEST ONLY, never for merging. Written by e2e/upall/make-workflow.py. Opens the screens with gold buttons and painted titles in Safari on a
-# simulated iPhone SE with iOS 15.5 (lane a) and iOS 26.5 (lane b): the first update (5b59ad5) as it is, with the repair, and with all saved
+# simulated iPhone SE with iOS 15.5 (lane a) and iOS 26.5 (lanes b and c): the first update (5b59ad5) as it is, with the repair, and with all saved
 # repairs and this one. GitHub drops a job that has waited 15 minutes for a Mac, so each lane has three tries.
 # Results go to the branch test/readable-buttons-out-GuCYk. No signing, no secrets.
 
@@ -45,14 +45,14 @@ jobs:
         with:
           name: sites
           path: sites.tgz
-  a-1:
+  c-1:
     needs: [build]
     runs-on: macos-26
     timeout-minutes: 170
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
-      LANE: a
+      LANE: c
       OUT_BRANCH: test/readable-buttons-out-GuCYk
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -79,15 +79,15 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  a-2:
-    needs: [build, a-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.a-1.result != 'success' && needs.a-1.result != 'skipped' && needs.a-1.outputs.ran != 'yes' }}
+  c-2:
+    needs: [build, c-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-1.result != 'success' && needs.c-1.result != 'skipped' && needs.c-1.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 170
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
-      LANE: a
+      LANE: c
       OUT_BRANCH: test/readable-buttons-out-GuCYk
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -114,119 +114,15 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  a-3:
-    needs: [build, a-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.a-2.result != 'success' && needs.a-2.result != 'skipped' && needs.a-2.outputs.ran != 'yes' }}
+  c-3:
+    needs: [build, c-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-2.result != 'success' && needs.c-2.result != 'skipped' && needs.c-2.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 170
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
-      LANE: a
-      OUT_BRANCH: test/readable-buttons-out-GuCYk
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - id: ran
-        run: echo ran=yes >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v4
-        with:
-          name: sites
-      - name: Open the screens in Safari
-        timeout-minutes: 150
-        run: e2e/upall/job.sh
-      - name: What happened
-        if: always()
-        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
-      - name: Keep the results on the results branch
-        if: always()
-        run: |
-          pkill -f checkpoint-loop || true
-          sleep 5
-          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  b-1:
-    needs: [build]
-    runs-on: macos-26
-    timeout-minutes: 170
-    outputs:
-      ran: ${{ steps.ran.outputs.ran }}
-    env:
-      LANE: b
-      OUT_BRANCH: test/readable-buttons-out-GuCYk
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - id: ran
-        run: echo ran=yes >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v4
-        with:
-          name: sites
-      - name: Open the screens in Safari
-        timeout-minutes: 150
-        run: e2e/upall/job.sh
-      - name: What happened
-        if: always()
-        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
-      - name: Keep the results on the results branch
-        if: always()
-        run: |
-          pkill -f checkpoint-loop || true
-          sleep 5
-          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  b-2:
-    needs: [build, b-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.b-1.result != 'success' && needs.b-1.result != 'skipped' && needs.b-1.outputs.ran != 'yes' }}
-    runs-on: macos-26
-    timeout-minutes: 170
-    outputs:
-      ran: ${{ steps.ran.outputs.ran }}
-    env:
-      LANE: b
-      OUT_BRANCH: test/readable-buttons-out-GuCYk
-      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-    steps:
-      - id: ran
-        run: echo ran=yes >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v4
-        with:
-          name: sites
-      - name: Open the screens in Safari
-        timeout-minutes: 150
-        run: e2e/upall/job.sh
-      - name: What happened
-        if: always()
-        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
-      - name: Keep the results on the results branch
-        if: always()
-        run: |
-          pkill -f checkpoint-loop || true
-          sleep 5
-          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  b-3:
-    needs: [build, b-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.b-2.result != 'success' && needs.b-2.result != 'skipped' && needs.b-2.outputs.ran != 'yes' }}
-    runs-on: macos-26
-    timeout-minutes: 170
-    outputs:
-      ran: ${{ steps.ran.outputs.ran }}
-    env:
-      LANE: b
+      LANE: c
       OUT_BRANCH: test/readable-buttons-out-GuCYk
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
