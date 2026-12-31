@@ -1,5 +1,5 @@
 #!/bin/bash
-# TEST ONLY (KagGf, from 89joR's job.sh). One simulated iPhone after the other, Appium for the touches, and newcomer.ts in Mobile Safari with no debugger linked.
+# TEST ONLY (MuEH4, from KagGf's, from 89joR's job.sh). One simulated iPhone after the other, Appium for the touches, and newcomer.ts in Mobile Safari with no debugger linked.
 # Needs IOS (such as 27-2 or 26-5), LANE, SHORT, DEVICE, ORDER and sites.tgz, and an installed workspace. Phones are at the end.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -29,7 +29,7 @@ for i in $(seq 1 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && br
 phone() {
   local TYPE UDID L CAPS ST
   TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print(next(t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name']==sys.argv[1]))" "$2")
-  UDID=$(lim 180 xcrun simctl create "KagGf-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
+  UDID=$(lim 180 xcrun simctl create "MuEH4-$1" "$TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-$IOS") || { echo "no simulator for $2 with iOS $IOS" | tee -a "$OUT/device.txt"; return 3; }
   echo "$2 iOS $IOS $UDID $(date -u +%T)" | tee -a "$OUT/device.txt"
   lim 180 xcrun simctl boot "$UDID"
   lim 900 xcrun simctl bootstatus "$UDID" -b > /dev/null
@@ -48,14 +48,16 @@ print(json.dumps({'platformName':'iOS','appium:bundleId':'com.apple.mobilesafari
   local LOG=$! N=$1
   # The first update as it is and with the mend, on the same phone in the same run, in the lane's own order. Safari starts anew for each. A play that
   # breaks off before both levels were lost five times (in the first run Safari's page stopped answering on the map) is played once more.
-  local PORT=8765 V T; ST=0
+  local PORT=8765 V T MORE; ST=0
+  # MuEH4: 'moving' has the black-scene patch and the still-water patch, 'still' only the first. On 'moving' both levels are lost six times, watched, turned
+  # by finger and searched; then both sites are played without this test's limit on frames, for the drawings a second and the films.
   for V in $ORDER; do
+    MORE="--plain 15,24"; [ "$V" = moving ] && MORE="--levels 24,15 --loss-max 80 --watch-loss 6 --only-loss yes --lab water --cams e2e/upall/cams.json --seed $SEED --plain 15,24 --context yes"
     for T in "" -again; do
-      "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site "$V" --out "$OUT" --prefix "$N-$V$T" --port "$PORT" --minutes 40 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" \
-        --plan open --levels 24,15 --loss-max 80 --watch-loss 5 --only-loss yes --lab yes --cams e2e/upall/cams.json
+      "$A/node_modules/.bin/tsx" e2e/upall/newcomer.ts --browser safari --sites sites --site "$V" --out "$OUT" --prefix "$N-$V$T" --port "$PORT" --minutes 50 --key tls/key.pem --cert tls/cert.pem --caps "$CAPS" --plan open $MORE
       PORT=$((PORT + 50))
       lim 90 xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 10
-      [ "$(grep -c 'loss: watch 5:' "$OUT/$N-$V$T-run-log.txt")" -ge 2 ] && continue 2
+      grep -q 'PLAIN L24 page errors' "$OUT/$N-$V$T-run-log.txt" && { [ "$V" = still ] || [ "$(grep -c 'loss: watch 6:' "$OUT/$N-$V$T-run-log.txt")" -ge 2 ]; } && continue 2
       echo "$N $V$T: broke off, $(date -u +%T)" | tee -a "$OUT/device.txt"
     done
     ST=1

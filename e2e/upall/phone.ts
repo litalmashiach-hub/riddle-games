@@ -1,5 +1,5 @@
 /** TEST ONLY. Safari in Apple's simulator, touched by XCTest through Appium, with no debugger linked; and the local Chromium, to try the run without a Mac. */
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, rmSync } from 'node:fs';
 export interface Point { x: number; y: number }
@@ -22,6 +22,8 @@ export interface Phone {
   screen(): Promise<{ width: number; height: number }>;
   turn(o: 'PORTRAIT' | 'LANDSCAPE'): Promise<void>;
   shot(file: string): Promise<void>;
+  /** A film of the screen while `during` runs. */
+  film(file: string, during: () => Promise<void>): Promise<void>;
   /** Another app for a while, then Safari again. */
   away(ms: number, back?: boolean): Promise<boolean>;
   quit(): Promise<void>;
@@ -63,6 +65,12 @@ export class SafariPhone implements Phone {
     const b = existsSync(`${file}.png`) ? await sh('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '80', `${file}.png`, '--out', `${file}.jpg`], 200_000) : 'no picture taken';
     if (existsSync(`${file}.jpg`)) rmSync(`${file}.png`, { force: true });
     else this.log(`   picture ${file.split('/').pop()}: ${a.trim().slice(0, 200)}; ${b.trim().slice(0, 200)}; ${Math.round((Date.now() - from) / 1000)} s`);
+  }
+  async film(file: string, during: () => Promise<void>) {
+    const p = spawn('xcrun', ['simctl', 'io', this.udid, 'recordVideo', '--codec=h264', '--force', file], { stdio: ['ignore', 'pipe', 'pipe'] }); let said = '';
+    p.stderr.on('data', (d) => (said += d)); p.stdout.on('data', (d) => (said += d));
+    for (let i = 0; i < 60 && !/Recording started/.test(said); i++) await sleep(500);
+    try { await during(); } finally { p.kill('SIGINT'); await Promise.race([new Promise((r) => p.once('exit', r)), sleep(60_000)]); p.kill('SIGKILL'); this.log(`   film ${file.split('/').pop()}: ${said.replace(/\s+/g, ' ').slice(0, 160)}`); }
   }
   async away(ms: number, back = true) {
     this.log(`   ${(await sh('xcrun', ['simctl', 'launch', this.udid, 'com.apple.Preferences'], 90_000)).trim().slice(0, 100)}`);
@@ -109,6 +117,7 @@ export class ChromiumPhone implements Phone {
   async screen() { return this.now; }
   async turn(o: 'PORTRAIT' | 'LANDSCAPE') { const up = this.now.height > this.now.width; if (up === (o === 'PORTRAIT')) return; this.now = o === 'LANDSCAPE' ? { width: 667, height: 311 } : this.first; await this.page.setViewportSize(this.now); await sleep(1500); }
   async shot(file: string) { await this.page.screenshot({ path: `${file}.png` }); }
+  async film(_: string, during: () => Promise<void>) { await during(); }
   async away() { return false; }
   async quit() { await this.ctx.close(); }
   async comeBack() { await this.start(); await this.page.goto(this.last); }

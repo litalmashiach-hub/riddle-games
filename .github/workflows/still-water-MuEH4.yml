@@ -1,13 +1,14 @@
-name: Level 24's black scene (test only, KagGf)
+name: Moving water of levels 15 and 24 (test only, MuEH4)
 
-# TEST ONLY, never for merging. Loses levels 24 and 15 five times each by touch in Mobile Safari on a simulated iPhone held upright, on the first
-# update (5b59ad5) as it is and with e2e/upall/level-24.patch on it, and measures which step of the water's shader gives a pixel that is no number.
-# Second run: lanes a and b are both an iPhone SE, one with the mend first, one without it first. (The first run was an SE and an iPhone 17 Pro.) GitHub drops a job that has waited 15 minutes for a Mac, so each lane has three tries, each taken only
-# if the ones before never got a Mac. Results go to the branch <this branch>-out. No signing, no secrets.
+# TEST ONLY, never for merging. The first update (5b59ad5) with the black-scene patch ('still') and with the still-water patch on top ('moving'), in
+# Mobile Safari on a simulated iPhone SE held upright: both levels lost six times by touch while the water moves, the finished scene searched for
+# broken pixels, the camera turned by finger and at random, then drawings a second and films of both. Two Macs, opposite orders. GitHub drops a job
+# that has waited 15 minutes for a Mac, so each lane has three tries, each taken only if the ones before never got a Mac. Results go to the branch
+# <this branch>-out. No signing, no secrets.
 
 on:
   push:
-    branches: ['test/level-24-black-scene-KagGf']
+    branches: ['test/still-water-MuEH4']
 
 permissions:
   contents: write
@@ -25,19 +26,20 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Build the first update, without and with the mend
+      - name: Build the first update, with the water still and moving
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/sites"
           c=5b59ad5b6f8a27c1e5e8afcc503bc3d1391c434b
-          for v in base mend; do
+          for v in still moving; do
             git worktree add --detach "$RUNNER_TEMP/$v" "$c"
-            if [ "$v" = mend ]; then git -C "$RUNNER_TEMP/$v" apply "$PWD/e2e/upall/level-24.patch"; fi
+            git -C "$RUNNER_TEMP/$v" apply "$PWD/e2e/upall/black-scene.patch"
+            if [ "$v" = moving ]; then git -C "$RUNNER_TEMP/$v" apply "$PWD/e2e/upall/still-water.patch"; fi
             (cd "$RUNNER_TEMP/$v" && pnpm install --frozen-lockfile && pnpm build)
             cp -R "$RUNNER_TEMP/$v/apps/web/dist" "$RUNNER_TEMP/sites/$v"
             echo "$v $c $(cd "$RUNNER_TEMP/sites/$v" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)" | tee -a "$RUNNER_TEMP/sites/HASHES.txt"
           done
-          sha256sum e2e/upall/level-24.patch | tee -a "$RUNNER_TEMP/sites/HASHES.txt"
+          sha256sum e2e/upall/black-scene.patch e2e/upall/still-water.patch | tee -a "$RUNNER_TEMP/sites/HASHES.txt"
           tar -czf sites.tgz -C "$RUNNER_TEMP/sites" .
       - uses: actions/upload-artifact@v4
         with:
@@ -52,7 +54,8 @@ jobs:
     env:
       IOS: '26-5'
       LANE: a
-      ORDER: mend base
+      ORDER: moving still
+      SEED: 0
       SHORT: sea
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
@@ -69,7 +72,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sites
-      - name: Lose the levels in Mobile Safari
+      - name: Play the levels in Mobile Safari
         timeout-minutes: 135
         run: e2e/upall/job.sh
       - name: What happened
@@ -91,7 +94,8 @@ jobs:
     env:
       IOS: '26-5'
       LANE: a
-      ORDER: mend base
+      ORDER: moving still
+      SEED: 0
       SHORT: sea
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
@@ -108,7 +112,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sites
-      - name: Lose the levels in Mobile Safari
+      - name: Play the levels in Mobile Safari
         timeout-minutes: 135
         run: e2e/upall/job.sh
       - name: What happened
@@ -130,7 +134,8 @@ jobs:
     env:
       IOS: '26-5'
       LANE: a
-      ORDER: mend base
+      ORDER: moving still
+      SEED: 0
       SHORT: sea
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
@@ -147,7 +152,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sites
-      - name: Lose the levels in Mobile Safari
+      - name: Play the levels in Mobile Safari
         timeout-minutes: 135
         run: e2e/upall/job.sh
       - name: What happened
@@ -168,7 +173,8 @@ jobs:
     env:
       IOS: '26-5'
       LANE: b
-      ORDER: base mend
+      ORDER: still moving
+      SEED: 200
       SHORT: seb
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
@@ -185,7 +191,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sites
-      - name: Lose the levels in Mobile Safari
+      - name: Play the levels in Mobile Safari
         timeout-minutes: 135
         run: e2e/upall/job.sh
       - name: What happened
@@ -207,7 +213,8 @@ jobs:
     env:
       IOS: '26-5'
       LANE: b
-      ORDER: base mend
+      ORDER: still moving
+      SEED: 200
       SHORT: seb
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
@@ -224,7 +231,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sites
-      - name: Lose the levels in Mobile Safari
+      - name: Play the levels in Mobile Safari
         timeout-minutes: 135
         run: e2e/upall/job.sh
       - name: What happened
@@ -246,7 +253,8 @@ jobs:
     env:
       IOS: '26-5'
       LANE: b
-      ORDER: base mend
+      ORDER: still moving
+      SEED: 200
       SHORT: seb
       DEVICE: 'iPhone SE (3rd generation)'
       OUT_BRANCH: ${{ github.ref_name }}-out
@@ -263,7 +271,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sites
-      - name: Lose the levels in Mobile Safari
+      - name: Play the levels in Mobile Safari
         timeout-minutes: 135
         run: e2e/upall/job.sh
       - name: What happened

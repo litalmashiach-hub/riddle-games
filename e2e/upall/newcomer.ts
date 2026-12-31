@@ -26,6 +26,7 @@ import { LocatorLike, PageLike } from './pagelike';
 import { PageGone, Site } from './server';
 import { ChromiumPhone, SafariPhone, type Phone, type Point } from './phone';
 import { LAB, MOMENTS, POWS, RINGS, STEPS, SWAP, VIEWS, type Cam } from './lab';
+import { CLOCK, COST, LOSE, RATE, SWEEP } from './water';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1] ?? '']] : a), []));
 const out = resolve(args.out), shots = join(out, 'shots');
@@ -491,11 +492,12 @@ async function newcomer(level: LevelCase, taps: PhoneTaps, rules: any) {
       if ((await move(taps, level, last)) !== 'lost') await fault('the losing move did not lose');
       await wait('the loss card', DIALOG, 120_000, 'Oh no!');
       for (const s of [1, 5, 10]) { await sleep(s === 1 ? 900 : 4500); await shot(`${rec.play}-watch-${r}-${s}s`); }
-      say(`watch ${r}: ${JSON.stringify(await js('() => { const w = window.__watch; w.stop(); return w.log; }'))}`);
-      if (args.lab && r === Number(args['watch-loss'])) await lab(level).catch(async (e) => { await fault(`the lab broke off: ${short(e)}`); });
+      say(`watch ${r}: water ${JSON.stringify(await js(CLOCK))} ${JSON.stringify(await js('() => { const w = window.__watch; w.stop(); return w.log; }'))}`);
+      if (args.lab && r === Number(args['watch-loss'])) await (args.lab === 'water' ? waterLab(level) : lab(level)).catch(async (e) => { await fault(`the lab broke off: ${short(e)}`); });
       await press(taps, 'Undo', 'Undo on the loss card', `() => !window.__qa.find({ role: 'heading', name: 'Oh no!' })`);
       await waitIdle(taps.page as any, 240_000); await sleep(600);
     }
+    if (args.lab === 'water') await turning(level);
     if (args['only-loss']) { rec.onlyLoss = true; done(`lost ${args['watch-loss']} times`); return; }
     for (const [button, i] of [['Undo', 0], ['Restart', 1]] as [string, number][]) {
       const kind = await move(taps, level, last);
@@ -580,6 +582,63 @@ async function lab(level: LevelCase) {
     for (const [name, a] of [['as-built', {}], ['only-water-mended', { water: true }], ['only-glow-guarded', { glow }], ['as-built-again', {}]] as [string, any][]) { await js(SWAP, a); await sleep(3500); await shot(`${rec.play}-swap-${name}`); }
   }
   if (args.cams) tell('views', await js(VIEWS, (JSON.parse(readFileSync(args.cams, 'utf8')) as Cam[]).filter((c) => c.level === level.id)));
+}
+/** MuEH4. The level is lost and its card is up: random views of the moving water, with the old line put back as a control. */
+async function waterLab(level: LevelCase) {
+  const L = `L${level.number}`, tell = (k: string, v: any) => { (result.lab ??= {})[`${L} ${k}`] = v; log(`   LAB ${L} ${k}: ${JSON.stringify(v)}`); save(); };
+  tell('page', await js(LAB));
+  if (args.cams) {
+    // Views that broke on the simulated iPhone before the mend (still water), as built and with the old line put back.
+    const cams = (JSON.parse(readFileSync(args.cams, 'utf8')) as Cam[]).filter((c) => c.level === level.id && ['375x549', '820x1180', '430x932'].includes(c.size));
+    const calm = '() => { const u = window.__lab.waters[0].material.uniforms; u.uSplash.value.w = 0; return true; }';
+    await js(calm); tell('known views, as built', await js(VIEWS, cams.map((c) => ({ ...c, time: 0 }))));
+    await js("() => { const L = window.__lab; L.set((f) => f.replace(L.FRES, (m, n, x, b, c, d, e) => 'float ' + n + ' = pow(1.0 - max(' + (x || c || 'abs(' + (b || d) + ')') + ', 0.0), ' + e + ');')); return true; }");
+    tell('known views, old line back', await js(VIEWS, cams.map((c) => ({ ...c, time: 0 })))); await js('() => { window.__lab.set((f) => f); return true; }');
+  }
+  for (let k = 0; k < 3; k++) tell(`random views ${k + 1}`, await site.run(SWEEP, { ms: Number(args['sweep-ms'] ?? 40_000), max: 4000, seed: 11 + k * 1000 + (args.site === 'moving' ? 0 : 500) + Number(args.seed ?? 0) }, 200_000));
+}
+/** Fingers turn and zoom the camera while the water moves, and every look at the finished scene is searched. */
+async function turning(level: LevelCase) {
+  await js(WATCH);
+  const size = await js<{ w: number; h: number }>('() => ({ w: innerWidth, h: innerHeight })'), cams: any[] = [];
+  const at = (x: number, y: number) => ({ x: Math.round(size.w * x) + off.x, y: Math.round(size.h * y) + off.y });
+  const drags: [number, number, number, number][] = [[0.2, 0.79, 0.75, 0.79], [0.75, 0.79, 0.3, 0.74], [0.25, 0.8, 0.6, 0.6], [0.8, 0.8, 0.2, 0.8], [0.15, 0.8, 0.4, 0.83], [0.5, 0.79, 0.8, 0.7], [0.75, 0.8, 0.35, 0.8], [0.3, 0.75, 0.5, 0.82]];
+  for (const [i, d] of drags.entries()) {
+    await phone.drag(at(d[0], d[1]), at(d[2], d[3])).catch((e) => log(`   drag: ${short(e, 200)}`)); await sleep(2500);
+    if (i === 3 || i === 6) { await phone.pinch(at(0.5, 0.45), i === 3).catch((e) => log(`   pinch: ${short(e, 200)}`)); await sleep(1500); }
+    cams.push((await js<any>(CLOCK))?.cam); if (i % 2) await shot(`L${level.number}-turned-${i}`);
+  }
+  log(`   TURNED L${level.number}: ${JSON.stringify(await js('() => { const w = window.__watch; w.stop(); return w.log; }'))} cameras ${JSON.stringify(cams)}`);
+}
+/** MuEH4. Without this test's limit on frames: drawings a second, the time of one drawing, films, and the 3D context lost and given back. */
+async function plain(numbers: number[]) {
+  for (const n of numbers) {
+    const level = LEVELS.find((l) => l.number === n)!;
+    if (LIMIT - (Date.now() - T0) < 4 * 60_000) { log(`LEFT OUT for lack of time: the plain play of level ${n}`); continue; }
+    const tell = (k: string, v: any) => { ((result.plain ??= {})[n] ??= {})[k] = v; log(`   PLAIN L${n} ${k}: ${JSON.stringify(v)}`); save(); };
+    try {
+      phase = `plain ${n}`; shift = {};
+      rec = { play: `P${n}`, level: n, id: level.id, title: level.title, touches: [], lost: 0, extra: 0, checks: 0, stuck: [], faults: [], phases: [], tries: [], won: false };
+      await load(`${site.url}/${QUERY}&nofps&plain=${n}#/level/${level.id}`);
+      const page = new PageLike(site, touch), size = await js<{ width: number; height: number }>('() => ({ width: innerWidth, height: innerHeight })');
+      const taps = new PhoneTaps(page, level, size, async () => false);
+      await letsGo(taps, level);
+      await sleep(9000);
+      tell('at rest', await site.run(RATE, { ms: 12_000 }, 100_000));
+      const c0 = await js<any>(CLOCK); await sleep(3000); tell('clock', [c0, await js(CLOCK)]);
+      await js(LAB); tell('one drawing', await site.run(COST, { n: 25 }, 200_000));
+      await phone.film(join(out, `${PRE}-L${n}-rest.mp4`), async () => { await sleep(12_000); });
+      const lost = lossPath(await levelRules(level.dir) as any) as any[];
+      for (const m of lost.slice(0, -1)) await move(taps, level, m);
+      await phone.film(join(out, `${PRE}-L${n}-fall.mp4`), async () => { await sleep(1500); await move(taps, level, lost.at(-1)); await wait('the loss card', DIALOG, 120_000, 'Oh no!'); await sleep(2500); });
+      await shot(`P${n}-lost`);
+      await press(taps, 'Undo', 'Undo on the loss card', `() => !window.__qa.find({ role: 'heading', name: 'Oh no!' })`); await waitIdle(taps.page as any, 240_000);
+      tell('after Undo', await js(CLOCK)); tell('in use', await site.run(RATE, { ms: 3000 }, 100_000));
+      for (let i = 0; i < 3; i++) { await shot(`P${n}-rest-${i}`); await sleep(1500); }
+      if (args.context) { tell('3D context', await site.run(LOSE, undefined, 100_000)); const a = await js(CLOCK).catch((e) => short(e, 200)); await sleep(3000); tell('clock after it came back', [a, await js(CLOCK).catch((e) => short(e, 200))]); await shot(`P${n}-context-back`); }
+      tell('page errors', await js('() => window.__qa.errors'));
+    } catch (e) { log(`   PLAIN L${n} broke off: ${short(e)}`); await shot(`P${n}-broke-off`); }
+  }
 }
 /** Levels at rest, opened by their address: how often the moving water has a pixel that is no number. */
 async function moments(numbers: number[]) {
@@ -919,6 +978,7 @@ try {
     save();
   }
   if (args.trials) await trials(Number(args.trials));
+  if (args.plain) await plain(args.plain.split(',').map(Number));
   if (args.moments) await moments(args.moments.split(',').map(Number));
   save();
   await phone.end();
