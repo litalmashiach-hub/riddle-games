@@ -1,0 +1,77 @@
+{
+ "browser": "firefox 162.0.1 (20261215115151) on linux, headless false",
+ "machine": {
+  "webgl2": true,
+  "renderer": "llvmpipe, or similar",
+  "unmasked": "llvmpipe, or similar",
+  "version": "WebGL 2.0",
+  "pixel": [
+   51,
+   178,
+   76,
+   255
+  ],
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
+  "floatTargets": true
+ },
+ "steps": {},
+ "checks": [
+  {
+   "what": "the page has the size asked for",
+   "ok": false,
+   "saw": "{\"w\":700,\"h\":522,\"outer\":[700,595],\"ratio\":1}"
+  },
+  {
+   "what": "level 12: Undo takes the weighing back",
+   "ok": true,
+   "saw": "{\"one\":1,\"undone\":0}"
+  },
+  {
+   "what": "level 12 won on the new website by the mouse, star saved",
+   "ok": true,
+   "saw": "{\"version\":\"new\",\"page\":\"new\",\"level\":12,\"id\":\"twelve-coins\",\"from\":0,\"byMouse\":4,\"of\":4,\"clicks\":30,\"fault\":null,\"savedStars\":3,\"seconds\":38,\"errors\":[\"console: warn console: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\",\"console: warn console: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.\",\"console: warn console: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.\"]}"
+  },
+  {
+   "what": "no coin lay under the panel with the buttons at any click",
+   "ok": true,
+   "saw": "{\"leastRoomInPixels\":18.4,\"clicksMeasured\":25,\"smallerThanZeroMeansCovered\":true}"
+  }
+ ],
+ "levels": [
+  {
+   "version": "new",
+   "page": "new",
+   "level": 12,
+   "id": "twelve-coins",
+   "from": 0,
+   "byMouse": 4,
+   "of": 4,
+   "clicks": 30,
+   "fault": null,
+   "savedStars": 3,
+   "seconds": 38,
+   "errors": [
+    "console: warn console: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "console: warn console: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.",
+    "console: warn console: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+   ]
+  }
+ ],
+ "speed": {
+  "level 12, 700 by 510, HD off": {
+   "framesPerSecond": 32.9,
+   "canvas": [
+    700,
+    522
+   ],
+   "lost": false
+  }
+ },
+ "faults": {
+  "L12 on new": [
+   "console: warn console: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+   "console: warn console: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.",
+   "console: warn console: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+  ]
+ }
+}
