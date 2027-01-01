@@ -41,7 +41,150 @@ jobs:
         with:
           name: sites
           path: sites.tgz
-  d-1:
+  c-1:
+    needs: [build]
+    runs-on: macos-26
+    timeout-minutes: 220
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      LANE: c
+      OUT_BRANCH: test/all-repairs-safari-out-PBzn1
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 200
+        run: e2e/upall/job.sh
+      - name: What happened
+        if: always()
+        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
+  c-2:
+    needs: [build, c-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-1.result != 'success' && needs.c-1.result != 'skipped' && needs.c-1.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 220
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      LANE: c
+      OUT_BRANCH: test/all-repairs-safari-out-PBzn1
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 200
+        run: e2e/upall/job.sh
+      - name: What happened
+        if: always()
+        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
+  c-3:
+    needs: [build, c-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-2.result != 'success' && needs.c-2.result != 'skipped' && needs.c-2.outputs.ran != 'yes' }}
+    runs-on: macos-26
+    timeout-minutes: 220
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '26-5'
+      LANE: c
+      OUT_BRANCH: test/all-repairs-safari-out-PBzn1
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 200
+        run: e2e/upall/job.sh
+      - name: What happened
+        if: always()
+        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
+  c-4:
+    needs: [build, c-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.c-3.result != 'success' && needs.c-3.result != 'skipped' && needs.c-3.outputs.ran != 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 220
+    outputs:
+      ran: ${{ steps.ran.outputs.ran }}
+    env:
+      IOS: '27-2'
+      LANE: c
+      OUT_BRANCH: test/all-repairs-safari-out-PBzn1
+      CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: ran
+        run: echo ran=yes >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+      - name: Play in Mobile Safari
+        timeout-minutes: 200
+        run: e2e/upall/job.sh
+      - name: What happened
+        if: always()
+        run: cat "out/$LANE/"*-log.txt | cut -c1-900 || true
+      - name: Keep the results on the results branch
+        if: always()
+        run: |
+          pkill -f checkpoint-loop || true
+          sleep 5
+          e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
+  e-1:
     needs: [build]
     runs-on: macos-26
     timeout-minutes: 220
@@ -49,7 +192,7 @@ jobs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '15-5'
-      LANE: d
+      LANE: e
       OUT_BRANCH: test/all-repairs-safari-out-PBzn1
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -76,16 +219,16 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  d-2:
-    needs: [build, d-1]
-    if: ${{ always() && needs.build.result == 'success' && needs.d-1.result != 'success' && needs.d-1.result != 'skipped' && needs.d-1.outputs.ran != 'yes' }}
+  e-2:
+    needs: [build, e-1]
+    if: ${{ always() && needs.build.result == 'success' && needs.e-1.result != 'success' && needs.e-1.result != 'skipped' && needs.e-1.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 220
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '15-5'
-      LANE: d
+      LANE: e
       OUT_BRANCH: test/all-repairs-safari-out-PBzn1
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -112,16 +255,16 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  d-3:
-    needs: [build, d-2]
-    if: ${{ always() && needs.build.result == 'success' && needs.d-2.result != 'success' && needs.d-2.result != 'skipped' && needs.d-2.outputs.ran != 'yes' }}
+  e-3:
+    needs: [build, e-2]
+    if: ${{ always() && needs.build.result == 'success' && needs.e-2.result != 'success' && needs.e-2.result != 'skipped' && needs.e-2.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 220
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '15-5'
-      LANE: d
+      LANE: e
       OUT_BRANCH: test/all-repairs-safari-out-PBzn1
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -148,16 +291,16 @@ jobs:
           pkill -f checkpoint-loop || true
           sleep 5
           e2e/upall/publish-out.sh "out/$LANE" "$LANE" "results of run $GITHUB_RUN_ID" final
-  d-4:
-    needs: [build, d-3]
-    if: ${{ always() && needs.build.result == 'success' && needs.d-3.result != 'success' && needs.d-3.result != 'skipped' && needs.d-3.outputs.ran != 'yes' }}
+  e-4:
+    needs: [build, e-3]
+    if: ${{ always() && needs.build.result == 'success' && needs.e-3.result != 'success' && needs.e-3.result != 'skipped' && needs.e-3.outputs.ran != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 220
     outputs:
       ran: ${{ steps.ran.outputs.ran }}
     env:
       IOS: '15-5'
-      LANE: d
+      LANE: e
       OUT_BRANCH: test/all-repairs-safari-out-PBzn1
       CHECKPOINT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:

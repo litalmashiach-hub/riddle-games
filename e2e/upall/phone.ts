@@ -60,8 +60,14 @@ export class SafariPhone implements Phone {
     return 'two fingers';
   }
   async screen() { const r = await within<any>(this.driver.getWindowRect(), 240_000, 'window'); return { width: r.width, height: r.height }; }
-  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { await within(this.driver.setOrientation(o), 300_000, 'turn'); await sleep(3000); }
-  async turnFast(o: 'PORTRAIT' | 'LANDSCAPE') { await within(this.driver.setOrientation(o), 300_000, 'turn'); }
+  /** On iOS 15.5 the first iPhone SE often refuses the first try ("Unable To Rotate Device"). */
+  private async rotate(o: 'PORTRAIT' | 'LANDSCAPE') {
+    for (let n = 1; ; n++) {
+      try { return await within(this.driver.setOrientation(o), 300_000, 'turn'); } catch (e) { const now = await within<string>(this.driver.getOrientation(), 60_000, 'orientation').catch(() => '?'); this.log(`   turn to ${o}, try ${n}: ${String(e).slice(0, 80)}; now ${now}`); if (now === o) return; if (n >= 5) throw e; await sleep(1500); }
+    }
+  }
+  async turn(o: 'PORTRAIT' | 'LANDSCAPE') { await this.rotate(o); await sleep(3000); }
+  async turnFast(o: 'PORTRAIT' | 'LANDSCAPE') { await this.rotate(o); }
   async shot(file: string) {
     const from = Date.now();
     const a = await sh('xcrun', ['simctl', 'io', this.udid, 'screenshot', `${file}.png`], 200_000);

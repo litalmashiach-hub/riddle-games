@@ -40,4 +40,12 @@ d) # iOS 15.5: levels 19 and 28, the gold buttons, the name on the map; then the
     go look small-base base 12,1 10
     off
   fi ;;
+e) # The first iPhone SE again: levels 12 and 7 won and played as a newcomer does, also without the repairs, and turned.
+  if boot 'iPhone SE (1st generation)' 15-5; then
+    go run small-more new 12,7,5 20
+    go newcomer small-play new 12,7 30 --plan open --loss-max 80
+    go newcomer small-play-base base 12,7 30 --plan open --loss-max 80
+    go turn small-turn new 12u,7u 30
+    off
+  fi ;;
 esac

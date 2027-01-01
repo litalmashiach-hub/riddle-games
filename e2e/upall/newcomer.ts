@@ -304,11 +304,13 @@ async function tapCard(level: LevelCase, how: any = {}): Promise<{ opened: boole
   const q = { role: 'button', name: level.id === ENDLESS ? 'Endless Jugs:' : `Level ${level.number}:` };
   const sizes = await js<{ w: number; h: number }>('() => ({ w: innerWidth, h: innerHeight })');
   const box = () => js<{ x: number; y: number; w: number; h: number; seen: number } | null>(`(q) => { const e = window.__qa.find(q); if (!e) return null; const r = e.getBoundingClientRect(); let o = 1; for (let p = e; p; p = p.parentElement) o *= +getComputedStyle(p).opacity; return { x: r.x, y: r.y, w: r.width, h: r.height, seen: o }; }`, q);
+  // A page of 500 points or lower has the map that runs from left to right: a script brings the card into view there.
+  if (sizes.h <= 500) { await js('(q) => { const e = window.__qa.find(q); if (e) e.scrollIntoView({ block: "center", inline: "center" }); return true; }', q); await sleep(900); }
   // To the card by a finger's swipes, as a player goes; far down the map a script does the last part.
   let b = await box();
   for (let n = 0; b; n++) {
     const c = b.y + b.h / 2;
-    if (c > 75 && c < sizes.h - 45) break;
+    if (sizes.h <= 500 || (c > 75 && c < sizes.h - 45)) break;
     if (n >= 5) { await js('(q) => { window.__qa.find(q).scrollIntoView({ block: "center" }); return true; }', q); await sleep(800); b = await box(); if (n > 7) throw new Error(`card ${level.number} never came into view`); continue; }
     const up = c > sizes.h / 2, x = sizes.w / 2, far = Math.min(sizes.h - 150, Math.abs(c - sizes.h / 2) + 20);
     const from = { x: x + off.x, y: (up ? sizes.h - 60 : 70) + off.y }, to = { x: x + off.x, y: from.y + (up ? -far : far) };
