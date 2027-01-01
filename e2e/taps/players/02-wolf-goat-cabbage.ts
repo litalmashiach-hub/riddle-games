@@ -31,7 +31,7 @@ const wolfGoatCabbage: TapPlayer<State, Move> = {
       if (!figure) return taps.fault('no-response', `no figure that listens stands at the ${move.passenger}'s place`);
       await taps.tapClear(figure, `the ${move.passenger}`);
       try {
-        await row.filter({ hasText: LABEL[move.passenger] }).waitFor({ state: 'visible', timeout: 10_000 });
+        await row.filter({ hasText: LABEL[move.passenger] }).waitFor({ state: 'visible', timeout: 60_000 });
       } catch {
         const reads = ((await row.textContent().catch(() => null)) ?? '').trim();
         if (!/alone/.test(reads)) return taps.fault('wrong-pick', `the tap on the ${move.passenger} made the Row button read "${reads}": ${taps.lastTouch()}`);

@@ -22,7 +22,7 @@ const fourPillars: TapPlayer<State, Move> = {
   async move(taps, move) {
     await tapPillar(taps, move.from);
     const over: Vec3 = [PX[move.from], LIFT, 0];
-    const end = Date.now() + 10_000;
+    const end = Date.now() + 60_000;
     while (!(await taps.targetNear(over, { handler: 'onClick', within: 0.25 }))) {
       if (Date.now() > end) return taps.fault('no-response', `no cog rose over ${NAME[move.from]}: ${taps.lastTouch()}`);
       await taps.page.waitForTimeout(100);

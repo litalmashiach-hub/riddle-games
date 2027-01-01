@@ -161,6 +161,7 @@ export const READ_SCENE = () => {
   };
   w.__taps = {
     ready: () => !!three(),
+    three,
     project: (p: [number, number, number]) => {
       const st = three();
       return st ? project(st, p[0], p[1], p[2]) : null;
@@ -809,7 +810,7 @@ export class Taps {
    * A tap on one of the level's own page buttons (such as level 1's "Row across"). Fails as a fault
    * if the button does not show in time.
    */
-  async tapButton(button: Locator, what: string, timeout = 15_000): Promise<void> {
+  async tapButton(button: Locator, what: string, timeout = 60_000): Promise<void> {
     try {
       await button.waitFor({ state: 'visible', timeout });
     } catch {

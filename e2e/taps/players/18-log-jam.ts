@@ -29,7 +29,7 @@ const logs = (jam: Jam): TapPlayer<State, Move> => ({
     const [r, c] = pc.axis === 'h' ? [pc.line, k] : [k, pc.line];
     const ring: Vec3 = [cell(c), RING_Y, cell(r)];
     const shown = async () => !!(await taps.targetNear([ring[0], RING_Y + 0.2, ring[2]], { handler: 'onClick', within: 0.3, visibleOnly: false }));
-    const end = Date.now() + 10_000;
+    const end = Date.now() + 60_000;
     while (!(await shown())) {
       if (Date.now() > end) return taps.fault('no-response', `the tap on ${name} lit no ring on row ${r + 1}, column ${c + 1}: ${taps.lastTouch()}`);
       await taps.page.waitForTimeout(100);

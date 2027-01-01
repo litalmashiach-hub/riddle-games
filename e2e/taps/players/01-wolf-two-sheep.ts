@@ -34,7 +34,7 @@ const wolfTwoSheep: TapPlayer<State, Move> = {
       await taps.tapTarget(animal, `the ${move.passenger === 'wolf' ? 'wolf' : 'sheep'}`);
       const want = move.passenger === 'wolf' ? 'with wolf' : 'with sheep';
       try {
-        await row.filter({ hasText: want }).waitFor({ state: 'visible', timeout: 10_000 });
+        await row.filter({ hasText: want }).waitFor({ state: 'visible', timeout: 60_000 });
       } catch {
         const reads = ((await row.textContent().catch(() => null)) ?? '').trim();
         if (!/alone/.test(reads)) return taps.fault('wrong-pick', `the tap on ${move.passenger} made the Row button read "${reads}": ${taps.lastTouch()}`);

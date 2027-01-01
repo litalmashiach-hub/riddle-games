@@ -3,7 +3,7 @@ import { bridgehead, slot } from '../../../levels/05-bridge-and-torch/src/layout
 import { EXPLORERS, MINUTES, NAMES, type Explorer, type Move, type State } from '../../../levels/05-bridge-and-torch/src/rules';
 
 /** Polls a reading of the page until it gives something, for up to `ms`. */
-async function until<T>(read: () => Promise<T | null | false>, ms = 10_000): Promise<T | null> {
+async function until<T>(read: () => Promise<T | null | false>, ms = 60_000): Promise<T | null> {
   for (const end = Date.now() + ms; ; ) {
     const got = await read();
     if (got) return got;

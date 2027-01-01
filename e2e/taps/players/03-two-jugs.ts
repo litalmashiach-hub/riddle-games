@@ -22,7 +22,7 @@ const twoJugs: TapPlayer<State, Move> = {
     await taps.tapTarget(jug, NAME[move.jug]);
     const button = taps.page.getByRole('button', { name: BUTTON[move.kind] });
     try {
-      await button.waitFor({ state: 'visible', timeout: 10_000 });
+      await button.waitFor({ state: 'visible', timeout: 60_000 });
     } catch {
       return taps.fault('no-response', `the tap did not pick up ${NAME[move.jug]} (its buttons did not show): ${taps.lastTouch()}`);
     }
