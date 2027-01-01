@@ -20,4 +20,24 @@ b) # Each changed level as a newcomer plays it, also lost where the loss is long
     go run wide new "$CHANGED" 60 --sideways yes
     off
   fi ;;
+c) # A connection that dies without a word, with the repairs and without; then what the version without the repairs does in the levels compared.
+  if boot 'iPhone SE (3rd generation)' "$IOS"; then
+    for t in level dots fails; do go line "new-$t" new $t 0; go line "base-$t" base $t 0; done
+    go turn base base 5,7,6,8,3,24,28,12 60 --first up
+    off
+  fi ;;
+d) # iOS 15.5: levels 19 and 28, the gold buttons, the name on the map; then the first iPhone SE, whose page is the lowest and narrowest.
+  if boot 'iPhone SE (3rd generation)' 15-5; then
+    go look new new "19,28,1,$CHANGED" 50
+    go run new new 19,28 20
+    go look base base 19,28,1 12
+    off
+  fi
+  if boot 'iPhone SE (1st generation)' 15-5; then
+    go look small-new new 12,1,19,28 15
+    go turn small-new new 12u,7u,5u 40
+    go run small-new new 19,28 20
+    go look small-base base 12,1 10
+    off
+  fi ;;
 esac
