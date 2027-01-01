@@ -48,4 +48,10 @@ e) # The first iPhone SE again: levels 12 and 7 won and played as a newcomer doe
     go turn small-turn new 12u,7u 30
     off
   fi ;;
+f|g) # Levels 24 and 15 lost upright, the phone never turned: the scene behind the loss card, without the repairs and with them, on two systems.
+  if boot 'iPhone SE (3rd generation)' "$IOS"; then
+    go newcomer black-base base 24,15 20 --plan open --loss-max 80 --watch-loss 3 --only-loss yes
+    go newcomer black-new new 24,15 20 --plan open --loss-max 80 --watch-loss 3 --only-loss yes
+    off
+  fi ;;
 esac
