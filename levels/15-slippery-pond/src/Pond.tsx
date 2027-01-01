@@ -178,8 +178,17 @@ function IceHole({ at, seed }: { at: [number, number, number]; seed: number }) {
 // ---------------------------------------------------------------- water
 
 export interface WaterHandle {
+  /** A ring spreads over the water from where something fell in. */
   splash(x: number, z: number): void;
+  /** Takes the ring away at once (an undo or a restart). */
+  calm(): void;
 }
+
+/**
+ * The longest step of the water's clock. After a pause (the app in the background) the first frame's time is the whole
+ * pause: the water goes on from where it stood, and does not jump.
+ */
+const LONGEST_STEP = 0.1;
 
 const waterVert = /* glsl */ `
   #include <fog_pars_vertex>
@@ -211,12 +220,17 @@ const waterFrag = /* glsl */ `
     float ring = 0.0;
     if (age > 0.0 && age < 3.5) {
       float front = age * 1.6;
-      ring = sin((d - front) * 14.0) * exp(-abs(d - front) * 3.0) * exp(-age * 0.9) * uSplash.w;
-      nrm.xz += normalize(p - uSplash.xy + 0.0001) * ring * 0.5;
+      // Nothing shows ahead of the front: the water is calm until the ring gets there.
+      float reached = 1.0 - smoothstep(0.0, 0.25, d - front);
+      ring = sin((d - front) * 14.0) * exp(-abs(d - front) * 3.0) * exp(-age * 0.9) * reached * uSplash.w;
+      nrm.xz += (p - uSplash.xy) / max(d, 0.001) * ring * 0.5;
       nrm = normalize(nrm);
     }
     vec3 V = normalize(cameraPosition - vW);
-    float fres = pow(1.0 - max(dot(V, nrm), 0.0), 2.5);
+    // Where the player looks straight along the water's normal, rounding can make this dot 1.0000001. Unclamped, that is
+    // pow() of a number just below zero: NaN on Apple's graphics. The glow (PostFX) spread that one pixel over the whole
+    // scene, which was black for as long as level 24's loss card was up.
+    float fres = pow(1.0 - clamp(dot(V, nrm), 0.0, 1.0), 2.5);
     vec3 deep = vec3(0.03, 0.08, 0.2);
     vec3 shallow = vec3(0.03, 0.1, 0.26);
     float nearIce = 1.0 - smoothstep(0.0, 2.5, max(abs(p.x), abs(p.y)) - ${HALF.toFixed(2)});
@@ -224,8 +238,9 @@ const waterFrag = /* glsl */ `
     // twilight sky reflection: violet with a pink glow
     vec3 sky = mix(vec3(0.35, 0.3, 0.75), vec3(1.0, 0.6, 0.8), smoothstep(0.3, 1.0, a));
     col = mix(col, sky, fres * 0.55);
-    // moon / firefly glints
-    float glint = pow(max(0.0, n(p * 6.0 + uTime * 0.3) - 0.72) * 3.6, 6.0);
+    // Moon / firefly glints. They rock in place and brighten as the waves pass. They must not drift: they would slide
+    // under the lily pads like a printed sheet, and through the holes in the ice, which have to stay easy to read.
+    float glint = pow(max(0.0, n(p * 6.0 + (vec2(a, b) - 0.5) * 2.4) - 0.72) * 3.6, 6.0) * (0.3 + 1.4 * b);
     col += vec3(1.0, 0.95, 0.7) * glint * 0.7;
     col += vec3(0.8, 0.95, 1.0) * max(ring, 0.0) * 0.6;
     gl_FragColor = vec4(col, 1.0);
@@ -236,6 +251,9 @@ const waterFrag = /* glsl */ `
 `;
 
 export const LagoonWater = forwardRef<WaterHandle>(function LagoonWater(_, ref) {
+  // The clock and the ring are set on the material itself. The 3D layer copies the uniforms it is given, so a number
+  // counted up in the object below never reaches the picture: the water stood still, and no ring was ever drawn.
+  const mat = useRef<THREE.ShaderMaterial>(null);
   const uniforms = useMemo(
     () => THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSplash: { value: new THREE.Vector4(0, 0, -99, 0) } }]),
     [],
@@ -243,15 +261,24 @@ export const LagoonWater = forwardRef<WaterHandle>(function LagoonWater(_, ref) 
   useImperativeHandle(ref, () => ({
     splash(x, z) {
       // With Reduce Motion on, the water's time is held, so the ripple ring would stand still: it is left out.
-      (uniforms.uSplash.value as THREE.Vector4).set(x, z, uniforms.uTime.value, reducedMotion() ? 0 : 1);
+      const u = mat.current?.uniforms;
+      if (u) (u.uSplash.value as THREE.Vector4).set(x, z, u.uTime.value, reducedMotion() ? 0 : 1);
+    },
+    calm() {
+      if (mat.current) mat.current.uniforms.uSplash.value.w = 0;
     },
   }));
-  // With Reduce Motion on, the shader's time stands still.
-  useFrame((_, dt) => (uniforms.uTime.value += ambientDt(dt)));
+  useFrame((_, dt) => {
+    const u = mat.current?.uniforms;
+    if (!u) return;
+    // With Reduce Motion on, the shader's time stands still. Switched on while a ring spreads, it takes the ring away.
+    u.uTime.value += ambientDt(Math.min(dt, LONGEST_STEP));
+    if (reducedMotion()) u.uSplash.value.w = 0;
+  });
   return (
     <mesh position-y={WATER_Y} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[90, 90, 1, 1]} />
-      <shaderMaterial vertexShader={waterVert} fragmentShader={waterFrag} uniforms={uniforms} fog />
+      <shaderMaterial ref={mat} vertexShader={waterVert} fragmentShader={waterFrag} uniforms={uniforms} fog />
     </mesh>
   );
 });

@@ -86,15 +86,18 @@ function SidewaysMap({ progress, onPlay, onAbout, onEndless, root }: { progress:
       <Backdrop />
       {/* In a resized iPad window (the `windowed:` styles, index.css) the title starts right of the window's own controls,
           and gets smaller when the window is too narrow for it beside the star count (5.8 is about its width in letters' sizes).
-          The "legendary puzzles" pill leaves when there is no room for it to say anything. */}
-      <header className="relative flex shrink-0 items-center justify-between gap-4 pb-1 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] windowed:pl-[max(1.25rem,env(safe-area-inset-left),var(--window-controls-left,0px))]">
-        <div className="flex min-w-0 items-baseline gap-3 windowed:@container windowed:flex-1">
-          <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none windowed:text-[length:min(calc(2rem*var(--text-grow-title)),calc(100cqw/5.8))]">
-            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
+          The "legendary puzzles" pill leaves when there is no room for it to say anything.
+          On a page as low as this but narrow (a small phone held upright in a browser), where the name in its standard size
+          (12.25rem) has no room beside the star count and the buttons, those go to a row of their own below it, and the pill
+          leaves. Grown words get smaller first, down to that size (6.2 is a little more than the wider name's width). */}
+      <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pb-1 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] windowed:flex-nowrap windowed:pl-[max(1.25rem,env(safe-area-inset-left),var(--window-controls-left,0px))]">
+        <div className="@container flex min-w-0 flex-1 basis-[12.25rem] items-baseline gap-3 windowed:basis-0">
+          <h1 className="title-shadow shrink-0 font-display text-map-title font-bold leading-none grown:text-[length:min(calc(2rem*var(--text-grow-title)),calc(100cqw/6.2))] windowed:text-[length:min(calc(2rem*var(--text-grow-title)),calc(100cqw/5.8))]">
+            <span className="bg-linear-to-b from-white via-amber-100 to-amber-200 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
           </h1>
-          <p className={`truncate px-2 py-1 grown:hidden windowed:@max-[16rem]:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
+          <p className={`truncate px-2 py-1 max-[30rem]:hidden grown:hidden windowed:@max-[16rem]:hidden font-display text-2xs font-semibold uppercase leading-none tracking-[0.22em] text-amber-200 ${LABEL_PILL}`}>{`${LEVELS.length} legendary puzzles`}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <div className="glass-readout inline-flex items-center gap-2 rounded-full px-3.5 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>
             <Stars count={1} size={16} single />
             <span className="font-display font-semibold tabular-nums">{totalStars} / {LEVELS.length * 3}</span>
@@ -154,7 +157,7 @@ function TallMap({ progress, onPlay, onAbout, onEndless, root }: { progress: Pro
         <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }} className="text-center">
           <p className="font-display text-sm font-semibold uppercase tracking-[0.35em] text-amber-200/90 contrast-more:text-amber-100">{`${LEVELS.length} legendary puzzles`}</p>
           <h1 className="title-shadow mt-2 font-display text-5xl font-bold leading-none sm:text-7xl">
-            <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
+            <span className="bg-linear-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">{SHOWN_NAME}</span>
           </h1>
           <p className="mx-auto mt-4 max-w-md text-base text-sky-100/85 contrast-more:text-sky-50 sm:text-lg">Cross rivers, measure potions and outsmart the scales. Every level is harder than the last.</p>
           <div className="glass mx-auto mt-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5" role="img" aria-label={starTotal(totalStars, LEVELS.length * 3)}>

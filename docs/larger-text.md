@@ -41,6 +41,8 @@ need another layout then. At the standard size every one of them is as before.
 - **Level map, sideways:** the cards widen with the words, and the number medallion makes way: the number moves
   to the card's top row, beside the stars, and the title and tagline take the card, the tagline no longer cut
   to two lines. The "35 legendary puzzles" pill beside the title is left out. The world labels grow in height.
+  The title grows only as far as there is room beside the star count and the buttons. Where not even its standard
+  size has room (pages under about 467 points wide, or 530 with the largest text), they go to a row below it.
 - **Level map, upright and on iPad:** the cards grow in height with their words.
 - **Rules card:** the column of controls scrolls above "Let's go!", which stays in view (on a taller screen
   from a third of its height), and on an iPad the card widens. That column never ends through a line of words:
@@ -59,6 +61,9 @@ need another layout then. At the standard size every one of them is as before.
   takes two columns on a phone held sideways.
 - **Play screen, sideways:** the move counter drops its noun ("best 7", not "crossings · best 7"), and the
   first-play guide sits below the top bar, not beside it.
+- **Play screen, on a phone 320 points wide held upright** (the website, tested with `?debug`): the bar has no room for
+  grown words, so the counter's "best 7" stops at 15 points (14 on a page 500 high or lower) and HD at 20
+  (`apps/web/src/index.css`, "The narrowest phones"; `e2e/tests/top-bar-narrow-phone.spec.ts`).
 - **About, sideways:** the page tabs scroll if they no longer fit above the version line.
 - **About, the reset question:** the card widens, so its two buttons can stay side by side.
 - **Refused-tap notes** (`RefusalMark` in `packages/props`): the red "✕" note over a piece grows with the words,
@@ -228,7 +233,9 @@ need another layout then. At the standard size every one of them is as before.
     padding and line height shrink a little as they grow, as level 11's Cast off does.
   - **Keeping off the shell's bars:** a word that stands near a corner (level 8's "Pour into…", level 10's GOAL, level
     17's turns badge, level 18's and 19's patience readouts) is moved, grown, the least it takes to keep it off the top
-    bar, the undo buttons and Hint, and inside the screen (`useHudClear`, `packages/props/src/topBar.ts`). Name tags
+    bar, the undo buttons and Hint, and inside the screen (`useHudClear`, `packages/props/src/topBar.ts`). Level 8's
+    does so at the standard size too, where it lay under the pour counter on a phone held sideways
+    (`e2e/taps/tests/level-8-pour-into-whole.spec.ts`). Name tags
     that spread apart (levels 5, 9 and 11) count those bars, and the go button, among what they keep off. In level 5,
     where four grown tags on a bank find no place clear of everything on a small iPhone, a tag keeps off the bars and
     the Cross button before the other explorers' figures, so every button still takes a touch at its middle. Grown,
@@ -255,6 +262,11 @@ need another layout then. At the standard size every one of them is as before.
     number.
   - **Level 5's torch clock:** at the accessibility sizes its heading ("🔥 Torch time") gives way to a flame before the
     minutes, so the clock stays narrow enough to leave the name tags room on a small iPhone.
+  - **Level 7's Fly button** on the narrowest iPhone screen (an SE with Display Zoom, 568 by 320): from the second
+    accessibility size up it needs its second line, and grew up over the birds, three or four of which no finger could
+    reach. There alone it stands low, between the undo buttons and Hint, with the crew under "Fly over"
+    (`levels/07-jealous-couples/src/flyButton.ts`). Hint's words then stand higher, and may lie over a bird across the
+    gap that the hint doesn't name. `e2e/taps/tests/level-7-birds-free-of-fly.spec.ts` checks it.
   - **Level 9's lantern clock:** at the accessibility sizes it leaves the row beside the Cross button and stands just
     under the top bar, in the middle; the row alone was wider than a small iPhone. When the text size changes while
     the level is open, the clock moves between the two places once: the level's blank-label repair waits for the
@@ -279,6 +291,8 @@ need another layout then. At the standard size every one of them is as before.
     bubbles over the scales ("Perfect balance!") step the least it takes off the bars (`Bubble`'s `clearOfBars`):
     grown, one reached up under the top bar on an iPad at 1024 by 768. The count on Weigh ("3 left") is left to its VoiceOver name and the ledger,
     and on a short screen "Tap coins to load the pans." is left out until the pans are loaded.
+    The lowest pages held upright take the same two columns at the standard size too (`LOWEST_UPRIGHT` in the level's
+    `Scene.tsx`).
 
 ## What does not grow
 

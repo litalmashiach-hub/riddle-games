@@ -268,6 +268,23 @@ export function pieceGeometry(p: number, size: number): THREE.PlaneGeometry {
   return geo;
 }
 
+/**
+ * Strokes a square frame with round corners, `at` pixels in from the edge of a canvas `size` pixels wide.
+ * Drawn with arcs: the canvas has a call of its own for such a shape, but Safari only since iOS 16, and on iOS 15 the
+ * whole level then failed to open (packages/fx/src/canvasCalls.test.ts).
+ */
+function strokeRoundedFrame(g: CanvasRenderingContext2D, size: number, at: number, radius: number) {
+  const end = size - at;
+  g.beginPath();
+  g.moveTo(at + radius, at);
+  g.arcTo(end, at, end, end, radius);
+  g.arcTo(end, end, at, end, radius);
+  g.arcTo(at, end, at, at, radius);
+  g.arcTo(at, at, end, at, radius);
+  g.closePath();
+  g.stroke();
+}
+
 let outline: THREE.CanvasTexture | null = null;
 /** A glowing rounded frame with a little arrow at the top, shown on tiles that can slide. */
 export function outlineTexture(): THREE.CanvasTexture {
@@ -277,9 +294,7 @@ export function outlineTexture(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   g.strokeStyle = '#fff2a8';
   g.lineWidth = 7;
-  g.beginPath();
-  g.roundRect(6, 6, 116, 116, 16);
-  g.stroke();
+  strokeRoundedFrame(g, c.width, 6, 16);
   // arrow chevron at the top edge, pointing out (towards the gap)
   g.fillStyle = '#fff2a8';
   g.beginPath();
@@ -307,14 +322,10 @@ export function heldTexture(): THREE.CanvasTexture {
   g.lineJoin = 'round';
   g.strokeStyle = 'rgba(16, 40, 34, 0.85)';
   g.lineWidth = 16;
-  g.beginPath();
-  g.roundRect(10, 10, 108, 108, 16);
-  g.stroke();
+  strokeRoundedFrame(g, c.width, 10, 16);
   g.strokeStyle = '#b6f5e3';
   g.lineWidth = 8;
-  g.beginPath();
-  g.roundRect(10, 10, 108, 108, 16);
-  g.stroke();
+  strokeRoundedFrame(g, c.width, 10, 16);
   held = new THREE.CanvasTexture(c);
   held.colorSpace = THREE.SRGBColorSpace;
   return held;

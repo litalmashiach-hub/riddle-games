@@ -1,8 +1,8 @@
 import { Html } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
 import { Burst, Clickable, ComicWord, DizzyStars, Shake, easeInOut, fadedOpacity, gameAudio, reducedMotion, sfx, useSettings, grownPx, useTextGrowth, soundSafe } from '@riddle/fx';
-import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, noHit, toon, useHudClear } from '@riddle/props';
+import { Bubble, HINT_EDGE, HINT_GOLD, HINT_MARK, HintNamed, HintRing, hudClearPlace, noHit, toon } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { Alchemist, type AlchemistMood } from './Alchemist';
@@ -551,8 +551,11 @@ function Stream({ anim, shown, winBlend }: { anim: MutableRefObject<Anim | null>
 
 export function Scene({ state, previous, lastMove, status, play, busy, hint, resetCount, moveCount }: SceneProps<State, Move>) {
   const [selected, setSelected] = useState<Flask | null>(null);
-  // Grown with the player's text size, a readout over the scene keeps clear of the shell's bars and buttons (useHudClear).
-  const pourClear = useHudClear<HTMLDivElement>();
+  // "Pour into…" keeps whole and clear of the shell's bars at every text size: the tall flask's mouth is drawn so high
+  // that at the standard size, too, its label lay under the pour counter on a phone held sideways.
+  const canvas = useThree((s) => s.gl.domElement);
+  const pourLabel = useRef<HTMLDivElement>(null);
+  const placePourLabel = useMemo(() => hudClearPlace(canvas, pourLabel, undefined, true), [canvas]);
   const [burst, setBurst] = useState(0);
   const [note, setNote] = useState<{ f: Flask; text: string; tone: 'gold' | 'white' | 'red'; id: number } | null>(null);
   const anim = useRef<Anim | null>(null);
@@ -746,9 +749,9 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         />
       )}
       {selected !== null && !busy && !over && (
-        <Html position={[X[selected], PEDESTAL + mouthH(selected) + 0.75, 0]} calculatePosition={pourClear.place} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[X[selected], PEDESTAL + mouthH(selected) + 0.75, 0]} calculatePosition={placePourLabel} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <div
-            ref={pourClear.ref}
+            ref={pourLabel}
             style={{
               fontFamily: 'Fredoka, system-ui, sans-serif',
               fontWeight: 700,

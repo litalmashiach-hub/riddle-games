@@ -15,7 +15,10 @@ import { PLAYERS } from '../players';
  * The level is won by touches at each size, and before each touch on the scene, also with coins on both pans, no coin may
  * lie under the panel. On a page with room the line keeps its place over the buttons.
  * At the largest text size the buttons stand in a column beside the coins (GROWN_CSS). That layout never had the fault;
- * its case holds that it keeps the line in its own left column.
+ * its case holds that it keeps the line in its own left column. Pages up to 479 wide and lower than 540 take the same
+ * columns at any text size (LOWEST_UPRIGHT): there the short panel still lay over the front coins, and from 500 high down
+ * the layout of a phone held sideways put the buttons over the coins on the right. In Chromium 360 by 512, 375 by 499
+ * and 320 by 449 could not be won by touch.
  * Sideways, on the lowest page there is (568 by 256), the same line pushed "Weigh" down under the Hint button.
  * Run in the `iphone-landscape` project only: the test sets its page.
  */
@@ -26,17 +29,29 @@ const LOW: { name: string; width: number; height: number; body?: number; sideway
   { name: 'a small phone upright in Chrome', width: 360, height: 560 },
   { name: 'the narrowest phone', width: 320, height: 560 },
   { name: 'a wide phone, very low', width: 430, height: 540 },
+  { name: 'a small phone upright, lower still', width: 360, height: 512 },
+  { name: 'upright, low enough for the layout of a phone held sideways', width: 375, height: 499 },
+  { name: 'the narrowest phone upright, very low', width: 320, height: 449 },
   { name: 'a low window', width: 700, height: 510 },
   { name: 'the widest with the buttons at the bottom, and the lowest', width: 759, height: 501 },
   { name: 'the narrowest phone turned sideways in a browser', width: 568, height: 256, sideways: true },
 ];
 
-/** The least room between a coin and the buttons' panel, below it or beside it, in points: below 0, the panel lies over a coin. */
+/**
+ * The least room between a coin and the buttons' panel, below it or beside it, in points: below 0, the panel lies over a
+ * coin. The same for the left column, beside the coin or above it, where the page has one.
+ */
 const roomAtPanel = (page: Page) =>
   page.evaluate(() => {
     const panel = document.querySelector('.tc-controls > div')!.getBoundingClientRect();
+    const column = document.querySelector('.tc-left')?.getBoundingClientRect();
     const coins = window.__taps.targets().filter((t) => t.handlers.includes('onClick') && t.visible && t.drawn);
-    return Math.min(...coins.map(({ drawn: d }) => Math.max(panel.top - d!.y1, panel.left - d!.x1)));
+    return Math.min(
+      ...coins.flatMap(({ drawn: d }) => [
+        Math.max(panel.top - d!.y1, panel.left - d!.x1),
+        column ? Math.max(d!.x0 - column.right, d!.y0 - column.bottom) : Infinity,
+      ]),
+    );
   });
 
 /** Taps on the scene that also read the room at the panel before each one, so with every number of coins on the pans. */

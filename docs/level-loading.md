@@ -25,6 +25,7 @@ not hold. On the website the offline service worker lists every built file, thes
 - `apps/web/src/levelPreload.ts` fetches the play screen, and fetches ahead.
 - `apps/web/src/screens/LevelGate.tsx` stands before the play screen: it waits for the play screen's code and
   the level's, and shows the loading sign or the "didn't open" card meanwhile.
+- `apps/web/src/silentLine.ts` notices when nothing arrives any more.
 - `apps/web/vite.config.ts` names the files. Which module goes in which file is the bundler's own choice.
 
 The map and the music go by `PLAN` alone, since the level itself may not be here yet. A test holds the two
@@ -61,11 +62,44 @@ the play screen is drawn directly.
 
 ## A level that can't be fetched
 
-It should not happen in the app, where the files are in the bundle. On the website it happens in two ways.
+It should not happen in the app, where the files are in the bundle. On the website it happens in three ways.
 
 **The connection drops** between the map and a level that was not fetched ahead. A card says "This level
 didn't open", with **Try again** and **All levels**. Never a blank screen. A failed fetch is forgotten, so the
 next try is a new one.
+
+**The connection dies unnoticed** (`apps/web/src/silentLine.ts`). A phone that changes its network can leave the page
+with a connection that never answers again and never breaks. All of a level's files wait on that one connection, and
+nothing fails, so there was no card: "Opening level" stood for good, though the line was long back. Chromium tests a
+quiet connection only when something new is asked for, and the game asked for nothing. So while a level is on its way
+the website listens:
+
+- 15 seconds in which no file arrived: it asks its own address for something new, by HEAD. If the connection is dead,
+  Chromium finds that out about 10 seconds later, and gives the waiting files up (the card) or fetches them again by
+  itself.
+- 45 seconds with no file and no answer: the card. If the files come after all, the level still opens by itself.
+- An answer means that the line works, and the wait starts anew: on a slow line one file can take longer than 45
+  seconds. After about three minutes of answers without a file the card comes all the same.
+- "Try again" gives the game's page 15 seconds (`freshPage.ts`), since a browser may first have to find out about its
+  connection. If the level comes after all while the page is asked for, it opens and nothing reloads.
+- With the card goes one POST, which sends nothing. Safari's engine on Linux puts everything else on the dead
+  connection, a reload too, and a POST on a new one, which "Try again" then uses. What Safari on an iPhone does with a
+  dead connection is not known.
+
+Time in which the page is hidden doesn't count. The app does none of this.
+
+**The connection dies at the first dots.** The same fault, one step earlier: the first script never comes, so none of
+the code above runs and the three dots stood for good. A few lines in `apps/web/index.html` see to it, on the website
+only (`vite.config.ts` leaves them out of the app). While the dots stand they ask the website's address every 15
+seconds, by HEAD, which fetches nothing. The page is reloaded, once the website has just answered, when
+
+- the first script or the style has failed, which is also how Chromium ends a connection that it finds dead (by the
+  files' own names: a script that a browser's add-on puts into the page is no reason);
+- a minute has passed with no answer at all, and one comes after a POST (Safari's engine on Linux, as above);
+- or three minutes have passed with answers and still no script. A line needs less than about 8 kbit/s to be that slow.
+
+Without an answer nothing is reloaded, so the browser's own error page is not brought up. The fresh page brings no
+other: it finds a note in the tab's history (`history.state`), which also works where the browser stores nothing.
 
 **A level that didn't open keeps its moves.** Leaving a level ends its run and clears its saved moves, but only
 a level that opened has a run. Going back from the card's **All levels**, or from the loading sign's way back,
@@ -128,13 +162,17 @@ mode fails and names what got in, so the repository's checks catch it on the pul
 
 ## Tests
 
+- `e2e/tests/first-dots.spec.ts`: the first script fails, never comes, or is slow; the style fails before the dots are
+  there; a foreign script fails; one fresh page at most, also where nothing is stored; and the app's page holds none of it.
 - `packages/engine/src/levels.test.ts`, `levelSave.test.ts`, `apps/web/src/movesList.test.ts`: load every
   level through the list, as the game does.
 - `e2e/tests/level-loading.spec.ts`, in the built game at both sideways iPhone sizes: the map works with every
   other script held back, then fetches ahead; a slow level shows the sign after a moment, as a polite status,
   with the way back; a level that is here shows none; Reduce Motion; a refused file brings the card, and both
   its buttons work; the website published again under an open page (old tab, new files, new worker) brings the
-  new page once and opens the level, and Endless Jugs likewise; with no network nothing reloads; a level left
+  new page once and opens the level, and Endless Jugs likewise; with no network nothing reloads; a file that never
+  arrives and never fails brings the card, but not while the line still answers, and never in the app; a level that
+  arrives while a pressed "Try again" still asks for the page is not reloaded away; a level left
   unfinished keeps its moves through every new try, and when the player goes back to the map from its card or
   its loading sign, until another level opens; a level file that failed once, with the browser keeping the
   failure as Safari's engine does, opens once it is back, from the map (both builds) and from "Try again" in

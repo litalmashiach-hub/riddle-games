@@ -67,7 +67,7 @@ export const rules: RiddleRules<State, Move> = {
   status: (s) => {
     const n = count(s.bunnies);
     if (n === 1) return { kind: 'won' };
-    if (leapsFrom(s.bunnies).length === 0) return { kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are too far apart!` };
+    if (leapsFrom(s.bunnies).length === 0) return { kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are stuck!` };
     return { kind: 'playing' };
   },
   key: (s) => String(s.bunnies),

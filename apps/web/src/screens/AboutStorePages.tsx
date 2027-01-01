@@ -51,7 +51,7 @@ export function ContactPage() {
             <a
               href={`mailto:${contactEmail}?subject=${encodeURIComponent(`${name} ${version}`)}`}
               onClick={() => sfx.click()}
-              className="btn-3d inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-500 px-5 py-2.5 font-display text-base font-semibold text-amber-950"
+              className="btn-3d inline-flex items-center justify-center gap-2 rounded-2xl bg-linear-to-b from-amber-200 via-amber-300 to-amber-500 px-5 py-2.5 font-display text-base font-semibold text-amber-950"
             >
               Write an email
             </a>

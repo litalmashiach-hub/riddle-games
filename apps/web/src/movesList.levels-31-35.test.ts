@@ -168,14 +168,14 @@ describe('the moves list, in words written out by hand', () => {
     const first = moveGroups(moveChoices(r, r.initialState));
     expect(first.map((g) => `${g.name}: ${g.choices.map((c) => c.label.replace('Seat an owl on ', '')).join(' ')}`)).toEqual(['Row 1: A1 C1 D1 E1', 'Row 2: A2 C2 D2', 'Row 3: A3 C3 E3', 'Row 4: D4 E4']);
     expect(playByLabels(r, ['Seat an owl on D1', 'Seat an owl on A2', 'Seat an owl on C3', 'Seat an owl on E4'], 'moves')).toEqual([
-      'Grandpa Hoot on B5. Owls on D1. 5 stumps are unwatched.',
+      'Grandpa Hoot on B5. An owl on D1. 5 stumps are unwatched.',
       'Grandpa Hoot on B5. Owls on D1, A2. 3 stumps are unwatched.',
       'Grandpa Hoot on B5. Owls on D1, A2, C3. 1 stump is unwatched.',
       'Solved in 4 moves!',
     ]);
     // A dead end: A1 and C2 leave one stump, and an owl there leaves none. The owls can be lifted, under a heading of their own.
     expect(playByLabels(r, ['Seat an owl on A1', 'Seat an owl on C2', 'Seat an owl on E3'], 'moves')).toEqual([
-      'Grandpa Hoot on B5. Owls on A1. 4 stumps are unwatched.',
+      'Grandpa Hoot on B5. An owl on A1. 4 stumps are unwatched.',
       'Grandpa Hoot on B5. Owls on A1, C2. 1 stump is unwatched.',
       'Grandpa Hoot on B5. Owls on A1, C2, E3. No stump is unwatched.',
     ]);

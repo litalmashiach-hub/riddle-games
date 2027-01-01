@@ -80,7 +80,9 @@ const fragment = /* glsl */ `
     vec3 normal = normalize(vec3((n1 - 0.5) * 0.9, 1.0, (n2 - 0.5) * 0.9));
 
     vec3 viewDir = normalize(cameraPosition - vWorld);
-    float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+    // Clamped at 1 too: rounding can put the dot of two unit vectors just over it, and pow() of the negative rest
+    // may be NaN, one pixel of which blacks out the whole picture (LagoonWater in level 15; brokenPixels.test.ts).
+    float fresnel = pow(1.0 - clamp(dot(viewDir, normal), 0.0, 1.0), 3.0);
     col = mix(col, vec3(0.62, 0.84, 0.95), fresnel * 0.3);
 
     // sun glints

@@ -22,6 +22,8 @@ import { APP_SHELL } from './appShell';
 /** The first script's file name, as a page names it: index-<hash>.js. */
 const FIRST_SCRIPT = /assets\/(index-[\w-]+\.js)/;
 const PROBE_MS = 4000;
+/** A press waits longer: a browser needs about 10 seconds to find a connection dead before it asks on a new one. */
+const PRESSED_PROBE_MS = 15_000;
 /** Kept for the tab's life: the newer first script that this tab has already reloaded for. */
 const RELOADED_FOR = 'riddle-reloaded-for';
 
@@ -41,10 +43,10 @@ export interface PageNow {
 }
 
 /** Reads the game's page afresh from where this page came from, past the browser's own copy. */
-export async function readPageNow(): Promise<PageNow> {
+export async function readPageNow(limitMs = PROBE_MS): Promise<PageNow> {
   if (APP_SHELL) return { reachable: false };
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), PROBE_MS);
+  const timer = setTimeout(() => stop.abort(), limitMs);
   try {
     const res = await fetch(new URL('./', location.href.split(/[?#]/)[0]), { cache: 'no-store', signal: stop.signal });
     if (!res.ok) return { reachable: false };
@@ -94,7 +96,7 @@ export async function reloadIfPublishedAgain(stillWanted: () => boolean): Promis
  * reloaded, and the caller asks for the files again in place.
  */
 export async function reloadToTryAgain(stillWanted: () => boolean): Promise<boolean> {
-  const { reachable } = await readPageNow();
+  const { reachable } = await readPageNow(PRESSED_PROBE_MS);
   if (!reachable || !stillWanted()) return false;
   location.reload();
   return true;

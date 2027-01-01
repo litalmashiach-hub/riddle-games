@@ -81,7 +81,7 @@ describe('Bunny Hop', () => {
     const n = count(stuck!.bunnies);
     expect(n).toBe(14 - leaps);
     expect(n).toBeGreaterThan(1);
-    expect(rules.status(stuck!)).toEqual({ kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are too far apart!` });
+    expect(rules.status(stuck!)).toEqual({ kind: 'lost', reason: `No bunny can leap, and ${n} are still up. They are stuck!` });
   });
 
   it('says where the bunnies are in few words', () => {

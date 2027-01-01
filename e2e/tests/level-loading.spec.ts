@@ -21,7 +21,8 @@ import { expect, expectClean, mapButton, passRulesCard, playMove, savedStars, se
  * from anywhere else, also when the game is served from a folder, as on GitHub Pages and in the app.
  *
  * And when a file can't be fetched: a page left behind by a newer version of the website reloads itself, once,
- * and opens the level; with no network nothing reloads and the card stays; "Try again" fetches a fresh page
+ * and opens the level; with no network nothing reloads and the card stays; a level that never arrives and never
+ * fails brings the card too, but not on a slow line that still answers; "Try again" fetches a fresh page
  * where one can be had; a level's file that failed once is asked for under a new address, so that a browser
  * that keeps the failure (Safari's engine) opens the level once the file is back, from the card and from the map;
  * the app's build reloads only when a pressed "Try again" fails in place too; and nothing saved is lost on any
@@ -45,6 +46,8 @@ const APP_URL = `http://127.0.0.1:${Number(process.env.E2E_APP_PORT ?? Number(pr
 const gate = (page: Page) => page.getByTestId('level-gate');
 const sign = (page: Page) => page.getByTestId('level-loading');
 const failedCard = (page: Page) => page.getByRole('alertdialog', { name: "This level didn't open" });
+/** The level is here: its rules card. (Once the test has wound the page's clock on by a minute or two, no tap closes it.) */
+const rulesCard = (page: Page) => page.getByRole('button', { name: "Let's go!" });
 const mapTitle = (page: Page) => page.getByRole('heading', { name: 'Riddle Games' });
 
 /** Holds back every request that matches until `release()`; with `refuse` set, the held and later ones then fail. */
@@ -491,6 +494,153 @@ test('with no network a level that is not here says so, and nothing reloads unti
 
   faults.badRequests = faults.badRequests.filter((t) => !/ERR_INTERNET_DISCONNECTED/.test(t));
   faults.consoleErrors = faults.consoleErrors.filter((t) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(t));
+  expectClean(faults);
+});
+
+/**
+ * Lists the questions that the page asks while no file arrives (silentLine.ts), and answers them or never does. The
+ * clock is the test's from here on, so that a minute of waiting takes a moment.
+ */
+async function questions(page: Page, answered: boolean) {
+  const asked: string[] = [];
+  await page.route(
+    (url) => url.pathname === '/',
+    async (route) => {
+      const method = route.request().method();
+      if (method === 'GET') return route.fallback();
+      asked.push(method);
+      if (answered) await route.fulfill({ status: 200 });
+    },
+  );
+  await page.clock.install();
+  return asked;
+}
+
+test('a level that never arrives and never fails brings the card, and "Try again" opens it', async ({ page, faults }) => {
+  const five = level(5);
+  // The level's file is asked for on a connection that died: no answer, and no failure either.
+  const dead = { state: true };
+  await page.route(fileOf(five), async (route) => {
+    if (!dead.state) await route.continue();
+  });
+  const asked = await questions(page, false);
+  await seedProgress(page, { [level(1).id]: 3, [level(2).id]: 2 });
+  await page.goto('?all&debug&quality=low');
+  const kept = await stored(page);
+  await mapButton(page, five.number, five.title).tap();
+  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
+  // The play screen's files may still be on their way, and each one that comes starts the wait anew.
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+  await page.waitForTimeout(1000);
+
+  // After a while of silence something new is asked for, so that the browser looks at its connection. No answer: the card.
+  expect(asked, 'nothing is asked for at first').toEqual([]);
+  await page.clock.fastForward(16_000);
+  await expect.poll(() => asked).toEqual(['HEAD']);
+  await expect(failedCard(page)).toHaveCount(0);
+  await page.clock.fastForward(30_000);
+  await expect(failedCard(page)).toBeVisible();
+  expect(await stored(page), 'what is kept on the device').toBe(kept);
+
+  // The line is good again.
+  dead.state = false;
+  const tab = await watchReloads(page);
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await waitForSession(page, five.id);
+  await expect(rulesCard(page)).toBeVisible();
+  expect(tab.count.loads, 'one fresh page for one press').toBe(1);
+  expect(await savedStars(page), 'the stars are as they were').toEqual({ [level(1).id]: 3, [level(2).id]: 2 });
+
+  // The test's own doing: what was left without an answer ended with the page.
+  faults.badRequests = faults.badRequests.filter((t) => !/ERR_ABORTED/.test(t));
+  expectClean(faults);
+});
+
+test('on a slow line that still answers, the loading sign stays for minutes, and a level that comes after the card opens by itself', async ({ page }) => {
+  const five = level(5);
+  const file = await hold(page, fileOf(five));
+  const asked = await questions(page, true);
+  await page.goto('?all&debug&quality=low');
+  await mapButton(page, five.number, five.title).tap();
+  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
+  await page.waitForTimeout(1000);
+  // Nearly three minutes in which the line answers, though no file is whole.
+  for (let i = 1; i <= 11; i++) {
+    await page.clock.fastForward(15_500);
+    await expect.poll(() => asked.length, 'one question in each pause').toBe(i);
+    await page.waitForTimeout(200);
+    await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
+  }
+  expect(new Set(asked)).toEqual(new Set(['HEAD']));
+  // Then the card all the same: a line that answers and never brings the file would hold the player for good.
+  await page.clock.fastForward(30_000);
+  await expect(failedCard(page)).toBeVisible();
+  file.release();
+  await waitForSession(page, five.id);
+  await expect(rulesCard(page)).toBeVisible();
+  await expect(gate(page)).toHaveCount(0);
+});
+
+test('a level that arrives while a pressed "Try again" still asks for the page is not reloaded away', async ({ page }) => {
+  const five = level(5);
+  const file = await hold(page, fileOf(five));
+  // Neither the questions nor the page that "Try again" reads get an answer, until the test says so.
+  let answer!: () => void;
+  const answered = new Promise<void>((r) => (answer = r));
+  let reads = 0;
+  await page.route(
+    (url) => url.pathname === '/',
+    async (route) => {
+      if (route.request().isNavigationRequest()) return route.fallback();
+      if (route.request().method() !== 'GET') return;
+      reads++;
+      await answered;
+      await route.continue();
+    },
+  );
+  await page.clock.install();
+  await page.goto('?all&debug&quality=low');
+  await mapButton(page, five.number, five.title).tap();
+  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+  await page.waitForTimeout(1000);
+  await page.clock.fastForward(46_000);
+  await expect(failedCard(page)).toBeVisible();
+
+  const tab = await watchReloads(page);
+  await failedCard(page).getByRole('button', { name: 'Try again' }).tap();
+  await expect.poll(() => reads).toBe(1);
+  // The level comes first, and only then the page.
+  file.release();
+  await waitForSession(page, five.id);
+  await expect(rulesCard(page)).toBeVisible();
+  const read = page.waitForResponse((r) => new URL(r.url()).pathname === '/' && r.request().method() === 'GET');
+  answer();
+  await (await read).finished();
+  await page.waitForTimeout(1500);
+  expect(tab.count.loads, 'no fresh page under a player whose level is open').toBe(0);
+  expect(await tab.samePage()).toBe(true);
+  await expect(rulesCard(page)).toBeVisible();
+});
+
+test("the app's build asks nothing of its address while a level is on its way, and brings no card by itself", async ({ page, faults }) => {
+  test.skip(!existsSync(join(APP_BUILD, 'index.html')), 'needs the app build: pnpm build:app (pnpm test:e2e makes both)');
+  const five = level(5);
+  await seedProgress(page, Object.fromEntries(LEVELS.filter((l) => l.number < five.number).map((l) => [l.id, 3])));
+  const file = await hold(page, fileOf(five));
+  const asked = await questions(page, true);
+  await page.goto(`${APP_URL}?quality=low`);
+  await mapButton(page, five.number, five.title).tap();
+  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
+  for (let i = 0; i < 5; i++) {
+    await page.clock.fastForward(60_000);
+    await page.waitForTimeout(200);
+  }
+  await expect(sign(page)).toHaveText(`Opening level ${five.number}`);
+  expect(asked).toEqual([]);
+  file.release();
+  await expect(rulesCard(page)).toBeVisible();
+  faults.outsideRequests = faults.outsideRequests.filter((u) => !u.startsWith(APP_URL));
   expectClean(faults);
 });
 

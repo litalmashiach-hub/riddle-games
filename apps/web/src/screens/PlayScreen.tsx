@@ -17,7 +17,7 @@ import { ReleaseOnLeave } from '../components/ReleaseOnLeave';
 import { SceneCanvas } from '../components/SceneCanvas';
 import { SceneGuard, sceneWaitMs } from '../components/SceneGuard';
 import { visibleTimeout } from '../visibleTimeout';
-import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, UndoIcon } from '../components/Icons';
+import { BulbIcon, HomeIcon, InfoIcon, RedoIcon, RestartIcon, SoundIcon, TurnPhoneIcon, UndoIcon } from '../components/Icons';
 import { Stars } from '../components/Stars';
 import { hintLine, hintOutlived, restartLeads, winLine } from '../hint';
 import { hyphenParts } from '../hyphenParts';
@@ -29,14 +29,15 @@ import { forgetLostPointers } from '../lostPointers';
 import { currentTextGrowth, useTextGrown } from '../textSize';
 import { useWholeLines } from '../wholeLines';
 import { useHowToPlace } from '../rulesPlace';
-import { HINT_FADE, HINT_SLIDE, HINT_SPRING, useLiftClear, type NamedBox } from '../hintPlace';
+import { HINT_FADE, HINT_SLIDE, HINT_SPRING, seen, useLiftClear, type NamedBox } from '../hintPlace';
 import { TIP_SLIDE, useTipClear } from '../tipPlace';
-import { namedBoxes, type StageView } from '../hintNamed';
+import { boardBoxes, namedBoxes, type StageView } from '../hintNamed';
 import { hintPlaceNames } from '../placeNames';
 import { DrawOnChange } from '../components/DrawOnChange';
 import { MovesList } from '../components/MovesList';
 import { hasMovesList } from '../movesList';
 import { restartDoes } from '../restart';
+import { moveCounterName } from '../spoken';
 import { keepLevelSaved, resumeLevel } from '@riddle/engine';
 
 /** Tablets have very sharp screens; 1.5x looks the same to the eye and runs much smoother. */
@@ -44,7 +45,8 @@ const TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 /**
  * The turn-your-phone tip slides down and fades in, and leaves the same way, up. When a hint ends it (`cut`, given
- * through AnimatePresence's `custom`, since the leaving tip keeps its last props), it is gone in the same frame.
+ * through AnimatePresence's `custom`, since the leaving tip keeps its last props) or the phone is turned, it is gone in
+ * the same frame.
  *
  * It slides on the hint's own spring (`HINT_SPRING`), which never goes past either end, so it stays inside the
  * `TIP_SLIDE` that tipPlace.ts keeps clear. The motion library's own spring dropped it about 2 pixels below its place
@@ -56,6 +58,9 @@ const TIP_MOTION: Variants = {
   up: { y: 0, opacity: 1, transition: TIP_MOVE },
   gone: (cut: boolean) => (cut ? { opacity: 0, transition: { duration: 0 } } : { y: -TIP_SLIDE, opacity: 0, transition: TIP_MOVE }),
 };
+
+/** Where the turn-your-phone tip has something to say: a phone held upright, or a window as narrow. */
+const UPRIGHT_PHONE = '(orientation: portrait) and (max-width: 600px)';
 
 interface Props {
   level: RiddleLevel;
@@ -141,11 +146,14 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
   const [sceneReady, setSceneReady] = useState(false);
   // True when the scene's first drawing has taken longer than its wait: the guard then says so, over the curtain.
   const [sceneStuck, setSceneStuck] = useState(false);
+  // False until the camera's fly-in has landed: until then everything in the scene stands elsewhere on the screen.
+  // False again when the scene is built anew ("Try again"): its camera flies in once more.
+  const [landed, setLanded] = useState(false);
   const [hintText, setHintText] = useState<string | null>(null);
   const hintUp = useRef(false);
   hintUp.current = !!hintText;
   // Upright phones show the whole scene but small: suggest turning sideways, once per visit (shown below, where the
-  // rules card is known). `tipCut`: a hint ended it, so it goes at once, with no slide or fade under the hint.
+  // rules card is known). `tipCut`: a hint or the turn itself ended it, so it goes at once, with no slide or fade.
   const [rotateTip, setRotateTip] = useState(false);
   const [tipCut, setTipCut] = useState(false);
   // How many times Hint was asked: each ask places the toast again and is read out again, even with the same words and
@@ -222,16 +230,21 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
 
   // The tip is tried once a level, as its rules card first closes. Opening and closing the rules later in the level
   // never brings it, so it can't come in the middle of play (after H with the card up, then the hint closed).
-  const tipTried = useRef(false);
+  const [tipTried, setTipTried] = useState(false);
+  /** The moves the level opened with: some, where a level left unfinished comes back. */
+  const openedWith = useRef(moveCount);
   // Its 4.5 seconds run on if the rules open meanwhile: only leaving the level stops them, so it never stays up.
   const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(tipTimer.current), []);
   useEffect(() => {
-    if (showRules || tipTried.current) return;
-    tipTried.current = true;
+    if (showRules || tipTried) return;
     // Not in the app: it holds an iPhone sideways, so an upright window there is an iPad, which the words do not fit.
     // Not over a hint already up (H on a keyboard works with the rules card up): it is kept for the next level.
-    if (APP_SHELL || hintUp.current || !window.matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return;
+    if (APP_SHELL || hintUp.current || moveCount !== openedWith.current || s.busy || !window.matchMedia(UPRIGHT_PHONE).matches) return setTipTried(true);
+    // What it would cover is measured once, so it waits for the scene, and for the camera to land. A player who moves
+    // first (above), or leaves, gets it in the next level.
+    if (!sceneReady || !landed || leftNow.current) return;
+    setTipTried(true);
     try {
       if (sessionStorage.getItem('riddle-rotate-tip')) return;
       sessionStorage.setItem('riddle-rotate-tip', '1');
@@ -240,12 +253,32 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
     }
     setRotateTip(true);
     tipTimer.current = setTimeout(() => setRotateTip(false), 4500);
-  }, [showRules]);
+  }, [showRules, tipTried, sceneReady, landed, moveCount, s.busy]);
+  // Once the phone is turned, the tip has done its work and goes at once. The motion library takes it away a frame late:
+  // `landscape:invisible` on it keeps it out of that first sideways picture too.
+  useEffect(() => {
+    if (!rotateTip) return;
+    const upright = window.matchMedia(UPRIGHT_PHONE);
+    const turned = () => {
+      if (upright.matches) return;
+      setTipCut(true);
+      setRotateTip(false);
+    };
+    turned();
+    upright.addEventListener('change', turned);
+    return () => upright.removeEventListener('change', turned);
+  }, [rotateTip]);
   // The tip steps down below what a level pins under the top bar (level 5's clock, level 12's ledger), which stays put.
-  // Where no step leaves it clear (level 12's columns, with the words grown), it goes at once, unseen, and is kept for
-  // the next level, as over a hint.
+  // Where no step leaves it clear (level 12's columns, with the words grown), or it would cover what the player needs
+  // (the pieces, their buttons and name tags, a board's numbers), it goes at once, unseen, and is kept for the next
+  // level, as over a hint.
   const rotateTipHolder = useRef<HTMLDivElement>(null);
-  useTipClear(rotateTip, rotateTipHolder, () => {
+  const underTip = () => {
+    const scene = playRoot.current?.querySelector('canvas')?.parentElement?.parentElement;
+    if (!stage.current || !scene) return null;
+    return [...boardBoxes(stage.current), ...[...scene.querySelectorAll('button, [data-hint-avoid]')].filter(seen).map((b) => b.getBoundingClientRect())];
+  };
+  useTipClear(rotateTip, rotateTipHolder, underTip, () => {
     clearTimeout(tipTimer.current);
     setTipCut(true);
     setRotateTip(false);
@@ -293,7 +326,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
   // The HUD steps aside while a card (rules, win or lose) is up: the card has every button the player needs.
   const cardOpen = showRules || (s.ended && s.status.kind !== 'playing');
 
-  const guideStep = guideOn && level.guide && !cardOpen && sceneReady && !rotateTip && !s.busy && !s.ended ? level.guide.stepFor(state, picked) : null;
+  const guideStep = guideOn && level.guide && !cardOpen && sceneReady && tipTried && !rotateTip && !s.busy && !s.ended ? level.guide.stepFor(state, picked) : null;
   const guideShown = guideStep != null;
   useEffect(() => {
     if (guideShown) onGuideSeen?.();
@@ -339,7 +372,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
   return (
     <div ref={playRoot} className="relative h-full w-full select-none overflow-hidden" style={{ background: look.fog }}>
       {/* Never a blank level: a scene that can't be drawn, or loses its 3D context, says so and offers two ways out. */}
-      <SceneGuard onExit={onExit} onRetry={() => { setSceneReady(false); setSceneStuck(false); }} stuck={sceneStuck && !sceneReady}>
+      <SceneGuard onExit={onExit} onRetry={() => { setSceneReady(false); setSceneStuck(false); setLanded(false); }} stuck={sceneStuck && !sceneReady}>
       {/* The sitting's one canvas and 3D context, put into this screen while the level is open (SceneCanvas.tsx). */}
       <SceneCanvas
         dpr={quality === 'high' ? [1, TOUCH ? 1.5 : 2] : [1, 1.25]}
@@ -380,7 +413,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
               <HeldTapNote />
             </HeldTaps>
           </WorldStage>
-          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} resetCount={s.resetCount + viewResets} onTurned={setViewTurnedNow} />
+          <CameraRig position={cam.position} target={cam.target} fitAspect={cam.fitAspect} tallPull={cam.tallPull} maxPolar={cam.maxPolar} resetCount={s.resetCount + viewResets} onTurned={setViewTurnedNow} onLanded={() => setLanded(true)} />
           {guideStep && <GuideTracker step={guideStep} ring={guideRing} />}
           <HintEyes into={stage} />
           <FirstFrames onReady={() => setSceneReady(true)} onStuck={() => setSceneStuck(true)} />
@@ -415,7 +448,7 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
             <div className="font-display text-lg font-semibold leading-tight">{level.title}</div>
           </div>
         </div>
-        <div role="img" data-hud-panel aria-label={`${moveCount} ${level.moveNoun}, best ${level.bestMoves}`} className="glass-readout pointer-events-auto rounded-2xl px-4 py-1.5 text-center short:flex short:h-[2.75rem] short:items-baseline short:gap-2 short:px-3.5 short:py-0 short:leading-[2.75rem]">
+        <div role="img" data-hud-panel aria-label={moveCounterName(moveCount, level.moveNoun, level.bestMoves)} className="glass-readout pointer-events-auto rounded-2xl px-4 py-1.5 text-center short:flex short:h-[2.75rem] short:items-baseline short:gap-2 short:px-3.5 short:py-0 short:leading-[2.75rem]">
           <div className="font-display text-2xl font-bold leading-none tabular-nums short:leading-[inherit]">{moveCount}</div>
           <div className="whitespace-nowrap text-2xs font-bold uppercase tracking-widest text-white/90 contrast-more:text-white short:leading-[inherit]"><span className="hidden sm:inline grown:short:!hidden">{level.moveNoun} · </span>best {level.bestMoves}</div>
         </div>
@@ -474,8 +507,10 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
             <div ref={hintPill} data-testid="hint-toast" data-refusal-avoid className="relative rounded-2xl bg-amber-300 py-2 hint-toast-pad font-display text-lg font-semibold text-amber-950 shadow-xl max-sm:text-base max-sm:leading-snug short:py-2 short:text-base">
               {/* The bulb is only a picture: VoiceOver reads the hint's words alone, not "light bulb" before each one. */}
               <span aria-hidden="true">💡</span>{' '}
-              {/* A hyphenated word ("mid-back" in level 29) goes to the next line whole, never split at its hyphen (hyphenParts.ts). The words read the same. */}
-              {hyphenParts(hintText).map((p, i) => (p.whole ? <span key={i} className="whitespace-nowrap">{p.text}</span> : p.text))}
+              {/* A hyphenated word ("mid-back" in level 29) goes to the next line whole, never split at its hyphen (hyphenParts.ts). The words read the same.
+                  Every part has its own element: in a page that the browser translates, loose words kept the old hint, or blanked the page
+                  when a hint with fewer parts took its place (docs/adding-a-level.md, part 3). */}
+              {hyphenParts(hintText).map((p, i) => <span key={i} className={p.whole ? 'whitespace-nowrap' : undefined}>{p.text}</span>)}
               {/* Closes the hint. It sits in the toast's right padding, the padding only shifted from left to right (the
                   same 2.5rem in all, 2rem held sideways), so the toast is exactly as large as without it and finds the
                   same free place over the scene: a wider toast found none at the small iPhone's size with the largest
@@ -490,16 +525,23 @@ export function PlayScreen({ level, onExit, onNext, onSolved, onWon, finale, uns
       </AnimatePresence>
       </div>
 
-      {/* Turn-your-phone tip. Under the top bar, or below what a level pins there (tipPlace.ts): its top margin.
+      {/* Turn-your-phone tip, on the top bar's tinted readout glass: white words on the plain glass were lost over a light sky
+          (levels 8, 9 and 16). It is gone in seconds, so like the hint it is said through a live region, whose wrapper is
+          always in the page. Under the top bar, or below what a level pins there (tipPlace.ts): its top margin.
           Drawn over the scene's own labels (their z-index goes up to 6) and under the top bar: stepped down, at the
           largest text size on a small phone it reaches level 5's name tags, which were drawn over its words. */}
+      <div role="status" aria-live="polite" data-testid="tip-spoken">
       <AnimatePresence custom={tipCut}>
         {rotateTip && (
-          <motion.div ref={rotateTipHolder} data-tip-drop="0" custom={tipCut} variants={TIP_MOTION} initial="away" animate="up" exit="gone" className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] z-[7] flex justify-center px-4">
-            <div data-hud-panel className="glass rounded-2xl px-4 py-2 text-center font-display text-base font-semibold"><span aria-hidden>📱↻ </span>Turn your phone sideways for a bigger view</div>
+          <motion.div ref={rotateTipHolder} data-tip-drop="0" custom={tipCut} variants={TIP_MOTION} initial="away" animate="up" exit="gone" className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] z-[7] flex justify-center px-4 landscape:invisible" style={{ visibility: 'hidden' }}>
+            <div data-hud-panel className="glass-readout flex items-center gap-3 rounded-2xl px-4 py-2 text-center font-display text-base font-semibold leading-snug">
+              <TurnPhoneIcon className="h-7 w-7 shrink-0" />
+              <span className="max-w-[14em] text-balance">Turn your phone sideways for a bigger view</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
 
       {/* Rules */}
       <AnimatePresence>
@@ -862,12 +904,13 @@ function LoadingCurtain({ gradient, number, quiet }: { gradient: string; number:
  * Orbit within a small range around the target, with a short fly-in on start. Refits when the screen turns.
  * With Reduce Motion on there is no fly-in: the camera starts where the fly-in would end, and the loading curtain's fade is the only change.
  */
-function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, resetCount, onTurned }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number; resetCount: number; onTurned: (turned: boolean) => void }) {
+function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, resetCount, onTurned, onLanded }: { position: [number, number, number]; target: [number, number, number]; fitAspect?: number; tallPull?: number; maxPolar?: number; resetCount: number; onTurned: (turned: boolean) => void; onLanded: () => void }) {
   const controls = useRef<any>(null);
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
   const start = useRef(performance.now());
   const flown = useRef(false);
+  const told = useRef(false);
   const fit = fitFor(size.width, size.height, fitAspect, tallPull);
   const goal = useMemo(() => new THREE.Vector3(...target), [target]);
   const end = useMemo(() => {
@@ -940,7 +983,15 @@ function CameraRig({ position, target, fitAspect, tallPull, maxPolar = 1.25, res
   }, [resetCount, camera, goal, end]);
 
   useFrame(() => {
-    if (flown.current) return;
+    if (flown.current) {
+      // Told one frame after the landing: only then has the camera turned to its target from where it landed, and the
+      // scene's labels have followed it. After a long gap in the flight (the phone put away) that is a big step.
+      if (!told.current) {
+        told.current = true;
+        onLanded();
+      }
+      return;
+    }
     const t = reducedMotion() ? 1 : Math.min((performance.now() - start.current) / 2200, 1);
     const e = 1 - Math.pow(1 - t, 3);
     // On the last frame t is exactly 1, so the camera always lands on its end pose, even at low fps.

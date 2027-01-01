@@ -41,8 +41,20 @@ describe('Bridge of Five', () => {
     expect(s.time).toBe(32);
     expect(rules.status(s)).toEqual({
       kind: 'lost',
-      reason: 'That took 32 minutes, but the lantern only lasts 30. Try sending the two slowest together.',
+      reason: 'That took 32 minutes, but the lantern only lasts 30. Try sending the two slowest together, but not on the first trip.',
     });
+  });
+
+  it('gives a true tip after a loss: every win sends the two slowest together, and none on the first trip', () => {
+    const trips: number[] = [];
+    const walk = (s: State, line: Move[]) => {
+      const { kind } = rules.status(s);
+      if (kind === 'won') trips.push(line.findIndex((m) => m.walkers.includes('elm') && m.walkers.includes('tuk')));
+      if (kind === 'playing') for (const m of rules.legalMoves(s)) walk(rules.apply(s, m), [...line, m]);
+    };
+    walk(rules.initialState, []);
+    expect(trips).toHaveLength(8);
+    expect(Math.min(...trips)).toBeGreaterThan(0);
   });
 
   it('says the real time taken when the lantern runs out', () => {

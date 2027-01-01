@@ -79,6 +79,6 @@ describe('Five Watchful Owls', () => {
   it('gives a hint a player can follow', () => {
     expect(rules.describeMove({ cell: 3 }, rules.initialState)).toBe('Seat an owl on D1');
     expect(rules.describeState!(rules.initialState)).toBe('Grandpa Hoot on B5. No other owl yet. 12 stumps are unwatched.');
-    expect(rules.describeState!(rules.apply(rules.initialState, { cell: 3 }))).toBe('Grandpa Hoot on B5. Owls on D1. 5 stumps are unwatched.');
+    expect(rules.describeState!(rules.apply(rules.initialState, { cell: 3 }))).toBe('Grandpa Hoot on B5. An owl on D1. 5 stumps are unwatched.');
   });
 });

@@ -33,8 +33,20 @@ describe('Bridge and Torch', () => {
     expect(end.time).toBe(19);
     expect(rules.status(end)).toEqual({
       kind: 'lost',
-      reason: 'That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together.',
+      reason: 'That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together, but not on the first trip.',
     });
+  });
+
+  it('gives a true tip after a loss: every win sends the two slowest together, and none on the first trip', () => {
+    const trips: number[] = [];
+    const walk = (s: State, line: Move[]) => {
+      const { kind } = rules.status(s);
+      if (kind === 'won') trips.push(line.findIndex((m) => m.walkers.includes('bram') && m.walkers.includes('mo')));
+      if (kind === 'playing') for (const m of rules.legalMoves(s)) walk(rules.apply(s, m), [...line, m]);
+    };
+    walk(rules.initialState, []);
+    expect(trips).toHaveLength(2);
+    expect(Math.min(...trips)).toBeGreaterThan(0);
   });
 
   it('says the real time taken when the torch runs out', () => {

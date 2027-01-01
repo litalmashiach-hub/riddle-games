@@ -91,8 +91,11 @@ const pondFragment = /* glsl */ `
       vec2 d = xz - R.xy;
       float dist = length(d);
       float front = R.z * 1.7;
-      float band = exp(-pow((dist - front) * 7.0, 2.0)) * exp(-R.z * 1.6) * R.w;
-      float band2 = exp(-pow((dist - front * 0.6) * 9.0, 2.0)) * exp(-R.z * 2.2) * R.w * 0.6;
+      // Squares are written x * x: GLSL leaves pow() of a number below zero undefined, and these often are.
+      float off = (dist - front) * 7.0;
+      float off2 = (dist - front * 0.6) * 9.0;
+      float band = exp(-(off * off)) * exp(-R.z * 1.6) * R.w;
+      float band2 = exp(-(off2 * off2)) * exp(-R.z * 2.2) * R.w * 0.6;
       rip += normalize(d + 1e-4) * (band + band2);
       ringGlow += band + band2;
     }
@@ -103,7 +106,7 @@ const pondFragment = /* glsl */ `
     vec3 viewDir = normalize(cameraPosition - vWorld);
 
     // sky reflection: violet at grazing angles
-    float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 4.0);
+    float fresnel = pow(1.0 - clamp(dot(viewDir, normal), 0.0, 1.0), 4.0);
     col = mix(col, vec3(0.08, 0.06, 0.24), fresnel * 0.5);
 
     // moon reflection: a shimmering streak
@@ -120,7 +123,10 @@ const pondFragment = /* glsl */ `
       float pool = exp(-dot(d, d) * 1.4);
       // a long wobbly streak toward the camera
       float wob = (n1 - 0.5) * 0.35;
-      float streak = exp(-pow((d.x + wob) * 4.0, 2.0) - pow(max(d.y, 0.0) * 1.1, 2.0) - pow(min(d.y, 0.0) * 3.0, 2.0));
+      float side = (d.x + wob) * 4.0;
+      float toward = max(d.y, 0.0) * 1.1;
+      float away = min(d.y, 0.0) * 3.0;
+      float streak = exp(-(side * side) - toward * toward - away * away);
       float shimmer = 0.65 + 0.35 * sin(uTime * 3.0 + d.y * 9.0 + n2 * 6.0);
       col += uLightCols[i] * L.z * (pool * 0.4 + streak * 0.28 * shimmer);
     }

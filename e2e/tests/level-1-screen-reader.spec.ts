@@ -68,7 +68,7 @@ test('level 1 won with the moves list alone, and the state said after every move
   for (const [i, [name, after]] of PLAN.entries()) {
     await press(moves(page).getByRole('button', { name, exact: true }));
     await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
-    await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} crossings, best 7$`) }), 'the move counter').toHaveCount(1);
+    await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${i ? 'crossings' : 'crossing'}, best 7$`) }), 'the move counter').toHaveCount(1);
     if (i < PLAN.length - 1) {
       // The focus stays in the list, so VoiceOver goes on from there and not from the top of the page.
       await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);

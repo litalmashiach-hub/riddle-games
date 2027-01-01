@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { countedMoves } from '../../apps/web/src/spoken';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, savedStars, test } from './fixtures';
 
@@ -147,7 +148,7 @@ for (const plan of PLANS) {
       await press(moves(page).getByRole('button', { name, exact: true }));
       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
       if (i < plan.moves.length - 1) {
-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${plan.best}$`) }), 'the move counter').toHaveCount(1);
+        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${plan.best}$`) }), 'the move counter').toHaveCount(1);
         // The focus stays in the list, so VoiceOver goes on from there and not from the top of the page.
         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
       }

@@ -391,7 +391,7 @@ export function Scene({ state, lastMove, status, play, busy, hint, resetCount, m
                 <Html position={[0, 1.45, 0]} calculatePosition={grumpClear.place} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
                   <div ref={grumpClear.ref} style={pill(left <= 5)}>
                     {/* The huffing face is a picture only: VoiceOver reads the words alone. */}
-                    {left <= 5 ? <><span aria-hidden="true">😤</span> {`${left} slide${left > 1 ? 's' : ''} left!`}</> : `Dottie is getting grumpy… ${left} left`}
+                    {left <= 5 ? <><span aria-hidden="true">{'😤 '}</span><span>{`${left} slide${left > 1 ? 's' : ''} left!`}</span></> : `Dottie is getting grumpy… ${left} left`}
                   </div>
                   <style>{`@keyframes lj-throb{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}`}</style>
                 </Html>

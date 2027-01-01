@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { countedMoves } from '../../apps/web/src/spoken';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, savedStars, test } from './fixtures';
 
@@ -152,7 +153,7 @@ for (const plan of PLANS) {
       await press(moves(page).getByRole('button', { name, exact: true }));
       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
       if (i < best - 1) {
-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${best}$`) }), 'the move counter').toHaveCount(1);
+        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${best}$`) }), 'the move counter').toHaveCount(1);
         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
       }
     }

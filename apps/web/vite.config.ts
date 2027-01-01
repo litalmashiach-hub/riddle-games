@@ -61,6 +61,12 @@ function stripWebAppParts(): Plugin {
   };
 }
 
+/** App build only: leaves out what index.html marks "Website only", the lines that ask the website for a fresh page. */
+const withoutWebsiteOnly: Plugin = {
+  name: 'riddle-website-only',
+  transformIndexHtml: (html) => html.replace(/ *<!-- Website only[\s\S]*?<\/script>\n/, ''),
+};
+
 /**
  * The page title and the loading mark's spoken label carry the name this build shows: the working name in
  * the app, the website's name on the website (src/about/pageName.ts). In dev too, so the dev server matches.
@@ -87,7 +93,7 @@ export default defineConfig(({ mode }) => {
     define: { __AGE_CHECK__: JSON.stringify(ageCheck) },
     // Relative base so the build works on GitHub Pages, Vercel or any static host.
     base: './',
-    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? stripWebAppParts() : offlineServiceWorker(), releaseChecks(ageCheck), firstScriptChecks()],
+    plugins: [shownNameInPage(mode), react(), tailwindcss(), freshLevelImports(), appShell ? [stripWebAppParts(), withoutWebsiteOnly] : offlineServiceWorker(), releaseChecks(ageCheck), firstScriptChecks()],
     build: {
       outDir: appShell ? 'dist-app' : 'dist',
       chunkSizeWarningLimit: 2000,

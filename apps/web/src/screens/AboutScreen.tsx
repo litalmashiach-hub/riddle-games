@@ -58,7 +58,7 @@ export function AboutScreen({ progress, onBack, onReset }: { progress: Progress;
           <span>Levels</span>
         </Button>
         <h1 className="title-shadow min-w-0 truncate font-display text-2xl font-bold leading-tight sm:text-3xl short:text-2xl">
-          <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">About &amp; settings</span>
+          <span className="bg-linear-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent contrast-more:via-white contrast-more:to-amber-100">About &amp; settings</span>
         </h1>
       </header>
 
@@ -128,7 +128,7 @@ function Switch({ label, hint, on, onChange }: { label: string; hint: string; on
         <span className="block font-display text-lg font-semibold leading-tight">{label}</span>
         <span id={hintId} className="mt-0.5 block text-sm leading-snug text-sky-100/80 contrast-more:text-sky-50">{hint}</span>
       </span>
-      <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-gradient-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70 contrast-more:bg-slate-600 contrast-more:ring-1 contrast-more:ring-inset contrast-more:ring-white'}`} aria-hidden>
+      <span className={`btn-3d relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-linear-to-b from-amber-200 to-amber-500' : 'bg-slate-500/70 contrast-more:bg-slate-600 contrast-more:ring-1 contrast-more:ring-inset contrast-more:ring-white'}`} aria-hidden>
         <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow-md transition-[left] duration-150 ${on ? 'left-7' : 'left-1'}`} />
       </span>
     </button>

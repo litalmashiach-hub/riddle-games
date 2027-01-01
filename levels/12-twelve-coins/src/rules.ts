@@ -184,13 +184,15 @@ export function revealFake(s: State): { coin: number; heavy: boolean } | null {
  * weighings had proven the fake, it says what it was. Where they hadn't, the vault only shows one answer that still
  * fits, and the coin says so: "I was lighter!" just after the player said "heavier" read as the game contradicting
  * them, while the card under it said "it could just as well be coin 1, lighter".
+ * Kept short, to stand whole on one line on the smallest iPhone held sideways at the largest text size (568 points, a
+ * zoomed iPhone SE): "Hehe! It could just as well be me, heavier!" was 761 points long there, and its end was cut off.
  */
 export function fakeLine(s: State): string | null {
   const real = revealFake(s);
   if (!real || !s.accused) return null;
   const how = real.heavy ? 'heavier' : 'lighter';
   if (candidates(s.know).length === 1) return `Hehe! I was ${how}!`;
-  return real.coin === s.accused.coin ? `Hehe! I could just as well be ${how}!` : `Hehe! It could just as well be me, ${how}!`;
+  return real.coin === s.accused.coin ? `Hehe! I could be ${how}!` : `Hehe! It could be me, ${how}!`;
 }
 
 /** Coins of each class in index order, for building concrete weighings from class counts. */

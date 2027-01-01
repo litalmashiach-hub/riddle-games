@@ -519,7 +519,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
         <>
           <span style={GO_BUTTON_MAIN}>{goingRight ? 'Cross ➜' : '⬅ Cross back'}</span>
           <span style={goButtonMore(0.75)}>
-            {pickMinutes} min{state.time + pickMinutes > LANTERN_MINUTES ? ' ⚠ too long' : ''}
+            {`${pickMinutes} min${state.time + pickMinutes > LANTERN_MINUTES ? ' ⚠ too long' : ''}`}
           </span>
         </>
       )}

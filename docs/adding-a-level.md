@@ -77,6 +77,12 @@ The shell gives the scene `state`, `previous`, `lastMove`, `status`, `play(move)
   `e2e/taps/tests/quick-taps-gone-piece.spec.ts` shows it in both with real touches; CI runs no tap tests, so run it by
   hand ([real-tap-tests.md](real-tap-tests.md)).
 - UI that belongs to the level (like the "Row across" button) can be drawn with drei's `<Html>`.
+- Words that change, or that come and go, are one string and the only thing in their element: `<span>{`${n} min`}</span>`,
+  not `{n} min` beside other children. A browser that translates the page takes each piece of text out and puts its own
+  in, and React then writes to the piece that is gone: the old words stay, or the whole label disappears. A space
+  between two such elements goes inside a string (`{'🐢 '}`). Loose words that never change are fine, but where their
+  element gives way to another of the same kind (a `<span>` for a `<span>`), give it a `key`: else React keeps the
+  element and takes the words out. `e2e/tests/translated-page.spec.ts` plays the levels that have such words.
 
 ## 4. Register it
 

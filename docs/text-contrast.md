@@ -49,6 +49,8 @@ a highlight, and the labels above them sit over lights that drift.
   pill. The lights move, so no place behind them is dark for long.
 - Buttons and totals over the bright corner of the background use the tinted glass
   (`glass-readout`), as the play screen's counter does.
+- So does the turn-your-phone tip, which lies over whatever sky a level has: white words on that glass keep
+  5 to 1 even over pure white (`e2e/tests/rotate-tip-turned.spec.ts`).
 
 When a text is added to these screens, the test measures it by itself. To leave a decoration out,
 mark it `aria-hidden`.

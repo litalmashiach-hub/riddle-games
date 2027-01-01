@@ -17,6 +17,10 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
  * under the top bar to above the undo buttons, beside a right column of buttons, so on a phone held upright no place
  * on the screen is clear for it: beside the left column it lay over Weigh and Name the fake, and the space between the
  * columns is narrower than its longest word at that size.
+ *
+ * It gives way in the same manner where it would lie on what the player needs: a piece, a name tag, a board's number.
+ * On upright phones with little height it covered Grandpa Mo's minutes in level 5, the pans in level 12 and the column
+ * numbers in levels 15 and 24, for all its 4.5 seconds.
  */
 
 /** A box on the screen, in CSS pixels. */
@@ -89,17 +93,23 @@ function barBottom() {
  * slides out from under (the bar is drawn over it).
  *
  * Where it would still meet a panel at the lowest it may go, it calls `noRoom` once, and is placed no more: the screen
- * takes the tip away. Measured first in the layout effect, before the tip's first frame is drawn (it comes in from
+ * takes the tip away. So it does where, at rest, it would cover any part of what the player needs (`needed`; null while
+ * there is no scene). That is asked once, so the screen lets the tip in only when the camera has landed: a piece that
+ * walks under the tip later doesn't end it.
+ * Measured first in the layout effect, before the tip's first frame is drawn (it comes in from
  * fully faded), so a tip with no room is never seen.
  */
-export function useTipClear(shown: boolean, holder: RefObject<HTMLElement | null>, noRoom?: () => void) {
+export function useTipClear(shown: boolean, holder: RefObject<HTMLElement | null>, needed: () => Box[] | null, noRoom: () => void) {
   const gone = useRef(noRoom);
   gone.current = noRoom;
+  const needs = useRef(needed);
+  needs.current = needed;
   useLayoutEffect(() => {
     if (!shown) return;
     let frame = 0;
     let drop = -1;
     let given = false;
+    let asked = false;
     const place = () => {
       if (given) return;
       const el = holder.current;
@@ -114,11 +124,15 @@ export function useTipClear(shown: boolean, holder: RefObject<HTMLElement | null
       const panels = [...document.querySelectorAll<HTMLElement>(UNDER_BAR)].map((p) => p.getBoundingClientRect()).filter(drawn);
       const least = barBottom() + TIP_GAP - (own.top + TIP_SLIDE);
       const next = tipDrop(own, panels, TIP_GAP, Math.max(0, window.innerHeight * TIP_LOWEST - own.bottom), least);
-      if (tipMeets(own, panels, next)) {
+      const things = asked ? null : needs.current();
+      asked ||= !!things;
+      if (tipMeets(own, panels, next) || (things && tipMeets({ ...own, top: own.top + TIP_SLIDE }, things, next, 0))) {
         given = true;
-        gone.current?.();
+        gone.current();
         return;
       }
+      // It has a place: only now is it there for the eye, and for a screen reader.
+      el.style.visibility = '';
       if (next === drop) return;
       if (drop >= 0) el.style.transition = 'margin-top 250ms ease-out';
       drop = next;

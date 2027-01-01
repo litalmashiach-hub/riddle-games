@@ -601,7 +601,7 @@ export function sideRoom(band: { top: number; bottom: number }, controls: Box[],
  */
 export const underFoot = (control: Box, foot: number) => control.top >= foot - 0.5;
 
-const seen = (e: Element) => {
+export const seen = (e: Element) => {
   const r = e.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
   for (let p: Element | null = e; p; p = p.parentElement) {

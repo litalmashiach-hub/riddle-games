@@ -40,7 +40,7 @@ export const CARD_GAP = 8;
  * middle held as near where it was as the screen lets it. Where none of the four has the room, `at` is null: the
  * bubble is hidden while the card is up, and not left half under it.
  *
- * Level 12's fake coin giggles "Hehe! It could just as well be me, lighter!" over the showcase, which the loss's zoom
+ * Level 12's fake coin giggles ("Hehe! It could be me, lighter!") over the showcase, which the loss's zoom
  * puts in the middle of the screen, where the "Oh no!" card comes up over it: on an iPhone held sideways (852 by 393),
  * at the standard text size it lay wholly under the card, and at the largest its two ends stuck out at the card's
  * sides. At the standard size it now shows over the card; at the largest, where the card leaves no such room, it

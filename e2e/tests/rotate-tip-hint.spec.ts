@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { LEVELS, type LevelCase } from '../levels';
+import { ROTATE_TIP, tipGivesWay } from '../rotateTip';
 import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
 import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
 
@@ -11,8 +12,8 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * phone both are tall, and a Hint pressed in those seconds drew the hint over the tip's first line (level 12 at
  * 375 by 667: hint 194-298, tip 239-401). A Hint press now ends the tip at once, and the hint shows as it always
  * did (PlayScreen.tsx, showHint). A hint asked before the tip would come (H on a keyboard, with the rules card
- * still up) keeps the tip from coming over it. (Level 12 at the largest text now shows no tip at all upright: its grown
- * columns leave it no clear place, rotate-tip-clear.spec.ts.)
+ * still up) keeps the tip from coming over it. (Where the tip gives way to what the level shows, as in level
+ * 12 at the largest text, it never comes: `tipGivesWay` in e2e/rotateTip.ts.)
  *
  * Every frame, from the tip's coming until it would have gone by itself, the page reads the two boxes as drawn and
  * how visible each is: they must never both show where they meet. The hint must show, at once, and stay.
@@ -28,7 +29,6 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * as many frames as it asks for.
  */
 
-const ROTATE_TIP = 'Turn your phone sideways for a bigger view';
 const SIZES = [
   { width: 390, height: 844, name: 'iPhone held upright' },
   { width: 375, height: 667, name: 'iPhone SE held upright' },
@@ -38,12 +38,6 @@ const TEXT = [
   { name: 'largest', body: SYSTEM_BODY.ax5 },
 ];
 const CASES = ['wolf-two-sheep', 'bridge-and-torch', 'twelve-coins'].map((id) => LEVELS.find((l) => l.id === id)!);
-/**
- * Level 12 at the largest text on an upright phone shows no tip: its grown columns leave the tip no clear place, and
- * it gives way (rotate-tip-clear.spec.ts, which reads every frame there for it). With no tip, a hint can't meet it.
- */
-const NO_TIP = (level: LevelCase, text: (typeof TEXT)[number]) => level.id === 'twelve-coins' && text.name === 'largest';
-
 
 async function open(page: Page, level: LevelCase, size: (typeof SIZES)[number], body: number) {
   await tipClock(page);
@@ -219,7 +213,8 @@ async function watchFrames(page: Page) {
 for (const level of CASES) {
   for (const size of SIZES) {
     for (const text of TEXT) {
-      if (NO_TIP(level, text)) continue;
+      // It gives way there (rotate-tip-clear.spec.ts, which reads every frame for it): with no tip, a hint can't meet it.
+      if (tipGivesWay(level, size, text.name)) continue;
       test(`Hint pressed while the turn-your-phone tip shows: they never cover each other (level ${level.number}, ${size.width} by ${size.height}, ${text.name} text)`, async ({ page }) => {
         test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
         await open(page, level, size, text.body);
@@ -268,11 +263,11 @@ for (const level of CASES) {
   }
 }
 
-// Level 5, where the tip has room at this size: on level 12 at the largest text it never comes anyway (NO_TIP), so the
-// case there could no longer tell whether the hint kept it away.
-test('a hint asked before the tip would come keeps the tip from coming over it (level 5, 375 by 667, largest text)', async ({ page }) => {
+// Level 1, where the tip has room at this size: on levels 5 and 12 at the largest text it never comes anyway
+// (`tipGivesWay`), so the case there could not tell whether the hint kept it away.
+test('a hint asked before the tip would come keeps the tip from coming over it (level 1, 375 by 667, largest text)', async ({ page }) => {
   test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
-  const level = CASES[1];
+  const level = CASES[0];
   await open(page, level, SIZES[1], SYSTEM_BODY.ax5);
   await expect(page.getByRole('heading', { name: level.title, exact: true })).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();

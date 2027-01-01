@@ -27,7 +27,7 @@ describe('bubbleOffCard', () => {
   });
 
   it('hides a bubble wider than the card leaves room for at the largest text size', () => {
-    // "Hehe! It could just as well be me, lighter!" at the largest size: 655 by 60.
+    // As wide as level 12's longest giggle once was at the largest size: 655 by 60.
     expect(bubbleOffCard([426, 132], { w: 328, h: 30 }, cardLargest, screen852)).toEqual({ at: null });
     expect(bubbleOffCard([333, 132], { w: 328, h: 30 }, { left: 110, top: 17, right: 558, bottom: 358 }, screen667)).toEqual({ at: null });
   });

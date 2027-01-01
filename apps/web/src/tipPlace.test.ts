@@ -79,4 +79,12 @@ describe('tipMeets', () => {
     const short = box(12, 101, 117, 200);
     expect(tipMeets(grownTip, [short], tipDrop(grownTip, [short], TIP_GAP, most))).toBe(false);
   });
+
+  it('with no gap asked, tells what the tip would cover from what it only comes near or touches', () => {
+    const under = (top: number) => box(20, top, 110, top + 22);
+    expect(tipMeets(tip, [under(tip.bottom - 1)], 0, 0)).toBe(true);
+    expect(tipMeets(tip, [under(tip.bottom)], 0, 0)).toBe(false);
+    expect(tipMeets(tip, [under(tip.bottom + 2)], 0, 0)).toBe(false);
+    expect(tipMeets(tip, [under(tip.bottom + 2)], 3, 0)).toBe(true);
+  });
 });

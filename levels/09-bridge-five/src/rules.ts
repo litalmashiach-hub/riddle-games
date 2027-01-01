@@ -65,7 +65,7 @@ export const rules: RiddleRules<State, Move> = {
   },
 
   status(s) {
-    if (s.time > LANTERN_MINUTES) return { kind: 'lost', reason: `That took ${s.time} minutes, but the lantern only lasts ${LANTERN_MINUTES}. Try sending the two slowest together.` };
+    if (s.time > LANTERN_MINUTES) return { kind: 'lost', reason: `That took ${s.time} minutes, but the lantern only lasts ${LANTERN_MINUTES}. Try sending the two slowest together, but not on the first trip.` };
     if (TRAVELLERS.every((t) => s.pos[t] === 'R')) return { kind: 'won' };
     return { kind: 'playing' };
   },

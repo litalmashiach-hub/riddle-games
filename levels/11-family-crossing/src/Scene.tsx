@@ -494,7 +494,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
                 transform: 'translateX(-50%)',
               }}
             >
-              {state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}
+              <span>{state.raft === 'L' ? 'Cast off ➜' : '⬅ Cast off'}</span>
               <div style={{ opacity: fadedOpacity(0.75), fontSize: grownPx(12), fontWeight: 600 }}>
                 {/* A crew that breaks a rule says so in words too, not by the button's pink alone: to a player who can't
                     tell blue from yellow, pink and gold look the same. A press still gives the reason. */}

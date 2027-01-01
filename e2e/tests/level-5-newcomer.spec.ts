@@ -421,7 +421,7 @@ for (const size of [
     for (const [i, m] of plan.entries()) await playMove(page, m, i + 1);
     const lost = page.getByRole('dialog', { name: 'Oh no!' });
     await expect(lost).toBeVisible({ timeout: 30_000 });
-    await expect(lost.getByText('That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together.')).toBeVisible();
+    await expect(lost.getByText('That took 19 minutes, but the torch only lasts 17. Try sending the two slowest together, but not on the first trip.')).toBeVisible();
     await page.waitForTimeout(600);
     // The explorers' speech bubbles in the dark are the scene's, not the card's (at 667 by 375 Bram's can reach past
     // the right edge, behind the card, as it did before this change): only the card's words are judged here.

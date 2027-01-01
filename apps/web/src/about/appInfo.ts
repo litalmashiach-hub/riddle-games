@@ -2,6 +2,8 @@
  * THE GAME'S NAME, CONTACT AND PUBLISHER, as the game itself shows them: the one place to change them.
  * The About screen, the privacy policy inside it and the contact line all read from here.
  * (The name under the home-screen icon and the bundle identifier live in apps/mobile/ios/AppIdentity.xcconfig.)
+ * A new name wider than "Riddle Games": two numbers in the header of `SidewaysMap` (src/screens/LevelMap.tsx) say how
+ * much room the map gives it. Run e2e/tests/map-title-larger-text.spec.ts, which fails when it no longer fits.
  *
  * Three values are the owner's and not chosen yet. Each is `null` until then, and the screen leaves its
  * line out. A store build must not ship that way: `RELEASE=1 pnpm test` and any `RELEASE=1` build fail

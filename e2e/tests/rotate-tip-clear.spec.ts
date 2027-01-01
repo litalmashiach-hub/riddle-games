@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { LEVELS, type LevelCase } from '../levels';
+import { ROTATE_TIP, tipGivesWay } from '../rotateTip';
 import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
 import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
 
@@ -22,12 +23,12 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * leave its bottom at 60 % of the screen's height, so no step clears the column: stepped as far as it may, it lay over
  * the column's words (tip 345 to 507) and over Name the fake. There it gives way: it never shows on that level, not even
  * for a frame, and the next level of the visit shows it instead. The test checks the column does reach past the tip's
- * reach, so the case is looked at again if the layout changes.
+ * reach, so the case is looked at again if the layout changes. It gives way in level 5 too, but at the standard text
+ * on a tall phone: right under the torch clock stand the explorers' name tags, and it covered Grandpa Mo's.
  * Run in the `iphone-landscape` project only: each test sets its window.
  * The app holds an iPhone sideways and never shows the tip (rotate-tip.spec.ts).
  */
 
-const ROTATE_TIP = 'Turn your phone sideways for a bigger view';
 const SIZES = [
   { width: 390, height: 844, name: 'iPhone held upright' },
   { width: 375, height: 667, name: 'iPhone SE held upright' },
@@ -41,8 +42,6 @@ const PINNED = [
   { level: LEVELS.find((l) => l.id === 'twelve-coins')!, selector: '.tc-left, .tc-ledger', what: 'level 12\'s weighing ledger' },
 ];
 const BOTTOM_BUTTONS = ['Undo', 'Redo', 'Restart', 'Hint'];
-/** Where no step within the tip's reach clears the pinned panel, so the tip gives way (above). */
-const NO_ROOM = (level: LevelCase, text: (typeof TEXT)[number]) => level.id === 'twelve-coins' && text.name === 'largest';
 /** The lowest the tip's bottom may go, as a share of the screen's height (apps/web/src/tipPlace.ts, TIP_LOWEST). */
 const TIP_LOWEST = 0.6;
 
@@ -137,8 +136,9 @@ for (const pin of PINNED) {
   test.describe(`the turn-your-phone tip and ${pin.what}`, () => {
     for (const size of SIZES) {
       for (const text of TEXT) {
-        if (NO_ROOM(pin.level, text)) {
-          test(`the tip gives way to ${pin.what} at ${size.width} by ${size.height} (${size.name}), ${text.name} text: never shown there, shown on the next level`, async ({ page }) => {
+        const why = tipGivesWay(pin.level, size, text.name);
+        if (why) {
+          test(`the tip gives way to ${why === 'tags' ? 'the name tags under ' : ''}${pin.what} at ${size.width} by ${size.height} (${size.name}), ${text.name} text: never shown there, shown on the next level`, async ({ page }) => {
             test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
             await countTipFrames(page);
             // The next level is open too, to be played after this one in the same visit.
@@ -155,8 +155,16 @@ for (const pin of PINNED) {
               const b = document.querySelector(s)!.getBoundingClientRect();
               return { left: b.left, top: b.top, bottom: b.bottom, height: innerHeight };
             }, pin.selector);
-            expect(panel.left, `${pin.what} stands at the left, under the tip's place`).toBeLessThan(size.width / 2);
-            expect(panel.bottom, `${pin.what} reaches past the tip's reach`).toBeGreaterThan(panel.height * TIP_LOWEST);
+            if (why === 'panel') {
+              expect(panel.left, `${pin.what} stands at the left, under the tip's place`).toBeLessThan(size.width / 2);
+              expect(panel.bottom, `${pin.what} reaches past the tip's reach`).toBeGreaterThan(panel.height * TIP_LOWEST);
+            } else {
+              // Or a name tag stands right under it, within the tip's height: 62 pixels at the standard text, and more by as
+              // much as the words are grown.
+              const tall = 62 * (await page.evaluate(() => Number(document.documentElement.dataset.textGrow) || 1));
+              const tags = await page.locator('button[aria-label*="minute"]').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+              expect(tags.filter((t) => t.right > size.width * 0.2 && t.left < size.width * 0.8 && t.bottom > panel.bottom + 6 && t.top < panel.bottom + 6 + tall).length, `name tags right under ${pin.what}`).toBeGreaterThan(0);
+            }
             expect(Math.abs(panel.top - top), `${pin.what} moved`).toBeLessThanOrEqual(1);
             // It is kept for the next level of the visit, which shows it.
             const next = LEVELS.find((l) => l.number === pin.level.number + 1)!;
@@ -199,3 +207,21 @@ for (const size of SIZES) {
     });
   }
 }
+
+// Safari's page on an iPhone SE held upright: the tip lay over the column numbers along the pond's top edge, drawn in
+// the 3D scene, for all its 4.5 seconds.
+test('the tip gives way to the board where it would cover it (level 15, 375 by 549): never shown there, shown on the next level', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-landscape', 'run once: the screen is set here');
+  const level = LEVELS.find((l) => l.id === 'slippery-pond')!;
+  await countTipFrames(page);
+  await open(page, level, { width: 375, height: 549, name: 'iPhone SE in Safari' }, SYSTEM_BODY.standard, level.number + 1);
+  await page.waitForTimeout(5500);
+  const seen = await tipFramesShown(page);
+  expect(seen.frames, 'frames were read').toBeGreaterThan(30);
+  expect(seen.tipFrames, 'frames that showed the tip').toBe(0);
+  const next = LEVELS.find((l) => l.number === level.number + 1)!;
+  await page.goto(`?debug&quality=low#/level/${next.id}`);
+  await waitForSession(page, next.id);
+  await passRulesCard(page, next.title);
+  await expect(page.getByText(ROTATE_TIP), 'the next level shows the tip').toBeVisible({ timeout: 5000 });
+});

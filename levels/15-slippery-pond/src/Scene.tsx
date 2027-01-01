@@ -74,6 +74,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   useEffect(() => {
     if (!forward) {
       cancelLater();
+      water.current?.calm();
       setBeat(null);
       setDizzy(0);
       setAte(false);

@@ -123,7 +123,7 @@ const waterFragment = /* glsl */ `
     // Glints.
     vec3 viewDir = normalize(cameraPosition - vWorld);
     vec3 nrm = normalize(vec3((n2 - 0.5) * 0.6, 1.0, (n - 0.5) * 0.6));
-    float fres = pow(1.0 - max(dot(viewDir, nrm), 0.0), 3.0);
+    float fres = pow(1.0 - clamp(dot(viewDir, nrm), 0.0, 1.0), 3.0);
     col = mix(col, vec3(0.35, 0.45, 0.75), fres * 0.45);
 
     gl_FragColor = vec4(col, 1.0);

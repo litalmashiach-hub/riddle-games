@@ -40,6 +40,33 @@
       @keyframes boot-in { to { opacity: 1; } }
       @keyframes boot-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.55; } 30% { transform: translateY(-0.55rem); opacity: 1; } }
     </style>
+    <!-- Website only (vite.config.ts leaves it out of the app): a visitor whose connection died before the game's first
+         script came. docs/level-loading.md, "The connection dies at the first dots". -->
+    <script>
+      (function () {
+        // This is the fresh page that the lines below brought: one is enough. Noted in the tab's history, which needs no storage.
+        if (history.state === 'again') return history.replaceState(null, '');
+        var failed = false, rounds = 0, unanswered = 0;
+        var dots = function () { return document.getElementById('boot'); };
+        var ask = function (method, then) { fetch('./', { method: method, cache: 'no-store' }).then(then, function () {}); };
+        var freshPage = function (answer) {
+          if (!answer.ok || !dots() || history.state) return;
+          history.replaceState('again', '');
+          location.reload();
+        };
+        var look = function () {
+          // No dots: the game is there, or the page itself is still on its way and the dots come later.
+          if (!dots()) return document.readyState === 'loading' || clearInterval(timer);
+          if (++rounds > 11) failed = true;
+          // A minute, and no answer yet to the first question: only a POST gets a new connection in Safari's engine on Linux.
+          if (++unanswered > 3) ask('POST', function () { if (unanswered > 3) ask('HEAD', freshPage); });
+          else ask('HEAD', function (answer) { unanswered = 0; if (failed) freshPage(answer); });
+        };
+        var timer = setInterval(look, 15000);
+        // The first script or the style failed. (A failed icon is no reason, nor is a file that something else put into the page.)
+        addEventListener('error', function (e) { if (/\/assets\/index-/.test(e.target.src || e.target.href)) { failed = true; look(); } }, true);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"><div id="boot" role="status" aria-label="Loading %SHOWN_NAME%"><i></i><i></i><i></i></div></div>

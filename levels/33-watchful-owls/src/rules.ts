@@ -67,7 +67,7 @@ export const rules: RiddleRules<State, Move> = {
   describeState: (s) => {
     const seated = s.owls.filter((o) => o !== FIXED).map(cellName);
     const free = rules.legalMoves(s).filter((m) => !hasOwl(s, m.cell)).length;
-    const where = seated.length ? `Grandpa Hoot on ${cellName(FIXED)}. Owls on ${seated.join(', ')}.` : `Grandpa Hoot on ${cellName(FIXED)}. No other owl yet.`;
+    const where = seated.length ? `Grandpa Hoot on ${cellName(FIXED)}. ${seated.length === 1 ? 'An owl' : 'Owls'} on ${seated.join(', ')}.` : `Grandpa Hoot on ${cellName(FIXED)}. No other owl yet.`;
     return `${where} ${free === 0 ? 'No stump is unwatched' : free === 1 ? '1 stump is unwatched' : `${free} stumps are unwatched`}.`;
   },
   describeMap: () => [

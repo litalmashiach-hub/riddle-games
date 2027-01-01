@@ -166,6 +166,53 @@ html[data-windowed] .safe-top {
   padding-left: max(0.75rem, env(safe-area-inset-left), var(--window-controls-left, 0px));
 }
 
+/*
+ * The narrowest phones held upright (320 points wide, like the first iPhone SE). The play screen's top bar
+ * (`data-top-bar`, PlayScreen.tsx) needs up to 346 points at the standard text size, and 385 on a low page, so Rules, its
+ * last button, hung off the right edge in every level. Here the gaps, the graphics switch's box and the counter's side
+ * padding are smaller; the round buttons keep their size. The counter always stands in two lines, also on a page low
+ * enough for `short`, where it is one line elsewhere. Its words grow with Larger Text as far as the bar has room, without
+ * their letter spacing. From 348 points on nothing changes.
+ * `max-width`, not `width < 348px`: that is built into a form that iOS 15, the first SE's last system, does not read.
+ */
+@media (max-width: 347.98px) {
+  [data-top-bar],
+  [data-top-bar] > div {
+    gap: 0.25rem;
+  }
+  /* The switch's own width is set on the element (graphicsSwitch.ts). Its word stops growing where it would meet the box's edge. */
+  [data-top-bar] [role='switch'] {
+    max-width: 66px;
+    font-size: min(0.75rem * var(--text-grow), 20px);
+  }
+  /* The counter: the number of moves over "best 7". */
+  [data-top-bar] > [data-hud-panel] {
+    padding-inline: 0.375rem;
+  }
+  [data-top-bar] > [data-hud-panel] > :last-child {
+    font-size: min(11px * var(--text-grow), 15px);
+  }
+  html[data-text-grow]:not([data-text-grow='1']) [data-top-bar] > [data-hud-panel] > :last-child {
+    letter-spacing: normal;
+  }
+}
+@media (max-width: 347.98px) and (max-height: 500px) {
+  [data-top-bar] > [data-hud-panel] {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    line-height: 1;
+  }
+  /* No taller than the round buttons, as it is sideways: the number keeps its size, and the words grow a little less. */
+  [data-top-bar] > [data-hud-panel] > :first-child {
+    font-size: 1.5rem;
+  }
+  [data-top-bar] > [data-hud-panel] > :last-child {
+    font-size: min(11px * var(--text-grow), 14px);
+  }
+}
+
 .glass {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.1));
   border: 1px solid rgb(255 255 255 / 0.35);

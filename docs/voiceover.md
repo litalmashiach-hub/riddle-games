@@ -17,7 +17,7 @@ The game's round glass buttons show icons only, so each one carries a name of it
 - The 3D scene is one picture to VoiceOver, named after the level ("Level 1: Wolf and Two Sheep, the riddle's
   scene"). Taps inside the scene are not reachable by VoiceOver; a level's own HTML buttons over the scene are.
 - The rules, win and lose cards are dialogs with a name, and take the focus when they open, so VoiceOver
-  starts reading there. A hint is spoken through a live region as well as shown.
+  starts reading there. A hint, and the turn-your-phone tip, is spoken through a live region as well as shown.
 - **The moves list** (levels 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, with 23, which reuses level 13's rules, 24, which reuses 15's, 25, which reuses 16's, 26,
   which reuses 17's, 27, which reuses 18's, 28, which reuses 19's, 29, which reuses 21's, 30, which reuses level 4's, and 31 to 35 of Harvest Hollow): a level whose rules can say their state (`describeState`) gets a
   list of the moves the player can make now, as real buttons, and a live region that says the state after each

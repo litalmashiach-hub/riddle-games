@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { levelCardName, starTotal } from './spoken';
+import { levelCardName, moveCounterName, starTotal } from './spoken';
 
 describe('spoken names', () => {
   const built = { number: 7, title: 'Three Jealous Couples', level: {} };
@@ -17,6 +17,14 @@ describe('spoken names', () => {
   });
   it('the star total reads as a count', () => {
     expect(starTotal(5, 90)).toBe('5 of 90 stars');
+  });
+  it('the move counter counts one move as one, in every level\'s own word', () => {
+    expect(moveCounterName(0, 'crossings', 7)).toBe('0 crossings, best 7');
+    expect(moveCounterName(3, 'crossings', 7)).toBe('3 crossings, best 7');
+    const levels = join(ROOT, 'levels');
+    const nouns = new Set(readdirSync(levels).map((d) => /moveNoun: '(\w+)'/.exec(readFileSync(join(levels, d, 'src/index.ts'), 'utf8'))?.[1]));
+    const one = [...nouns].map((noun) => moveCounterName(1, noun!, 7)).sort();
+    expect(one).toEqual(['crossing', 'flight', 'flip', 'hop', 'leap', 'move', 'pour', 'slide', 'switch', 'tap', 'turn'].map((noun) => `1 ${noun}, best 7`));
   });
 });
 
@@ -188,7 +196,7 @@ describe('the play screen says what it shows', () => {
     const counter = elements.filter((el) => /moveCount/.test(attr(el, 'aria-label') ?? ''));
     expect(counter, 'one element is labelled with the move count').toHaveLength(1);
     expect(attr(counter[0], 'role'), 'a label on a plain box is not read: the counter needs role="img"').toBe('img');
-    expect(attr(counter[0], 'aria-label')).toBe('${moveCount} ${level.moveNoun}, best ${level.bestMoves}');
+    expect(attr(counter[0], 'aria-label')).toBe('moveCounterName(moveCount, level.moveNoun, level.bestMoves)');
     expect(hiddenAttr(counter[0])).toBe(false);
   });
 

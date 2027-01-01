@@ -561,12 +561,12 @@ function PatienceMeter({ position, left, of }: { position: Vec3; left: number; o
           <>
             <div>Patience</div>
             <div>
-              <span aria-hidden="true">🐢</span> {left}
+              <span aria-hidden="true">{'🐢 '}</span><span>{left}</span>
             </div>
           </>
         ) : (
           <div>
-            <span aria-hidden="true">🐢</span> Shelly's patience: {left}
+            <span aria-hidden="true">{'🐢 '}</span><span>{"Shelly's patience: "}</span><span>{left}</span>
           </div>
         )}
         <div style={{ marginTop: 4, width: compact ? 90 : 120, height: 7, borderRadius: 99, background: '#e5e7eb', overflow: 'hidden' }}>

@@ -57,7 +57,7 @@ export const rules: RiddleRules<State, Move> = {
 
   status(s) {
     if (s.time > TORCH_MINUTES) {
-      return { kind: 'lost', reason: `That took ${s.time} minutes, but the torch only lasts ${TORCH_MINUTES}. Try sending the two slowest together.` };
+      return { kind: 'lost', reason: `That took ${s.time} minutes, but the torch only lasts ${TORCH_MINUTES}. Try sending the two slowest together, but not on the first trip.` };
     }
     if (EXPLORERS.every((e) => s[e] === 'R')) return { kind: 'won' };
     return { kind: 'playing' };

@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { SceneProps } from '@riddle/engine';
-import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, textGrowth, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
+import { Burst, Clickable, ComicWord, DizzyStars, FocusCam, Shake, ambientDt, easeInOut, fadedOpacity, grownPx, offOpacity, reducedMotion, seeded, sfx, useChangedAt, useSettings, useTextGrowth, tapPadRaycast } from '@riddle/fx';
 import { Bubble, HINT_MARK, HintRing, RefusalMark, TOP_BAR_GAP, edgedBandGeometry, noHit, toon, topBarReader, useHintPulse, useRefusal } from '@riddle/props';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -399,11 +399,11 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
   const onPan = (i: number) =>
     left.includes(i) || right.includes(i) || (busy && lastMove?.kind === 'weigh' && (lastMove.left.includes(i) || lastMove.right.includes(i)));
 
-  // Grown to the accessibility text sizes, the panels take another layout (GROWN_CSS): the buttons alone in the right
-  // column, the words above the ledger in the left one.
-  const grown = useTextGrowth() > GROWN_FROM;
+  // Grown to the accessibility text sizes, or on a very low page, the panels take another layout (GROWN_CSS): the buttons
+  // alone in the right column, the words above the ledger in the left one.
+  const columns = useColumns();
   // Without those columns, a low page has the pans line in the ledger, not over the buttons.
-  const low = useThree(({ size }) => lowPage(size.width, size.height)) && !grown;
+  const low = useThree(({ size }) => lowPage(size.width, size.height)) && !columns;
   const controlsProps: ControlsProps = {
     low,
     used,
@@ -496,8 +496,8 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
       {!over && (
         <Overlay>
           <style>{CONTROLS_CSS}</style>
-          {grown && <style>{GROWN_CSS}</style>}
-          {grown ? (
+          {columns && <style>{GROWN_CSS}</style>}
+          {columns ? (
             <LeftColumn>
               {canAct && <CluesToggle {...controlsProps} />}
               {canAct && <Status {...controlsProps} />}
@@ -507,7 +507,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
           ) : (
             <Ledger log={shown.log} pans={low && canAct ? pansLine(used, left, right) : null} />
           )}
-          {canAct && <Controls {...controlsProps} grown={grown} />}
+          {canAct && <Controls {...controlsProps} grown={columns} />}
         </Overlay>
       )}
     </Shake>
@@ -841,12 +841,14 @@ function Overlay({ children }: { children: ReactNode }) {
   const gl = useThree((s) => s.gl);
   const holder = useRef<{ el: HTMLDivElement; root: Root; kill?: ReturnType<typeof setTimeout> } | null>(null);
   const barBottom = useMemo(() => topBarReader(gl.domElement), [gl]);
+  const inColumns = useRef(false);
+  inColumns.current = useColumns();
   const clearBar = () => {
     const el = holder.current?.el;
     if (!el) return;
     const v = `${Math.ceil(barBottom() + TOP_BAR_GAP)}px`;
     if (el.style.getPropertyValue('--bar-clear') !== v) el.style.setProperty('--bar-clear', v);
-    if (grownNow()) clearCorners(el);
+    if (inColumns.current) clearCorners(el);
   };
   useFrame(clearBar);
   useLayoutEffect(() => {
@@ -882,7 +884,21 @@ function Overlay({ children }: { children: ReactNode }) {
  * (1.35) the ledger as it stands reached down over the undo buttons on a 667 by 375 iPhone after the third weighing.
  */
 const GROWN_FROM = 1;
-const grownNow = () => textGrowth() > GROWN_FROM;
+
+/**
+ * A page up to 479 wide takes the two columns when it is lower than this: a very small phone held upright under a
+ * browser's bars. The panels above and below the scene leave no room for the coins there, even in lowPage's short form:
+ * in Chromium with a page of 360 by 512 the buttons' panel lay over coins 7 to 12. Up to 500 high it was the layout of a
+ * phone held sideways (CONTROLS_CSS), whose two panels are wider together than such a page: at 375 by 499 and 320 by 449
+ * the buttons lay over the coins on the right. The level could not be won by touch at any of the three (seen in test
+ * browsers, no phone was tried).
+ */
+const LOWEST_UPRIGHT = 540;
+/** Do the panels stand in GROWN_CSS's two columns? */
+function useColumns(): boolean {
+  const lowest = useThree(({ size: { width, height } }) => width < 480 && height < LOWEST_UPRIGHT);
+  return useTextGrowth() > GROWN_FROM || lowest;
+}
 
 /** How often the corners' buttons are measured again, in milliseconds: they change only with the screen and the text size. */
 const CORNERS_MS = 250;
@@ -1161,6 +1177,9 @@ ${NARROW_LEDGER_CSS}
  * A status line with a shorter form for the narrow column of a small phone held sideways (667 by 375). There the
  * pans line already names every coin on each pan, and the long form took two more lines, which pushed "Clues"
  * down under the shell's Hint button. Only one of the two is shown, and only that one is read out.
+ *
+ * A form is a string or one element, never loose words beside elements: in a page that the browser translates, those
+ * could not be taken out again, and the whole panel was gone (docs/adding-a-level.md, part 3).
  */
 const withShort = (long: ReactNode, short: ReactNode) => (
   <>
@@ -1176,19 +1195,22 @@ const withShort = (long: ReactNode, short: ReactNode) => (
  * (rules.describeState), so the arrows are not read out.
  */
 const CLUES_KEY = (
-  <>
+  <span>
     Clues: <span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> can only be heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded coins are real.
-  </>
+  </span>
 );
 
 /**
  * The same, for the narrow column of a small phone held sideways and for a low page (lowPage). Over the buttons of the
  * narrowest page it takes one line, without its first word.
+ *
+ * It has a key because other forms of the line (withShort's) are spans too, and take its place on a low page. Without
+ * the key React keeps the span and takes its loose words out one by one, which a translated page doesn't survive.
  */
 const CLUES_SHORT = (
-  <>
+  <span key="clues">
     <span className="tc-clues-word">Clues: </span><span aria-hidden="true" style={{ color: '#ffb08a' }}>⬆</span> only heavier, <span aria-hidden="true" style={{ color: '#9ad4ff' }}>⬇</span> only lighter, faded: real.
-  </>
+  </span>
 );
 
 /** "1, 2, 5" in the order of the numbers, or "none". */
@@ -1260,7 +1282,7 @@ function controlsContent(p: ControlsProps, grown = false, cluesApart = false) {
             ? // The marks the weighings leave on the coins, said where "Clues on" is, once there are marks to see.
               p.low
               ? CLUES_SHORT
-              : withShort(<>Tap coins to load the pans. {CLUES_KEY}</>, CLUES_SHORT)
+              : withShort(<span>Tap coins to load the pans. {CLUES_KEY}</span>, CLUES_SHORT)
             : IDLE
           : nL !== nR
             ? withShort(`${nL} against ${nR}: the pans need the same number.`, 'Make the pans even.')
@@ -1268,7 +1290,7 @@ function controlsContent(p: ControlsProps, grown = false, cluesApart = false) {
     if (grown && p.clues && p.used > 0) legend = CLUES_SHORT;
     clues = (
       <button className={cluesApart ? 'tc-small tc-clues' : 'tc-small'} style={{ ...btn('plain'), fontSize: grownPx(12), padding: '6px 10px' }} onClick={p.onClues} title="Show what the weighings prove about each coin">
-        Clues {p.clues ? 'on' : 'off'}
+        {`Clues ${p.clues ? 'on' : 'off'}`}
       </button>
     );
     buttons = (
@@ -1278,9 +1300,9 @@ function controlsContent(p: ControlsProps, grown = false, cluesApart = false) {
         )}
         {left > 0 && (
           // Its name keeps the weighings left also where the words are grown and the count is not shown (the ledger's
-          // empty rows show it there).
+          // empty rows show it there). "Weigh" stands in its own element, as this button becomes "Back" (withShort).
           <button style={btn('gold', !p.canWeigh)} onClick={p.onWeigh} disabled={!p.canWeigh} aria-label={`Weigh (${left} left)`}>
-            <span aria-hidden="true">⚖</span> Weigh <span className="tc-count" style={{ opacity: fadedOpacity(0.7), fontSize: grownPx(12) }}>({left} left)</span>
+            <span aria-hidden="true">{'⚖ '}</span><span>{'Weigh '}</span><span className="tc-count" style={{ opacity: fadedOpacity(0.7), fontSize: grownPx(12) }}>{`(${left} left)`}</span>
           </button>
         )}
         <button style={btn(left === 0 ? 'gold' : 'plain')} onClick={p.onAccuse}><span aria-hidden="true">🔍</span> Name the fake</button>

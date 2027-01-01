@@ -185,8 +185,9 @@ export function Scene({ state, status, play, busy, hint, resetCount, moveCount }
         <FocusCam target={fail === 'after' ? [2.2, 1.3, 0.6] : [SWARM[0], SWARM[1] - 0.9, SWARM[2]]} active={fail != null} closer={0.8} />
         {fail === 'windup' && <ComicWord position={[0, HOVER_Y + 0.9, 0.3]} text="HMPH!" color="#ff8fab" size={40} tilt={-6} />}
         <FightCloud position={SWARM} active={fail === 'fight'} scale={1.1} color="#e9e6ff" limbColors={['#ffc53d', '#ff5fa8', '#4dff9a', '#46c8ff']} />
-        {fail === 'fight' && <ComicWord position={[SWARM[0] - 1.6, SWARM[1] + 1.1, SWARM[2]]} text="BZZZT!" />}
-        {fail === 'flee' && <ComicWord position={[SWARM[0] + 2.2, SWARM[1] + 0.8, SWARM[2]]} text="We quit!" color="#9fe7ff" size={36} tilt={8} />}
+        {/* Level 25 plays this scene too. On a phone held sideways these two were drawn up into the top bar. */}
+        {fail === 'fight' && <ComicWord position={[SWARM[0] - 1.6, SWARM[1] + 1.1, SWARM[2]]} text="BZZZT!" keepOnScreen clearOfBar />}
+        {fail === 'flee' && <ComicWord position={[SWARM[0] + 2.2, SWARM[1] + 0.8, SWARM[2]]} text="We quit!" color="#9fe7ff" size={36} tilt={8} keepOnScreen clearOfBar />}
         {fail === 'after' && <ComicWord position={[FROG_POS[0] - 1.1, FROG_POS[1] + 1.7, FROG_POS[2]]} text="Oops!" color="#ff8fab" size={36} tilt={6} />}
 
         {celebrate && (

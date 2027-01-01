@@ -13,7 +13,7 @@ const level: RiddleLevel<State, Move> = {
   number: 27,
   title: 'Timber Tangle',
   world: 'lagoon',
-  tagline: 'A tighter knot of logs, and Dottie is no more patient than before.',
+  tagline: 'A tighter knot of logs, and Dottie is as grumpy as ever.',
   instructions: [
     'Dottie the duck is stuck again, and this jam is tighter. Get her raft out through the gap in the right bank.',
     'Logs only slide along their length, never sideways, and never through each other.',

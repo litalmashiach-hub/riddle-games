@@ -7,6 +7,7 @@ import { ENDLESS_TITLE } from '../endless/card';
 import { reloadAsLastResort, reloadIfPublishedAgain, reloadToTryAgain } from '../freshPage';
 import { endlessLoaded, loadEndless, loadPlayScreen, playScreenLoaded } from '../levelPreload';
 import type { LevelEntry } from '../levels';
+import { watchForSilence } from '../silentLine';
 // The type alone: the play screen's code is fetched below, when a level is opened.
 import type { PlayScreen } from './PlayScreen';
 
@@ -116,11 +117,14 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, h
     if (!waiting) return;
     let live = true;
     const asked = pressedTry.current === tries;
+    // No answer at all, not even a failure: the card too. The level still opens by itself if its files come after all.
+    const stopWatching = watchForSilence(() => setFailed(true));
     load().then(
       (got) => {
         if (live) setReady({ got });
       },
       (e) => {
+        stopWatching();
         // Kept in the console for whoever looks into it; the player gets the card.
         console.warn(`${opening}: the code could not be loaded.`, e);
         // A new try that the player asked for failed too: in the app, a fresh page (freshPage.ts).
@@ -134,6 +138,7 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, h
     );
     return () => {
       live = false;
+      stopWatching();
     };
     // `load` and `opening` are the same for the life of a gate (it has a key per level).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,9 +162,10 @@ function Gate<T>({ world, mark, opening, failed: failedTitle, onExit, onReady, h
           title={failedTitle}
           onExit={onExit}
           onRetry={() => {
-            // The loading sign again; then a fresh page where one can be had, else a new try in place.
+            // The loading sign again; then a fresh page where one can be had, else a new try in place. No fresh page
+            // if the level came after all while the page was asked for: the player may be in it already.
             setFailed(false);
-            void reloadToTryAgain(() => shown.current).then((reloading) => {
+            void reloadToTryAgain(() => shown.current && !readyCalled.current).then((reloading) => {
               if (reloading) return;
               setTries((n) => (pressedTry.current = n + 1));
             });

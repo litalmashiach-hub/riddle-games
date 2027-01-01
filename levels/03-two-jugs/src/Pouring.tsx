@@ -34,7 +34,7 @@ const streamFragment = /* glsl */ `
     float wob = sin(vUv.y * 6.283 * 3.0 + uTime * 20.0) * 0.012;
     if (vUv.x > uHead + wob || vUv.x < uTail + wob) discard;
     vec3 viewDir = normalize(cameraPosition - vWorld);
-    float fres = pow(1.0 - abs(dot(viewDir, vNormalW)), 1.5);
+    float fres = pow(1.0 - min(abs(dot(viewDir, vNormalW)), 1.0), 1.5);
     float streak = smoothstep(0.55, 1.0, sin(vUv.x * 60.0 - uTime * 28.0 + vUv.y * 12.0) * 0.5 + 0.5);
     vec3 col = mix(vec3(0.25, 0.72, 0.92), vec3(0.85, 0.97, 1.0), fres * 0.8 + streak * 0.35);
     col += vec3(1.0) * streak * fres * 0.6;

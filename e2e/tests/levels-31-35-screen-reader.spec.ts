@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { countedMoves } from '../../apps/web/src/spoken';
 import { LEVELS } from '../levels';
 import { expect, passRulesCard, savedStars, seedProgress, test } from './fixtures';
 
@@ -59,7 +60,7 @@ const PLANS: Plan[] = [
     start: 'Grandpa Hoot on B5. No other owl yet. 12 stumps are unwatched.',
     first: ['A1', 'C1', 'D1', 'E1', 'A2', 'C2', 'D2', 'A3', 'C3', 'E3', 'D4', 'E4'].map((cell) => `Seat an owl on ${cell}`),
     steps: [
-      ['Seat an owl on D1', 'Grandpa Hoot on B5. Owls on D1. 5 stumps are unwatched.'],
+      ['Seat an owl on D1', 'Grandpa Hoot on B5. An owl on D1. 5 stumps are unwatched.'],
       ['Seat an owl on A2', 'Grandpa Hoot on B5. Owls on D1, A2. 3 stumps are unwatched.'],
       ['Seat an owl on C3', 'Grandpa Hoot on B5. Owls on D1, A2, C3. 1 stump is unwatched.'],
       ['Seat an owl on E4', 'Solved in 4 moves!'],
@@ -188,7 +189,7 @@ for (const plan of PLANS) {
       await press(button(page, name));
       await expect(said(page), `after move ${i + 1}, ${name}`).toHaveText(after);
       if (i < plan.steps.length - 1) {
-        await expect(page.getByRole('img', { name: new RegExp(`^${i + 1} ${plan.noun}, best ${best}$`) }), 'the move counter').toHaveCount(1);
+        await expect(page.getByRole('img', { name: new RegExp(`^${countedMoves(i + 1, plan.noun)}, best ${best}$`) }), 'the move counter').toHaveCount(1);
         await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="moves-list"]'))).toBe(true);
       }
     }
@@ -243,7 +244,7 @@ test('level 33: a dead end leaves only owls to lift, under a heading of their ow
   await open(page, 33);
   await expect(moves(page).getByRole('heading')).toHaveText(['Row 1', 'Row 2', 'Row 3', 'Row 4']);
   await press(button(page, 'Seat an owl on A1'));
-  await expect(said(page)).toHaveText('Grandpa Hoot on B5. Owls on A1. 4 stumps are unwatched.');
+  await expect(said(page)).toHaveText('Grandpa Hoot on B5. An owl on A1. 4 stumps are unwatched.');
   await press(button(page, 'Seat an owl on C2'));
   await expect(said(page)).toHaveText('Grandpa Hoot on B5. Owls on A1, C2. 1 stump is unwatched.');
   await press(button(page, 'Seat an owl on E3'));
@@ -263,7 +264,7 @@ test('level 34: bunnies left too far apart are said where they are, and the loss
   }
   const card = page.getByRole('dialog', { name: 'Oh no!' });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  await expect(card).toContainText('No bunny can leap');
+  await expect(card).toContainText(/No bunny can leap, and \d+ are still up\. They are stuck!/);
   await expect(moves(page)).toHaveCount(0);
   await expect(card.getByRole('button', { name: 'Undo' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Restart' })).toBeVisible();

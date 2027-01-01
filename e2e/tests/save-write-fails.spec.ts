@@ -194,9 +194,9 @@ const nativeCalls = (page: Page) => page.evaluate(() => (window as unknown as { 
 // The app build has no debug hook: level 1 is played there with its moves list, the buttons VoiceOver presses.
 const PLAN = ['Take the wolf across', 'Cross back alone', 'Take a sheep across', 'Bring the wolf back', 'Take a sheep across', 'Cross back alone', 'Take the wolf across'];
 const movesList = (page: Page) => page.getByRole('list', { name: 'Moves you can make' });
-const counter = (page: Page, n: number) => page.getByRole('img', { name: new RegExp(`^${n} crossings, best 7$`) });
+const counter = (page: Page, n: number) => page.getByRole('img', { name: new RegExp(`^${n} crossings?, best 7$`) });
 async function crossings(page: Page): Promise<number> {
-  const name = await page.getByRole('img', { name: /^\d+ crossings, best 7$/ }).getAttribute('aria-label');
+  const name = await page.getByRole('img', { name: /^\d+ crossings?, best 7$/ }).getAttribute('aria-label');
   return Number(name!.split(' ')[0]);
 }
 /** Plays level 1's winning crossings from `from` up to, not including, `to`. */

@@ -775,7 +775,7 @@ export function Scene({ state, previous, lastMove, status, play, busy, hint, res
               <>
                 <span style={GO_BUTTON_MAIN}>{state.torch === 'L' ? 'Cross ➜' : '⬅ Cross back'}</span>
                 <span style={goButtonMore(0.75)}>
-                  {pickedMinutes} min{tooLong ? ' ⚠ too long' : ''}
+                  {`${pickedMinutes} min${tooLong ? ' ⚠ too long' : ''}`}
                 </span>
               </>
             ) : (

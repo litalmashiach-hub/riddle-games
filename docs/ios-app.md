@@ -17,7 +17,8 @@ three ways, all behind `APP_SHELL` in `apps/web/src/appShell.ts`:
 
 - no service worker is built or registered (the files are already inside the app);
 - the address switches `?all` and `?debug` do nothing;
-- the home-screen-web-app parts (manifest, launch images, touch icons) are left out.
+- the home-screen-web-app parts (manifest, launch images, touch icons) are left out, and so are the lines in `index.html`
+  that ask the website for a fresh page when the first script doesn't come (docs/level-loading.md).
 
 ## Build it on a Mac
 
@@ -42,8 +43,8 @@ xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration
 The app allows iOS and iPadOS 16.4 and later: `IPHONEOS_DEPLOYMENT_TARGET = 16.4` in all four build settings of
 `App.xcodeproj`, which the built app carries as `MinimumOSVersion 16.4`. Below that the game breaks: on iOS 15.0 to
 15.3 it never gets past its loading dots (a 3D package calls `Object.hasOwn`, and the style sheet uses cascade
-layers), and below 16.2 the gold, green and red buttons lose their fill (Tailwind CSS 4 writes their gradients
-`in oklab`). 16.4 is the system Tailwind CSS 4 is built for, and every device that runs iOS 16 can update to it.
+layers), and below 16.2 colours can go missing (`apps/web/src/oldSafari.test.ts` guards the ones that made buttons
+and titles hard to read on the website). 16.4 is the system Tailwind CSS 4 is built for, and every device that runs iOS 16 can update to it.
 `ios/App/CapApp-SPM/Package.swift` says `.iOS(.v16)`: `cap sync` rewrites that line from the major number of the
 Xcode project's target alone, so it can't say 16.4, and a Swift package only sets a floor for its own code. The app's
 16.4 governs. `apps/mobile/src/shellSettings.test.ts` checks both. Raise them together, in the Xcode project first,

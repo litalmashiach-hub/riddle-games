@@ -7,7 +7,7 @@ import { setSystemBodySize, SYSTEM_BODY } from '../textFit';
 import { expect, passRulesCard, seedProgress, test, waitForSession } from './fixtures';
 
 /**
- * Level 12's fake coin giggles in the loss ("Hehe! It could just as well be me, lighter!"), in a red speech bubble
+ * Level 12's fake coin giggles in the loss ("Hehe! It could be me, lighter!"), in a red speech bubble
  * over the showcase. The "Oh no!" card then comes up over the middle of the screen, where the loss's zoom has put
  * the showcase. The bubble must never lie under the card: while the card is up it is shown whole, on the screen and
  * clear of the card, or hidden. At iPhone sizes held sideways, at the standard and the largest text size, with and
@@ -20,8 +20,8 @@ import { expect, passRulesCard, seedProgress, test, waitForSession } from './fix
  * As in that check, the level is opened one move before its loss, the wrong naming is played with Redo, and from then
  * on the page's clock moves only as the test steps it, FRAME_MS a step, and every frame is read. A frame is judged
  * once the bubble has popped in (as it pops it swells past its size). At the standard text size the card leaves room
- * over it, so there the bubble must be seen with the card up (SHOWN_WITH_CARD); at the largest, the card leaves no
- * room round it for a bubble 655 pixels across, and it steps away. A picture of each loss is kept under
+ * over it, so there the bubble must be seen with the card up (SHOWN_WITH_CARD); at the largest, where the card leaves
+ * no room round it for the bubble, it steps away. A picture of each loss is kept under
  * `test-results/giggle/`.
  */
 
