@@ -46,6 +46,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** On level 12: how far the coins' lowest edge stands above the panel with the buttons where that lies below them, before each click on the scene. */
 let watchCoins = false;
+let patient = false;
 const coinRoom = { least: Infinity, n: 0 };
 class MouseTaps extends Taps {
   override async tapAt(...at: Parameters<Taps['tapAt']>) {
@@ -193,6 +194,7 @@ async function main() {
     const taps = new MouseTaps(page, l);
     const player = PLAYERS[l.id];
     let byMouse = 0;
+    const waits: string[] = [];
     let fault: string | null = null;
     const from = (await taps.snapshot()).moves.length;
     try {
@@ -200,7 +202,13 @@ async function main() {
       for (let i = from; i < upTo; i++) {
         taps.step = i + 1;
         const before = await taps.snapshot();
-        await player.move(taps, l.moves[i] as any, before.state, i);
+        // A person waits for a slow picture. The player gives an arrow 10 s to grow: with `patient` it may look again, as often as is written down here.
+        for (let again = 1; ; again++) {
+          try { await player.move(taps, l.moves[i] as any, before.state, i); break; } catch (e) {
+            if (!patient || again > 6 || !(e instanceof TapFault) || e.kind !== 'no-response' || (await taps.snapshot()).moves.length !== i) throw e;
+            waits.push(`step ${i + 1}, wait ${again}: ${String(e.message).slice(0, 120)}`);
+          }
+        }
         try { await page.waitForFunction((n) => (window as any).__riddle.getState().moves.length >= n, i + 1, { timeout: 30_000 }); } catch { throw new TapFault('no-move', i + 1, `no move followed. Last click: ${taps.lastTouch()}`); }
         const right = await page.evaluate(([prev, want]) => { const s = (window as any).__riddle.getState(); const r = s.level.rules; return r.key(s.history[s.history.length - 1]) === r.key(r.apply(prev, want)); }, [before.state, l.moves[i]] as const);
         if (!right) throw new TapFault('wrong-move', i + 1, `not the move aimed at. Last click: ${taps.lastTouch()}`);
@@ -218,7 +226,7 @@ async function main() {
       }
       await idle();
     }
-    return { from, byMouse, of: upTo - from, clicks: taps.log.length, fault };
+    return { from, byMouse, of: upTo - from, clicks: taps.log.length, fault, waits };
   }
   async function win(n: number, o: { name?: string; opened?: boolean } = {}) {
     const from = Date.now();
@@ -458,6 +466,18 @@ async function main() {
       check('HD graphics turned off by the mouse', (await setSwitch('HD graphics', false)) === 'false', await switches());
     });
     for (const n of list) await part(`7 level ${n}`, async () => { await win(n, { name: `7-new-level-${n}` }); });
+  } else if (args.part.startsWith('again-')) {
+    // Level 24 stopped at step 5 in the first run: how fast are the pictures there, and does it go on if one waits? On both versions.
+    const [, v, ...list] = args.part.split('-');
+    web.version = v as Version;
+    patient = true;
+    await part(`10 on the ${v} website, HD graphics off`, async () => { await seed(35); log(`HD graphics off: ${await setSwitch('HD graphics', false)}`); });
+    for (const [i, n] of list.map(Number).entries()) await part(`10 level ${n}, ${i + 1}`, async () => {
+      const name = `10-${v}-level-${n}-${i + 1}`;
+      await openLevel(n, name);
+      await speed(`${name}, before`);
+      await win(n, { name, opened: true });
+    });
   } else if (args.part === 'loss') {
     web.version = 'new';
     await part('8 the loss card, level 1', async () => {
